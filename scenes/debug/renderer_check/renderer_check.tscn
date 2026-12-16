@@ -1,0 +1,129 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/debug/renderer_check/renderer_check.gd" id="1_script"]
+[ext_resource type="Shader" path="res://scenes/debug/renderer_check/check_sky.gdshader" id="2_sky"]
+[ext_resource type="Shader" path="res://scenes/debug/renderer_check/check_global_parameter.gdshader" id="3_global"]
+[ext_resource type="Shader" path="res://scenes/debug/renderer_check/check_fog.gdshader" id="4_fog"]
+[ext_resource type="Shader" path="res://scenes/debug/renderer_check/check_shadow_pass.gdshader" id="5_shadow"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]
+shader = ExtResource("2_sky")
+
+[sub_resource type="Sky" id="Sky_check"]
+sky_material = SubResource("ShaderMaterial_sky")
+
+[sub_resource type="Environment" id="Environment_check"]
+background_mode = 2
+sky = SubResource("Sky_check")
+ambient_light_source = 3
+reflected_light_source = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_floor"]
+albedo_color = Color(0.45, 0.45, 0.45, 1)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_floor"]
+material = SubResource("StandardMaterial3D_floor")
+size = Vector2(8, 10)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_grey"]
+albedo_color = Color(0.8, 0.8, 0.8, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_ambient"]
+material = SubResource("StandardMaterial3D_grey")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_global"]
+shader = ExtResource("3_global")
+
+[sub_resource type="BoxMesh" id="BoxMesh_global"]
+material = SubResource("ShaderMaterial_global")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_fog"]
+shader = ExtResource("4_fog")
+
+[sub_resource type="BoxMesh" id="BoxMesh_fog"]
+material = SubResource("ShaderMaterial_fog")
+size = Vector3(0.5, 2, 0.5)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_shadow"]
+shader = ExtResource("5_shadow")
+
+[sub_resource type="QuadMesh" id="QuadMesh_wall"]
+material = SubResource("ShaderMaterial_shadow")
+size = Vector2(1.8, 1.8)
+
+[node name="RendererCheck" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="CycleTimer" type="Timer" parent="."]
+wait_time = 2.0
+autostart = true
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_check")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, -0.707107, 0.707107, 0, -0.707107, -0.707107, 0, 6, 0)
+shadow_enabled = true
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.707107, 0.707107, 0, -0.707107, 0.707107, 0, 10, 10)
+fov = 55.0
+
+[node name="Floor" type="MeshInstance3D" parent="."]
+mesh = SubResource("PlaneMesh_floor")
+
+[node name="SkyAmbient" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4, 0, -2.5)
+
+[node name="Sphere" type="MeshInstance3D" parent="SkyAmbient"]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 0, 0.75, 0)
+mesh = SubResource("SphereMesh_ambient")
+
+[node name="Label3D" type="Label3D" parent="SkyAmbient"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+billboard = 1
+text = "1 · sky ambient
+shade looks red"
+font_size = 28
+
+[node name="GlobalParameter" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, 0, -2.5)
+
+[node name="Cube" type="MeshInstance3D" parent="GlobalParameter"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+mesh = SubResource("BoxMesh_global")
+
+[node name="Label3D" type="Label3D" parent="GlobalParameter"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+billboard = 1
+text = "2 · global parameter
+magenta, then cycles"
+font_size = 28
+
+[node name="Fog" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4, 0, 1.5)
+
+[node name="Column" type="MeshInstance3D" parent="Fog"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+mesh = SubResource("BoxMesh_fog")
+
+[node name="Label3D" type="Label3D" parent="Fog"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+billboard = 1
+text = "3 · FOG output
+green at the bottom"
+font_size = 28
+
+[node name="ShadowPass" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, 0, 1.5)
+
+[node name="Wall" type="MeshInstance3D" parent="ShadowPass"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+mesh = SubResource("QuadMesh_wall")
+
+[node name="Label3D" type="Label3D" parent="ShadowPass"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
+billboard = 1
+text = "4 · IN_SHADOW_PASS
+hole, whole shadow"
+font_size = 28

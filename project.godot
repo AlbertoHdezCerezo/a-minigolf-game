@@ -49,3 +49,10 @@ common/physics_interpolation=true
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+
+[shader_globals]
+
+debug_check_color={
+"type": "color",
+"value": Color(1, 0, 1, 1)
+}
