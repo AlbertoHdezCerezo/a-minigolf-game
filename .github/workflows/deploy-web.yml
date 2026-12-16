@@ -1,0 +1,62 @@
+name: Deploy web
+
+# QA-04: every merge to main exports the web build and publishes it to the private
+# itch.io page. It can also be run by hand from the Actions tab.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One deploy at a time; a newer merge replaces a deploy still waiting or running.
+concurrency:
+  group: deploy-web
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # The itch.io page, as <user>/<game>: a repository variable, set with the page.
+      ITCHIO_GAME: ${{ vars.ITCHIO_GAME }}
+      BUTLER_VERSION: 15.32.0
+      # SHA-256 of the pinned butler archive: broth.itch.zone publishes no checksums.
+      BUTLER_SHA256: 2335971394ef6596f95ded0833e85ee28755e13761716ef4c91d6b11f69162f5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up Godot
+        id: godot
+        uses: ./.github/actions/setup-godot
+        with:
+          web-templates: "true"
+      - run: tools/export-as-web-game.sh --no-serve
+        env:
+          GODOT_BIN: ${{ steps.godot.outputs.godot }}
+      - name: Install butler
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o butler.zip \
+            "https://broth.itch.zone/butler/linux-amd64/$BUTLER_VERSION/archive/default"
+          echo "$BUTLER_SHA256  butler.zip" | sha256sum -c -
+          mkdir -p butler && unzip -q butler.zip -d butler && chmod +x butler/butler
+          echo "$RUNNER_TEMP/butler" >> "$GITHUB_PATH"
+      - name: Push to itch.io
+        env:
+          # butler reads its key from BUTLER_API_KEY.
+          BUTLER_API_KEY: ${{ secrets.ITCHIO_API_KEY }}
+        run: |
+          if [[ -z "$ITCHIO_GAME" ]]; then
+            echo "::error::The ITCHIO_GAME repository variable is not set (<user>/<game>)."
+            exit 1
+          fi
+          if [[ -z "$BUTLER_API_KEY" ]]; then
+            echo "::error::The ITCHIO_API_KEY repository secret is not set."
+            exit 1
+          fi
+          # The html5 channel holds the web build.
+          butler push build/web "$ITCHIO_GAME:html5" --userversion "${GITHUB_SHA::7}"
