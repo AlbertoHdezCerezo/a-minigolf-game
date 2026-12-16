@@ -71,7 +71,7 @@ Work through every section of `code-quality` against the diff, in order. Then:
 
 ## 5. Play the change
 
-Running the game or its web build to try a change is not set up yet. Under Checks, write `game ⏭ not run here`. When the change is something the player sees or feels and neither the PR body nor, on a branch, the commit messages or the caller say how it was played and where, that is **blocking** (`code-quality` §2). If they say it can't be played yet (no web build) and Alberto plays it in the editor at review, that is a **question** instead, naming what he should try.
+The reviewer does not play the game: the author plays the web build (`tools/export-as-web-game.sh`) and says so. Under Checks, write `game ⏭ not run here`. When the change is something the player sees or feels and neither the PR body nor, on a branch, the commit messages or the caller say how it was played and where, that is **blocking** (`code-quality` §2). If they say it can't be played yet (no web build) and Alberto plays it in the editor at review, that is a **question** instead, naming what he should try.
 
 ## 6. Touched files
 
