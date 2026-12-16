@@ -673,11 +673,14 @@ func step(motion: BallMotionData, delta: float, impacts: Array[BallImpactData]) 
 	_update_rest(motion, delta)
 ```
 
-- **Accelerate.** In the air, gravity. On the ground, the slope pulls the ball downhill at 5/7 of gravity's pull, as for a solid ball that rolls, and rolling resistance slows it without ever pushing it back.
+- **Accelerate.** In the air, gravity. On the ground, the slope pulls the ball downhill at 5/7 of gravity's pull, as for a solid ball that rolls, and rolling resistance, a share of gravity's pull into the ground, slows it without ever pushing it back.
 - **Move and collide.** The ball's sphere is swept along its velocity, so it never passes through a wall. A steep surface is a wall: the ball bounces with some loss. A flat-enough surface is ground: a hard landing bounces a little, a soft one starts rolling. Up to four contacts per step, so a bank corner can turn the ball twice.
 - **Follow the ground.** A short check below the ball keeps it on the surface; with no ground close enough, it flies. That is how it leaves the kicker and drops into the cup.
-- **Seams.** A contact whose normal disagrees with the surface below it is the edge between two triangles, and is ignored.
-- **At rest.** On the ground, slower than a small speed, for a short time (BALL-10). The top of a failed climb never counts.
+- **Seams.** A ground contact on the edge between two triangles leans. When the ball also rests on a face below, that face's normal is used instead, so the ball never hops or turns on a join.
+- **Lips.** An edge with nothing below it, such as the cup's rim or a ledge, is a lip: the ball loses its speed into it without a bounce, so a slow ball tips in and a fast one rides over (BALL-05).
+- **Leaning.** A ball pressed against a wall no harder than one step of gravity leans on it: no bounce and no impact.
+- **At rest.** Without leaving a small spot for a short time (BALL-10). The top of a failed climb never counts, unless the slope nearly holds the ball; a ball held in a dip, against a wall or in a gap does.
+- **Checked answers.** On thin triangles the physics engine sometimes gives no contact, or one that faces the wrong way. A contact that cannot belong to the ball is never used: it is read again a little further on, and at last with a ray.
 - **No waste.** `Ball` passes the same impact list every step, and the impacts come from a small pool (ARC-01).
 - **Why not a `RigidBody3D`.** Godot's rigid bodies are not deterministic enough for a preview to match the real shot, and their rolling, rest and bounce behaviour is hard to shape into a minigolf ball. Our own step is small, testable and predictable.
 
