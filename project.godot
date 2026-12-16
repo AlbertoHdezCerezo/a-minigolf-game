@@ -43,7 +43,12 @@ pointing/emulate_mouse_from_touch=false
 
 [physics]
 
+3d/physics_engine="Jolt Physics"
 common/physics_interpolation=true
+jolt_physics_3d/simulation/penetration_slop=0.0005
+jolt_physics_3d/simulation/speculative_contact_distance=0.002
+jolt_physics_3d/simulation/bounce_velocity_threshold=0.1
+jolt_physics_3d/limits/max_angular_velocity=600.0
 
 [rendering]
 
