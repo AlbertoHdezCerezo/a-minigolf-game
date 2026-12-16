@@ -131,7 +131,10 @@ func test_the_tee_sits_where_the_layout_puts_it_on_the_tee_deck() -> void:
 	var tee: Tee = _course.tee
 
 	assert_vector(tee.global_position).is_equal_approx(LAYOUT.tee_position, Vector3.ONE * TOLERANCE)
-	assert_float(_floor_below(tee.global_position).y).is_equal_approx(TEE_DECK_HEIGHT, TOLERANCE)
+	assert_float(tee.global_position.y).is_equal_approx(TEE_DECK_HEIGHT, TOLERANCE)
+	assert_float(_floor_below(tee.global_position).y).is_equal_approx(
+		tee.global_position.y, TOLERANCE
+	)
 
 
 func test_the_cup_sits_where_the_layout_puts_it() -> void:
@@ -155,11 +158,12 @@ func test_the_green_is_whole_just_outside_the_cup() -> void:
 	assert_float(_floor_below(beside).y).is_equal_approx(cup.global_position.y, TOLERANCE)
 
 
-func test_a_bake_cuts_the_pocket_where_a_new_layout_puts_the_cup() -> void:
+func test_a_bake_places_the_tee_and_cuts_the_pocket_where_a_new_layout_puts_them() -> void:
 	var source: CourseBaker = (load(SOURCE_SCENE) as PackedScene).instantiate()
 	source.baked_path = FRESH_BAKE
 	source.layout = LevelLayoutData.new()
 	source.layout.cup_position = LAYOUT.cup_position + Vector3.BACK * 0.05
+	source.layout.tee_position = LAYOUT.tee_position + Vector3.BACK * 0.05
 	add_child(source)
 	auto_free(source)
 	await get_tree().process_frame
@@ -175,6 +179,10 @@ func test_a_bake_cuts_the_pocket_where_a_new_layout_puts_the_cup() -> void:
 	fresh.position = APART
 	add_child(fresh)
 	await get_tree().physics_frame
+	assert_object(fresh.tee).is_not_null()
+	assert_vector(fresh.tee.position).is_equal_approx(
+		source.layout.tee_position, Vector3.ONE * TOLERANCE
+	)
 	var cup: Cup = fresh.cup
 	assert_vector(cup.position).is_equal_approx(source.layout.cup_position, Vector3.ONE * TOLERANCE)
 	var bottom: Vector3 = _floor_below(cup.global_position)

@@ -7,7 +7,7 @@ extends EditableConfig
 @export var floor_color: Color = Color("#B9C76A")
 ## The walls the ball bounces off.
 @export var wall_color: Color = Color("#DDD3AC")
-## The tee mat. A placeholder until it is picked in the Biome Lab (DBG-02).
+## The chalk ring of the tee. A placeholder until it is picked in the Biome Lab (DBG-02).
 @export var tee_color: Color = Color("#E8E4CC")
 ## The cup's opening.
 @export var cup_color: Color = Color("#4E5A45")

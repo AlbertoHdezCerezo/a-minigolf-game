@@ -319,7 +319,7 @@ The prototype uses one biome: The Garden's field from Monument Valley under the 
 | Sky, centre | `#42405A` | Background gradient, middle |
 | Floor | `#B9C76A` | Every surface the ball rolls on, and the blocks under it |
 | Walls | `#DDD3AC` | Walls the ball bounces off |
-| Tee | to pick | The tee mat, picked in the Biome Lab (DBG-02) |
+| Tee | to pick | The tee: a chalk ring on the floor, just wider than the ball. Picked in the Biome Lab (DBG-02) |
 | Trail | to pick | The ball's trail on the floor, picked in the Biome Lab |
 | Cup | `#4E5A45` | The cup's opening |
 | Flag | `#F2542D` | The flag |
