@@ -3,14 +3,17 @@
 [ext_resource type="Script" path="res://scenes/core/tee/tee.gd" id="1_tee"]
 [ext_resource type="Material" path="res://scenes/core/tee/tee.tres" id="2_mat"]
 
-[sub_resource type="PlaneMesh" id="PlaneMesh_mat"]
+[sub_resource type="TorusMesh" id="TorusMesh_ring"]
 material = ExtResource("2_mat")
-size = Vector2(0.08, 0.08)
+inner_radius = 0.025
+outer_radius = 0.03
+rings = 48
+ring_segments = 6
 
 [node name="Tee" type="Node3D"]
 script = ExtResource("1_tee")
 
-[node name="Mat" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0005, 0)
-mesh = SubResource("PlaneMesh_mat")
+[node name="Mark" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.2, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("TorusMesh_ring")
 cast_shadow = 0
