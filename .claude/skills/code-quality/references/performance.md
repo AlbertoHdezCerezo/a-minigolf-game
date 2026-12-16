@@ -25,14 +25,14 @@ The reasoning and examples behind §8, §9 and §10 of the checklist. Based on G
 ## Physics
 
 - Gameplay in `_physics_process` (fixed tick, 60 per second by default). Keep the default; lowering it makes movement jittery and input laggy. Physics interpolation is on, so the ball moves smoothly when frames and steps don't line up, and the frame rate is capped at 60, or at a steady 30 where a platform can't hold it (ARC-01).
-- The ball is not a `RigidBody3D` (ARC-08). It is a `Node3D` moved by our own step, `BallPhysics.step(motion, delta, impacts)`, once per physics step: gravity or the slope's pull, a swept sphere against the `ground` and `walls` layers, a short check that keeps it on the ground, then the rest rule. Godot's rigid bodies are not deterministic enough for the trajectory preview to match the real shot, and their rolling, rest and bounce are hard to shape into a minigolf ball.
+- The ball is a `RigidBody3D` moved by the engine, Jolt (ARC-08). `Ball` adds rolling resistance, the rest rule and the impact signals in `_integrate_forces()`. Jolt's defaults are sized for human-scale things, so the project settings shrink its penetration slop, speculative contact distance and bounce threshold and raise its maximum angular velocity for a 21 mm ball.
 - Nothing else moves the ball: `Ball.place_at()` for the tee and resets (it also calls `reset_physics_interpolation()`, so the ball doesn't smear from its old position), `Ball.shoot()` for a shot.
-- The sweep keeps the small, fast ball from passing through a wall, so there is no `continuous_cd` to set.
+- The ball is small and fast: `continuous_cd` is on, so it never passes through a wall.
 - Shape cost, cheapest first: sphere, capsule and box, convex polygon, concave (trimesh). Trimesh only on static bodies.
 - Name collision layers in Project Settings → Layer Names → 3D Physics, and keep masks to what each body must touch.
-- The ball has no body, so an `Area3D` never sees it: holed and lost are pure checks in `HoleRules`, with `Cup.holds(point)` and the course's out-of-bounds height, called by `HoleReferee` and covered by tests (ARC-10). For anything else that needs detecting, `Area3D` signals (`body_entered`, `body_exited`) instead of checking distances every frame.
+- Holed and lost are pure checks in `HoleRules`, with `Cup.holds(point)` and the course's out-of-bounds height, called by `HoleReferee` and covered by tests (ARC-10). For anything else that needs detecting, `Area3D` signals (`body_entered`, `body_exited`) instead of checking distances every frame.
 - Bodies that can rest keep `can_sleep` on, so the engine stops simulating them.
-- The ball's tuning (radius, gravity, rolling, bounces, rest rule) in `BallConfig`, not in a `PhysicsMaterial`.
+- The ball's tuning (radius, mass, grip, gravity, rolling, bounce, rest rule) in `BallConfig`; `Ball` applies it to its body and physics material, so nothing is set by hand on either.
 - Randomness through a seeded `RandomNumberGenerator`, so a shot can be replayed.
 
 ## GPU and phones
