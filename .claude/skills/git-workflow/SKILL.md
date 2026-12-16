@@ -54,10 +54,10 @@ Refs: #<issue>, E01
 
 1. All intended changes are committed following the rules above, and the branch is rebased on the latest `main`.
 2. The work is verified: open the project in Godot and play what changed, and run the tests and checks the project has. Say in the PR body what was verified and on what (editor, phone, web build).
-3. The branch is reviewed against its ticket before it opens. Fix every blocking problem first. The review is for you, not for the PR: don't paste it into the PR body or a comment.
+3. The branch is reviewed: run the `code-reviewer` agent (`.claude/agents/code-reviewer.md`) on it, naming the issue it works on and saying how the change was verified (there is no PR body yet). Fix every **blocking** finding, consider the suggestions and questions, and run the agent again until no blocking finding is left. The review is for you, not for the PR: don't paste it into the PR body or a comment. This is not optional and needs no permission; skip it only when Alberto says so for that PR.
 4. The branch is pushed to `origin`.
 
-Before pushing a substantial update to an open PR (new behaviour, not a typo or a rename), review it again.
+Before pushing a substantial update to an open PR (new behaviour, not a typo or a rename), run step 3 again.
 
 ### Opening
 
