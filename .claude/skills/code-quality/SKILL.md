@@ -27,7 +27,7 @@ Each rule names the label the `code-reviewer` agent gives a breach: 🔴 blockin
 
 ## 1. Checks and warnings
 
-- `tools/lint.sh` passes: gdformat and gdlint on every `.gd` file, with the settings in `.gdformatrc` and `.gdlintrc`. 🔴 It needs only `uv` (`brew install uv`); `tools/lint.sh --fix` reformats. CI runs the same script when Alberto adds the `run-ci` label.
+- `tools/lint.sh` passes: gdformat and gdlint on every `.gd` file, with the settings in `.gdformatrc` and `.gdlintrc`. 🔴 It needs only `uv` (`brew install uv`); `tools/lint.sh --fix` reformats. CI runs the same script when the `run-ci` label is added to a PR.
 - The project opens and runs with no new errors or warnings in the Output and Debugger panels. 🔴
 - The GDScript warnings in the project settings stay as configured: untyped declarations, unsafe property and method access, unsafe casts and unsafe call arguments are errors; inferred declarations are allowed. Loosening one: 🔴 unless the ticket agreed it.
 - A suppression (`@warning_ignore`, `@warning_ignore_start`, `# gdlint:ignore`, `# gdlint: disable`, `# gdformat: off`) sits on the narrowest scope and carries a one-line reason. 🟡
@@ -36,7 +36,7 @@ Each rule names the label the `code-reviewer` agent gives a breach: 🔴 blockin
 ## 2. Tests
 
 - Rules the game depends on (stroke counting, the stroke limit, out of bounds and the last lie, ball rest, cup capture, unlock order) live in code that runs without the full game: a `RefCounted` class, a `Resource` method or a small scene. 🟡
-- New or changed behaviour in such code gets tests in the project's test framework, once it exists. 🔴 Until then, and for feel and visuals, the PR body says how the change was played and where (editor, phone, web build). A behaviour change with neither: 🔴
+- New or changed behaviour in such code gets tests in the project's test framework, once it exists. 🔴 Until then, and for feel and visuals, the PR body says how the change was played and where (editor, phone, web build). A behaviour change with neither: 🔴. When it can't be played yet (no web build) and the body says Alberto plays it in the editor at review, naming what to try: 🔵
 - A test can fail: it asserts on results, not on the double it set up, and goes red if the code under test is removed. Doubles stand in for dependencies, never for the unit under test. 🔴
 - One behaviour per test, named after it (`test_ball_out_of_bounds_returns_to_last_lie`). Floats compared with a tolerance. Nodes a test adds are freed by the framework's auto-free helper. 🟡
 - Tests don't depend on frame timing or unseeded randomness: they step physics or seed the generator. 🔴
