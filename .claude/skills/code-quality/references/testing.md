@@ -73,7 +73,7 @@ QA-02 asks for three levels of tests:
 - **Simulation tests** fire shots without a screen and check the outcome: the ball climbs a ramp, bounces off a bank wall, rolls across joins without a bump, drops into the cup.
 - **Scene tests** drive a drag with simulated input and check the HUD and the shot states.
 
-Each test suite names the requirement IDs it checks, such as BALL-05, in its `##` doc comment, so CI can report which requirements have tests (QA-03).
+Each test suite names the requirement IDs it checks, such as BALL-05, in its `##` doc comment (CODE-05).
 
 ## Layout
 

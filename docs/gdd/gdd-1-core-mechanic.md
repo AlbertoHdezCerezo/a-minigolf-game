@@ -898,21 +898,17 @@ No design value in code: tuning lives in configs (ARC-03), level data in resourc
 
 #### CODE-05 · Requirement IDs
 
-Every class's `##` doc comment names the requirement IDs it covers. Tests, commits and pull requests cite them too, so CI can report which requirements are covered (QA-03).
+Every class's `##` doc comment names the requirement IDs it covers. Test suites, commits and pull requests cite them too.
 
 #### QA-01 · CI on every push
 
-On every push, GitHub Actions checks the code style, runs every test without a screen and reports code coverage.
+On every push, GitHub Actions checks the code style and runs every test without a screen.
 
 #### QA-02 · Three levels of tests
 
 - **Unit tests** check logic, such as the drag thresholds, the power curve and the camera framing.
 - **Simulation tests** fire shots without a screen and check the outcome: the ball climbs a ramp, bounces off a bank wall, rolls across joins without a bump, drops into the cup.
 - **Scene tests** drive a drag with simulated input and check the HUD and the shot states.
-
-#### QA-03 · Requirement coverage
-
-Each test names the requirement IDs it checks, such as BALL-05. CI publishes which requirements have tests and which do not, next to the code coverage.
 
 #### QA-04 · Web build on itch.io
 

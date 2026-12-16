@@ -111,7 +111,7 @@ A file holding a named class is the class name in `snake_case` (`BallConfig` →
 ## Comments and docs
 
 - `##` above a class, signal, export, property or method is its documentation and shows in the editor's help. Document every public one; write it as what it does: "Returns the power of a pull…".
-- A class's doc comment names the requirement IDs it covers (CODE-05), as `Ball`'s does above. Tests, commits and pull requests cite them too, so CI can report which requirements are covered (QA-03).
+- A class's doc comment names the requirement IDs it covers (CODE-05), as `Ball`'s does above. Test suites, commits and pull requests cite them too.
 - Other comments are rare and say why: a constraint, an engine quirk with a link, a GDD decision. Never what the next line does, never commented-out code.
 - `#region Name` / `#endregion` may fold long sections in the editor; a script that needs many regions probably needs splitting.
 
