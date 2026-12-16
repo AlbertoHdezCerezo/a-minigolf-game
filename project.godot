@@ -116,3 +116,31 @@ sun_shadow_strength={
 "type": "float",
 "value": 0.0
 }
+fog_strength={
+"type": "float",
+"value": 0.0
+}
+fog_top={
+"type": "float",
+"value": -2.0
+}
+fog_bottom={
+"type": "float",
+"value": -10.0
+}
+sky_top_color={
+"type": "vec3",
+"value": Vector3(0.227451, 0.211765, 0.278431)
+}
+sky_center_color={
+"type": "vec3",
+"value": Vector3(0.258824, 0.25098, 0.352941)
+}
+sky_bottom_color={
+"type": "vec3",
+"value": Vector3(0.227451, 0.211765, 0.278431)
+}
+sky_center_height={
+"type": "float",
+"value": 0.5
+}

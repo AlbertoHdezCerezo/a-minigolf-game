@@ -1,8 +1,10 @@
 extends GdUnitTestSuite
 ## BiomeSky: it gives the world its sky environment, copies every sky setting to the sky
-## shader, and takes the environment away when the biome has no sky. SCN-05, ART-01, DBG-01.
+## shader, and takes the environment away when the biome has no sky. It also gives the same
+## settings to the world shaders, for the fog. SCN-05, SCN-06, ART-01, ARC-16, DBG-01.
 
 const BIOME_SCENE: PackedScene = preload("res://scenes/core/biome/biome.tscn")
+const Parameters = preload("res://scenes/core/biome/biome_shader_parameters.gd")
 
 var _sky: BiomeSky
 var _world_environment: WorldEnvironment
@@ -34,7 +36,7 @@ func test_apply_copies_every_sky_setting_to_the_shader() -> void:
 
 	_sky.apply(_biome)
 
-	for parameter: StringName in BiomeSky.PARAMETERS:
+	for parameter: StringName in BiomeSky.UNIFORMS:
 		(
 			assert_that(_material.get_shader_parameter(parameter))
 			. override_failure_message("%s was not copied" % parameter)
@@ -56,7 +58,7 @@ func test_every_sky_setting_has_a_uniform_in_the_shader() -> void:
 			. override_failure_message("sky.gdshader has no uniform for %s" % setting)
 			. is_true()
 		)
-		assert_bool(BiomeSky.PARAMETERS.has(StringName(setting))).is_true()
+		assert_bool(BiomeSky.UNIFORMS.has(StringName(setting))).is_true()
 
 
 func test_a_live_edit_shows_at_once() -> void:
@@ -81,3 +83,32 @@ func test_a_sky_that_comes_back_gives_the_environment_again() -> void:
 	_sky.apply(_biome)
 
 	assert_object(_world_environment.environment).is_same(BiomeSky.ENVIRONMENT)
+
+
+func test_apply_gives_the_world_shaders_the_skys_colours_as_plain_numbers() -> void:
+	_biome.sky.top_color = Color(0.1, 0.2, 0.3)
+	_biome.sky.center_color = Color(0.4, 0.5, 0.6)
+	_biome.sky.bottom_color = Color(0.7, 0.8, 0.9)
+	_biome.sky.center_height = 0.25
+
+	_sky.apply(_biome)
+
+	var top: Vector3 = Parameters.read(Parameters.SKY_TOP_COLOR)
+	var center: Vector3 = Parameters.read(Parameters.SKY_CENTER_COLOR)
+	var bottom: Vector3 = Parameters.read(Parameters.SKY_BOTTOM_COLOR)
+	assert_bool(top.is_equal_approx(Vector3(0.1, 0.2, 0.3))).is_true()
+	assert_bool(center.is_equal_approx(Vector3(0.4, 0.5, 0.6))).is_true()
+	assert_bool(bottom.is_equal_approx(Vector3(0.7, 0.8, 0.9))).is_true()
+	assert_float(Parameters.read(Parameters.SKY_CENTER_HEIGHT)).is_equal(0.25)
+
+
+func test_the_skys_colours_are_declared_as_plain_numbers() -> void:
+	# Declared as colours they would reach the world shaders changed, and the fog would no
+	# longer end in the sky's colour.
+	var colors: Array[StringName] = [
+		Parameters.SKY_TOP_COLOR, Parameters.SKY_CENTER_COLOR, Parameters.SKY_BOTTOM_COLOR
+	]
+	for parameter: StringName in colors:
+		var declared: Variant = ProjectSettings.get_setting("shader_globals/" + parameter)
+
+		assert_str(declared["type"]).is_equal("vec3")

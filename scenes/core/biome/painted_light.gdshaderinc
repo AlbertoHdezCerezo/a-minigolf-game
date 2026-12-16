@@ -12,11 +12,19 @@
 // and in light() it adds sun_visibility() to DIFFUSE_LIGHT. In the open the two parts add
 // up to the painted colour exactly; in the sun's shadow only the second one shows.
 //
+// Last, the fog (SCN-06): below a height the surface fades into the sky behind it.
+//
+//   float fog = fog_amount(world_height);
+//   ALBEDO = out_of_fog(ALBEDO, fog);
+//   EMISSION = into_fog(EMISSION, fog, SCREEN_UV);
+//
 // It expects one directional light, the biome's sun: a second one would brighten the floors
 // past their painted colour.
 //
-// BiomeAmbient writes the ambient parameters, BiomeDepth the depth's and BiomeSun the sun's
-// (ARC-16).
+// BiomeAmbient writes the ambient parameters, BiomeDepth the depth's, BiomeSun the sun's,
+// BiomeFog the fog's and BiomeSky the sky's (ARC-16).
+
+#include "res://scenes/core/biome/sky_gradient.gdshaderinc"
 
 // Tones by the way a face points. Each one multiplies the surface's colour.
 global uniform vec4 ambient_top_tint : source_color;
@@ -34,6 +42,21 @@ global uniform float depth_distance;
 // The sun only casts shadows. A strength of 0 means no sun, or no visible shadows.
 global uniform vec4 sun_shadow_tint : source_color;
 global uniform float sun_shadow_strength;
+
+// The fog under the hole: none at its top and above, complete at its bottom and below. A
+// strength of 0 switches it off.
+global uniform float fog_strength;
+global uniform float fog_top;
+global uniform float fog_bottom;
+
+// The sky's colours, as BiomeSky gives them to the sky shader. They are plain numbers, not
+// colours, on purpose: the sky blends its colours as they are picked, and the fog must blend
+// the very same numbers to end in the same colour. Measured in Godot 4.8's Compatibility
+// renderer, a block deep in the fog is the sky's colour, to within the sky's grain.
+global uniform vec3 sky_top_color;
+global uniform vec3 sky_center_color;
+global uniform vec3 sky_bottom_color;
+global uniform float sky_center_height;
 
 // How much a face points up: 1 for a floor, 0 for a wall or a ceiling, between on a slope.
 float facing_up(vec3 normal) {
@@ -85,4 +108,28 @@ vec3 lit_by_sun(vec3 color, float shadow_share) {
 // The part of a painted colour that shows even in the sun's shadow.
 vec3 kept_in_shadow(vec3 color, float shadow_share) {
 	return color - lit_by_sun(color, shadow_share);
+}
+
+// How deep a point is in the fog: 0 above it, 1 where it is complete, eased in between so the
+// fade has no visible start or end.
+float fog_amount(float height) {
+	float depth = (fog_top - height) / max(fog_top - fog_bottom, 0.001);
+	return smoothstep(0.0, 1.0, depth) * fog_strength;
+}
+
+// The sky behind a pixel: the same gradient the sky shader paints there.
+vec3 sky_behind(vec2 screen_uv) {
+	return sky_gradient(
+			sky_bottom_color, sky_center_color, sky_top_color,
+			sky_center_height, sky_height(screen_uv));
+}
+
+// The part of a surface that the sun's shadow takes away, thinned by the fog.
+vec3 out_of_fog(vec3 lit, float fog) {
+	return lit * (1.0 - fog);
+}
+
+// The part of a surface that always shows, faded into the sky behind it.
+vec3 into_fog(vec3 kept, float fog, vec2 screen_uv) {
+	return mix(kept, sky_behind(screen_uv), fog);
 }
