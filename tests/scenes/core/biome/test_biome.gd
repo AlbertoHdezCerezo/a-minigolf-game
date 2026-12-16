@@ -14,6 +14,7 @@ func before_test() -> void:
 	_config = BiomeConfig.new()
 	_config.sky = SkyConfig.new()
 	_config.ambient = AmbientConfig.new()
+	_config.depth = DepthConfig.new()
 	_config.sun = SunConfig.new()
 	_config.palette = PaletteConfig.new()
 	_config.fog = FogConfig.new()
@@ -37,21 +38,21 @@ func test_the_scene_shows_the_games_biome_on_its_own() -> void:
 func test_apply_shows_the_biome_it_is_given() -> void:
 	var other: BiomeConfig = BiomeConfig.new()
 	other.sun = SunConfig.new()
-	other.sun.energy = 0.25
+	other.sun.shadow_blur = 2.5
 
 	_biome.apply(other)
 
 	assert_object(_biome.config).is_same(other)
-	assert_float(_light.light_energy).is_equal_approx(0.25, 0.0001)
+	assert_float(_light.shadow_blur).is_equal_approx(2.5, 0.0001)
 
 
 func test_swapping_a_part_of_the_biome_shows_the_new_part() -> void:
-	var dimmer: SunConfig = SunConfig.new()
-	dimmer.energy = 0.1
+	var softer: SunConfig = SunConfig.new()
+	softer.shadow_blur = 3.0
 
-	_config.set_value(&"sun", dimmer)
+	_config.set_value(&"sun", softer)
 
-	assert_float(_light.light_energy).is_equal_approx(0.1, 0.0001)
+	assert_float(_light.shadow_blur).is_equal_approx(3.0, 0.0001)
 
 
 func test_taking_a_part_out_of_the_biome_hides_it() -> void:

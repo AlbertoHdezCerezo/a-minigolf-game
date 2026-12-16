@@ -1,11 +1,9 @@
 extends GdUnitTestSuite
-## BiomePalette: every colour of a palette has a global shader parameter of the same name to
-## be written to, and the part is left out of a biome without a palette. The writes themselves
-## cannot be read back without a screen (the headless RenderingServer returns null), so no
-## test checks them until a surface shader reads the palette (#18). ART-01, ARC-16.
+## BiomePalette: it gives the world shaders every colour of the palette, and is left out of a
+## biome without one. ART-01, ARC-16.
 
 const BIOME_SCENE: PackedScene = preload("res://scenes/core/biome/biome.tscn")
-const SETTING_PREFIX: String = "shader_globals/"
+const Parameters = preload("res://scenes/core/biome/biome_shader_parameters.gd")
 
 var _palette: BiomePalette
 var _biome: BiomeConfig
@@ -19,21 +17,31 @@ func before_test() -> void:
 	_biome.palette = PaletteConfig.new()
 
 
-func test_every_colour_of_the_palette_has_a_parameter() -> void:
+func test_apply_gives_the_shaders_every_colour_of_the_palette() -> void:
+	var hue: float = 0.0
 	for property: Dictionary in _biome.palette.get_editable_properties():
-		var setting: String = property["name"]
+		var setting: StringName = property["name"]
+		hue += 0.1
+		_biome.palette.set(setting, Color.from_hsv(hue, 1.0, 1.0))
 
+	_palette.apply(_biome)
+
+	# Each colour goes to the parameter of the same name.
+	for property: Dictionary in _biome.palette.get_editable_properties():
+		var setting: StringName = property["name"]
 		(
-			assert_bool(BiomePalette.PARAMETERS.has(StringName(setting)))
-			. override_failure_message("%s is written to no parameter" % setting)
-			. is_true()
+			assert_that(Parameters.read(setting))
+			. override_failure_message("%s was not given to the shaders" % setting)
+			. is_equal(_biome.palette.get(setting))
 		)
 
 
-func test_every_parameter_is_a_colour_of_the_palette_declared_in_the_project() -> void:
-	for parameter: StringName in BiomePalette.PARAMETERS:
-		assert_bool(_biome.palette.get(parameter) is Color).is_true()
-		assert_bool(ProjectSettings.has_setting(SETTING_PREFIX + parameter)).is_true()
+func test_a_live_edit_shows_at_once() -> void:
+	_palette.apply(_biome)
+
+	_biome.palette.set_value(&"flag_color", Color.BLUE)
+
+	assert_that(Parameters.read(Parameters.FLAG_COLOR)).is_equal(Color.BLUE)
 
 
 func test_apply_shows_the_part_under_a_biome_with_a_palette() -> void:

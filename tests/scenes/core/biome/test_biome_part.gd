@@ -43,7 +43,7 @@ func test_apply_leaves_the_part_out_of_no_biome() -> void:
 func test_a_change_of_its_settings_shows_them_again() -> void:
 	_part.apply(_biome)
 
-	_biome.sun.set_value(&"energy", 0.5)
+	_biome.sun.set_value(&"shadow_blur", 0.5)
 
 	assert_int(_part.refresh_count).is_equal(2)
 
@@ -100,6 +100,7 @@ func _full_biome() -> BiomeConfig:
 	var biome: BiomeConfig = BiomeConfig.new()
 	biome.sky = SkyConfig.new()
 	biome.ambient = AmbientConfig.new()
+	biome.depth = DepthConfig.new()
 	biome.sun = SunConfig.new()
 	biome.palette = PaletteConfig.new()
 	biome.fog = FogConfig.new()

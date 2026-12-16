@@ -1,7 +1,7 @@
 class_name PaletteConfig
 extends EditableConfig
-## The base colours of a biome's hole: floor, walls, tee, cup, flag and trail. The light and
-## the ambient fill give the side tones and shadows. ART-01.
+## The base colours of a biome's hole: floor, walls, tee, cup, flag and trail. The ambient
+## light gives each face its tone and the sun its shadows. ART-01.
 
 ## Every surface the ball rolls on, and the blocks under it.
 @export var floor_color: Color = Color("#B9C76A")
