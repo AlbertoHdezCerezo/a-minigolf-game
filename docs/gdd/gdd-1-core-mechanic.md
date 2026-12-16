@@ -348,7 +348,7 @@ The scene uses regular lighting: one directional sun that casts shadows, plus so
 | Side, shade | `#6F7D61` | Side faces turned away from the sun |
 | Shadow | `#4E5A45` | Shadows cast on the hole |
 
-The sun is warm and comes from the right of the screen, 45° above the horizon; it turns with the camera. The ambient fill is cool and bluish, which gives the sides their tones. The mockups use a sun of `#FFF09A` and a fill from `#D3D5E4` above to `#5C62D1` below. Godot lights in linear colour space, so these values are only a starting point: tune against the targets.
+The sun is warm and 45° above the horizon. It is fixed in the world: when the view turns, the light and the shadows stay where they are on the hole, and at the starting view it comes from the right of the screen. The ambient fill is cool and bluish, which gives the sides their tones. The mockups use a sun of `#FFF09A` and a fill from `#D3D5E4` above to `#5C62D1` below. Godot lights in linear colour space, so these values are only a starting point: tune against the targets.
 
 </div>
 
@@ -515,7 +515,7 @@ func get_display_name() -> String:
 | `ShotConfig` | cancel and max-power distances, power curve, maximum speed | `ShotController`, `ShotHud` |
 | `ShotHudConfig` | colour, widths, dashes, arrow, arc, opacities, fades | `ShotHud` |
 | `CameraConfig` | elevation, start angle, turning, settling, flick, margin | `CameraRig` |
-| `BiomeConfig` | four small configs: `SkyConfig`, `SunConfig`, `PaletteConfig`, `FogConfig` | `Biome` |
+| `BiomeConfig` | five small configs: `SkyConfig`, `AmbientConfig`, `SunConfig`, `PaletteConfig`, `FogConfig` | `Biome` |
 | `InputConfig` | double-press time and distance, touch size, velocity window | `InputRouter`, `Draggable3D` |
 | `OcclusionCutoutConfig` | radius, edge and ring of one cutout | `OcclusionCutout` |
 | `TrajectoryPreviewConfig` | on or off, how much to show, the line's look | `TrajectoryPreview` |
@@ -528,9 +528,10 @@ The place around the hole: sky, sun, ambient light, palette and fog (SCN-05, SCN
 
 ```
 Biome (Node3D)                       biome.gd
-├── Sky (BiomeSky)                   sky.gdshader: background gradient and ambient fill
+├── Sky (BiomeSky)                   sky.gdshader: the background gradient
 │   └── WorldEnvironment             linear tone mapping, ambient light from the sky
-├── Sun (BiomeSun)                   colour, strength, shadows; turns with the camera
+├── Ambient (BiomeAmbient)           the soft fill from above and below
+├── Sun (BiomeSun)                   colour, strength, direction, shadows
 │   └── Light (DirectionalLight3D)
 ├── Palette (BiomePalette)           floor, wall, tee, cup, flag and trail colours
 └── Fog (BiomeFog)                   fog colour and heights; biome_fog.gdshaderinc
@@ -561,8 +562,8 @@ func apply(biome: BiomeConfig) -> void:
 ```
 
 - **Colours reach the hole through global shader parameters.** `BiomePalette` and `BiomeFog` write them; the course, tee, cup, flag and trail shaders read them and never know about the biome.
-- **The sky shader does two jobs.** It draws the background gradient, and in its ambient pass it gives the cool fill from below and above that tints the sides of the blocks.
-- **The sun follows the view.** `Biome.follow_view(yaw)` turns the sun with the camera, so it always comes from the right of the screen (ART-01). `SunConfig.follows_view` can switch this off.
+- **The sky shader does two jobs, each with its own part.** It draws the background gradient, set by `BiomeSky`, and in its ambient pass it gives the cool fill from below and above that tints the sides of the blocks, set by `BiomeAmbient`. Godot only lights by direction from a sky, so the fill travels through the sky's shader while staying its own feature of a biome.
+- **The sun is fixed in the world.** `SunConfig` gives its direction and height. Turning the view changes nothing in the biome: the light and the shadows stay on the hole (ART-01).
 - **Editor preview.** `Biome` and its parts are tool scripts, so a biome can be tuned in the editor's Inspector and seen at once in the viewport.
 
 #### ARC-05 · Course, tee, cup and flag
@@ -629,7 +630,7 @@ static func nearest_rest_yaw(yaw: float, first: float) -> float:
 
 - **Two nodes, two angles.** The rig turns around the vertical axis and the pivot holds the tilt, so turning never disturbs the tilt.
 - **Same zoom at every angle.** `CameraFraming` (in `utils/scripts/`) finds the orthographic size that fits the hole's bounds over a full turn, so the ball and the HUD keep the same size on screen in every view. On phones, the hole is fitted inside the safe area.
-- **Turning.** The view follows the pointer directly while dragging; the drag direction "grabs the hole". On release it eases to the nearest of the four views. `view_turned` lets the sun follow.
+- **Turning.** The view follows the pointer directly while dragging; the drag direction "grabs the hole". On release it eases to the nearest of the four views.
 - **Projection for the shot.** `screen_to_plane(point, height)` finds where a screen point lands on a horizontal plane, used to measure the pull (ARC-12).
 
 #### ARC-07 · Occlusion cutout
