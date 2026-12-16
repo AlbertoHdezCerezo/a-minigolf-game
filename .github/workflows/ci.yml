@@ -32,7 +32,7 @@ jobs:
         with:
           # Nothing pushes, and the next step runs code from PyPI.
           persist-credentials: false
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
       - run: tools/lint.sh
 
   clear-run-ci-label:
