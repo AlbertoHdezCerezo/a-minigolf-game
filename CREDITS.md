@@ -15,6 +15,14 @@ This game uses Godot Engine, available under the following license:
 >
 > THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+## Add-ons
+
+Development tools in `addons/`, used to build and test the game, not to play it. Release exports leave them out (set in the export presets).
+
+| Add-on | Version | Author | Licence | Source |
+|---|---|---|---|---|
+| gdUnit4 | 6.2.3 | Mike Schulze and contributors | MIT, in [`addons/gdUnit4/LICENSE`](addons/gdUnit4/LICENSE) | [godot-gdunit-labs/gdUnit4](https://github.com/godot-gdunit-labs/gdUnit4/releases/tag/v6.2.3) |
+
 ## Third-party assets
 
 Every font, sound, texture and model that was not made for this game is listed here with its licence, which must allow commercial use without royalties (GDD PLAT-09).

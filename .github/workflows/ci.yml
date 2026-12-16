@@ -35,8 +35,47 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
       - run: tools/lint.sh
 
+  # Every test in tests/ with gdUnit4, headless, through the same script used locally.
+  test:
+    if: github.event.label.name == 'run-ci'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GODOT_VERSION: 4.8-stable
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Cache Godot
+        id: cache-godot
+        uses: actions/cache@v6
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux.x86_64
+      # The official build, checked against the release's published SHA-512 sums.
+      - name: Install Godot
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          base="https://github.com/godotengine/godot-builds/releases/download/$GODOT_VERSION"
+          zip="Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          mkdir -p ~/godot && cd ~/godot
+          curl -fsSLO "$base/$zip"
+          curl -fsSL "$base/SHA512-SUMS.txt" | grep " $zip\$" | sha512sum -c -
+          unzip -q "$zip" && rm "$zip"
+          mv "Godot_v${GODOT_VERSION}_linux.x86_64" godot
+      - run: tools/test.sh
+        env:
+          GODOT_BIN: /home/runner/godot/godot
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-report
+          path: reports/
+          if-no-files-found: ignore
+
   clear-run-ci-label:
-    needs: [lint]
+    needs: [lint, test]
     if: always() && github.event.label.name == 'run-ci'
     runs-on: ubuntu-latest
     timeout-minutes: 10

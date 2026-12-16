@@ -7,3 +7,6 @@
 
 # macOS
 .DS_Store
+
+# Test reports (tools/test.sh)
+/reports/
