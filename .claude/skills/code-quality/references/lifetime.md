@@ -26,12 +26,12 @@ The reasoning and examples behind §7 of the checklist. Based on Godot's notific
 1. **Everything can change while you wait.** The node or its targets may be freed, the state may have moved on. Check after every `await`:
    ```gdscript
    await get_tree().create_timer(0.4).timeout
-   if not is_instance_valid(_ball) or _ball.state != Ball.State.IN_CUP:
+   if not is_instance_valid(_level) or not _is_holed:
        return
    ```
    A freed node's own coroutines never resume, so work that must happen (saving the result) runs before the `await`.
 2. **`await` in `_ready()` returns early.** The node looks ready to others before its setup finishes. Do everything others read first; if setup truly must wait, expose an `initialized` signal.
-3. **A signal that never fires hangs forever.** Check the condition first (`if _ball.state == Ball.State.RESTING: return`), or race the signal against a timer. One wait at a time per node.
+3. **A signal that never fires hangs forever.** Check the condition first (`if _is_settled: return`), or race the signal against a timer. One wait at a time per node.
 
 `is_instance_valid()` is a lookup; don't call it per frame over many targets.
 
@@ -49,7 +49,7 @@ The reasoning and examples behind §7 of the checklist. Based on Godot's notific
 
 ## Deferred calls
 
-`call_deferred()` and `set_deferred()` run at the end of the frame. Use them to change physics state from a physics callback (`set_deferred("freeze", true)` in `body_entered`), to cross into the next frame, or to break a call cycle, with a one-line reason. Deferring everything hides ordering bugs.
+`call_deferred()` and `set_deferred()` run at the end of the frame. Use them to change physics state from a physics callback (`set_deferred("monitoring", false)` in `body_entered`), to cross into the next frame, or to break a call cycle, with a one-line reason. Deferring everything hides ordering bugs.
 
 ## Tool scripts
 

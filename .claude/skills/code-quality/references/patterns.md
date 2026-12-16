@@ -8,7 +8,7 @@ Further reading: Robert Nystrom, *Game Programming Patterns* (free at gameprogra
 
 **Idea:** an object is in exactly one state at a time; each state decides what input it accepts, what it does each tick, and which states it can move to.
 
-**Here:** the ball (resting, aiming, rolling, in cup, out of bounds), the aim gesture (idle, dragging, cancelled), the game flow (course select, playing, between holes).
+**Here:** the aim gesture (idle, dragging, armed, cancelled) and the camera rig (resting, dragged, settling). The ball needs none: it is at rest or not (`BallMotionData.is_at_rest`), and holed and lost belong to `HoleReferee` (ARC-10). Later prototypes add the game flow (course select, playing, between holes).
 
 **Smell it fixes:** booleans that can contradict each other (`is_rolling`, `can_hit`, `is_transitioning`); input handled at the wrong moment; `if` ladders in `_physics_process`.
 
@@ -16,7 +16,7 @@ Further reading: Robert Nystrom, *Game Programming Patterns* (free at gameprogra
 
 1. **Enum and `match`**, for a few states with little logic each. A setter runs the exit and enter steps, so a state can't change without them:
    ```gdscript
-   enum State { RESTING, ROLLING, IN_CUP }
+   enum State { RESTING, DRAGGED, SETTLING }
 
    signal state_changed(from: State, to: State)
 
@@ -42,11 +42,11 @@ Further reading: Robert Nystrom, *Game Programming Patterns* (free at gameprogra
 
 **Idea:** something announces "this happened"; whoever cares listens. The announcer doesn't know who listens.
 
-**Here:** the ball's `hit`, `bonked`, `stopped`, `dropped_in_cup`, `went_out_of_bounds`. Audio, haptics, trail, camera and stroke marks react without the ball knowing about them.
+**Here:** the ball's `shot_taken`, `came_to_rest`, `wall_hit`, `landed`, `left_ground` (ARC-09). Audio, particles and the trail react without the physics knowing about them.
 
 **Smell it fixes:** the ball script calling the audio player, the camera and the overlay; a change in one system breaking another.
 
-**Godot shape:** a typed `signal` on the emitter for wiring inside a scene; the `Events` autoload (signals only) for events that cross scenes. See the scenes reference for when not to use the bus.
+**Godot shape:** a typed `signal` on the emitter for wiring inside a scene; from later prototypes on, the `Events` autoload (signals only) for events that cross scenes; Prototype I has no autoloads (CODE-03). See the scenes reference for when not to use the bus.
 
 **Don't use** to command: "do this" is a method call down the tree, not a signal.
 
@@ -54,7 +54,7 @@ Further reading: Robert Nystrom, *Game Programming Patterns* (free at gameprogra
 
 **Idea:** turn an action into a small object instead of a direct call.
 
-**Here:** a `Shot` (direction, power, from which lie) built by the aim gesture and executed by the ball.
+**Here:** not needed in Prototype I: `ShotController` turns the drag into an `AimData` and calls `Ball.shoot(velocity)`, and the trajectory preview runs `BallPhysics` from the same `AimData` (ARC-12). A `Shot` object earns its place once shots are stored or replayed:
 
 ```gdscript
 class_name Shot
@@ -65,13 +65,13 @@ var direction: Vector3
 var power: float
 
 
-func impulse() -> Vector3:
-	return direction * power
+func velocity(config: ShotConfig) -> Vector3:
+	return direction * power * config.max_speed
 ```
 
 **What it gives:** replays and ghost balls, automated playtests (feed recorded shots to a hole), a trajectory preview from the same numbers, tests without touch input.
 
-**Smell it fixes:** input code applying impulses to the ball directly, impossible to test or replay.
+**Smell it fixes:** input code moving the ball directly, impossible to test or replay.
 
 **Don't use** for actions that are never stored, replayed or previewed.
 
@@ -79,17 +79,17 @@ func impulse() -> Vector3:
 
 **Idea:** describe kinds of things in data, not code: one script, many data files.
 
-**Here:** `HoleDef`, `CourseDef`, `BiomeDef`, `SurfaceDef`, `BallTuning` as Resources. A new hole or biome is a new `.tres`, not a new script.
+**Here:** `BallConfig`, `ShotConfig`, `BiomeConfig` (ARC-03) and `LevelLayoutData` (ARC-05) as Resources. A new biome is a new `.tres`, not a new script.
 
 **Smell it fixes:** one script per hole or biome; tuning numbers scattered through scripts; a designer change needing a code change.
 
-**Watch:** shared Resources are shared (duplicate before changing); player-shared content is never loaded as a Resource (resources reference).
+**Watch:** shared Resources are shared (duplicate before changing, except configs, which are edited live on purpose: ARC-03); player-shared content is never loaded as a Resource (resources reference).
 
 ## Component (composition)
 
 **Idea:** build behaviour by attaching small, focused parts instead of deep inheritance.
 
-**Here:** obstacles get child nodes like `SurfaceFriction`, `BonkFeedback` or `Mover` instead of a class tree of obstacle types. Each component exports its settings and talks to its owner through signals.
+**Here:** the ball's parts (`BallTrail`, `BallAudio`, `BallBounceParticles`) and the shared `OcclusionCutout` and `Draggable` are child nodes, most with a config of their own (ARC-07, ARC-09, ARC-11). Later, obstacles get components instead of a class tree of obstacle types.
 
 **Smell it fixes:** `class SandRampBumper extends RampBumper extends Bumper`; copy-pasted behaviour between obstacles.
 
@@ -99,7 +99,7 @@ func impulse() -> Vector3:
 
 **Idea:** create a fixed set of objects once and reuse them, instead of creating and freeing them during play.
 
-**Here:** stroke marks, trail segments, particles, one-shot sound players.
+**Here:** the bounce particles (a pool of three) and the impact records `BallPhysics` fills each step (ARC-08, ARC-09).
 
 **Godot shape:** a pool node with the scene to pool and an initial size; `acquire()` re-enables and shows an instance, `release()` hides it, stops its processing and parks it. Released objects reset their state.
 
@@ -111,11 +111,11 @@ func impulse() -> Vector3:
 
 **Idea:** swap one piece of behaviour behind a common interface.
 
-**Here:** input sources (touch, mouse, a recorded replay) feeding the same gesture events; camera framing rules per hole.
+**Here:** nothing yet: the mouse arrives as touch, so there is one input path (ARC-11). Later, a recorded replay feeding the same gestures, or camera framing rules per hole.
 
 **Godot shape:** a small base class or a `Callable` the owner is given.
 
-**Smell it fixes:** `if OS.has_feature("mobile")` branches in gameplay code.
+**Smell it fixes:** `if OS.has_feature("mobile")` branches spread through input and gameplay code. One branch in one place, as `GameLoop` quitting on desktop and restarting elsewhere (FLOW-02), needs no strategy.
 
 **Don't use** for a single implementation "in case".
 
@@ -123,9 +123,9 @@ func impulse() -> Vector3:
 
 **Idea:** a part receives what it needs instead of finding it.
 
-**Here:** the hole gives the camera its target and the ball its tuning; game-wide services (`Settings`, `Save`, `Audio`, `Events`) are the only autoloads.
+**Here:** `Level` gives the referee its ball and course, and each part its config. Prototype I has no autoloads (CODE-03); from later prototypes on, game-wide services (`Settings`, `Save`, `Audio`, `Events`) are the only ones.
 
-**Godot shape:** in order of preference, the parent connects to the child's signal, sets a `Callable`, or assigns a typed `@export` reference. Services stay few, own their data, and hold no gameplay state.
+**Godot shape:** the parent connects to the child's signal, or assigns a typed `@export` reference when the child must read or call the other node (CODE-03); a `Callable` when neither fits. Services stay few, own their data, and hold no gameplay state.
 
 **Smell it fixes:** nodes reaching up the tree or into autoloads for what they need; scenes that can't run alone.
 

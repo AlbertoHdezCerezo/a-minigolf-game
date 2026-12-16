@@ -4,15 +4,17 @@ The reasoning behind §2 of the checklist. Based on the godot-testing guidance o
 
 ## What to test
 
-The rules the game depends on, which a playtest can miss or a refactor can break quietly:
-- stroke counting, the stroke limit and the score it gives;
-- out of bounds: back to the last lie, plus one stroke;
-- ball rest detection (on a slope, on an edge, jitter);
-- cup capture (fast ball over the cup, ball on the lip);
-- unlock order, secret cups, save and load (old versions, missing fields);
-- input gestures: minimum drag, maximum power, cancel by dragging back.
+The rules the game depends on (CODE-04), which a playtest can miss or a refactor can break quietly:
+- ball physics: rolling and slowing down, ramps and rolling back, wall bounces, flight and landing;
+- ball rest detection (a slow ball, the top of a failed climb, jitter);
+- shot maths: the cancel distance, the power curve, the maximum;
+- holed and lost: a slow ball drops in, a fast one rolls over the rim, a ball off the kicker is lost;
 
-Make them testable by keeping each rule in code that runs without the whole game: a `RefCounted` class or a Resource method, called by the node that uses it. A rule buried in `_physics_process` of a big scene can only be tested by playing.
+Scene tests also cover the input gestures (QA-02): a press and drag, a double press and drag, a tap with two fingers, a cancelled drag.
+
+Later prototypes add theirs under the same rule: stroke counting and the stroke limit, the last lie, unlock order, save and load.
+
+Make them testable by keeping each rule in code that runs without the whole game: a `RefCounted` class (`BallPhysics`, `ShotMath`, `HoleRules`) or a Resource method, called by the node that uses it. A rule buried in `_physics_process` of a big scene can only be tested by playing.
 
 What not to test: the engine itself (that `add_child` works, that an export shows), private members, rendering output, one-line getters, every invalid input.
 
@@ -22,21 +24,25 @@ Feel, visuals and juice are checked by playing; the PR says how and where (edito
 
 - **They can fail.** Assert on what the code produces, not on the double you set up. Remove the code under test and the test goes red.
 - **Doubles stop at the boundary.** Replace dependencies (save storage, time, input), never the thing being tested.
-- **One behaviour each**, named for it: `test_out_of_bounds_returns_ball_to_last_lie`.
+- **One behaviour each**, named for it: `test_ball_off_the_kicker_is_lost`.
 - **Deterministic.** Step physics a known number of ticks, seed random generators, never wait on real time.
 - **Floats with a tolerance** (`assert_almost_eq`, `is_equal_approx`).
 - **Clean up.** Nodes a test adds are freed by the framework (`add_child_autofree()` in GUT, `auto_free()` in gdUnit4); signals are watched before the action that emits them.
 - **Async with limits.** Awaited signals have a timeout.
 
+## Three levels
+
+QA-02 asks for three levels of tests:
+
+- **Unit tests** check logic: the drag thresholds, the power curve, the camera framing.
+- **Simulation tests** fire shots without a screen and check the outcome: the ball climbs a ramp, bounces off a bank wall, rolls across joins without a bump, drops into the cup.
+- **Scene tests** drive a drag with simulated input and check the HUD and the shot states.
+
+Each test names the requirement IDs it checks, such as BALL-05, so CI can report which requirements have tests (QA-03).
+
 ## Layout
 
-```
-tests/
-  unit/          # rules and Resources, no scene needed
-  integration/   # a scene with its children, a hole played by a recorded Shot
-```
-
-Test files mirror what they test: `ball/ball_rest.gd` → `tests/unit/ball/test_ball_rest.gd`.
+`tests/` mirrors `scenes/` and `utils/` (ARC-02): `scenes/core/ball/ball_physics.gd` → `tests/scenes/core/ball/test_ball_physics.gd`. Two tests there check the one-way dependencies: `utils/` never uses core, and core never refers to `scenes/debug/`.
 
 ## The frameworks
 
