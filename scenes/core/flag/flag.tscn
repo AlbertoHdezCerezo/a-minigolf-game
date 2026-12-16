@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://scenes/core/flag/flag_pole.tres" id="1_pole"]
+[ext_resource type="Material" path="res://scenes/core/flag/flag.tres" id="2_cloth"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_pole"]
+material = ExtResource("1_pole")
+top_radius = 0.004
+bottom_radius = 0.004
+height = 0.26
+radial_segments = 8
+rings = 1
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_cloth"]
+material = ExtResource("2_cloth")
+size = Vector2(0.085, 0.06)
+subdivide_width = 12
+center_offset = Vector3(0.0425, 0, 0)
+orientation = 2
+
+[node name="Flag" type="Node3D"]
+
+[node name="Pole" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07, 0)
+mesh = SubResource("CylinderMesh_pole")
+
+[node name="Cloth" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.17, 0)
+mesh = SubResource("PlaneMesh_cloth")

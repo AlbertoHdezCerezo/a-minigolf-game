@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/core/flag/flag.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/wave_frequency = 12.0
+shader_parameter/wave_speed = 6.0
+shader_parameter/wave_amplitude = 0.006
