@@ -23,8 +23,13 @@ const TOLERANCE: float = 0.001
 const TEE_DECK_HEIGHT: float = 0.616
 const WALL_HEIGHT: float = 0.0378
 ## The far corner of the tee deck, behind the tee, and the outer corners the fairway turns in.
-const TEE_BACK: Vector3 = Vector3(0.1, 0.0, -0.98)
-const SQUARE_CORNERS: Array[Vector3] = [Vector3(-1.022, 0.0, 0.0), Vector3(0.0, 0.0, -0.63)]
+const TEE_BACK: Vector3 = Vector3(0.0, 0.0, -0.98)
+## Each square corner, with its two outer sides: the fairway comes in and goes out by the others.
+const SQUARE_CORNERS: Dictionary[Vector3, Array] = {
+	Vector3(-1.022, 0.0, 0.0): [Vector3.LEFT, Vector3.BACK],
+	Vector3(0.0, 0.0, -0.63): [Vector3.RIGHT, Vector3.FORWARD],
+}
+const SIDES: Array[Vector3] = [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]
 ## Two bake platforms may round a vertex differently in its last bits.
 const BAKE_TOLERANCE: float = 0.00001
 
@@ -78,11 +83,13 @@ func test_a_wall_stands_behind_the_tee() -> void:
 func test_walls_close_the_outer_sides_of_the_square_corners() -> void:
 	for corner: Vector3 in SQUARE_CORNERS:
 		var start: Vector3 = _floor_below(corner) + Vector3.UP * BALL_RADIUS
-		var walled_sides: int = 0
-		for side: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
-			walled_sides += int(_hits_wall(start, side * WALL_REACH))
-		# Open where the fairway comes in and goes out, walled on the two other sides.
-		assert_int(walled_sides).is_equal(2)
+		for side: Vector3 in SIDES:
+			var is_outer: bool = SQUARE_CORNERS[corner].has(side)
+			(
+				assert_bool(_hits_wall(start, side * WALL_REACH))
+				. override_failure_message("corner %s, side %s" % [corner, side])
+				. is_equal(is_outer)
+			)
 
 
 func test_the_kicker_has_no_walls() -> void:
