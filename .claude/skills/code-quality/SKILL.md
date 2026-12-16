@@ -27,7 +27,7 @@ Each rule names the label the `code-reviewer` agent gives a breach: 🔴 blockin
 
 ## 1. Checks and warnings
 
-- `gdformat --check .` and `gdlint .` pass on every `.gd` file, with the settings in the repo's `gdformatrc` and `.gdlintrc`. 🔴 Install once with `pipx install "gdtoolkit==4.*"`.
+- `tools/lint.sh` passes: gdformat and gdlint on every `.gd` file, with the settings in `.gdformatrc` and `.gdlintrc`. 🔴 It needs only `uv` (`brew install uv`); `tools/lint.sh --fix` reformats. CI runs the same script when Alberto adds the `run-ci` label.
 - The project opens and runs with no new errors or warnings in the Output and Debugger panels. 🔴
 - The GDScript warnings in the project settings stay as configured: untyped declarations, unsafe property and method access, unsafe casts and unsafe call arguments are errors; inferred declarations are allowed. Loosening one: 🔴 unless the ticket agreed it.
 - A suppression (`@warning_ignore`, `@warning_ignore_start`, `# gdlint:ignore`, `# gdlint: disable`, `# gdformat: off`) sits on the narrowest scope and carries a one-line reason. 🟡

@@ -41,8 +41,7 @@ Judge the diff against the part of the ticket this change says it covers. A tick
 Run what the change touches and report failures as **blocking**, with the failing output trimmed to what matters:
 
 ```bash
-gdformat --check .
-gdlint .
+tools/lint.sh   # gdformat (as a diff) and gdlint, with the pinned gdtoolkit
 ```
 
 Once the repository holds a Godot project (`project.godot` exists), also:
@@ -54,7 +53,7 @@ godot --headless --path . --fixed-fps 60 --quit-after 120  # runs the main scene
 
 An `ERROR`, `SCRIPT ERROR` or `Parse Error` line in their output is **blocking**; a new `WARNING` line is a **suggestion**. Run the test suite too once the project has one (the command is in `code-quality` §2 or its testing reference).
 
-If a check cannot run here (gdtoolkit or Godot not installed, no project yet), say which and why: a skipped check is not a passed one. For a PR, run them only when its head is what is checked out (`git rev-parse HEAD` equals `headRefOid`); never switch branches yourself, and otherwise report the checks as not run here.
+If a check cannot run here (uv or Godot not installed, no project yet), say which and why: a skipped check is not a passed one. For a PR, run them only when its head is what is checked out (`git rev-parse HEAD` equals `headRefOid`); never switch branches yourself, and otherwise report the checks as not run here.
 
 ## 4. Apply the checklist
 

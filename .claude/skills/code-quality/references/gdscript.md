@@ -139,6 +139,8 @@ Suppress one only when the code is right and the warning can't see it: `@warning
 
 ## gdtoolkit
 
-- `gdformat` formats; `gdformat --check` fails instead of changing files. `# gdformat: off` / `# gdformat: on` protect a region; `gdformatrc` sets the line length and excluded folders (`addons/`).
+`tools/lint.sh` runs both tools through `uvx` with the version pinned in one place, locally and in CI; `--fix` reformats instead of checking.
+
+- `gdformat` formats; `gdformat --check` fails instead of changing files. `# gdformat: off` / `# gdformat: on` protect a region; `.gdformatrc` sets the line length and excluded folders (`.godot/`, `addons/`).
 - `gdlint` checks names (functions, classes, signals, variables, arguments, loop variables, enums, constants, preloads), definition order, unused arguments (prefix `_` to mark one intentionally unused), pointless expressions and `pass`, duplicated loads, calls to another object's private methods, `elif`/`else` after `return`, line length, file length, number of public methods and of arguments, trailing whitespace and mixed indentation. `.gdlintrc` overrides its defaults (dump them with `gdlint -d`). `# gdlint:ignore = check-name` covers the next line; `# gdlint: disable=check-name` … `enable` a region.
 - `gdradon cc` reports cyclomatic complexity; a function it rates C or worse is worth a 🔵.
