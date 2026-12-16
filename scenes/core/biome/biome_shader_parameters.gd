@@ -26,7 +26,7 @@
 ##
 ## Three things to know when writing:
 ## [br]- The value must be of the declared type: a Color for a color, a float for a float, a
-## Vector2 for a vec2.
+## Vector2 for a vec2, a Vector3 for a vec3.
 ## [br]- A write is global and stays: it outlives the Biome that wrote it, until someone
 ## writes again. It does not change the project setting.
 ## [br]- The class is abstract because nothing ever makes one: it is used only through its
@@ -63,6 +63,20 @@ const SUN_SHADOW_TINT: StringName = &"sun_shadow_tint"
 ## 0 switches the shadows off.
 const SUN_SHADOW_STRENGTH: StringName = &"sun_shadow_strength"
 
+# Fog: the blocks under the hole fading into the sky. Written by BiomeFog.
+## 0 switches the fog off.
+const FOG_STRENGTH: StringName = &"fog_strength"
+const FOG_TOP: StringName = &"fog_top"
+const FOG_BOTTOM: StringName = &"fog_bottom"
+
+# Sky: the background's settings, for the fog to fade into. Written by BiomeSky. The three
+# colours are declared as plain numbers (vec3) and written as Vector3: the sky blends its
+# colours as they are picked, and the fog must blend the very same numbers.
+const SKY_TOP_COLOR: StringName = &"sky_top_color"
+const SKY_CENTER_COLOR: StringName = &"sky_center_color"
+const SKY_BOTTOM_COLOR: StringName = &"sky_bottom_color"
+const SKY_CENTER_HEIGHT: StringName = &"sky_center_height"
+
 ## Every parameter of the biome.
 const ALL: Array[StringName] = [
 	FLOOR_COLOR,
@@ -81,6 +95,13 @@ const ALL: Array[StringName] = [
 	DEPTH_DISTANCE,
 	SUN_SHADOW_TINT,
 	SUN_SHADOW_STRENGTH,
+	FOG_STRENGTH,
+	FOG_TOP,
+	FOG_BOTTOM,
+	SKY_TOP_COLOR,
+	SKY_CENTER_COLOR,
+	SKY_BOTTOM_COLOR,
+	SKY_CENTER_HEIGHT,
 ]
 
 # The value last written to each parameter. The RenderingServer cannot be asked for it

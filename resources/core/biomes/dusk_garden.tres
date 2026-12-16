@@ -8,13 +8,13 @@
 [ext_resource type="Script" path="res://scenes/core/biome/sky_config.gd" id="4_ol0lb"]
 [ext_resource type="Script" path="res://scenes/core/biome/sun_config.gd" id="5_v7445"]
 
-[sub_resource type="Resource" id="Resource_ol0lb"]
+[sub_resource type="Resource" id="Resource_xkbb5"]
 script = ExtResource("1_0h0x7")
 
-[sub_resource type="Resource" id="Resource_v7445"]
+[sub_resource type="Resource" id="Resource_ol0lb"]
 script = ExtResource("2_xkbb5")
 
-[sub_resource type="Resource" id="Resource_s1076"]
+[sub_resource type="Resource" id="Resource_v7445"]
 script = ExtResource("1_3quho")
 
 [sub_resource type="Resource" id="Resource_1ds7g"]
@@ -23,14 +23,14 @@ script = ExtResource("2_0h0x7")
 [sub_resource type="Resource" id="Resource_vs0pk"]
 script = ExtResource("4_ol0lb")
 
-[sub_resource type="Resource" id="Resource_0sxxd"]
+[sub_resource type="Resource" id="Resource_s1076"]
 script = ExtResource("5_v7445")
 
 [resource]
 script = ExtResource("3_xkbb5")
 sky = SubResource("Resource_vs0pk")
-ambient = SubResource("Resource_ol0lb")
-depth = SubResource("Resource_v7445")
-sun = SubResource("Resource_0sxxd")
+ambient = SubResource("Resource_xkbb5")
+depth = SubResource("Resource_ol0lb")
+sun = SubResource("Resource_s1076")
 palette = SubResource("Resource_1ds7g")
-fog = SubResource("Resource_s1076")
+fog = SubResource("Resource_v7445")

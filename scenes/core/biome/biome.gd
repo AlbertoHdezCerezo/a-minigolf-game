@@ -1,10 +1,10 @@
 @tool
 class_name Biome
 extends Node3D
-## The place around the course, taken from a BiomeConfig: sky, ambient light, depth, sun and
-## palette.
-## Each child BiomePart applies one feature; add a part to add a feature. The fog (SCN-06) is
-## not built yet. ARC-04, SCN-05, ART-01.
+## The place around the course, taken from a BiomeConfig: sky, ambient light, depth, sun,
+## palette and fog.
+## Each child BiomePart applies one feature; add a part to add a feature. ARC-04, SCN-05,
+## SCN-06, ART-01.
 
 ## The biome shown. Its parts are applied again when one of them is swapped.
 @export var config: BiomeConfig:

@@ -20,8 +20,9 @@ void fragment() {
 
 	vec3 color = painted(base_color, world_normal, world_height);
 	float shadow_share = sun_shadow_share(world_normal);
-	ALBEDO = lit_by_sun(color, shadow_share);
-	EMISSION = kept_in_shadow(color, shadow_share);
+	float fog = fog_amount(world_height);
+	ALBEDO = out_of_fog(lit_by_sun(color, shadow_share), fog);
+	EMISSION = into_fog(kept_in_shadow(color, shadow_share), fog, SCREEN_UV);
 }
 
 void light() {
