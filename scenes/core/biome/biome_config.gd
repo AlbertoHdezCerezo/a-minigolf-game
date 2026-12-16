@@ -7,9 +7,11 @@ extends EditableConfig
 
 ## The background behind the hole.
 @export var sky: SkyConfig
-## The soft light from above and below.
+## The painted tones of the faces.
 @export var ambient: AmbientConfig
-## The sun's light and shadows.
+## The darkening of walls towards their base.
+@export var depth: DepthConfig
+## The sun's place in the sky and its shadows on the floors.
 @export var sun: SunConfig
 ## The colours of the hole's surfaces.
 @export var palette: PaletteConfig

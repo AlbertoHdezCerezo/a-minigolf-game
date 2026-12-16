@@ -1,14 +1,12 @@
 extends GdUnitTestSuite
-## BiomeAmbient: it gives the sky shader the light from above and below, and switches the
-## ambient light off when the biome has none. SCN-05, ART-01, DBG-01.
+## BiomeAmbient: it gives the world shaders the tones and the light's direction, and plain
+## white tones when the biome has no ambient light. SCN-05, ART-01, ARC-16.
 
 const BIOME_SCENE: PackedScene = preload("res://scenes/core/biome/biome.tscn")
+const Parameters = preload("res://scenes/core/biome/biome_shader_parameters.gd")
+const TOLERANCE: float = 0.0001
 
 var _ambient: BiomeAmbient
-var _material: ShaderMaterial
-# Read through a variable: GDScript folds a property read straight off a constant when it
-# compiles, and would never see the change.
-var _environment: Environment = BiomeAmbient.ENVIRONMENT
 var _biome: BiomeConfig
 
 
@@ -16,48 +14,64 @@ func before_test() -> void:
 	var scene: Node = auto_free(BIOME_SCENE.instantiate())
 	add_child(scene)
 	_ambient = scene.get_node(^"Ambient")
-	_material = BiomeAmbient.ENVIRONMENT.sky.sky_material as ShaderMaterial
 	_biome = BiomeConfig.new()
 	_biome.ambient = AmbientConfig.new()
 
 
-func test_apply_gives_the_shader_the_light_from_above_and_below() -> void:
-	_biome.ambient.above_color = Color.RED
-	_biome.ambient.below_color = Color.BLUE
+func test_apply_gives_the_shaders_the_three_tones() -> void:
+	_biome.ambient.top_tint = Color.RED
+	_biome.ambient.light_side_tint = Color.GREEN
+	_biome.ambient.shade_side_tint = Color.BLUE
 
 	_ambient.apply(_biome)
 
-	assert_that(_material.get_shader_parameter(BiomeAmbient.ABOVE_COLOR)).is_equal(Color.RED)
-	assert_that(_material.get_shader_parameter(BiomeAmbient.BELOW_COLOR)).is_equal(Color.BLUE)
+	assert_that(Parameters.read(Parameters.AMBIENT_TOP_TINT)).is_equal(Color.RED)
+	assert_that(Parameters.read(Parameters.AMBIENT_LIGHT_SIDE_TINT)).is_equal(Color.GREEN)
+	assert_that(Parameters.read(Parameters.AMBIENT_SHADE_SIDE_TINT)).is_equal(Color.BLUE)
 
 
-func test_the_shader_has_a_uniform_for_each_colour() -> void:
-	var uniforms: Array[String] = []
-	for uniform: Dictionary in _material.shader.get_shader_uniform_list():
-		uniforms.append(uniform["name"])
+func test_apply_gives_the_shaders_the_direction_the_light_comes_from() -> void:
+	_biome.ambient.light_direction_degrees = 90.0
 
-	assert_array(uniforms).contains([BiomeAmbient.ABOVE_COLOR, BiomeAmbient.BELOW_COLOR])
+	_ambient.apply(_biome)
+
+	# 90° is from +X: x is the world's X, y the world's Z.
+	var direction: Vector2 = Parameters.read(Parameters.AMBIENT_LIGHT_DIRECTION)
+	assert_bool(direction.is_equal_approx(Vector2(1.0, 0.0))).is_true()
+
+
+func test_light_from_0_degrees_comes_from_plus_z() -> void:
+	var direction: Vector2 = BiomeAmbient.light_direction(0.0)
+
+	assert_float(direction.x).is_equal_approx(0.0, TOLERANCE)
+	assert_float(direction.y).is_equal_approx(1.0, TOLERANCE)
+
+
+func test_the_lights_direction_agrees_with_the_suns_at_the_same_angle() -> void:
+	var sun: Node3D = auto_free(Node3D.new())
+	sun.rotation_degrees = Vector3(-45.0, 30.0, 0.0)
+
+	var direction: Vector2 = BiomeAmbient.light_direction(30.0)
+
+	# A light shines along its -Z axis, so it comes from +Z.
+	var from: Vector3 = sun.basis.z
+	var flat_from: Vector2 = Vector2(from.x, from.z).normalized()
+	assert_bool(direction.is_equal_approx(flat_from)).is_true()
 
 
 func test_a_live_edit_shows_at_once() -> void:
 	_ambient.apply(_biome)
 
-	_biome.ambient.set_value(&"above_color", Color.WHITE)
+	_biome.ambient.set_value(&"top_tint", Color.YELLOW)
 
-	assert_that(_material.get_shader_parameter(BiomeAmbient.ABOVE_COLOR)).is_equal(Color.WHITE)
+	assert_that(Parameters.read(Parameters.AMBIENT_TOP_TINT)).is_equal(Color.YELLOW)
 
 
-func test_a_biome_without_ambient_light_switches_it_off() -> void:
+func test_a_biome_without_ambient_light_shows_every_surface_in_its_plain_colour() -> void:
 	_ambient.apply(_biome)
 
 	_ambient.apply(BiomeConfig.new())
 
-	assert_int(_environment.ambient_light_source).is_equal(Environment.AMBIENT_SOURCE_DISABLED)
-
-
-func test_ambient_light_that_comes_back_is_lit_by_the_sky_again() -> void:
-	_ambient.apply(BiomeConfig.new())
-
-	_ambient.apply(_biome)
-
-	assert_int(_environment.ambient_light_source).is_equal(Environment.AMBIENT_SOURCE_SKY)
+	assert_that(Parameters.read(Parameters.AMBIENT_TOP_TINT)).is_equal(Color.WHITE)
+	assert_that(Parameters.read(Parameters.AMBIENT_LIGHT_SIDE_TINT)).is_equal(Color.WHITE)
+	assert_that(Parameters.read(Parameters.AMBIENT_SHADE_SIDE_TINT)).is_equal(Color.WHITE)

@@ -1,19 +1,10 @@
 @tool
 class_name BiomePalette
 extends BiomePart
-## The surface colours of a biome, shared with every world shader as global shader parameters.
-## ART-01, ARC-16.
+## The surface colours of a biome, shared with every world shader (see
+## BiomeShaderParameters). ART-01, ARC-16.
 
-## The global shader parameters this part writes, each from the PaletteConfig setting of the
-## same name.
-const PARAMETERS: Array[StringName] = [
-	&"floor_color",
-	&"wall_color",
-	&"tee_color",
-	&"cup_color",
-	&"flag_color",
-	&"trail_color",
-]
+const Parameters = preload("res://scenes/core/biome/biome_shader_parameters.gd")
 
 
 func _pick(biome: BiomeConfig) -> EditableConfig:
@@ -21,5 +12,10 @@ func _pick(biome: BiomeConfig) -> EditableConfig:
 
 
 func _refresh() -> void:
-	for parameter: StringName in PARAMETERS:
-		RenderingServer.global_shader_parameter_set(parameter, _settings.get(parameter))
+	var palette := _settings as PaletteConfig
+	Parameters.write(Parameters.FLOOR_COLOR, palette.floor_color)
+	Parameters.write(Parameters.WALL_COLOR, palette.wall_color)
+	Parameters.write(Parameters.TEE_COLOR, palette.tee_color)
+	Parameters.write(Parameters.CUP_COLOR, palette.cup_color)
+	Parameters.write(Parameters.FLAG_COLOR, palette.flag_color)
+	Parameters.write(Parameters.TRAIL_COLOR, palette.trail_color)

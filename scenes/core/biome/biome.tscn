@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scenes/core/biome/biome.gd" id="1_biome"]
 [ext_resource type="Script" path="res://scenes/core/biome/biome_sky.gd" id="2_sky"]
 [ext_resource type="Script" path="res://scenes/core/biome/biome_ambient.gd" id="8_ambient"]
+[ext_resource type="Script" path="res://scenes/core/biome/biome_depth.gd" id="9_depth"]
 [ext_resource type="Script" path="res://scenes/core/biome/biome_sun.gd" id="4_sun"]
 [ext_resource type="Script" path="res://scenes/core/biome/biome_palette.gd" id="5_palette"]
 [ext_resource type="Resource" path="res://resources/core/biomes/dusk_garden.tres" id="7_biome"]
@@ -18,6 +19,9 @@ script = ExtResource("2_sky")
 
 [node name="Ambient" type="Node3D" parent="."]
 script = ExtResource("8_ambient")
+
+[node name="Depth" type="Node3D" parent="."]
+script = ExtResource("9_depth")
 
 [node name="Sun" type="Node3D" parent="."]
 script = ExtResource("4_sun")
