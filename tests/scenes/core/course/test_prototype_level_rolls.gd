@@ -14,6 +14,8 @@ const MAX_STEPS: int = 600
 ## The ball settles a hair into or above the floor; a hop lifts it further than this (#21).
 const HOP_TOLERANCE: float = 0.002
 const SPEED: float = 1.0
+## Just past the crest of the climb, before the floor of the turn-in begins.
+const TOP_OF_THE_CLIMB: float = 3.505
 ## Every shot crosses at least a corner's square before it is done.
 const MIN_TRAVEL: float = 0.15
 
@@ -82,7 +84,7 @@ func test_a_ball_rolls_across_the_lowest_level_into_the_bank_corner() -> void:
 
 
 func test_a_ball_rolls_across_the_top_of_the_climb_into_the_turn_in() -> void:
-	var lift: float = await _roll(3.52, 0.04, Vector3.ZERO, INF)
+	var lift: float = await _roll(TOP_OF_THE_CLIMB, 0.04, Vector3.ZERO, INF)
 
 	assert_float(lift).is_less(HOP_TOLERANCE)
 	assert_float(_travelled).is_greater(MIN_TRAVEL)
