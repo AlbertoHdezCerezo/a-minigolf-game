@@ -3,8 +3,8 @@ class_name CourseBaker
 extends Node3D
 ## Root of a course built by hand with CSG shapes. Bake turns it into the course scene the game
 ## loads: one mesh and one collision shape per surface type, so a surface has no seams for the
-## ball to catch on, with the cup's pocket cut into the floor where the layout puts it. Editor
-## only. ARC-05, LVL-04, SCN-03, BALL-05.
+## ball to catch on, with the tee and the cup where the layout puts them and the cup's pocket
+## cut into the floor. Editor only. ARC-05, LVL-04, SCN-03, FLOW-01, BALL-05.
 
 ## A face whose normal points up at least this much is a playing surface: floors and ramps,
 ## not the sides of the blocks or their undersides.
@@ -13,6 +13,7 @@ const FLOOR_MATERIAL: Material = preload("res://scenes/core/course/floor.tres")
 const WALLS_MATERIAL: Material = preload("res://scenes/core/course/walls.tres")
 ## Walls are livelier and smoother than the floor; CSG collision cannot carry this.
 const WALLS_PHYSICS: PhysicsMaterial = preload("res://scenes/core/course/walls_physics.tres")
+const TEE_SCENE: PackedScene = preload("res://scenes/core/tee/tee.tscn")
 const CUP_SCENE: PackedScene = preload("res://scenes/core/cup/cup.tscn")
 ## The pocket's cutter starts this far above the green, so the cut leaves no skin on top.
 const CUP_HOLE_OVERSHOOT: float = 0.01
@@ -61,6 +62,10 @@ func bake() -> Error:
 		course.queue_free()
 		cup.queue_free()
 		return ERR_CANT_CREATE
+	var tee: Tee = TEE_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+	tee.position = layout.tee_position
+	_adopt(course, course, tee)
+	course.tee = tee
 	_adopt(course, course, cup)
 	course.cup = cup
 	# The walls' tops, not their feet sunk into the floor.

@@ -4,4 +4,5 @@
 
 [resource]
 script = ExtResource("1_layout")
+tee_position = Vector3(-0.168, 0.616, -0.98)
 cup_position = Vector3(-0.7154, 0.14, -0.63)
