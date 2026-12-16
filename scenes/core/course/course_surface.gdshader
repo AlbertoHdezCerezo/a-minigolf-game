@@ -9,16 +9,23 @@ render_mode ambient_light_disabled, specular_disabled;
 
 global uniform vec4 floor_color : source_color;
 global uniform vec4 wall_color : source_color;
+global uniform vec4 cup_color : source_color;
 
 // Which of the biome's colours this surface takes, in the order of the hint below.
 const int WALL = 1;
-uniform int surface : hint_enum("Floor", "Wall") = 0;
+const int CUP = 2;
+uniform int surface : hint_enum("Floor", "Wall", "Cup") = 0;
 
 void fragment() {
 	// NORMAL and VERTEX are relative to the camera here; the light is fixed in the world.
 	vec3 world_normal = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	float world_height = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y;
-	vec3 base_color = surface == WALL ? wall_color.rgb : floor_color.rgb;
+	vec3 base_color = floor_color.rgb;
+	if (surface == WALL) {
+		base_color = wall_color.rgb;
+	} else if (surface == CUP) {
+		base_color = cup_color.rgb;
+	}
 
 	vec3 color = painted(base_color, world_normal, world_height);
 	float shadow_share = sun_shadow_share(world_normal);
