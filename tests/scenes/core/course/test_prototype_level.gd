@@ -16,7 +16,7 @@ const WALL_CHECK_STEP: float = 0.05
 const WALL_REACH: float = 0.25
 ## Sideways from the kicker, a ray this long reaches no other part of the hole.
 const KICKER_REACH: float = 0.18
-const ISLAND_CENTER: Vector3 = Vector3(-0.6594, 0.14, -0.63)
+const ISLAND_CENTER: Vector3 = Vector3(-0.7154, 0.14, -0.63)
 const ISLAND_HALF_SIZE: float = 0.14
 const TOLERANCE: float = 0.001
 

@@ -9,10 +9,10 @@ const CORNERS: Array[Vector3] = [
 	Vector3(-1.022, 0.0, 0.0),
 	Vector3(0.0, 0.0, 0.0),
 	Vector3(0.0, 0.0, -0.63),
-	Vector3(-0.3934, 0.0, -0.63),
+	Vector3(-0.4494, 0.0, -0.63),
 ]
 ## Where along the centreline the walls end and the kicker starts.
-const KICKER_START: float = 3.7954
+const KICKER_START: float = 3.8514
 ## Half the fairway between the walls.
 const HALF_PLAY: float = 0.119
 ## Half a corner's square, walls included.
