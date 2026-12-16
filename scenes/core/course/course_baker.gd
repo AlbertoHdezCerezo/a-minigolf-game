@@ -43,6 +43,11 @@ func bake() -> Error:
 	scene.pack(course)
 	var error: Error = ResourceSaver.save(scene, baked_path)
 	course.queue_free()
+	if error == OK and Engine.is_editor_hint():
+		# A tab still showing the old bake would overwrite the new one when saved. The editor's
+		# interface is reached by name: exported builds don't have it.
+		var editor: Object = Engine.get_singleton(&"EditorInterface")
+		editor.call(&"reload_scene_from_path", baked_path)
 	return error
 
 
@@ -72,6 +77,9 @@ func _add_surface(
 	_adopt(course, mesh_instance, body)
 
 	var shape: ConcavePolygonShape3D = source.bake_collision_shape()
+	if shape == null:
+		push_error("CourseBaker: %s has no shapes to bake." % source.name)
+		return mesh
 	# Thin triangles seen from behind must still stop the ball (found in #21).
 	shape.backface_collision = true
 	var collision := CollisionShape3D.new()
