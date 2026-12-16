@@ -22,8 +22,12 @@ const TOLERANCE: float = 0.001
 ## The tee deck's floor, the highest of the hole, and how far the walls stand above a floor.
 const TEE_DECK_HEIGHT: float = 0.616
 const WALL_HEIGHT: float = 0.0378
-## The far corner of the tee deck, behind the tee, and the outer corners the fairway turns in.
+## The middle of the tee deck's back edge, behind the tee.
 const TEE_BACK: Vector3 = Vector3(0.0, 0.0, -0.98)
+## A point on each side of the tee deck, beside the mouth of the fairway.
+const TEE_DECK_SIDES: Array[Vector3] = [Vector3(-0.2, 0.0, -0.815), Vector3(-0.2, 0.0, -1.145)]
+## How far below the lowest deck the ball is lost.
+const OUT_OF_BOUNDS_MARGIN: float = 0.25
 ## Each square corner, with its two outer sides: the fairway comes in and goes out by the others.
 const SQUARE_CORNERS: Dictionary[Vector3, Array] = {
 	Vector3(-1.022, 0.0, 0.0): [Vector3.LEFT, Vector3.BACK],
@@ -78,6 +82,13 @@ func test_a_wall_stands_behind_the_tee() -> void:
 	var start: Vector3 = _floor_below(TEE_BACK + Vector3.LEFT * 0.1) + Vector3.UP * BALL_RADIUS
 
 	assert_bool(_hits_wall(start, Vector3.RIGHT * WALL_REACH)).is_true()
+
+
+func test_walls_close_the_tee_deck_on_both_sides_of_the_fairways_mouth() -> void:
+	for side: Vector3 in TEE_DECK_SIDES:
+		var start: Vector3 = _floor_below(side) + Vector3.UP * BALL_RADIUS
+
+		assert_bool(_hits_wall(start, Vector3.LEFT * WALL_REACH)).is_true()
 
 
 func test_walls_close_the_outer_sides_of_the_square_corners() -> void:
@@ -139,8 +150,10 @@ func test_the_playing_bounds_cover_the_fairway_and_the_island() -> void:
 	assert_bool(_course.playing_bounds.has_point(ISLAND_CENTER)).is_true()
 
 
-func test_the_ball_is_lost_below_the_lowest_deck() -> void:
-	assert_float(_course.out_of_bounds_height).is_less(_course.playing_bounds.position.y)
+func test_the_ball_is_lost_a_margin_below_the_lowest_deck() -> void:
+	assert_float(_course.out_of_bounds_height).is_equal_approx(
+		_course.playing_bounds.position.y - OUT_OF_BOUNDS_MARGIN, TOLERANCE
+	)
 
 
 ## Catches a source edited without baking again.
@@ -162,10 +175,10 @@ func test_the_committed_course_is_the_latest_bake_of_its_source() -> void:
 		assert_float(_largest_gap(_faces(fresh, surface), _faces(_course, surface))).is_less(
 			BAKE_TOLERANCE
 		)
-	var bounds_gap: Vector3 = (
-		(fresh.playing_bounds.position - _course.playing_bounds.position).abs()
-	)
-	assert_float(bounds_gap.length()).is_less(BAKE_TOLERANCE)
+	var fresh_bounds: AABB = fresh.playing_bounds
+	var bounds: AABB = _course.playing_bounds
+	assert_float(fresh_bounds.position.distance_to(bounds.position)).is_less(BAKE_TOLERANCE)
+	assert_float(fresh_bounds.end.distance_to(bounds.end)).is_less(BAKE_TOLERANCE)
 	assert_float(fresh.out_of_bounds_height).is_equal_approx(
 		_course.out_of_bounds_height, BAKE_TOLERANCE
 	)

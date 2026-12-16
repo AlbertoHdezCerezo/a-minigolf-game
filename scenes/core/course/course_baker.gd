@@ -44,15 +44,23 @@ func bake() -> Error:
 	course.playing_bounds = _upward_bounds(floor_mesh).merge(_upward_bounds(walls_mesh))
 	course.out_of_bounds_height = course.playing_bounds.position.y - out_of_bounds_margin
 	var scene := PackedScene.new()
-	scene.pack(course)
-	var error: Error = ResourceSaver.save(scene, baked_path)
+	var error: Error = scene.pack(course)
+	if error == OK:
+		error = ResourceSaver.save(scene, baked_path)
 	course.queue_free()
 	if error == OK and Engine.is_editor_hint():
-		# A tab still showing the old bake would overwrite the new one when saved. The editor's
-		# interface is reached by name: exported builds don't have it.
-		var editor: Object = Engine.get_singleton(&"EditorInterface")
-		editor.call(&"reload_scene_from_path", baked_path)
+		_reload_in_editor()
 	return error
+
+
+## Refreshes the baked scene's tab, if it is open: a tab still showing the old bake would
+## overwrite the new one when saved. The editor's interface is reached by name, because
+## exported builds don't have it.
+func _reload_in_editor() -> void:
+	var editor: Object = Engine.get_singleton(&"EditorInterface")
+	var open_scenes: PackedStringArray = editor.call(&"get_open_scenes")
+	if open_scenes.has(baked_path):
+		editor.call(&"reload_scene_from_path", baked_path)
 
 
 ## Adds a mesh and a static body with one collision shape for `source` to `course`. Returns
