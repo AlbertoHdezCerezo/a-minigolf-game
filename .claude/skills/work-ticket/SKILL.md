@@ -43,7 +43,7 @@ All of these pass before review:
 
 ```bash
 tools/lint.sh       # gdformat and gdlint
-tools/test.sh       # every test, headless (once it exists)
+tools/test.sh       # every test, headless
 # Once project.godot exists. Godot exits 0 even on script errors, so check its output;
 # each line succeeds only when no error is printed:
 ! godot --headless --path . --import 2>&1 | grep -E "ERROR|Parse Error"
