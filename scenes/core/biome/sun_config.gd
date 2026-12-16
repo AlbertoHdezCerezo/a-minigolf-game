@@ -11,10 +11,9 @@ extends EditableConfig
 @export_group("Angle")
 ## Height of the sun above the horizon.
 @export_range(0.0, 90.0, 0.5, "suffix:°") var elevation_degrees: float = 45.0
-## Angle of the sun from the view's direction, towards the right of the screen.
-@export_range(-180.0, 180.0, 0.5, "suffix:°") var side_degrees: float = 45.0
-## Whether the sun turns with the camera, so it always lights from the same side of the screen.
-@export var follows_view: bool = true
+## Direction the sun shines from in the world, turned around the vertical axis: 0° is from
+## +Z, 90° from +X. Fixed in the world: it does not turn with the view.
+@export_range(-180.0, 180.0, 0.5, "suffix:°") var direction_degrees: float = 90.0
 
 @export_group("Shadows")
 ## Opacity of the shadows the sun casts.

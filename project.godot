@@ -49,3 +49,30 @@ common/physics_interpolation=true
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+
+[shader_globals]
+
+floor_color={
+"type": "color",
+"value": Color(0.72549, 0.780392, 0.415686, 1)
+}
+wall_color={
+"type": "color",
+"value": Color(0.866667, 0.827451, 0.67451, 1)
+}
+tee_color={
+"type": "color",
+"value": Color(0.909804, 0.894118, 0.8, 1)
+}
+cup_color={
+"type": "color",
+"value": Color(0.305882, 0.352941, 0.270588, 1)
+}
+flag_color={
+"type": "color",
+"value": Color(0.94902, 0.329412, 0.176471, 1)
+}
+trail_color={
+"type": "color",
+"value": Color(0.639216, 0.694118, 0.364706, 1)
+}

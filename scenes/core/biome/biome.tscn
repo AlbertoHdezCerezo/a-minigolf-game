@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/biome/biome.gd" id="1_biome"]
+[ext_resource type="Script" path="res://scenes/core/biome/biome_sky.gd" id="2_sky"]
+[ext_resource type="Script" path="res://scenes/core/biome/biome_ambient.gd" id="8_ambient"]
+[ext_resource type="Script" path="res://scenes/core/biome/biome_sun.gd" id="4_sun"]
+[ext_resource type="Script" path="res://scenes/core/biome/biome_palette.gd" id="5_palette"]
+[ext_resource type="Resource" path="res://resources/core/biomes/dusk_garden.tres" id="7_biome"]
+
+[node name="Biome" type="Node3D"]
+script = ExtResource("1_biome")
+config = ExtResource("7_biome")
+
+[node name="Sky" type="Node3D" parent="."]
+script = ExtResource("2_sky")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="Sky"]
+
+[node name="Ambient" type="Node3D" parent="."]
+script = ExtResource("8_ambient")
+
+[node name="Sun" type="Node3D" parent="."]
+script = ExtResource("4_sun")
+
+[node name="Light" type="DirectionalLight3D" parent="Sun"]
+shadow_enabled = true
+directional_shadow_mode = 0
+directional_shadow_max_distance = 40.0
+
+[node name="Palette" type="Node3D" parent="."]
+script = ExtResource("5_palette")
