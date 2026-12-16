@@ -118,7 +118,7 @@ The scene has lights that cast shadows, so the player can read heights, the drop
 
 #### SCN-06 · Fog under the hole
 
-Below the lowest deck, the blocks fade into the colour of the sky, so the hole floats and only its playing surfaces need to fit on screen. The fog depends on height in the world, not on distance from the camera, so every deck stays solid and the heights between decks still read.
+Below the lowest deck, the blocks fade into the sky behind them, as in IsoPutt (REF-03), so the hole floats and only its playing surfaces need to fit on screen. The fog depends on height in the world, not on distance from the camera, so every deck stays solid and the heights between decks still read.
 
 #### SCN-07 · Ball always visible
 
@@ -535,7 +535,7 @@ Biome (Node3D)                       biome.gd
 ├── Sun (BiomeSun)                   direction, height and the shadows on the floors
 │   └── Light (DirectionalLight3D)
 ├── Palette (BiomePalette)           floor, wall, tee, cup, flag and trail colours
-└── Fog (BiomeFog)                   fog colour and heights; biome_fog.gdshaderinc
+└── Fog (BiomeFog)                   the heights between which the blocks fade into the sky
 ```
 
 ```gdscript
@@ -562,10 +562,11 @@ func apply(biome: BiomeConfig) -> void:
 @abstract func _refresh() -> void
 ```
 
-- **Colours reach the hole through global shader parameters.** `BiomePalette`, `BiomeAmbient`, `BiomeDepth`, `BiomeSun` and `BiomeFog` write them through `BiomeShaderParameters` (ARC-16); the course, tee, cup, flag and trail shaders read them and never know about the biome.
+- **Colours reach the hole through global shader parameters.** `BiomePalette`, `BiomeAmbient`, `BiomeDepth`, `BiomeSun`, `BiomeFog` and `BiomeSky` write them through `BiomeShaderParameters` (ARC-16); the course, tee, cup, flag and trail shaders read them and never know about the biome.
 - **The light is painted by the surface shaders.** Every world shader includes `painted_light.gdshaderinc`, which gives a surface its tone from the way it points and from its height (ART-01). `BiomeAmbient` writes the tones and the light's direction, `BiomeDepth` the darkening of walls towards their base. A biome without the first shows every surface in its plain colour; one without the second has flat walls. Godot's own ambient light is off.
 - **The sun only casts shadows, on the floors.** `SunConfig` gives its direction, its height and the shadow's tone. In the shader the sun's light is reduced to "in the open or not", and a surface shows the shadow by how much it points up: all of it on a floor, none on a wall. A biome without a sun has no shadows and loses nothing else.
 - **The sun and the light are fixed in the world.** Turning the view changes nothing in the biome: the tones and the shadows stay on the hole (ART-01).
+- **The fog has no colour of its own.** A block in the fog fades into the sky's colour at its own place on the screen, worked out by the same function the sky shader uses (`sky_gradient.gdshaderinc`), so it ends in exactly what is behind it, whatever the sky's gradient. It looks like the block turning transparent, without the cost and the sorting of real transparency. `BiomeSky` gives its colours to the world shaders for this, and a biome without a sky has no fog.
 - **The camera's far plane stays close.** With the far plane left at Godot's default of 4000 m the sun's shadows fade to almost nothing; at 80 m they are sharp.
 - **Editor preview.** `Biome` and its parts are tool scripts, so a biome can be tuned in the editor's Inspector and seen at once in the viewport.
 
@@ -895,11 +896,12 @@ The parameters and their owners:
 | `ambient_top_tint` `ambient_light_side_tint`<br>`ambient_shade_side_tint` `ambient_light_direction` | `BiomeAmbient` | every world shader |
 | `depth_strength` `depth_tint`<br>`depth_top_height` `depth_distance` | `BiomeDepth` | every world shader |
 | `sun_shadow_tint` `sun_shadow_strength` | `BiomeSun` | every world shader |
-| `fog_color` `fog_top` `fog_bottom` | `BiomeFog` | every world shader |
+| `fog_strength` `fog_top` `fog_bottom` | `BiomeFog` | every world shader |
+| `sky_top_color` `sky_center_color`<br>`sky_bottom_color` `sky_center_height` | `BiomeSky` | every world shader |
 | `wind_direction` `wind_strength` | project defaults for now | flag |
 | `cutout_0…3` `cutout_look_0…3`<br>`cutout_ring_color_0…3` | `OcclusionCutout` | course, cup, flag, trail |
 
-Before building on them, one small test scene checks four things in the Compatibility renderer: the painted light with the sun's shadows, global shader parameters, the `FOG` output of a spatial shader, and `IN_SHADOW_PASS`.
+Before building on them, one small test scene checks four things in the Compatibility renderer: the painted light with the sun's shadows, global shader parameters, the fog fading into the sky, and `IN_SHADOW_PASS`.
 
 ### 4.3 · Conventions and quality
 
