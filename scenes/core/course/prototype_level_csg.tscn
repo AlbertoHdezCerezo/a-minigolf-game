@@ -2,161 +2,161 @@
 
 [ext_resource type="Script" path="res://scenes/core/course/course_baker.gd" id="1_mersd"]
 
-[node name="PrototypeLevelCsg" type="Node3D" unique_id=858875286]
+[node name="PrototypeLevelCsg" type="Node3D" unique_id=779674393]
 script = ExtResource("1_mersd")
 baked_path = "res://scenes/core/course/prototype_level.tscn"
 
-[node name="Floor" type="CSGCombiner3D" parent="." unique_id=1147031626]
+[node name="Floor" type="CSGCombiner3D" parent="." unique_id=590116374]
 unique_name_in_owner = true
 
-[node name="TeeDeck" type="CSGPolygon3D" parent="Floor" unique_id=1440961133]
+[node name="TeeDeck" type="CSGPolygon3D" parent="Floor" unique_id=100433266]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -1.19)
-polygon = PackedVector2Array(0, -0.56, 0.336, -0.56, 0.336, 0.616, 0, 0.616)
+polygon = PackedVector2Array(0, -1.4, 0.336, -1.4, 0.336, 0.616, 0, 0.616)
 depth = 0.42
 
-[node name="BackStretch" type="CSGPolygon3D" parent="Floor" unique_id=1751240803]
+[node name="BackStretch" type="CSGPolygon3D" parent="Floor" unique_id=1797069198]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -1.1214)
-polygon = PackedVector2Array(0, -0.56, 0.364, -0.56, 0.7, -0.56, 1.1634, -0.56, 1.1634, 0.448, 0.7, 0.448, 0.364, 0.616, 0, 0.616)
+polygon = PackedVector2Array(0, -1.4, 0.364, -1.4, 0.7, -1.4, 1.1634, -1.4, 1.1634, 0.448, 0.7, 0.448, 0.364, 0.616, 0, 0.616)
 depth = 0.2828
 
-[node name="LeftStretch" type="CSGPolygon3D" parent="Floor" unique_id=957817830]
+[node name="LeftStretch" type="CSGPolygon3D" parent="Floor" unique_id=1993336659]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -1.1634, 0, -0.98)
-polygon = PackedVector2Array(-0.1414, -0.56, 0.308, -0.56, 0.7, -0.56, 1.1214, -0.56, 1.1214, 0.238, 0.7, 0.238, 0.308, 0.448, -0.1414, 0.448)
+polygon = PackedVector2Array(-0.1414, -1.4, 0.308, -1.4, 0.7, -1.4, 1.1214, -1.4, 1.1214, 0.238, 0.7, 0.238, 0.308, 0.448, -0.1414, 0.448)
 depth = 0.2828
 
-[node name="FrontStretch" type="CSGPolygon3D" parent="Floor" unique_id=12965827]
+[node name="FrontStretch" type="CSGPolygon3D" parent="Floor" unique_id=916812753]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.0220001, 0, 0.1414)
-polygon = PackedVector2Array(-0.1414, -0.56, 0.322, -0.56, 0.77, -0.56, 1.1634, -0.56, 1.1634, 0, 0.77, 0, 0.322, 0.238, -0.1414, 0.238)
+polygon = PackedVector2Array(-0.1414, -1.4, 0.322, -1.4, 0.77, -1.4, 1.1634, -1.4, 1.1634, 0, 0.77, 0, 0.322, 0.238, -0.1414, 0.238)
 depth = 0.2828
 
-[node name="ClimbStretch" type="CSGPolygon3D" parent="Floor" unique_id=1330117188]
+[node name="ClimbStretch" type="CSGPolygon3D" parent="Floor" unique_id=637409595]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0.1414, 0, 0)
-polygon = PackedVector2Array(-0.1414, -0.56, 0.154, -0.56, 0.476, -0.56, 0.7714, -0.56, 0.7714, 0.126, 0.476, 0.126, 0.154, 0, -0.1414, 0)
+polygon = PackedVector2Array(-0.1414, -1.4, 0.154, -1.4, 0.476, -1.4, 0.7714, -1.4, 0.7714, 0.126, 0.476, 0.126, 0.154, 0, -0.1414, 0)
 depth = 0.2828
 
-[node name="KickerStretch" type="CSGPolygon3D" parent="Floor" unique_id=2143753590]
+[node name="KickerStretch" type="CSGPolygon3D" parent="Floor" unique_id=1748839117]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -0.77140003)
-polygon = PackedVector2Array(-0.1414, -0.56, 0.1974, -0.56, 0.4494, -0.56, 0.4494, 0.203, 0.1974, 0.126, -0.1414, 0.126)
+polygon = PackedVector2Array(-0.1414, -1.4, 0.1974, -1.4, 0.4494, -1.4, 0.4494, 0.203, 0.1974, 0.126, -0.1414, 0.126)
 depth = 0.2828
 
-[node name="BackBankCut" type="CSGBox3D" parent="Floor" unique_id=1506628137]
+[node name="BackBankCut" type="CSGBox3D" parent="Floor" unique_id=1598486997]
 transform = Transform3D(-0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, -0.70710677, -1.1526734, 0.448, -1.1106733)
 operation = 2
-size = Vector3(0.59593964, 2.8, 0.2828)
+size = Vector3(0.59593964, 5.6, 0.2828)
 
-[node name="FrontBankCut" type="CSGBox3D" parent="Floor" unique_id=816291916]
+[node name="FrontBankCut" type="CSGBox3D" parent="Floor" unique_id=1743904745]
 transform = Transform3D(0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, 0.70710677, 0.13067333, 0, 0.13067333)
 operation = 2
-size = Vector3(0.59593964, 2.8, 0.2828)
+size = Vector3(0.59593964, 5.6, 0.2828)
 
-[node name="IslandGreen" type="CSGBox3D" parent="Floor" unique_id=149994606]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -0.71540004, -0.21000001, -0.63)
-size = Vector3(0.28, 0.7, 0.28)
+[node name="IslandGreen" type="CSGBox3D" parent="Floor" unique_id=286701028]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -0.71540004, -0.63, -0.63)
+size = Vector3(0.28, 1.54, 0.28)
 
-[node name="Walls" type="CSGCombiner3D" parent="." unique_id=2026208803]
+[node name="Walls" type="CSGCombiner3D" parent="." unique_id=997448095]
 unique_name_in_owner = true
 
-[node name="TeeBack" type="CSGPolygon3D" parent="Walls" unique_id=1461823510]
+[node name="TeeBack" type="CSGPolygon3D" parent="Walls" unique_id=1858817019]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -1.19)
 polygon = PackedVector2Array(0, 0.6062, 0.0224, 0.6062, 0.0224, 0.6538, 0, 0.6538)
 depth = 0.42
 
-[node name="TeeSideA" type="CSGPolygon3D" parent="Walls" unique_id=432039347]
+[node name="TeeSideA" type="CSGPolygon3D" parent="Walls" unique_id=1890961128]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -0.7924)
 polygon = PackedVector2Array(0, 0.6062, 0.336, 0.6062, 0.336, 0.6538, 0, 0.6538)
 depth = 0.0224
 
-[node name="TeeSideB" type="CSGPolygon3D" parent="Walls" unique_id=1935192466]
+[node name="TeeSideB" type="CSGPolygon3D" parent="Walls" unique_id=697166398]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -1.19)
 polygon = PackedVector2Array(0, 0.6062, 0.336, 0.6062, 0.336, 0.6538, 0, 0.6538)
 depth = 0.0224
 
-[node name="TeeStepA" type="CSGPolygon3D" parent="Walls" unique_id=1260466855]
+[node name="TeeStepA" type="CSGPolygon3D" parent="Walls" unique_id=8642055]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -0.861)
 polygon = PackedVector2Array(0.3136, 0.6062, 0.336, 0.6062, 0.336, 0.6538, 0.3136, 0.6538)
 depth = 0.091
 
-[node name="TeeStepB" type="CSGPolygon3D" parent="Walls" unique_id=126751952]
+[node name="TeeStepB" type="CSGPolygon3D" parent="Walls" unique_id=1000232844]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -1.19)
 polygon = PackedVector2Array(0.3136, 0.6062, 0.336, 0.6062, 0.336, 0.6538, 0.3136, 0.6538)
 depth = 0.091
 
-[node name="BackWallA" type="CSGPolygon3D" parent="Walls" unique_id=1678615478]
+[node name="BackWallA" type="CSGPolygon3D" parent="Walls" unique_id=1096511185]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -0.861)
 polygon = PackedVector2Array(0.3136, 0.6062, 0.364, 0.6062, 0.7, 0.4382, 0.903, 0.4382, 0.903, 0.4858, 0.7, 0.4858, 0.364, 0.6538, 0.3136, 0.6538)
 depth = 0.0224
 
-[node name="BackWallB" type="CSGPolygon3D" parent="Walls" unique_id=862894796]
+[node name="BackWallB" type="CSGPolygon3D" parent="Walls" unique_id=737416475]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -1.1214)
 polygon = PackedVector2Array(0.3136, 0.6062, 0.364, 0.6062, 0.7, 0.4382, 1.1634, 0.4382, 1.1634, 0.4858, 0.7, 0.4858, 0.364, 0.6538, 0.3136, 0.6538)
 depth = 0.0224
 
-[node name="LeftWallA" type="CSGPolygon3D" parent="Walls" unique_id=1546170280]
+[node name="LeftWallA" type="CSGPolygon3D" parent="Walls" unique_id=447877426]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.90300006, 0, -0.98)
 polygon = PackedVector2Array(0.119, 0.4382, 0.308, 0.4382, 0.7, 0.2282, 0.861, 0.2282, 0.861, 0.2758, 0.7, 0.2758, 0.308, 0.4858, 0.119, 0.4858)
 depth = 0.0224
 
-[node name="LeftWallB" type="CSGPolygon3D" parent="Walls" unique_id=1757239738]
+[node name="LeftWallB" type="CSGPolygon3D" parent="Walls" unique_id=707929256]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -1.1634, 0, -0.98)
 polygon = PackedVector2Array(-0.1414, 0.4382, 0.308, 0.4382, 0.7, 0.2282, 1.1214, 0.2282, 1.1214, 0.2758, 0.7, 0.2758, 0.308, 0.4858, -0.1414, 0.4858)
 depth = 0.0224
 
-[node name="FrontWallA" type="CSGPolygon3D" parent="Walls" unique_id=808643554]
+[node name="FrontWallA" type="CSGPolygon3D" parent="Walls" unique_id=686487646]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.0220001, 0, -0.119)
 polygon = PackedVector2Array(0.119, 0.2282, 0.322, 0.2282, 0.77, -0.0098, 0.903, -0.0098, 0.903, 0.0378, 0.77, 0.0378, 0.322, 0.2758, 0.119, 0.2758)
 depth = 0.0224
 
-[node name="FrontWallB" type="CSGPolygon3D" parent="Walls" unique_id=1548536123]
+[node name="FrontWallB" type="CSGPolygon3D" parent="Walls" unique_id=1862213208]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.0220001, 0, 0.1414)
 polygon = PackedVector2Array(-0.1414, 0.2282, 0.322, 0.2282, 0.77, -0.0098, 1.1634, -0.0098, 1.1634, 0.0378, 0.77, 0.0378, 0.322, 0.2758, -0.1414, 0.2758)
 depth = 0.0224
 
-[node name="ClimbWallA" type="CSGPolygon3D" parent="Walls" unique_id=341771414]
+[node name="ClimbWallA" type="CSGPolygon3D" parent="Walls" unique_id=1451707324]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -0.119, 0, 0)
 polygon = PackedVector2Array(0.119, -0.0098, 0.154, -0.0098, 0.476, 0.1162, 0.511, 0.1162, 0.511, 0.1638, 0.476, 0.1638, 0.154, 0.0378, 0.119, 0.0378)
 depth = 0.0224
 
-[node name="ClimbWallB" type="CSGPolygon3D" parent="Walls" unique_id=275690532]
+[node name="ClimbWallB" type="CSGPolygon3D" parent="Walls" unique_id=1442380799]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0.1414, 0, 0)
 polygon = PackedVector2Array(-0.1414, -0.0098, 0.154, -0.0098, 0.476, 0.1162, 0.7714, 0.1162, 0.7714, 0.1638, 0.476, 0.1638, 0.154, 0.0378, -0.1414, 0.0378)
 depth = 0.0224
 
-[node name="KickerWallA" type="CSGPolygon3D" parent="Walls" unique_id=1980854636]
+[node name="KickerWallA" type="CSGPolygon3D" parent="Walls" unique_id=835934681]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -0.51100004)
 polygon = PackedVector2Array(0.119, 0.1162, 0.1974, 0.1162, 0.1974, 0.1638, 0.119, 0.1638)
 depth = 0.0224
 
-[node name="KickerWallB" type="CSGPolygon3D" parent="Walls" unique_id=351775113]
+[node name="KickerWallB" type="CSGPolygon3D" parent="Walls" unique_id=1858156716]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -0.77140003)
 polygon = PackedVector2Array(-0.1414, 0.1162, 0.1974, 0.1162, 0.1974, 0.1638, -0.1414, 0.1638)
 depth = 0.0224
 
-[node name="BackBankCut" type="CSGBox3D" parent="Walls" unique_id=2146615864]
+[node name="BackBankCut" type="CSGBox3D" parent="Walls" unique_id=406895975]
 transform = Transform3D(-0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, -0.70710677, -1.1526734, 0.448, -1.1106733)
 operation = 2
-size = Vector3(0.59593964, 2.8, 0.2828)
+size = Vector3(0.59593964, 5.6, 0.2828)
 
-[node name="BackBank" type="CSGBox3D" parent="Walls" unique_id=1231328086]
+[node name="BackBank" type="CSGBox3D" parent="Walls" unique_id=1599069747]
 transform = Transform3D(-0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, -0.70710677, -1.0447688, 0.46199998, -1.0027689)
 size = Vector3(0.31313962, 0.0476, 0.0224)
 
-[node name="FrontBankCut" type="CSGBox3D" parent="Walls" unique_id=1732414588]
+[node name="FrontBankCut" type="CSGBox3D" parent="Walls" unique_id=1119125858]
 transform = Transform3D(0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, 0.70710677, 0.13067333, 0, 0.13067333)
 operation = 2
-size = Vector3(0.59593964, 2.8, 0.2828)
+size = Vector3(0.59593964, 5.6, 0.2828)
 
-[node name="FrontBank" type="CSGBox3D" parent="Walls" unique_id=881012289]
+[node name="FrontBank" type="CSGBox3D" parent="Walls" unique_id=1684823186]
 transform = Transform3D(0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, 0.70710677, 0.022768836, 0.014, 0.022768836)
 size = Vector3(0.31313962, 0.0476, 0.0224)
 
-[node name="IslandFar" type="CSGBox3D" parent="Walls" unique_id=348022982]
+[node name="IslandFar" type="CSGBox3D" parent="Walls" unique_id=1161729424]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -0.8442, 0.154, -0.63)
 size = Vector3(0.0224, 0.0476, 0.28)
 
-[node name="IslandSideA" type="CSGBox3D" parent="Walls" unique_id=1766030444]
+[node name="IslandSideA" type="CSGBox3D" parent="Walls" unique_id=1565412528]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -0.71540004, 0.154, -0.5012)
 size = Vector3(0.28, 0.0476, 0.0224)
 
-[node name="IslandSideB" type="CSGBox3D" parent="Walls" unique_id=518525986]
+[node name="IslandSideB" type="CSGBox3D" parent="Walls" unique_id=667750111]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -0.71540004, 0.154, -0.7588)
 size = Vector3(0.28, 0.0476, 0.0224)
