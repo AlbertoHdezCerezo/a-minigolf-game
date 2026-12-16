@@ -1,0 +1,9 @@
+# Godot 4: the editor's cache and imported files, rebuilt on import
+.godot/
+/android/
+
+# Exported builds
+/build/
+
+# macOS
+.DS_Store
