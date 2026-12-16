@@ -22,7 +22,7 @@
 ## [br]- in a shader, as a [code]global uniform[/code] of the same name.
 ## [br]The specs check that every constant is declared, that every declared parameter is a
 ## constant, and that every one a shader reads is a constant. A parameter may wait for its
-## shader: the tee and trail colours do.
+## shader: the trail colour does.
 ##
 ## Three things to know when writing:
 ## [br]- The value must be of the declared type: a Color for a color, a float for a float, a
