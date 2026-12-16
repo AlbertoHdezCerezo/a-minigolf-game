@@ -127,6 +127,13 @@ func test_the_island_is_walled_on_three_sides_and_open_towards_the_kicker() -> v
 	assert_bool(_hits_wall(start, Vector3.RIGHT * reach)).is_false()
 
 
+func test_the_tee_sits_where_the_layout_puts_it_on_the_tee_deck() -> void:
+	var tee: Tee = _course.tee
+
+	assert_vector(tee.global_position).is_equal_approx(LAYOUT.tee_position, Vector3.ONE * TOLERANCE)
+	assert_float(_floor_below(tee.global_position).y).is_equal_approx(TEE_DECK_HEIGHT, TOLERANCE)
+
+
 func test_the_cup_sits_where_the_layout_puts_it() -> void:
 	assert_vector(_course.cup.global_position).is_equal_approx(
 		LAYOUT.cup_position, Vector3.ONE * TOLERANCE
