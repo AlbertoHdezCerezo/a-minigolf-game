@@ -33,7 +33,7 @@ The script of a config goes with the scene it configures (`ball/ball_config.gd`)
 - Collections are typed: `@export var biomes: Array[BiomeConfig] = []`.
 - Use the specific export hints: `@export_range`, `@export_enum`, `@export_file("*.tscn")`, `@export_multiline`, `@export_flags`.
 - Keep Resources to data and small pure helpers (`get_display_name()`). Behaviour that needs the tree belongs in a node.
-- Split by concern: a `BallConfig`, a `ShotConfig`, a `CameraConfig` rather than one `GameConfig` with everything; `BiomeConfig` is made of five small ones.
+- Split by concern: a `BallConfig`, a `ShotConfig`, a `CameraConfig` rather than one `GameConfig` with everything; `BiomeConfig` is made of six small ones.
 
 Prefer a Resource to a `Dictionary` (no types, no editor), to exported values scattered over scenes (not reusable), and to an autoload (hard to test).
 
