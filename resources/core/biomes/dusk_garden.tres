@@ -22,6 +22,7 @@ bottom = -1.3
 
 [sub_resource type="Resource" id="Resource_1ds7g"]
 script = ExtResource("2_0h0x7")
+tee_color = Color(0.96, 0.95, 0.92, 1)
 
 [sub_resource type="Resource" id="Resource_vs0pk"]
 script = ExtResource("4_ol0lb")
