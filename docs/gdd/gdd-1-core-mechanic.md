@@ -233,6 +233,12 @@ A scene that shows the real hole, for making and tuning biomes. It switches betw
 
 While aiming, an animated dashed line can show the path the ball will take: along the floor, off the walls and through the air. It is off by default, and how much of the path it shows can be limited, from a short guide to the full path to where the ball stops. It helps us design holes and judge how easy their solution is to find. It is never part of the game.
 
+It waits: the physics engine cannot run the ball ahead of time (ARC-08), so the path cannot be computed while aiming. One way to build it later is to play the shot out of sight once the aim settles, and draw the path it took.
+
+#### DBG-04 · Keyboard aim
+
+On desktop, the shot can also be aimed with the keyboard: the direction and the power are set with the arrow keys and shown as numbers, and a key shoots. It gives exact shots that can be repeated, for tuning the ball and judging holes. It is never part of the game.
+
 ## 3 · Art direction
 
 ### 3.1 · Inspiration and references
@@ -417,7 +423,7 @@ The reference screen is the current iPhone Pro: 1206 × 2622 pixels, a 19.5:9 po
 
 #### PLAT-08 · Performance
 
-The game aims for 60 frames per second on the reference phone (PLAT-07) and on a mid-range phone. Where a device cannot hold 60, the game runs at a steady 30 instead: a stable lower rate feels better than one that keeps jumping between the two. The ball behaves exactly the same at either rate (ARC-01).
+The game aims for 60 frames per second on the reference phone (PLAT-07) and on a mid-range phone. Where a device cannot hold 60, the game runs at a steady 30 instead: a stable lower rate feels better than one that keeps jumping between the two. The ball behaves the same at either rate (ARC-01).
 
 #### PLAT-09 · Royalty-free assets
 
@@ -435,8 +441,8 @@ The architecture rests on a few ideas:
 
 - **Small scenes, composed.** Each concept is its own scene with its own folder. A parent places its children and wires their signals: it calls down, and children signal up.
 - **Values in configs.** Every value we tune lives in a `*Config` resource that can be edited live while playing (DBG-01). No design value is written in code.
-- **Rules without the game.** The ball physics, the shot maths and the hole rules are plain classes that run without the scene tree, so tests can check them directly (QA-02).
-- **Our own ball physics.** The ball moves with a small physics step of our own, built on Godot's collision queries. It behaves the same on every device and every frame rate, tests can replay it exactly, and the trajectory preview (DBG-03) can predict it.
+- **Rules without the game.** The shot maths and the hole rules are plain classes that run without the scene tree, so tests can check them directly (QA-02).
+- **The engine's physics, tuned.** The ball is a rigid body that Godot's physics engine moves, with the engine's settings sized for a small ball and a little code of ours for rolling resistance and the rest rule (ARC-08). Tests fire real shots at it without a screen (QA-02).
 - **Shared building blocks.** Code that knows nothing about minigolf lives in `utils/`, so later prototypes and other games can reuse it.
 
 ![Diagram · Folders, libraries and how they depend on each other](assets/diagrams/arc-packages.svg)
@@ -453,7 +459,7 @@ The architecture rests on a few ideas:
 
 #### ARC-01 · Frame rate and physics steps
 
-- **Physics apart from drawing.** The ball's physics runs at a fixed number of steps per second (60, Godot's default), separate from how often the screen is drawn. The ball moves exactly the same at 30 or 60 frames per second, and the simulation tests (QA-02) give the same result as the game.
+- **Physics apart from drawing.** The ball's physics runs at a fixed number of steps per second (60, Godot's default), separate from how often the screen is drawn. The ball moves the same at 30 or 60 frames per second, and the simulation tests (QA-02) fire the same ball the game plays.
 - **Smooth movement.** Godot's physics interpolation draws the ball between physics steps, so it moves smoothly when frames and steps don't line up.
 - **A fixed cap.** The frame rate is capped at 60, also on 120 Hz screens, to save battery and make every device feel the same. Where a platform cannot hold 60, its cap is set to 30 with a project-setting override for that platform. The rate is never left to swing between the two.
 - **A frame budget.** At 60 frames per second each frame has 16.6 ms. The costs to watch on a phone are the sun's shadows, the particles and the number of draw calls. The painted light is a few multiplications per pixel and no extra pass, so it costs next to nothing during play.
@@ -467,7 +473,8 @@ scenes/                 one folder per scene, holding its scripts, shaders and m
   core/                 the game: game_loop, level, biome, course, tee, cup, flag,
                         ball, camera_rig, shot_controller, shot_hud
   debug/                development tools, left out of release builds: debug_game,
-                        config_panel, biome_lab, trajectory_preview, performance_overlay
+                        config_panel, biome_lab, keyboard_aim, trajectory_preview,
+                        performance_overlay
 utils/                  shared building blocks that know nothing about minigolf
   nodes/                node components: draggable, draggable_3d, input_router, occlusion_cutout
   resources/            resource classes: editable_config, input_config, occlusion_cutout_config
@@ -508,7 +515,7 @@ func get_display_name() -> String:
 
 | Config | Holds | Used by |
 |---|---|---|
-| `BallConfig` | radius, gravity, rolling, bounces, rest rule, colour | `Ball`, `BallPhysics` |
+| `BallConfig` | radius, mass, grip, gravity, rolling, bounce, rest rule, colour | `Ball` |
 | `BallTrailConfig` | width, opacity, spacing of the trail | `BallTrail` |
 | `BallBounceParticlesConfig` | burst size, colour, lifetime | `BallBounceParticles` |
 | `BallAudioConfig` | volumes and pitch of the ball's sounds | `BallAudio` |
@@ -603,7 +610,8 @@ extends Node3D
 @export var out_of_bounds_height: float
 ```
 
-- **The baker.** `CourseBaker` reads a `LevelLayoutData` resource with the tee and cup positions. It cuts the cup hole, bakes one mesh and one collision shape per surface type, places a `Tee` and a `Cup`, measures the playing bounds and the out-of-bounds height, and saves the scene. One shape per surface type means no seams for the ball to catch on inside a surface.
+- **The baker.** `CourseBaker` reads a `LevelLayoutData` resource with the tee and cup positions. It cuts the cup hole, bakes one mesh and one collision shape per surface type, places a `Tee` and a `Cup`, measures the playing bounds and the out-of-bounds height, and saves the scene. One shape per surface type means no seams for the ball to catch on inside a surface: a step of a fraction of a millimetre between two shapes is enough to make a fast ball hop (ARC-08).
+- **Walls bounce more.** The walls are a body of their own, with a physics material that gives them more bounce and less grip than the floor (BALL-03).
 - **A fixed interface.** The rest of the game only uses `Course`, never the nodes inside it. A later tile system can build the same scene from tiles, merging them into as few shapes as possible, without changing anything else.
 - **The cup is real geometry.** A slow ball loses its support over the hole and falls in; a fast one crosses it and catches the far rim (BALL-05). `Cup.holds(point)` says whether a point is inside the cup, and `Cup.catch_ball()` plays the drop sound.
 - **The flag waves.** Its shader reads the global parameters `wind_direction` and `wind_strength`. Their defaults come from the project settings for now; a biome part can drive them later.
@@ -658,41 +666,41 @@ void fragment() {
 
 #### ARC-08 · Ball physics
 
-The ball's own physics (BALL-01 to BALL-05, BALL-10). `BallPhysics` is a plain class with no nodes: each physics step it moves the ball's `BallMotionData` forward using collision queries against the `ground` and `walls` layers, and lists the impacts on the way.
+The ball's physics (BALL-01 to BALL-05, BALL-10). The ball is a `RigidBody3D`: Godot's physics engine, Jolt, moves it and does gravity, collisions, rolling and bounces. `Ball` adds only what makes it a minigolf ball, in `_integrate_forces()`, the engine's hook into each physics step.
 
 ```gdscript
-class_name BallPhysics
-extends RefCounted
-## The ball's own physics: rolling, friction, ramps, wall bounces, flight and landing, one
-## fixed step at a time. No nodes, so tests and the trajectory preview can run it directly.
-
-
-## Moves `motion` forward by `delta` seconds. Fills `impacts` (cleared first) with what it hit.
-func step(motion: BallMotionData, delta: float, impacts: Array[BallImpactData]) -> void:
-	impacts.clear()
-	if motion.is_at_rest:
+func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
+	if is_at_rest:
 		return
-	_accelerate(motion, delta)
-	_move_and_collide(motion, delta, impacts)
-	_follow_ground(motion)
-	_update_rest(motion, delta)
+	var ground_normal: Vector3 = _read_contacts(state)  # signals the impacts on the way
+	var was_grounded: bool = is_grounded
+	is_grounded = ground_normal != Vector3.ZERO
+	if was_grounded and not is_grounded:
+		left_ground.emit()
+	if is_grounded:
+		_resist_rolling(state, ground_normal)
+	_update_rest(state)
 ```
 
-- **Accelerate.** In the air, gravity. On the ground, the slope pulls the ball downhill at 5/7 of gravity's pull, as for a solid ball that rolls, and rolling resistance slows it without ever pushing it back.
-- **Move and collide.** The ball's sphere is swept along its velocity, so it never passes through a wall. A steep surface is a wall: the ball bounces with some loss. A flat-enough surface is ground: a hard landing bounces a little, a soft one starts rolling. Up to four contacts per step, so a bank corner can turn the ball twice.
-- **Follow the ground.** A short check below the ball keeps it on the surface; with no ground close enough, it flies. That is how it leaves the kicker and drops into the cup.
-- **Seams.** A contact whose normal disagrees with the surface below it is the edge between two triangles, and is ignored.
-- **At rest.** On the ground, slower than a small speed, for a short time (BALL-10). The top of a failed climb never counts.
-- **No waste.** `Ball` passes the same impact list every step, and the impacts come from a small pool (ARC-01).
-- **Why not a `RigidBody3D`.** Godot's rigid bodies are not deterministic enough for a preview to match the real shot, and their rolling, rest and bounce behaviour is hard to shape into a minigolf ball. Our own step is small, testable and predictable.
+- **Engine settings for a small ball.** Jolt's defaults are sized for human-scale things and break a 21 mm ball: it sinks into the floor, cannot spin as fast as it rolls, and does not bounce below 1 m/s. The project settings name Jolt as the engine and set its penetration slop (0.5 mm), speculative contact distance (2 mm), bounce velocity threshold (0.1 m/s) and maximum angular velocity (600 rad/s).
+- **Rolling.** The ball's grip on the floor makes it roll, and a shot starts it already rolling. Rolling resistance, a share of gravity's pull into the ground, slows its speed and its spin together, without ever pushing it back.
+- **Bounces.** The engine bounces the ball with the ball's own bounce; walls carry more bounce and less grip of their own (ARC-05). A ball that rolls into a wall would keep spinning forwards and lose most of its speed, so it leaves the wall rolling the new way and a bank shot carries (BALL-03).
+- **Impacts.** Each step `Ball` reads its contacts. A surface steeper than the ground angle is a wall, a flatter one is ground. A first touch harder than the smallest impact speed signals `wall_hit` or `landed`; losing the ground signals `left_ground`.
+- **Fast and small.** Continuous collision detection is on, so a fast ball never passes through a wall.
+- **At rest.** Without leaving a small spot for a short time (BALL-10): the top of a failed climb never counts; a ball held in a dip or against a wall does. On a slope gentle enough for rolling resistance to hold the ball, about 6° at the default values, the ball stays where it stops, as on real felt. The ball is then put to sleep, so the engine stops moving it until the next shot.
+- **Tuned live.** `Ball` applies its `BallConfig` to the body, its shape and its physics material at start and whenever the config changes (DBG-01).
+- **No waste.** One impact record is reused for every impact (ARC-01).
+- **No looking ahead.** Godot cannot run its physics ahead of time, so the path of a shot cannot be computed before it is played (DBG-03). On one machine the same shot ends within a millimetre of itself; across devices Jolt gives no such promise.
+- **Why a rigid body.** A physics step of our own was built first. It worked, but it redid by hand what the engine already does, and every new kind of surface would have meant more of it. The rigid body is far less code of ours, at the cost of the preview and of exact repeats.
 
 #### ARC-09 · Ball
 
-The golf ball scene (BALL-01 to BALL-10, SHOT-01). The root runs the physics and signals what happened; each part of the ball is a child node with its own config.
+The golf ball scene (BALL-01 to BALL-10, SHOT-01). The root is the body the physics engine moves (ARC-08), and signals what happened; each part of the ball is a child node with its own config.
 
 ```
-Ball (Node3D)                         ball.gd
-├── Mesh (MeshInstance3D)             the white sphere, turned as it rolls
+Ball (RigidBody3D)                    ball.gd
+├── CollisionShape3D                  the ball's sphere
+├── Mesh (MeshInstance3D)             the white sphere, turned by the body as it rolls
 ├── Trail (BallTrail)                 the mark on the floor, with gaps over jumps (BALL-08)
 ├── BounceParticles (BallBounceParticles)   bursts on impacts (BALL-07)
 ├── Audio (BallAudio)                 roll, knock and thud (BALL-06)
@@ -702,8 +710,9 @@ Ball (Node3D)                         ball.gd
 
 ```gdscript
 class_name Ball
-extends Node3D
-## The golf ball: runs its own physics on every physics step and signals what happened.
+extends RigidBody3D
+## The golf ball: a rigid body the physics engine moves. Adds rolling resistance, the rest
+## rule and the signals for what happened.
 
 signal shot_taken(velocity: Vector3)
 signal came_to_rest
@@ -713,19 +722,27 @@ signal left_ground
 
 @export var config: BallConfig
 
+var is_at_rest: bool = true
+
 
 ## Puts the ball at `point`, at rest. Used for the tee and for resets (FLOW-01, FLOW-03).
 func place_at(point: Vector3) -> void:
-	_motion.rest_at(point)
+	is_at_rest = true
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
 	global_position = point
+	sleeping = true
 	reset_physics_interpolation()  # no smear from the old position
 
 
-## Sends the ball off. Ignored unless the ball is at rest (SHOT-03).
+## Sends the ball off, already rolling. Ignored unless the ball is at rest (SHOT-03).
 func shoot(velocity: Vector3) -> void:
-	if not _motion.is_at_rest:
+	if not is_at_rest:
 		return
-	_motion.launch(velocity)
+	is_at_rest = false
+	sleeping = false
+	linear_velocity = velocity
+	angular_velocity = Vector3.UP.cross(velocity) / config.radius
 	shot_taken.emit(velocity)
 ```
 
@@ -814,9 +831,9 @@ static func power(pull_distance: float, config: ShotConfig) -> float:
 ```
 
 - **`AimData`** is the shot being aimed: pull, direction, power, whether a release would shoot, and the velocity it would give.
-- **Signals.** `aim_started`, `aim_changed`, `aim_cancelled` and `shot_fired`. The HUD and the trajectory preview listen to them.
+- **Signals.** `aim_started`, `aim_changed`, `aim_cancelled` and `shot_fired`. The HUD listens to them.
 - **Only at rest.** A drag that starts while the ball moves is ignored (SHOT-03).
-- **`TrajectoryPredictor`** runs `BallPhysics` on a copy of the ball's motion from an `AimData`, a few steps per frame, and gives the path it will take (DBG-03).
+- **No predictor.** The path of a shot cannot be computed ahead (ARC-08), so the trajectory preview waits (DBG-03). The keyboard aim gives the controller exact shots instead (DBG-04).
 
 #### ARC-13 · Shot HUD
 
@@ -854,19 +871,20 @@ func _ready() -> void:
 
 #### ARC-15 · Debug tools
 
-Development tools (DBG-01 to DBG-03). Debug builds start `DebugGame`, which holds the real game and adds the tools around it; release builds start `GameLoop` and leave `scenes/debug/` out entirely.
+Development tools (DBG-01 to DBG-04). Debug builds start `DebugGame`, which holds the real game and adds the tools around it; release builds start `GameLoop` and leave `scenes/debug/` out entirely.
 
 ```
 DebugGame (Node)                      debug_game.gd: wires the tools to the game
 ├── GameLoop
 ├── ConfigPanel                       every config in play, edited live (DBG-01)
-├── TrajectoryPreview                 the predicted path while aiming (DBG-03)
+├── KeyboardAim                       exact shots from the keyboard (DBG-04)
 └── PerformanceOverlay                frame rate, frame time, slowest frame (ARC-01)
 ```
 
 - **Config panel.** Opened with F1 or a three-finger tap. A picker lists every config by name; nested configs show as sections. Fields are built in code from each config's exported values. Reset, Save and Copy.
 - **Biome Lab.** Its own scene: the real `Level` with the config panel and a bar to switch, branch, save and compare biomes (DBG-02).
-- **Trajectory preview.** Off by default. It computes the path a few steps per physics frame, so it never costs a frame, and can stay on screen while the ball rolls to compare the prediction with the real shot.
+- **Keyboard aim.** Left and right turn the aim, up and down set the power, space shoots. It shows the angle and the power as numbers, so a shot can be repeated exactly.
+- **Trajectory preview.** Not built yet: it waits for a way to compute the path (DBG-03).
 
 #### ARC-16 · Global shader parameters
 
@@ -921,7 +939,7 @@ A node calls methods on its own children and signals up to whoever cares. Siblin
 
 #### CODE-04 · Data and rules
 
-No design value in code: tuning lives in configs (ARC-03), level data in resources. Rules the game depends on (ball physics, rest, shot maths, holed and lost) live in classes that run without the scene tree, and have tests.
+No design value in code: tuning lives in configs (ARC-03), level data in resources. Rules the game depends on (shot maths, holed and lost) live in classes that run without the scene tree, and have tests. The ball's physics and its rest rule live in the `Ball` scene, and are tested by firing shots at it without a screen (QA-02).
 
 #### CODE-05 · Requirement IDs
 
