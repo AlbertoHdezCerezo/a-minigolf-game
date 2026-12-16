@@ -23,7 +23,8 @@ const WALLS_PHYSICS: PhysicsMaterial = preload("res://scenes/core/course/walls_p
 @onready var _walls: CSGCombiner3D = %Walls
 
 
-## Bakes the course and saves it to `baked_path`. Returns the error from saving.
+## Bakes the course and saves it to `baked_path`. Returns the error from saving, or an error
+## without saving when the floor or the walls have nothing to bake.
 func bake() -> Error:
 	if baked_path.is_empty():
 		push_error("CourseBaker: set baked_path before baking.")
@@ -36,6 +37,9 @@ func bake() -> Error:
 	var walls_mesh: ArrayMesh = _add_surface(
 		course, &"Walls", _walls, WALLS_MATERIAL, Course.WALLS_LAYER, WALLS_PHYSICS
 	)
+	if floor_mesh == null or walls_mesh == null:
+		course.queue_free()
+		return ERR_CANT_CREATE
 	# The walls' tops, not their feet sunk into the floor.
 	course.playing_bounds = _upward_bounds(floor_mesh).merge(_upward_bounds(walls_mesh))
 	course.out_of_bounds_height = course.playing_bounds.position.y - out_of_bounds_margin
@@ -51,7 +55,8 @@ func bake() -> Error:
 	return error
 
 
-## Adds a mesh and a static body with one collision shape for `source` to `course`.
+## Adds a mesh and a static body with one collision shape for `source` to `course`. Returns
+## the mesh, or null when `source` has nothing to bake.
 func _add_surface(
 	course: Course,
 	surface_name: StringName,
@@ -61,6 +66,11 @@ func _add_surface(
 	physics: PhysicsMaterial,
 ) -> ArrayMesh:
 	var mesh: ArrayMesh = source.bake_static_mesh()
+	var shape: ConcavePolygonShape3D = source.bake_collision_shape()
+	# An empty combiner bakes an empty mesh and shape, not null.
+	if mesh == null or shape == null or shape.get_faces().is_empty():
+		push_error("CourseBaker: %s has no shapes to bake." % source.name)
+		return null
 	for index: int in mesh.get_surface_count():
 		if mesh.surface_get_material(index) == null:
 			mesh.surface_set_material(index, default_material)
@@ -76,10 +86,6 @@ func _add_surface(
 	body.physics_material_override = physics
 	_adopt(course, mesh_instance, body)
 
-	var shape: ConcavePolygonShape3D = source.bake_collision_shape()
-	if shape == null:
-		push_error("CourseBaker: %s has no shapes to bake." % source.name)
-		return mesh
 	# Thin triangles seen from behind must still stop the ball (found in #21).
 	shape.backface_collision = true
 	var collision := CollisionShape3D.new()
