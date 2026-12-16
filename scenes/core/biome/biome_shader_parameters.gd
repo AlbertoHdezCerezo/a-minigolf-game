@@ -22,7 +22,7 @@
 ## [br]- in a shader, as a [code]global uniform[/code] of the same name.
 ## [br]The specs check that every constant is declared, that every declared parameter is a
 ## constant, and that every one a shader reads is a constant. A parameter may wait for its
-## shader: the tee, cup, flag and trail colours do.
+## shader: the tee and trail colours do.
 ##
 ## Three things to know when writing:
 ## [br]- The value must be of the declared type: a Color for a color, a float for a float, a
@@ -77,6 +77,13 @@ const SKY_CENTER_COLOR: StringName = &"sky_center_color"
 const SKY_BOTTOM_COLOR: StringName = &"sky_bottom_color"
 const SKY_CENTER_HEIGHT: StringName = &"sky_center_height"
 
+# Wind: what the flag waves in. No part writes it yet: the values declared in the project
+# settings stand until a biome has a wind of its own.
+## Where the wind blows, flat on the ground.
+const WIND_DIRECTION: StringName = &"wind_direction"
+## 0 is still air.
+const WIND_STRENGTH: StringName = &"wind_strength"
+
 ## Every parameter of the biome.
 const ALL: Array[StringName] = [
 	FLOOR_COLOR,
@@ -102,6 +109,8 @@ const ALL: Array[StringName] = [
 	SKY_CENTER_COLOR,
 	SKY_BOTTOM_COLOR,
 	SKY_CENTER_HEIGHT,
+	WIND_DIRECTION,
+	WIND_STRENGTH,
 ]
 
 # The value last written to each parameter. The RenderingServer cannot be asked for it
