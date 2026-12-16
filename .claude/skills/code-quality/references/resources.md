@@ -4,37 +4,47 @@ The reasoning and examples behind §6 and §13 of the checklist. Based on Godot'
 
 ## Data lives in Resources
 
-A custom Resource is a typed data class you edit in the inspector and save as `.tres`. One script, many data files: every hole is a `HoleDef` file, not a script.
+A custom Resource is a typed data class you edit in the inspector and save as `.tres`. One script, many data files: every biome is a `BiomeConfig` file, not a script. No design value is written in code (CODE-04).
+
+GDD 1's type names say what a class holds (ARC-02):
+
+- **`*Config`**: values tuned by playing. It extends `EditableConfig`, a Resource the config panel can edit live (ARC-03, DBG-01).
+- **`*Data`**: data that is authored or passed around. Authored data is a Resource (`LevelLayoutData`, ARC-05); data that is only passed around (`AimData`, `BallImpactData`, `DragData`) can be a plain `RefCounted`.
 
 ```gdscript
-class_name HoleDef
-extends Resource
-## One hole: where it starts, its par, and the scene that builds it.
+class_name BallConfig
+extends EditableConfig
+## The ball's tunable values. BALL-01 to BALL-05, BALL-10.
 
-@export var title: String = ""
-@export_range(1, 6) var par: int = 3
+## In metres: world units are real metres.
+@export_range(0.01, 0.05, 0.001) var radius: float = 0.021
 
-@export_group("Layout")
-@export var scene: PackedScene
-@export var tee_position: Vector3 = Vector3.ZERO
+@export_group("Rest")
+## On the ground and slower than this, the ball starts counting towards rest.
+@export_range(0.0, 0.5, 0.01) var rest_speed: float = 0.05
+## How long it must stay that slow to count as stopped.
+@export_range(0.0, 2.0, 0.05) var rest_time: float = 0.3
 ```
+
+The script of a config goes with the scene it configures (`ball/ball_config.gd`); the `.tres` files go in `resources/core/`.
 
 - `class_name` makes it appear in the "New Resource" dialog; `@icon` gives it an icon.
 - Group exports with `@export_group` / `@export_subgroup` (`@export_group("")` ends a group); document each with `##`.
-- Collections are typed: `@export var holes: Array[HoleDef] = []`.
+- Collections are typed: `@export var biomes: Array[BiomeConfig] = []`.
 - Use the specific export hints: `@export_range`, `@export_enum`, `@export_file("*.tscn")`, `@export_multiline`, `@export_flags`.
-- Keep Resources to data and small pure helpers (`par_label()`). Behaviour that needs the tree belongs in a node.
-- Split by concern: a `BallTuning`, a `CameraTuning`, a `SurfaceDef` rather than one `GameConfig` with everything.
+- Keep Resources to data and small pure helpers (`get_display_name()`). Behaviour that needs the tree belongs in a node.
+- Split by concern: a `BallConfig`, a `ShotConfig`, a `CameraConfig` rather than one `GameConfig` with everything; `BiomeConfig` is made of four small ones.
 
 Prefer a Resource to a `Dictionary` (no types, no editor), to exported values scattered over scenes (not reusable), and to an autoload (hard to test).
 
 ## Shared by default
 
-`load()` and `preload()` return the cached Resource: every user of `res://ball/ball_default.tres` gets the same object. Changing one changes it for all, and in the editor it can even end up saved.
+`load()` and `preload()` return the cached Resource: every user of `res://resources/core/ball_config.tres` gets the same object. Changing one changes it for all, and in the editor it can even end up saved.
 
 - Read-only use: share freely.
-- Runtime changes: `var tuning := base_tuning.duplicate()` (`duplicate(true)` copies nested Resources too), or tick `resource_local_to_scene` so each scene instance gets its own copy.
-- Keep runtime state (current strokes) out of definition Resources; it goes in a node or a separate runtime object.
+- Runtime changes: `var copy := base.duplicate()` (`duplicate(true)` copies nested Resources too), or tick `resource_local_to_scene` so each scene instance gets its own copy.
+- Keep runtime state (the ball's motion) out of definition Resources; it goes in a node or a separate runtime object.
+- **Configs are shared on purpose.** The config panel changes the one object every user holds, through `EditableConfig.set_value()`, which emits `changed`. Code that uses a config reads its values each time, or applies them again on `changed` (ARC-03). Don't duplicate a config to change it, and don't cache its values where a live edit can't reach them.
 
 ## Loading
 
@@ -50,7 +60,8 @@ Set a node's properties before `add_child()` when you can: some setters do expen
 
 ## Materials and shaders
 
-- Materials, meshes and shaders are resources, not built in code.
+- Materials, meshes and shaders are resources, not built in code. The exceptions are geometry the GDD builds in code: the trail's ribbon, laid in chunks at runtime (ARC-09), and the course the baker bakes in the editor (ARC-05).
+- Colours are never written in code. The biome colours the world, through global shader parameters the shaders read (ARC-04, ARC-16); the ball and the HUD carry their own colours in their configs (ART-01).
 - One material per look, shared. Per-object differences go through instance uniforms (`instance uniform vec4 tint;` set with `set_instance_shader_parameter()`), so objects still share one material and batch together.
 - `StandardMaterial3D`s with the same features share a shader, whatever their values.
 
@@ -62,6 +73,8 @@ Set a node's properties before `add_child()` when you can: some setters do expen
 - Enums compare as integers; strings only when shown or saved.
 
 ## Saving
+
+From later prototypes on: Prototype I keeps no progress. The configs and biomes its debug tools save are project files in `resources/core/` (DBG-01, DBG-02), not save data.
 
 ```gdscript
 const SAVE_PATH: String = "user://progress.json"

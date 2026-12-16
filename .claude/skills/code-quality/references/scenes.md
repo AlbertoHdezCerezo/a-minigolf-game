@@ -8,8 +8,8 @@ A scene should work wherever it is instanced. Open it alone with F6: if it error
 
 ```gdscript
 func _get_configuration_warnings() -> PackedStringArray:
-	if tuning == null:
-		return PackedStringArray(["Set a BallTuning resource."])
+	if config == null:
+		return PackedStringArray(["Set a BallConfig resource."])
 	return PackedStringArray()
 ```
 
@@ -25,7 +25,7 @@ Keep it inline when it's two or three nodes used once, or when splitting would n
 
 ## Composition and inheritance
 
-- **Composition** (the default): behaviour comes from child nodes or child scenes you can mix: `SurfaceFriction`, `BonkFeedback`, `StrokeMarker`. A new obstacle is a new combination, not a new subclass.
+- **Composition** (the default): behaviour comes from child nodes or child scenes you can mix: `BallTrail`, `BallAudio`, `OcclusionCutout`, `Draggable3D`. A new kind of thing is a new combination, not a new subclass.
 - **Scene inheritance**: only when the variants have the same node layout and differ in exported values (three bumper sizes).
 - **Script inheritance**: shallow. Two levels (a base `Obstacle` and its kinds) is fine; more is a sign a component is missing.
 
@@ -37,15 +37,24 @@ Positioned nodes are grouped under `Node3D` containers (`Visuals`, `Colliders`);
 
 ## The game's tree
 
+Prototype I's tree, from ARC-10, ARC-14 and ARC-15:
+
 ```
-Main (Node)                  # main.gd: entry point, swaps the current course
-├── World (Node3D)
-│   └── <current hole scene>  # composition root: places scenes, wires signals
-├── Camera (Node3D)
-└── Overlay (CanvasLayer)     # what little UI the game has
+DebugGame (Node)             # debug builds only: wraps the game and adds the tools
+├── ConfigPanel, TrajectoryPreview, PerformanceOverlay
+└── GameLoop (Node)          # main scene of release builds: start, reset, finish
+    ├── InputRouter
+    └── Level (Node3D)       # composition root: places its children, wires their signals
+        ├── Biome
+        ├── (Course)         # made from course_scene at start
+        ├── Ball
+        ├── CameraRig
+        ├── HoleReferee      # decides holed and lost, with the pure HoleRules
+        ├── ShotController
+        └── ShotHud
 ```
 
-A hole's root places the tee, cup, obstacles and the ball, and connects their signals; it holds no gameplay rules of its own. Changing hole swaps the child of `World`.
+`Level` holds no gameplay rules of its own: it passes `holed_out` and `ball_lost` up to `GameLoop`, which decides what happens next. It gets its course as a scene and its biome as a config, so the same scene plays any hole.
 
 ## Not everything is a node
 
@@ -53,15 +62,17 @@ Every node costs memory and a place in the tree's processing. For data or logic 
 
 | Type | Freed | Use for |
 |---|---|---|
-| `RefCounted` | automatically, when unreferenced | rule objects, a `Shot`, a stroke counter |
-| `Resource` | like `RefCounted`, plus saved to `.tres` and edited in the inspector | hole, course, biome and tuning data |
+| `RefCounted` | automatically, when unreferenced | rule classes: `BallPhysics`, `ShotMath`, `HoleRules` |
+| `Resource` | like `RefCounted`, plus saved to `.tres` and edited in the inspector | configs, level data and biomes |
 | `Object` | by hand with `free()` | almost never |
 
 ## Autoloads
 
 An autoload is a node added under the root at start; it survives scene changes and is reachable by name everywhere. That global access is why it's easy to misuse: anything can change it, and bugs are hard to trace.
 
-Use one only for a system that manages its own data, that the whole game needs, and that stands alone: `Events` (signals only), `Settings`, `Save`, `Audio`. Gameplay state (the current hole, the stroke count) belongs to the scene that plays it.
+Prototype I has none (CODE-03, ARC-14): parents wire their children.
+
+From later prototypes on, use one only for a system that manages its own data, that the whole game needs, and that stands alone: `Events` (signals only), `Settings`, `Save`, `Audio`. Gameplay state (the current hole, the stroke count) belongs to the scene that plays it.
 
 Before adding one, check the lighter options:
 - shared functions: a `class_name` script with `static func`;
@@ -71,33 +82,41 @@ Before adding one, check the lighter options:
 
 ## Project layout
 
-Godot uses the file system as is. Group by feature: a scene, its script, its sub-scenes and assets together.
+Godot uses the file system as is. The layout is ARC-02's:
 
 ```
-ball/          ball.tscn, ball.gd, ball_tuning.gd, ball_default.tres, ball.glb
-hole/          hole.tscn, hole.gd, cup/, tee/
-course/        course.gd, courses/meadow.tres
-input/         gesture_input.gd
-common/        shared materials, fonts, sounds
+scenes/
+  core/        the game, one folder per scene with its scripts, shaders and materials:
+               ball/ (ball.tscn, ball.gd, ball_physics.gd, ball_config.gd), level/, cup/, …
+  debug/       development tools, left out of release builds
+utils/         building blocks that know nothing about minigolf
+  nodes/  resources/  shaders/  scripts/
+resources/core/  the .tres files: biomes/, levels/ and the configs in play
+assets/        sounds, fonts and other files made outside Godot
 addons/        third-party code only
+tests/         mirrors scenes/ and utils/
 ```
 
-Names are lowercase `snake_case`: Windows and macOS ignore case, but Linux and exported builds don't, so `Ball.tscn` and `ball.tscn` can work in the editor and break on the phone. A scene, its root node and its script share one name. A folder with an empty `.gdignore` file is not imported.
+- Every script of the game lives in the folder of the scene that owns it; a feature without nodes of its own becomes a small scene. A config's script goes with the scene it configures (`BallConfig` in `ball/`); generic configs go in `utils/resources/`.
+- In `utils/`, files are sorted by what they extend, and a shared prefix keeps a feature together (`occlusion_cutout_*`).
+- Dependencies go one way: core uses utils; utils never uses core or `scenes/`; core never refers to `scenes/debug/`, because the debug tools wrap the game. Tests check both rules.
+
+Names are lowercase `snake_case`: Windows and macOS ignore case, but Linux and exported builds don't, so `Ball.tscn` and `ball.tscn` can work in the editor and break on the phone. A scene, its root node and its script share one name; baked course scenes are the one exception, named after their level and all using `course.gd` (ARC-05). A folder with an empty `.gdignore` file is not imported.
 
 ## Communication
 
 ### Call down, signal up
 
-- A parent knows its children and calls their methods: `_ball.strike(shot)`.
-- A child doesn't know its parent: it announces what happened with a signal (`stopped`), and whoever cares connects.
+- A parent knows its children and calls their methods: `ball.place_at(tee_position)`.
+- A child doesn't know its parent: it announces what happened with a signal (`came_to_rest`), and whoever cares connects.
 - Siblings don't know each other: their common parent connects one's signal to the other's method.
 
-Never climb the tree: no `get_parent().get_parent()`, no `$"../../Hole"`, no `get_node("/root/Main/World")`.
+Never climb the tree: no `get_parent().get_parent()`, no `$"../../Level"`, no `get_node("/root/GameLoop/Level")`.
 
 ### Reaching nodes
 
 From fastest and safest to slowest:
-1. A typed `@onready` variable cached once: `@onready var _trail: Trail = %Trail`. Use unique names (`%`) for nodes a script owns, so moving them inside the scene doesn't break the path.
+1. A typed `@onready` variable cached once: `@onready var _trail: BallTrail = %Trail`. Use unique names (`%`) for nodes a script owns, so moving them inside the scene doesn't break the path.
 2. A typed `@export` reference set in the inspector, for a node another scene provides; it survives moves.
 3. `get_node()` with a path each time: slow, fragile, and never inside `_process` or `_physics_process`.
 
@@ -105,30 +124,30 @@ A delegated reference is checked before use (`assert(target != null)` for a setu
 
 ### Dependency injection
 
-When a child needs something from outside, its parent gives it, in this order of preference:
+When a child needs something from outside, its parent gives it. CODE-03 names the first and the third way: a signal when the child only reports, a reference when it must read or call the other node.
 
 1. **Connect to the child's signal.** The child says what happened; the parent decides what it means.
-2. **Set a `Callable`.** The child calls it without knowing who is behind it: `cup.on_reached = _finish_hole`.
-3. **Assign a reference.** A typed `@export` or property the parent sets: `camera.target = ball`.
+2. **Set a `Callable`.** The child calls it without knowing who is behind it: `panel.on_closed = _resume`.
+3. **Assign a reference.** A typed `@export` or property the parent sets: `referee.ball = ball`.
 
 ### Signals
 
-- Declared typed and past tense: `signal dropped_in_cup`, `signal stopped(at: Vector3)`.
+- Declared typed and past tense: `signal came_to_rest`, `signal wall_hit(impact: BallImpactData)`.
 - Emitted with `signal.emit(args)`; connected with `signal.connect(callable)` in `_ready()` (or in the editor, when the scene owns both ends).
 - Not for starting behaviour: a signal reports, a method call commands.
 - `CONNECT_ONE_SHOT` for a connection that should run once; disconnect in `_exit_tree()` when the listener can outlive the connection's reason.
 
 ### The event bus
 
-For events that unrelated systems care about (audio, haptics, camera shake, the overlay), an `Events` autoload holds typed signals and nothing else:
+Not in Prototype I, which has no autoloads (CODE-03): there, a parent connects its children's signals. From later prototypes on, for events that unrelated systems care about (audio, haptics, camera shake, the overlay), an `Events` autoload holds typed signals and nothing else:
 
 ```gdscript
 extends Node
 ## Game-wide events. Holds signals only; no state, no logic.
 
 signal ball_hit(power: float)
-signal ball_bonked(surface: SurfaceDef, speed: float)
-signal hole_finished(result: HoleResult)
+signal ball_bounced(impact: BallImpactData)
+signal hole_finished(result: HoleResultData)
 ```
 
 The system that knows emits (`Events.ball_hit.emit(power)`); listeners connect in `_ready()`. Payloads are typed values or a Resource, never a loose `Dictionary`.
@@ -142,4 +161,4 @@ A handler that re-emits what it handles makes a loop.
 
 ### Groups
 
-Groups (`add_to_group(&"obstacles")`) are a light way to reach many nodes. They are an interface without a compiler: keep the group name in a `StringName` constant, document which scripts join it and what they must provide, and don't call `get_nodes_in_group()` per frame (it allocates).
+Groups (`add_to_group(Draggable.GROUP)`) are a light way to reach many nodes. They are an interface without a compiler: keep the group name in a `StringName` constant, document which scripts join it and what they must provide, and don't call `get_nodes_in_group()` per frame (it allocates).

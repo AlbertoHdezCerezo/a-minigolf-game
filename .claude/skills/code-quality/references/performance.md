@@ -24,21 +24,22 @@ The reasoning and examples behind §8, §9 and §10 of the checklist. Based on G
 
 ## Physics
 
-- Gameplay in `_physics_process` (fixed tick, 60 per second by default). Keep the default; lowering it makes movement jittery and input laggy. Turn on physics interpolation if visuals stutter between ticks.
-- The ball is a `RigidBody3D` driven by impulses and forces (`apply_central_impulse()`), or by `_integrate_forces(state)` for direct control. Setting `position` or `linear_velocity` from outside fights the solver; a teleport (back to the last lie) goes through `_integrate_forces()` or happens while the body is frozen.
-- Small, fast bodies tunnel through thin walls: turn on `continuous_cd` for the ball.
+- Gameplay in `_physics_process` (fixed tick, 60 per second by default). Keep the default; lowering it makes movement jittery and input laggy. Physics interpolation is on, so the ball moves smoothly when frames and steps don't line up, and the frame rate is capped at 60, or at a steady 30 where a platform can't hold it (ARC-01).
+- The ball is not a `RigidBody3D` (ARC-08). It is a `Node3D` moved by our own step, `BallPhysics.step(motion, delta, impacts)`, once per physics step: gravity or the slope's pull, a swept sphere against the `ground` and `walls` layers, a short check that keeps it on the ground, then the rest rule. Godot's rigid bodies are not deterministic enough for the trajectory preview to match the real shot, and their rolling, rest and bounce are hard to shape into a minigolf ball.
+- Nothing else moves the ball: `Ball.place_at()` for the tee and resets (it also calls `reset_physics_interpolation()`, so the ball doesn't smear from its old position), `Ball.shoot()` for a shot.
+- The sweep keeps the small, fast ball from passing through a wall, so there is no `continuous_cd` to set.
 - Shape cost, cheapest first: sphere, capsule and box, convex polygon, concave (trimesh). Trimesh only on static bodies.
 - Name collision layers in Project Settings → Layer Names → 3D Physics, and keep masks to what each body must touch.
-- `Area3D` signals (`body_entered`, `body_exited`) for the cup, out-of-bounds zones and surfaces, instead of checking distances every frame.
+- The ball has no body, so an `Area3D` never sees it: holed and lost are pure checks in `HoleRules`, with `Cup.holds(point)` and the course's out-of-bounds height, called by `HoleReferee` and covered by tests (ARC-10). For anything else that needs detecting, `Area3D` signals (`body_entered`, `body_exited`) instead of checking distances every frame.
 - Bodies that can rest keep `can_sleep` on, so the engine stops simulating them.
-- Surface behaviour (friction, bounce) in `PhysicsMaterial`s; tuning in a Resource.
+- The ball's tuning (radius, gravity, rolling, bounces, rest rule) in `BallConfig`, not in a `PhysicsMaterial`.
 - Randomness through a seeded `RandomNumberGenerator`, so a shot can be replayed.
 
 ## GPU and phones
 
 Phones have tile-based GPUs, little bandwidth and limited battery. The game should run well on a modest phone and look good on a better one.
 
-- **Draw calls:** each mesh and material is roughly one. Keep them low (rule of thumb: about 500 per frame on phones). Share materials, use texture atlases, merge static meshes in the modelling tool, and use `MultiMeshInstance3D` for many copies of one prop. Godot doesn't merge static 3D meshes for you.
+- **Draw calls:** each mesh and material is roughly one. Keep them low (rule of thumb: about 500 per frame on phones). Share materials, use texture atlases, merge static meshes (the course baker makes one mesh per surface type, ARC-05), and use `MultiMeshInstance3D` for many copies of one prop. Godot doesn't merge static 3D meshes for you.
 - **Transparency:** sorted back to front and drawn over what's behind, so it costs fill rate. Keep transparent areas small and few layers deep; opaque geometry is often cheaper.
 - **Shaders:** as simple as the look allows; few texture reads per pixel.
 - **Shadows:** expensive. Small shadow maps, and shadows only on the lights and objects where they read.
@@ -50,7 +51,7 @@ Phones have tile-based GPUs, little bandwidth and limited battery. The game shou
 
 - Resources are cached and shared; `duplicate()` when one needs its own copy.
 - Watch video memory and object counts in Monitors across hole changes: steady growth means something isn't freed.
-- Pool objects that come and go often (stroke marks, particles, sound players): create them once, hide and stop them on release, reuse them.
+- Pool objects that come and go often (particles, impact records, sound players): create them once, hide and stop them on release, reuse them.
 - Load a course or biome during a transition, in the background (`ResourceLoader.load_threaded_request()`), never on a frame of play.
 - Long music streams; short sounds load into memory.
 
