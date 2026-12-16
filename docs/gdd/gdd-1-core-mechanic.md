@@ -1,0 +1,992 @@
+---
+id: GDD-1
+title: "Prototype I: Core Mechanic"
+subtitle: "GDD Document 1 – A Minigolf Game"
+description: "First iteration of “A Minigolf Game”, which explores the basic player mechanics of the game."
+author: Alberto Hernández Cerezo
+date: December 2026
+version: "0.1"
+source: gdd/gdd-1-core-mechanic.md
+---
+
+# Prototype I: Core Mechanic
+
+## 0 · About this document
+
+This is the game design document for Prototype I of A Minigolf Game. It says what the prototype must do, how it should look, and how it is built, so the person or code agent who builds it can work from it alone.
+
+- **The Markdown file is the source of truth.** The PDF is a print of it. When the two differ, the Markdown wins.
+- **Requirements have IDs.** Each one is a prefix and a number, such as `BALL-05`. Code, tests, commits and pull requests cite them. Once given, an ID is never reused or renumbered.
+- **How it is organised.** Sections 1 and 2 say what the prototype does, section 3 how it looks, section 4 how it is built. The glossary in Appendix A fixes the words we use.
+- **Values found by playing.** Where a number is given as a starting point, the final value is found by playing, with the development tools of 2.6.
+- **Changes.** A change to the game is made here first, then in the code.
+
+## 1 · Goal and scope
+
+### 1.1 · Goal
+
+Build a simple prototype that runs on a computer, in a window with the dimensions of a mobile screen in portrait mode, where the player guides a golf ball across a hole by dragging and releasing.
+
+This first prototype proves that we can build the basic game mechanics, and explores how to code them so they reach the level of player satisfaction we want for the final game. That is why we focus on the main mechanics: how the ball rolls, and how the player interacts with it.
+
+### 1.2 · In scope
+
+- One simple hole.
+- Player interaction with the ball, using the mouse in place of a finger.
+- Ball physics: rolling, bouncing, stopping and dropping into the cup.
+- A desktop build in a portrait, phone-sized window.
+
+## 2 · Game requirements
+
+### 2.1 · Game flow
+
+The prototype is a single hole: it opens straight into play and closes when the ball drops into the cup.
+
+#### FLOW-01 · Start on launch
+
+The game starts as soon as the application launches, with the ball resting on the tee and ready to be shot. There is no welcome screen, start button or menu.
+
+#### FLOW-02 · End on holing out
+
+The game ends when the ball drops into the cup, and the application closes after a short pause, so the drop can be heard. There are no win messages, animations or summary screens. On the web and on phones, where the game cannot close itself, the hole starts again instead.
+
+#### FLOW-03 · Reset at any time
+
+At any point in the game, whether the ball is resting or rolling, the player can reset the game. The ball goes back to the tee, at rest, ready for a new shot. The player resets with a single dedicated input: the R key, or a two-finger tap on a touch screen.
+
+#### FLOW-04 · Falling off resets the game
+
+If the ball goes out of bounds, the game resets exactly as in FLOW-03: the ball goes back to the tee, at rest, ready for a new shot.
+
+### 2.2 · Level design
+
+The prototype has one hole, built by hand to test the shot and the ball physics rather than to be a fun puzzle. Its design is in ART-02.
+
+#### LVL-01 · One hole
+
+The prototype has a single hole, from tee to cup.
+
+#### LVL-02 · Several levels
+
+The hole is built on several levels. The ball goes down and up between them on ramps, and the hole ends with a jump down onto the green.
+
+#### LVL-03 · Whole hole on one screen
+
+The whole hole, from tee to cup, fits on screen at once, so the player always sees where the ball is going.
+
+#### LVL-04 · Walls everywhere but the jump
+
+Every edge of the fairway has a wall, including behind the tee, so the ball can only leave the hole at the end. The kicker has no walls, and the ball can roll off its sides. Missing the island green also takes the ball out of bounds (FLOW-04).
+
+#### LVL-05 · Elements for testing the mechanics
+
+The hole contains every element needed to test the shot and the ball physics:
+
+- **Ramps down and up**, to test the ball speeding up, slowing down and rolling back.
+- **Flat landings**, to test how the ball slows down and comes to rest.
+- **Corners**, square and cut at 45°, to test bouncing off walls.
+- **A jump**, an open ramp over a gap, to test the ball flying and landing on a lower green.
+- **The cup**, to test holing out, including a ball that arrives too fast and rolls over the rim.
+
+### 2.3 · Scene design
+
+The scene shows the hole as a small 3D world, seen from a fixed isometric angle that the player can rotate, with lighting and a background in the spirit of Monument Valley.
+
+#### SCN-01 · 3D world
+
+The hole and the ball exist in a 3D world. Ramps, drops and jumps are real height in the world, not a visual trick, and the ball moves through that space under physics.
+
+#### SCN-02 · Raised isometric camera
+
+The camera looks down at the hole with no perspective: parallel lines stay parallel and nothing shrinks with distance. Like an isometric view, it faces the hole at 45° between two of its sides, but it sits higher: 45° above the horizon instead of about 35°, so more of each playing surface shows. This gives the Monument Valley look, as defined in 3 · Art direction.
+
+#### SCN-03 · Fixed camera framing the whole hole
+
+The camera does not move by itself during play. It does not follow the ball, and it always frames all the playing surfaces of the hole on the portrait screen, as required by LVL-03. The blocks under them may fade out of frame (SCN-06).
+
+#### SCN-04 · Rotating the view
+
+The player can rotate the view around the hole to see it from another side. The camera turns around the hole's vertical axis, and the hole itself never moves. The whole hole stays framed at every angle.
+
+- The player rotates the view with a double press and drag, anywhere on screen: press, let go, press again and drag. A single drag is always a shot, so the two never mix.
+- While dragging, the view follows the pointer freely, to any angle, as if the player were turning the hole by hand.
+- On release, the view settles on the nearest 90° step with a smooth, eased animation. A quick flick carries on to the next step.
+
+#### SCN-05 · Environment
+
+The scene has lights that cast shadows, so the player can read heights, the drop, and the ball in the air. Behind the hole is a background in the style of Monument Valley. Their exact look is defined in 3.1 · Inspiration and references and 3.2 · Design guidelines.
+
+#### SCN-06 · Fog under the hole
+
+Below the lowest deck, the blocks fade into the colour of the sky, so the hole floats and only its playing surfaces need to fit on screen. The fog depends on height in the world, not on distance from the camera, so every deck stays solid and the heights between decks still read.
+
+#### SCN-07 · Ball always visible
+
+When part of the hole stands between the ball and the camera, a circle around the ball makes that part see-through, with a thin ring marking its edge: an occlusion cutout. The player always sees the ball: at rest, rolling, or while turning the view. Only surfaces in front of the ball are cut; their shadows stay whole.
+
+### 2.4 · Player mechanics
+
+The player shoots the ball like a slingshot: press on the ball, pull back, and let go.
+
+#### SHOT-01 · Pull back and release
+
+The player presses on the ball, drags away from it and releases. The ball travels in the opposite direction to the drag.
+
+#### SHOT-02 · Drag thresholds
+
+Two distances from the ball's centre control the shot:
+
+- **Inside the cancel distance**, releasing cancels the shot and the ball does not move. This is how the player changes their mind.
+- **Past the cancel distance**, releasing shoots. Power grows from zero at the cancel distance to full at the max-power distance.
+- **Beyond the max-power distance**, power stays at full.
+
+We find both distances by playing.
+
+![Mockup · SHOT-02: inside the cancel circle, about half power, and max power](assets/mockups/shot-02-states.svg)
+
+#### SHOT-03 · Shoot only at rest
+
+The player can only shoot when the ball is at rest. A drag that starts while the ball is moving does nothing.
+
+#### SHOT-04 · Cancel circle and drag indicator
+
+From the moment a drag starts, a faint circle around the ball marks the cancel distance, and a dot follows the pointer. Past the circle, a dashed line joins the circle to the dot and flows toward the ball. Inside the circle everything stays faint; past it, it all turns solid.
+
+![Mockup · SHOT-04: the dashed line runs from the circle to the dot](assets/mockups/shot-04-drag-indicator.svg)
+
+#### SHOT-05 · Direction arrow
+
+Past the cancel distance, an arrow starts on the circle and points where the ball will go. It grows with power and stops growing at max power.
+
+#### SHOT-06 · Power arc
+
+Past the cancel distance, an arc starts drawing along the circle from the base of the arrow. Its length shows the power. At max power it closes into a full circle.
+
+![Mockup · SHOT-06: at max power the arc is a full circle](assets/mockups/shot-06-power-arc.svg)
+
+#### SHOT-07 · HUD aligned with the ball
+
+The circle, arrow, line and dot are flat shapes in a horizontal plane through the ball's centre, centred on the ball. They cast shadows on the hole, so the player can see how they line up with the ball.
+
+### 2.5 · Ball
+
+The ball should feel as close as possible to a real minigolf ball, in how it moves, how it sounds and how it marks the hole.
+
+#### BALL-01 · Real minigolf ball
+
+The ball behaves as close as possible to a real minigolf ball: its weight, speed, grip on the surface and response to impacts. Every other BALL requirement is judged against this one.
+
+#### BALL-02 · Rolling and slowing down
+
+The ball rolls on the surface, turning as it moves, and slows down by friction until it comes to rest. A soft shot dies quickly; a strong shot carries across the hole.
+
+#### BALL-03 · Bouncing off walls
+
+When the ball hits a wall, it bounces off at a natural angle and loses some speed. A harder hit bounces back harder.
+
+#### BALL-04 · Ramps, jumps and landing
+
+On a ramp, the ball slows down going up and speeds up coming down, and rolls back if it lacks the speed to reach the top. Off an edge, it flies under gravity, lands, bounces a little and rolls on.
+
+#### BALL-05 · Dropping into the cup
+
+A ball that reaches the cup slowly enough drops in. A ball that arrives too fast rolls over or around the rim and keeps going.
+
+#### BALL-06 · Ball sounds
+
+The ball makes simple sounds close to a real ball:
+
+- a rolling sound that follows its speed;
+- a knock when it hits a wall, louder for a harder hit;
+- a thud when it lands after a jump;
+- a drop when it falls into the cup.
+
+#### BALL-07 · Bounce particles
+
+When the ball hits a wall or lands, a small burst of particles comes out at the point of contact. A harder impact makes a bigger burst.
+
+#### BALL-08 · Trail
+
+While the ball rolls, it leaves a trail on the floor that shows the path it took. A jump shows as a gap in the trail, because the ball is in the air. The trail stays for the whole game and is not cleared on reset, so it keeps every attempt.
+
+#### BALL-09 · Ready pulse
+
+When the ball comes fully to rest, a soft pulse around it shows that it is ready to be hit again. Its exact look is defined in 3.2 · Design guidelines.
+
+#### BALL-10 · Fully stopped before the next shot
+
+The ball counts as stopped only when it has stayed still for a short moment, not when it merely slows down or pauses at the top of a ramp. Only then can the player shoot again (SHOT-03), and only then does the ready pulse play (BALL-09).
+
+### 2.6 · Development tools
+
+Tools for tuning and designing the game while we build it. They exist only in debug builds: release builds leave them out entirely.
+
+#### DBG-01 · Config panel
+
+Every tunable value of the game (ball, shot, camera, HUD, biome) can be changed live while playing, from a panel opened with F1 on desktop or a three-finger tap on the phone. Changes apply at once and can be saved, so the values that make the game feel right are found by playing.
+
+#### DBG-02 · Biome Lab
+
+A scene that shows the real hole, for making and tuning biomes. It switches between biomes, branches a new one from an existing one, compares two, turns the view, and checks on-screen colours against the targets of ART-01. Each biome is saved as a file the game can load.
+
+#### DBG-03 · Trajectory preview
+
+While aiming, an animated dashed line can show the path the ball will take: along the floor, off the walls and through the air. It is off by default, and how much of the path it shows can be limited, from a short guide to the full path to where the ball stops. It helps us design holes and judge how easy their solution is to find. It is never part of the game.
+
+## 3 · Art direction
+
+### 3.1 · Inspiration and references
+
+Three games set the look and feel of the game. Each one is a reference with an ID that the rest of this document cites.
+
+#### REF-01 · Monument Valley
+
+ustwo games, 2014. The main inspiration: simple, great colour palettes and very minimal shapes and geometry that fit our game's look and feel.
+
+- **Architecture from simple blocks.** Each level is one hand-crafted object, built "like a piece of fine furniture" with hidden joins.
+- **A fixed axonometric view.** Levels read like illustrations, and every screen is worth framing.
+- **Biomes of small, flat, vibrant palettes.** A few strong colours per place that evoke the environment they stand for.
+- **Colour first, light second.** Monument Valley paints its light with authored colour, partly to serve its impossible geometry. We don't need that trick: we simulate light and tune it to keep an authored look (ART-01).
+- **Interaction answered with sound.** Moving parts play musical tones, and every touch gets clear feedback.
+
+![Monument Valley · The Garden](assets/refs/mv-garden.svg)
+![Monument Valley · The Spire](assets/refs/mv-spire-dusk.svg)
+![Monument Valley · Water Palace](assets/refs/mv-water-palace.svg)
+
+Sources: [Creative Bloq](https://creativebloq.com/computer-arts/making-monument-valley-71412213) · [Wallpaper*](https://www.wallpaper.com/tech/monument-valley-at-10-the-story-of-the-most-meticulous-puzzle-game-ever-created) · [GDC: The Art of Monument Valley](https://gdcvault.com/play/1022299/The-Art-of-Monument) · Screenshots © ustwo games, via [Monument Palettes](https://github.com/enatario/monument-palettes)
+
+#### REF-02 · Cocoon
+
+Geometric Interactive, 2023, art direction by Erwin Kho. Great visual design, good colour palettes and ambient design.
+
+- **Low-poly, minimal shapes.** Colour is painted into the geometry, not carried by detailed textures.
+- **One dominant colour per world.** Orange canyons, a flat green world, an organic purple one. A neutral grey hub makes each colour stand out.
+- **Atmosphere from light.** Fog, soft indirect light and bright highlights give the worlds volume and a touchable feel.
+- **Soft, synthesised ambience.** Ambient music without loops, and musical cues that confirm the player's progress.
+
+![Cocoon · an orange canyon world](assets/refs/cocoon-1.svg)
+![Cocoon · a flat green world](assets/refs/cocoon-2.svg)
+![Cocoon · atmosphere from light and fog](assets/refs/cocoon-3.svg)
+![Cocoon · a neutral grey structure](assets/refs/cocoon-4.svg)
+
+Sources: [SUPERJUMP](https://www.superjumpmagazine.com/the-making-of-cocoons-synth-filled-world/) · [Aalto: Erwin Kho talk](https://gamesnow.aalto.fi/erwin-kho-2024/) · [Game Developer](https://www.gamedeveloper.com/art/why-art-from-the-70s-is-great-inspiration-for-games-like-cocoon) · Screenshots © Geometric Interactive / Annapurna Interactive, from the [Steam store page](https://store.steampowered.com/app/1497440/COCOON/)
+
+#### REF-03 · IsoPutt
+
+Night Owl Games, Saskatoon, announced 2020. The game that first inspired this one, for its approach to level design and its modular tile system.
+
+- **Same genre and tone.** The studio calls it "a soothing minimalist 3D golf game", seen in isometric. It appears to be made in Godot.
+- **Holes built from modular tiles.** For later prototypes: Prototype I uses one hand-built hole (LVL-05).
+- **Ball trails.** The studio wrote a dev blog post about them, directly relevant to BALL-08.
+
+![IsoPutt · a hole built as a tower, its base fading into the background](assets/refs/isoputt-1.svg)
+
+Sources: [IsoPutt](https://nightowl.games/isoputt/) · [Ball Trails in IsoPutt](https://nightowl.games/blog/isoputt/ball-trails-in-isoputt/) · [SaskGameDev 2020](https://saskgamedev.com/year-in-review-2020/)
+
+#### What Prototype I takes
+
+| Aspect | What we take | From | Decided in |
+|---|---|---|---|
+| Shapes | Simple blocks and minimal geometry, with colour on the shapes instead of detailed textures. | REF-01, REF-02 | 3.2 |
+| Palette | Biomes made of small palettes of flat, vibrant colours that evoke a place, on a neutral base with one strong accent. | REF-01, REF-02 | 3.2 |
+| Light | Colour comes first. Light is simulated and tuned to keep the authored colours. | REF-01, REF-02 | ART-01 |
+| Atmosphere | Soft fog and light for depth, and a background in the same spirit as the hole. | REF-02 | SCN-05, SCN-06, ART-01 |
+| Camera | A fixed axonometric view where every screen is worth framing, rotating in 90° steps. | REF-01 | SCN-02 to SCN-04 |
+| Feedback and sound | Every interaction answered with sound and clear feedback, over a soft ambience. | REF-01, REF-02 | BALL-06, BALL-09 |
+| Trail | The ball's path marked on the hole without cluttering it. | REF-03 | BALL-08 |
+| Levels | Hand-built blocks now; modular tiles when we design real levels. | REF-03 | LVL-05 |
+
+### 3.2 · Design guidelines
+
+Concrete look rules for Prototype I, drawn from the references in 3.1. Each rule has an ID so code can cite it.
+
+#### ART-01 · Palette and light
+
+The prototype uses one biome: The Garden's field from Monument Valley under the dusk violet sky of The Spire. The dark, muted sky gives the green field strong contrast while staying in harmony with it, so the hole is the brightest thing on screen.
+
+<div class="split" markdown="1">
+<div markdown="1">
+
+| Role | Hex | Used for |
+|---|---|---|
+| Sky, edges | `#3A3647` | Background gradient, top and bottom |
+| Sky, centre | `#42405A` | Background gradient, middle |
+| Floor | `#B9C76A` | Every surface the ball rolls on, and the blocks under it |
+| Walls | `#DDD3AC` | Walls the ball bounces off |
+| Tee | to pick | The tee mat, picked in the Biome Lab (DBG-02) |
+| Trail | to pick | The ball's trail on the floor, picked in the Biome Lab |
+| Cup | `#4E5A45` | The cup's opening |
+| Flag | `#F2542D` | The flag |
+| Ball | `#FFFFFF` | The ball |
+| HUD | `#FFFFFF` | Cancel circle, drag line and dot, direction arrow, power arc, ready pulse |
+
+These are the only base colours, and code never writes a colour directly. The biome colours the world: sky, floor, walls, tee, trail, cup, flag and fog. The ball and the HUD carry their own colours, so a later ball skin needs no biome change. The fog uses the sky colours (SCN-06). The mockups in 2.4 predate the palette: the HUD is white.
+
+The flag is the one saturated colour, so the target stands out. The HUD is white like the ball; the ball still reads apart from it by its shading and its shadow.
+
+</div>
+<div markdown="1">
+
+![Our hole painted with the palette](assets/art/art-01-palette-hole.svg)
+
+![Field · The Garden](assets/refs/mv-garden.svg)
+![Sky · The Spire](assets/refs/mv-spire-dusk.svg)
+
+Sources: Monument Valley screenshots © ustwo games, via [Monument Palettes](https://github.com/enatario/monument-palettes).
+
+</div>
+</div>
+
+<div class="keep" markdown="1">
+
+The scene uses regular lighting: one directional sun that casts shadows, plus soft ambient light. Materials carry only the base colours above; the side tones and the shadows come from the light. Light and materials are tuned so the rendered hole matches these targets, which keep the look we designed with flat colours:
+
+| Target | Hex | Where |
+|---|---|---|
+| Top, in the sun | `#B9C76A` | Flat surfaces in full light |
+| Side, lit | `#8E9A66` | Side faces turned towards the sun |
+| Side, shade | `#6F7D61` | Side faces turned away from the sun |
+| Shadow | `#4E5A45` | Shadows cast on the hole |
+
+The sun is warm and comes from the right of the screen, 45° above the horizon; it turns with the camera. The ambient fill is cool and bluish, which gives the sides their tones. The mockups use a sun of `#FFF09A` and a fill from `#D3D5E4` above to `#5C62D1` below. Godot lights in linear colour space, so these values are only a starting point: tune against the targets.
+
+</div>
+
+#### ART-02 · The hole: Tower Stair
+
+The hole is a square stairwell. The tee sits on a tower at the top. The fairway goes down round a central void in flights joined by flat landings, climbs back up one level, and ends at a kicker that jumps inwards onto an island green in the middle, where the cup is. The fairway is a little under six ball widths wide, with low cream walls along every edge. The mockup uses the camera of SCN-02 and the fog of SCN-06. Proportions and scale will be tuned while we build it.
+
+<div class="split" markdown="1">
+<div markdown="1">
+
+1. **Tee deck.** A broad square deck on the tower, walled all round, with room to aim.
+2. **First flight.** A ramp down; the ball speeds up and arrives on a long flat landing.
+3. **Bank corner.** A 45° bank wall across the corner, to test whether one bounce carries the ball into the next flight.
+4. **Second flight.** A ramp down towards the camera, ending on a long flat landing.
+5. **Square corner.** A plain corner, to compare with the bank corners.
+6. **Third flight.** The longest ramp down, to the lowest point of the hole, where the ball is fastest.
+7. **Bank corner.** A second bank wall, hit at the highest speed, that turns the ball into the climb.
+8. **Climb.** A ramp up one level; a soft shot rolls back down to the corner.
+9. **Turn-in.** A square corner that turns the fairway towards the centre.
+10. **Kicker.** A long open ramp without walls that launches the ball.
+11. **Gap.** A short, forgiving jump over the void.
+12. **Island green.** A square island on a pillar, a little lower than the kicker's lip, with walls on the three far sides and open towards the kicker.
+13. **Cup.** Holing out, including a ball that arrives too fast and rolls over the rim.
+
+</div>
+<div markdown="1">
+
+![The Tower Stair, with its elements numbered](assets/mockups/art-02-tower-stair.svg)
+
+</div>
+</div>
+
+## 4 · Implementation
+
+### 4.1 · Platform and constraints
+
+The game is made for phones and built so it can ship on iOS, Android and the web without changing engines or tools.
+
+#### PLAT-01 · Mobile first
+
+The game is designed for phones held in one hand. Controls, layout, text size and performance are all decided for a phone first.
+
+#### PLAT-02 · Portrait only
+
+The game always runs in portrait and never turns to landscape. Prototype I runs on a computer, in a window with the shape of a phone held upright (PLAT-07).
+
+#### PLAT-03 · Godot
+
+The game is built in Godot 4. We use the latest stable version when we start (4.8, released in December 2026) and stay on it for the whole prototype. Godot is MIT-licensed: there are no royalties, fees or revenue share, even for a commercial game. The only obligation is to include Godot's licence notice, for example in the credits.
+
+#### PLAT-04 · Export targets
+
+The project is set up to export to iOS, Android and the web. Prototype I is tested in the desktop window and on the web, through itch.io, so it can also be played on a phone's browser (QA-04). Builds for iOS and Android are made locally (QA-05).
+
+#### PLAT-05 · GDScript
+
+All game code is written in GDScript. Godot's C# cannot export to the web yet.
+
+#### PLAT-06 · Compatibility renderer
+
+The game uses Godot's Compatibility renderer, the one that runs on the web and on older phones. The look of 3 · Art direction needs nothing more.
+
+#### PLAT-07 · Screen sizes
+
+The reference screen is the current iPhone Pro: 1206 × 2622 pixels, a 19.5:9 portrait shared by iPhone 17, 17 Pro and 18 Pro. The layout adapts to other shapes down to 16:9, and the hole and the HUD stay clear of the Dynamic Island and the home indicator. Prototype I's window is 402 × 874, the iPhone Pro's screen size in points.
+
+#### PLAT-08 · Performance
+
+The game aims for 60 frames per second on the reference phone (PLAT-07) and on a mid-range phone. Where a device cannot hold 60, the game runs at a steady 30 instead: a stable lower rate feels better than one that keeps jumping between the two. The ball behaves exactly the same at either rate (ARC-01).
+
+#### PLAT-09 · Royalty-free assets
+
+Every asset (fonts, sounds, textures, models) allows commercial use without royalties, for example under CC0 or the SIL Open Font License. The licence of each asset is recorded in the repository.
+
+#### PLAT-10 · Licence
+
+The repository is public. The code is under the PolyForm Noncommercial 1.0.0 licence, and the art, audio and documents under CC BY-NC-ND 4.0: others can read the project and play it, but not use it commercially. The owner keeps every right to sell the game. Godot's MIT notice and the licences of third-party assets are included.
+
+### 4.2 · Architecture
+
+How the code of Prototype I is organised: which scenes, nodes, classes and resources make up the game, what each one does, and how they talk to each other. The items below follow the order in which they should be built. The diagrams give the overview, drawn like UML: boxes are classes or scenes, a filled diamond means "is made of", a hollow triangle "extends", a solid arrow "holds a reference to", a dashed arrow "uses". Each ARC item gives the detail, with short code sketches that show the shape of a class, not its final code.
+
+The architecture rests on a few ideas:
+
+- **Small scenes, composed.** Each concept is its own scene with its own folder. A parent places its children and wires their signals: it calls down, and children signal up.
+- **Values in configs.** Every value we tune lives in a `*Config` resource that can be edited live while playing (DBG-01). No design value is written in code.
+- **Rules without the game.** The ball physics, the shot maths and the hole rules are plain classes that run without the scene tree, so tests can check them directly (QA-02).
+- **Our own ball physics.** The ball moves with a small physics step of our own, built on Godot's collision queries. It behaves the same on every device and every frame rate, tests can replay it exactly, and the trajectory preview (DBG-03) can predict it.
+- **Shared building blocks.** Code that knows nothing about minigolf lives in `utils/`, so later prototypes and other games can reuse it.
+
+![Diagram · Folders, libraries and how they depend on each other](assets/diagrams/arc-packages.svg)
+
+![Diagram · Scenes and nodes that make up the game](assets/diagrams/arc-scenes.svg)
+
+![Diagram · The hole's main classes: game loop, level, course, biome and camera](assets/diagrams/arc-classes-hole.svg)
+
+![Diagram · The ball and shot classes](assets/diagrams/arc-classes-ball.svg)
+
+![Diagram · Shared building blocks in utils, and the configs](assets/diagrams/arc-classes-utils.svg)
+
+![Diagram · What happens during one shot](assets/diagrams/arc-shot-sequence.svg)
+
+#### ARC-01 · Frame rate and physics steps
+
+- **Physics apart from drawing.** The ball's physics runs at a fixed number of steps per second (60, Godot's default), separate from how often the screen is drawn. The ball moves exactly the same at 30 or 60 frames per second, and the simulation tests (QA-02) give the same result as the game.
+- **Smooth movement.** Godot's physics interpolation draws the ball between physics steps, so it moves smoothly when frames and steps don't line up.
+- **A fixed cap.** The frame rate is capped at 60, also on 120 Hz screens, to save battery and make every device feel the same. Where a platform cannot hold 60, its cap is set to 30 with a project-setting override for that platform. The rate is never left to swing between the two.
+- **A frame budget.** At 60 frames per second each frame has 16.6 ms. The costs to watch on a phone are the sun's shadows, the particles and the number of draw calls. The sky's ambient light is only rebuilt when a biome value changes, so it costs nothing during play.
+- **No waste per frame.** Code that runs every frame or every physics step creates no new arrays, objects or strings, and looks up no nodes: it reuses what it made at start.
+- **Measured, not assumed.** Debug builds show the frame rate, the frame time and the slowest recent frame (ARC-15). Before a prototype is closed, it is profiled on a real phone.
+
+#### ARC-02 · Folders and names
+
+```
+scenes/                 one folder per scene, holding its scripts, shaders and materials
+  core/                 the game: game_loop, level, biome, course, tee, cup, flag,
+                        ball, camera_rig, shot_controller, shot_hud
+  debug/                development tools, left out of release builds: debug_game,
+                        config_panel, biome_lab, trajectory_preview, performance_overlay
+utils/                  shared building blocks that know nothing about minigolf
+  nodes/                node components: draggable, draggable_3d, input_router, occlusion_cutout
+  resources/            resource classes: editable_config, input_config, occlusion_cutout_config
+  shaders/              shader includes: occlusion_cutout, dashes, dither
+  scripts/              plain code: camera_framing, drag_data
+resources/core/         the .tres files: biomes/, levels/ and the configs in play
+assets/                 sounds, fonts and other files made outside Godot
+addons/                 third-party Godot add-ons, such as gdUnit4
+tests/                  mirrors scenes/ and utils/
+tools/  docs/           scripts and documents, hidden from Godot with .gdignore
+```
+
+- **Scenes.** A scene, its root node and its script share one name, and every script of the game lives in the folder of the scene that owns it. A feature without nodes of its own becomes a small scene. Baked course scenes are the one exception: they are data made by the baker (ARC-05), named after their level, and all use `course.gd`.
+- **Configs.** The script of a config goes with the scene it configures (`BallConfig` in `ball/`). Generic configs go in `utils/resources/`. The `.tres` files go in `resources/core/`.
+- **Utils.** Files are sorted by what they extend, with no folder per item; a shared prefix keeps a feature together (`occlusion_cutout_*`).
+- **One-way dependencies.** Core uses utils; utils never uses core or `scenes/`. Core never refers to `scenes/debug/`; the debug tools wrap the game instead (ARC-15). Tests check both rules.
+- **Type names.** `*Config` for values tuned live (extends `EditableConfig`), `*Data` for data that is authored or passed around, `*Controller` for nodes that turn input into actions. Pure logic is named after what it computes (`ShotMath`, `CameraFraming`).
+
+#### ARC-03 · Configs
+
+Every tunable value lives in a config: a resource whose exported values can be edited live from the config panel (DBG-01). Code that uses a config reads its values each time, or applies them again when the config sends `changed`.
+
+```gdscript
+class_name EditableConfig
+extends Resource
+## Base of every *Config: its exported values can be edited live from the config panel.
+
+
+func set_value(property: StringName, value: Variant) -> void:
+	set(property, value)
+	emit_changed()
+
+
+## The name shown in the config panel: "BallTrailConfig" shows as "Ball Trail".
+func get_display_name() -> String:
+	return (get_script() as Script).get_global_name().trim_suffix("Config").capitalize()
+```
+
+| Config | Holds | Used by |
+|---|---|---|
+| `BallConfig` | radius, gravity, rolling, bounces, rest rule, colour | `Ball`, `BallPhysics` |
+| `BallTrailConfig` | width, opacity, spacing of the trail | `BallTrail` |
+| `BallBounceParticlesConfig` | burst size, colour, lifetime | `BallBounceParticles` |
+| `BallAudioConfig` | volumes and pitch of the ball's sounds | `BallAudio` |
+| `ShotConfig` | cancel and max-power distances, power curve, maximum speed | `ShotController`, `ShotHud` |
+| `ShotHudConfig` | colour, widths, dashes, arrow, arc, opacities, fades | `ShotHud` |
+| `CameraConfig` | elevation, start angle, turning, settling, flick, margin | `CameraRig` |
+| `BiomeConfig` | four small configs: `SkyConfig`, `SunConfig`, `PaletteConfig`, `FogConfig` | `Biome` |
+| `InputConfig` | double-press time and distance, touch size, velocity window | `InputRouter`, `Draggable3D` |
+| `OcclusionCutoutConfig` | radius, edge and ring of one cutout | `OcclusionCutout` |
+| `TrajectoryPreviewConfig` | on or off, how much to show, the line's look | `TrajectoryPreview` |
+
+World units are real metres. Colours follow ART-01: the biome colours the world; what belongs to the player carries its own colour.
+
+#### ARC-04 · Biome
+
+The place around the hole: sky, sun, ambient light, palette and fog (SCN-05, SCN-06, ART-01). Each feature of a biome is a child part that applies its own small config and applies it again when it changes. To add a feature, such as wind, add a part and a config.
+
+```
+Biome (Node3D)                       biome.gd
+├── Sky (BiomeSky)                   sky.gdshader: background gradient and ambient fill
+│   └── WorldEnvironment             linear tone mapping, ambient light from the sky
+├── Sun (BiomeSun)                   colour, strength, shadows; turns with the camera
+│   └── Light (DirectionalLight3D)
+├── Palette (BiomePalette)           floor, wall, tee, cup, flag and trail colours
+└── Fog (BiomeFog)                   fog colour and heights; biome_fog.gdshaderinc
+```
+
+```gdscript
+@abstract
+class_name BiomePart
+extends Node3D
+## One feature of a biome. Picks its settings from the BiomeConfig, applies them,
+## and applies them again when they change. Hidden when the biome leaves them out.
+
+var _settings: EditableConfig
+
+
+func apply(biome: BiomeConfig) -> void:
+	if _settings:
+		_settings.changed.disconnect(_refresh)
+	_settings = _pick(biome)
+	visible = _settings != null
+	if _settings:
+		_settings.changed.connect(_refresh)
+		_refresh()
+
+
+@abstract func _pick(biome: BiomeConfig) -> EditableConfig
+@abstract func _refresh() -> void
+```
+
+- **Colours reach the hole through global shader parameters.** `BiomePalette` and `BiomeFog` write them; the course, tee, cup, flag and trail shaders read them and never know about the biome.
+- **The sky shader does two jobs.** It draws the background gradient, and in its ambient pass it gives the cool fill from below and above that tints the sides of the blocks.
+- **The sun follows the view.** `Biome.follow_view(yaw)` turns the sun with the camera, so it always comes from the right of the screen (ART-01). `SunConfig.follows_view` can switch this off.
+- **Editor preview.** `Biome` and its parts are tool scripts, so a biome can be tuned in the editor's Inspector and seen at once in the viewport.
+
+#### ARC-05 · Course, tee, cup and flag
+
+The hole the ball plays on (LVL-01 to LVL-05, ART-02, SCN-06, BALL-05). It is built by hand with CSG shapes in the editor, then baked into the simple meshes and collision shapes the game loads.
+
+```
+prototype_level_csg.tscn (source, left out of exports)
+└── PrototypeLevelCsg (Node3D)       course_baker.gd: the Bake button
+    ├── Floor (CSGCombiner3D)        blocks, ramps, kicker, island green
+    │   └── CupHole (CSGCylinder3D)  subtracted, placed by the baker
+    └── Walls (CSGCombiner3D)        walls and 45° bank corners
+
+prototype_level.tscn (baked)
+└── PrototypeLevel (Course)          course.gd
+    ├── Floor (MeshInstance3D)       + StaticBody3D on the "ground" layer
+    ├── Walls (MeshInstance3D)       + StaticBody3D on the "walls" layer
+    ├── Tee (tee.tscn)
+    └── Cup (cup.tscn)
+        └── Flag (flag.tscn)         waves in the wind: flag.gdshader
+```
+
+```gdscript
+class_name Course
+extends Node3D
+## A baked hole: floor and walls, the tee, the cup, the area the camera must frame and the
+## height below which the ball is lost. Made by CourseBaker today, by a tile compiler later.
+
+@export var tee: Tee
+@export var cup: Cup
+## The playing surfaces and their walls, without the blocks below (SCN-03).
+@export var playing_bounds: AABB
+@export var out_of_bounds_height: float
+```
+
+- **The baker.** `CourseBaker` reads a `LevelLayoutData` resource with the tee and cup positions. It cuts the cup hole, bakes one mesh and one collision shape per surface type, places a `Tee` and a `Cup`, measures the playing bounds and the out-of-bounds height, and saves the scene. One shape per surface type means no seams for the ball to catch on inside a surface.
+- **A fixed interface.** The rest of the game only uses `Course`, never the nodes inside it. A later tile system can build the same scene from tiles, merging them into as few shapes as possible, without changing anything else.
+- **The cup is real geometry.** A slow ball loses its support over the hole and falls in; a fast one crosses it and catches the far rim (BALL-05). `Cup.holds(point)` says whether a point is inside the cup, and `Cup.catch_ball()` plays the drop sound.
+- **The flag waves.** Its shader reads the global parameters `wind_direction` and `wind_strength`. Their defaults come from the project settings for now; a biome part can drive them later.
+
+#### ARC-06 · Camera rig
+
+The raised isometric camera (SCN-02 to SCN-04, PLAT-07). It frames the whole hole, turns when the player double-presses and drags, and settles on the nearest 90° view.
+
+```
+CameraRig (Node3D)                   camera_rig.gd: at the hole's centre, turns around it
+├── Pivot (Node3D)                   tilted 45° down
+│   └── Camera3D                     orthographic
+└── TurnDrag (Draggable)             answers to a double press, anywhere on screen
+```
+
+```gdscript
+## Eases to the nearest rest view; a quick flick carries on to the next one.
+func release(screen_velocity_x: float) -> void:
+	var spin: float = -_screen_to_radians(screen_velocity_x)
+	var projected: float = rotation.y + spin * config.flick_lookahead_time
+	_settle_to(nearest_rest_yaw(projected, deg_to_rad(config.start_yaw_degrees)))
+
+
+## The rest view closest to `yaw`: `first` plus a whole number of 90° steps.
+static func nearest_rest_yaw(yaw: float, first: float) -> float:
+	return first + roundf((yaw - first) / (PI / 2.0)) * (PI / 2.0)
+```
+
+- **Two nodes, two angles.** The rig turns around the vertical axis and the pivot holds the tilt, so turning never disturbs the tilt.
+- **Same zoom at every angle.** `CameraFraming` (in `utils/scripts/`) finds the orthographic size that fits the hole's bounds over a full turn, so the ball and the HUD keep the same size on screen in every view. On phones, the hole is fitted inside the safe area.
+- **Turning.** The view follows the pointer directly while dragging; the drag direction "grabs the hole". On release it eases to the nearest of the four views. `view_turned` lets the sun follow.
+- **Projection for the shot.** `screen_to_plane(point, height)` finds where a screen point lands on a horizontal plane, used to measure the pull (ARC-12).
+
+#### ARC-07 · Occlusion cutout
+
+Keeps the ball visible when part of the hole stands between it and the camera (SCN-07). It lives in `utils/`, so any object can use it.
+
+- **`OcclusionCutout`** is a node added as a child of what must stay visible. Each frame it writes its position and radius to one of four slots of global shader parameters, and it writes its look when its config changes.
+- **`occlusion_cutout.gdshaderinc`** is included by every surface that can hide something: the course, the cup, the flag and the trail. A surface is cut away in a circle around the target when it is closer to the camera and higher than the target, with a soft dithered edge and a thin ring.
+- **No real transparency.** The cut is done with a dither pattern, which works the same in every renderer and costs little on phones. The shadow pass skips the cut, so the shadows of the walls stay whole.
+
+```glsl
+void fragment() {
+	if (!IN_SHADOW_PASS
+			&& occlusion_cutout(VERTEX, world_height, VIEW_MATRIX) > dither(FRAGCOORD.xy)) {
+		discard;
+	}
+	vec4 ring = IN_SHADOW_PASS ? vec4(0.0) : occlusion_cutout_ring(VERTEX, world_height, VIEW_MATRIX);
+	ALBEDO = mix(base_color, ring.rgb, ring.a);
+}
+```
+
+#### ARC-08 · Ball physics
+
+The ball's own physics (BALL-01 to BALL-05, BALL-10). `BallPhysics` is a plain class with no nodes: each physics step it moves the ball's `BallMotionData` forward using collision queries against the `ground` and `walls` layers, and lists the impacts on the way.
+
+```gdscript
+class_name BallPhysics
+extends RefCounted
+## The ball's own physics: rolling, friction, ramps, wall bounces, flight and landing, one
+## fixed step at a time. No nodes, so tests and the trajectory preview can run it directly.
+
+
+## Moves `motion` forward by `delta` seconds. Fills `impacts` (cleared first) with what it hit.
+func step(motion: BallMotionData, delta: float, impacts: Array[BallImpactData]) -> void:
+	impacts.clear()
+	if motion.is_at_rest:
+		return
+	_accelerate(motion, delta)
+	_move_and_collide(motion, delta, impacts)
+	_follow_ground(motion)
+	_update_rest(motion, delta)
+```
+
+- **Accelerate.** In the air, gravity. On the ground, the slope pulls the ball downhill at 5/7 of gravity's pull, as for a solid ball that rolls, and rolling resistance slows it without ever pushing it back.
+- **Move and collide.** The ball's sphere is swept along its velocity, so it never passes through a wall. A steep surface is a wall: the ball bounces with some loss. A flat-enough surface is ground: a hard landing bounces a little, a soft one starts rolling. Up to four contacts per step, so a bank corner can turn the ball twice.
+- **Follow the ground.** A short check below the ball keeps it on the surface; with no ground close enough, it flies. That is how it leaves the kicker and drops into the cup.
+- **Seams.** A contact whose normal disagrees with the surface below it is the edge between two triangles, and is ignored.
+- **At rest.** On the ground, slower than a small speed, for a short time (BALL-10). The top of a failed climb never counts.
+- **No waste.** `Ball` passes the same impact list every step, and the impacts come from a small pool (ARC-01).
+- **Why not a `RigidBody3D`.** Godot's rigid bodies are not deterministic enough for a preview to match the real shot, and their rolling, rest and bounce behaviour is hard to shape into a minigolf ball. Our own step is small, testable and predictable.
+
+#### ARC-09 · Ball
+
+The golf ball scene (BALL-01 to BALL-10, SHOT-01). The root runs the physics and signals what happened; each part of the ball is a child node with its own config.
+
+```
+Ball (Node3D)                         ball.gd
+├── Mesh (MeshInstance3D)             the white sphere, turned as it rolls
+├── Trail (BallTrail)                 the mark on the floor, with gaps over jumps (BALL-08)
+├── BounceParticles (BallBounceParticles)   bursts on impacts (BALL-07)
+├── Audio (BallAudio)                 roll, knock and thud (BALL-06)
+├── OcclusionCutout                   keeps the ball visible (SCN-07)
+└── ShotDrag (Draggable3D)            grabbed on the ball, at least a fingertip wide
+```
+
+```gdscript
+class_name Ball
+extends Node3D
+## The golf ball: runs its own physics on every physics step and signals what happened.
+
+signal shot_taken(velocity: Vector3)
+signal came_to_rest
+signal wall_hit(impact: BallImpactData)
+signal landed(impact: BallImpactData)
+signal left_ground
+
+@export var config: BallConfig
+
+
+## Puts the ball at `point`, at rest. Used for the tee and for resets (FLOW-01, FLOW-03).
+func place_at(point: Vector3) -> void:
+	_motion.rest_at(point)
+	global_position = point
+	reset_physics_interpolation()  # no smear from the old position
+
+
+## Sends the ball off. Ignored unless the ball is at rest (SHOT-03).
+func shoot(velocity: Vector3) -> void:
+	if not _motion.is_at_rest:
+		return
+	_motion.launch(velocity)
+	shot_taken.emit(velocity)
+```
+
+- **The parts listen.** `Ball` connects its own signals to its children in `_ready()`: impacts make particles and sounds; leaving the ground and landing make the gaps in the trail.
+- **Trail.** A ribbon laid on the floor in chunks, so only the last chunk is rebuilt as it grows. It is never cleared, so it keeps every attempt. Its colour comes from the biome palette.
+- **Particles.** A pool of three `CPUParticles3D`; the impact speed sets how many particles a burst has. CPU particles run the same everywhere.
+- **Audio.** Non-positional players: with a far orthographic camera, 3D distance means nothing. The cup plays its own drop sound (ARC-05).
+- **Ready pulse.** BALL-09 is left out until its look is defined in 3.2.
+
+#### ARC-10 · Level and hole referee
+
+One hole in play: a course and a biome, with the ball, the camera, the shot and the HUD (LVL-01, FLOW-02, FLOW-04). `Level` only places and wires its children; the rules of the hole live in `HoleReferee` and the pure `HoleRules`.
+
+```
+Level (Node3D)                        level.gd: course_scene and biome as exports
+├── Biome
+├── (Course)                          made from course_scene at start
+├── Ball
+├── CameraRig
+├── HoleReferee                       hole_referee.gd, with the pure hole_rules.gd
+├── ShotController
+└── ShotHud
+```
+
+```gdscript
+class_name HoleReferee
+extends Node
+## Decides when the ball is holed or lost, using HoleRules. FLOW-02, FLOW-04, BALL-05.
+
+signal holed_out
+signal ball_lost
+signal ball_dropped_in_cup
+
+@export var ball: Ball
+@export var course: Course
+```
+
+- **Holed out.** The ball comes to rest inside the cup. A ball that dips in and lips out never rests there.
+- **Lost.** While the ball moves, its centre drops below the course's out-of-bounds height: off the sides of the kicker, or short of the island green.
+- **Signals up.** `Level` passes `holed_out` and `ball_lost` up to `GameLoop`, which decides what happens next, and connects `ball_dropped_in_cup` to the cup's drop sound.
+- **Any hole.** `Level` gets its course as a scene and its biome as a config, so the same scene plays any hole, and the Biome Lab uses it too.
+
+#### ARC-11 · Input: router and draggables
+
+One input layer turns mouse and touch into the same gestures (SHOT-01, SCN-04, FLOW-03). It lives in `utils/`: nothing in it knows about golf.
+
+- **One path.** Godot turns the mouse into touch events, so the router only handles touch, and the desktop runs the phone's code.
+- **Gestures.** A press and drag; a double press and drag (two presses close in time and place); a tap with two or more fingers.
+- **`Draggable`** is a node component added to whatever can be dragged. It says which gesture it answers to and where it can be grabbed. `Draggable3D` can only be grabbed within a circle around a 3D node on screen, at least `InputConfig.min_touch_size` across.
+- **Who gets a drag.** On each press, the router offers the drag to the enabled draggables in their group; the highest priority that accepts it gets the updates. The shot answers to a press on the ball; the camera to a double press anywhere.
+- **UI first.** The router listens to unhandled input, so on-screen controls such as the config panel take their events first.
+- **Cancel.** Losing focus or going to the background mid-drag cancels the drag.
+
+```gdscript
+class_name Draggable
+extends Node
+## Lets its owner be dragged. The InputRouter offers each new drag to every Draggable in GROUP,
+## and the highest-priority one that accepts it receives its updates.
+
+signal drag_started(drag: DragData)
+signal drag_moved(drag: DragData)
+signal drag_ended(drag: DragData)
+signal drag_cancelled(drag: DragData)
+
+const GROUP: StringName = &"draggables"
+
+@export_range(1, 2) var press_count: int = 1  ## 1 for a press, 2 for a double press
+@export var priority: int = 0
+@export var enabled: bool = true
+```
+
+#### ARC-12 · Shot
+
+Turns a pull-back on the ball into a shot (SHOT-01 to SHOT-03). `ShotController` listens to the ball's drag, measures the pull on the ball's horizontal plane, and shoots on release past the cancel distance.
+
+```gdscript
+class_name ShotMath
+extends RefCounted
+## Pure maths that turns a pull-back into a shot. SHOT-01, SHOT-02.
+
+
+## 0 up to the cancel distance, rising to 1 at the max-power distance, then staying at 1.
+static func power(pull_distance: float, config: ShotConfig) -> float:
+	var t: float = inverse_lerp(config.cancel_distance, config.max_power_distance, pull_distance)
+	return pow(clampf(t, 0.0, 1.0), config.power_exponent)
+```
+
+- **`AimData`** is the shot being aimed: pull, direction, power, whether a release would shoot, and the velocity it would give.
+- **Signals.** `aim_started`, `aim_changed`, `aim_cancelled` and `shot_fired`. The HUD and the trajectory preview listen to them.
+- **Only at rest.** A drag that starts while the ball moves is ignored (SHOT-03).
+- **`TrajectoryPredictor`** runs `BallPhysics` on a copy of the ball's motion from an `AimData`, a few steps per frame, and gives the path it will take (DBG-03).
+
+#### ARC-13 · Shot HUD
+
+The aiming HUD (SHOT-04 to SHOT-07): cancel circle, drag dot and dashed line, direction arrow and power arc.
+
+- **One flat quad.** Its shader draws every element mathematically, crisp at any resolution, in one draw call. Every width, length and opacity is a shader value set from `ShotHudConfig`.
+- **Shadows.** A second copy of the quad casts shadows only, cut to the shapes' outline, so the HUD's shadow lies on the hole (SHOT-07).
+- **`ShotHudLayout`** works out what the shader needs from an `AimData`: whether the shot is armed, the start of the line, the arrow's length and the arc's angle. It is plain code, so tests can check it.
+- **Appears on movement.** A press shows nothing until the pointer moves, so a tap never flashes the HUD. It fades in on the first move and fades out where the shot was taken.
+
+#### ARC-14 · Game loop
+
+Prototype I's game flow (FLOW-01 to FLOW-04): the main scene of release builds.
+
+```gdscript
+class_name GameLoop
+extends Node
+## Start straight into the hole, reset on request or when the ball is lost, finish when holed.
+
+signal finished
+
+@onready var level: Level = %Level
+@onready var input_router: InputRouter = %InputRouter
+
+
+func _ready() -> void:
+	level.holed_out.connect(_on_level_holed_out)
+	level.ball_lost.connect(level.reset)
+	input_router.tapped.connect(_on_input_router_tapped)
+```
+
+- **Reset.** The `reset` input action (R) or a two-finger tap puts the ball back on the tee.
+- **Holed.** After a short pause for the drop sound, the game quits on desktop. On the web and on phones it starts the hole again.
+- **No autoloads.** Prototype I needs none: parents wire their children.
+
+#### ARC-15 · Debug tools
+
+Development tools (DBG-01 to DBG-03). Debug builds start `DebugGame`, which holds the real game and adds the tools around it; release builds start `GameLoop` and leave `scenes/debug/` out entirely.
+
+```
+DebugGame (Node)                      debug_game.gd: wires the tools to the game
+├── GameLoop
+├── ConfigPanel                       every config in play, edited live (DBG-01)
+├── TrajectoryPreview                 the predicted path while aiming (DBG-03)
+└── PerformanceOverlay                frame rate, frame time, slowest frame (ARC-01)
+```
+
+- **Config panel.** Opened with F1 or a three-finger tap. A picker lists every config by name; nested configs show as sections. Fields are built in code from each config's exported values. Reset, Save and Copy.
+- **Biome Lab.** Its own scene: the real `Level` with the config panel and a bar to switch, branch, save and compare biomes (DBG-02).
+- **Trajectory preview.** Off by default. It computes the path a few steps per physics frame, so it never costs a frame, and can stay on screen while the ball rolls to compare the prediction with the real shot.
+
+#### ARC-16 · Global shader parameters
+
+Values many shaders share, declared in the project settings and written by one owner:
+
+| Parameter | Written by | Read by |
+|---|---|---|
+| `floor_color` `wall_color` `tee_color`<br>`cup_color` `flag_color` `trail_color` | `BiomePalette` | course, tee, cup, flag, trail |
+| `fog_color` `fog_top` `fog_bottom` | `BiomeFog` | every world shader |
+| `wind_direction` `wind_strength` | project defaults for now | flag |
+| `cutout_0…3` `cutout_look_0…3`<br>`cutout_ring_color_0…3` | `OcclusionCutout` | course, cup, flag, trail |
+
+Before building on them, one small test scene checks four things in the Compatibility renderer: ambient light from a custom sky shader, global shader parameters, the `FOG` output of a spatial shader, and `IN_SHADOW_PASS`.
+
+### 4.3 · Conventions and quality
+
+How the code is written, checked, tested and built. The repository's `code-quality` skill holds the full checklist that reviews apply; the rules below are the ones this document relies on.
+
+#### CODE-01 · Style and typing
+
+Code follows the GDScript style guide, formatted by gdformat and checked by gdlint with the repository's settings: tabs, lines of at most 100 characters, the standard member order. Every variable, parameter and return value has a static type, and the project treats untyped and unsafe code as errors.
+
+#### CODE-02 · Names
+
+Files and folders in `snake_case`, classes in `PascalCase`, private members with a leading `_`. Booleans start with `is_`, `has_` or `can_`; signals are past-tense events (`came_to_rest`); signal callbacks are `_on_<node>_<signal>`. Type names follow ARC-02.
+
+#### CODE-03 · Communication
+
+A node calls methods on its own children and signals up to whoever cares. Siblings never reach each other: their parent wires them, by connecting signals or by giving a typed reference through an export. No `get_parent()`, no paths up the tree, no autoloads in Prototype I. A group a script relies on is a named constant.
+
+#### CODE-04 · Data and rules
+
+No design value in code: tuning lives in configs (ARC-03), level data in resources. Rules the game depends on (ball physics, rest, shot maths, holed and lost) live in classes that run without the scene tree, and have tests.
+
+#### CODE-05 · Requirement IDs
+
+Every class's `##` doc comment names the requirement IDs it covers. Tests, commits and pull requests cite them too, so CI can report which requirements are covered (QA-03).
+
+#### QA-01 · CI on every push
+
+On every push, GitHub Actions checks the code style, runs every test without a screen and reports code coverage.
+
+#### QA-02 · Three levels of tests
+
+- **Unit tests** check logic, such as the drag thresholds, the power curve and the camera framing.
+- **Simulation tests** fire shots without a screen and check the outcome: the ball climbs a ramp, bounces off a bank wall, rolls across joins without a bump, drops into the cup.
+- **Scene tests** drive a drag with simulated input and check the HUD and the shot states.
+
+#### QA-03 · Requirement coverage
+
+Each test names the requirement IDs it checks, such as BALL-05. CI publishes which requirements have tests and which do not, next to the code coverage.
+
+#### QA-04 · Web build on itch.io
+
+Every merge to the main branch exports the web build and publishes it to a private itch.io page, so the latest version can be played on a phone's browser.
+
+#### QA-05 · Local builds for devices
+
+One command on the developer's Mac exports the iOS project and the Android package, ready to install on our own devices: the iOS project through Xcode with a free Apple account, the Android package directly on the phone. These builds are not automated in CI.
+
+## A · Glossary
+
+### A.1 · The hole
+
+| Term | Meaning |
+|---|---|
+| **Course** | A set of holes played in order. Prototype I has a single hole, not a course. |
+| **Hole** | One level, from tee to cup. |
+| **Tee** | Where the ball starts. |
+| **Cup** | The target the ball must drop into. The ball is in when it falls in and stops. |
+| **Wall** | A raised edge of the hole that the ball bounces off. Edges without a wall are open. |
+| **Ramp** | An inclined part of the hole's surface. The ball rolls up or down it, and can jump off its edge. |
+| **Bumper** | An obstacle inside the hole that the ball bounces off. |
+| **Flight** | A ramp between two landings of the stairwell. |
+| **Landing** | A flat stretch of fairway between two flights, usually round a corner. |
+| **Bank corner** | A corner cut by a wall at 45°, so that one bounce turns the ball into the next stretch. |
+| **Kicker** | The open ramp without walls at the end of the fairway, which launches the ball. |
+| **Island green** | The separate green that holds the cup, reached by jumping from the kicker. |
+| **Biome** | A small palette of flat, vibrant colours, with its sky and fog, that dresses a hole and evokes a place. |
+| **Occluder** | A part of the hole that stands between the camera and something behind it. |
+| **Occlusion cutout** | The circle cut through occluders around the ball, so it stays visible (SCN-07). |
+
+### A.2 · Play
+
+| Term | Meaning |
+|---|---|
+| **Ball** | The golf ball the player shoots. |
+| **Shot** | One drag and release that sends the ball moving. |
+| **At rest** | The ball has fully stopped: it has stayed still for a short moment (BALL-10). |
+| **Lie** | Where the ball rests before a shot. |
+| **Holing out** | The ball dropping into the cup and staying there. |
+| **Out of bounds** | The ball falling off the hole's surface. In Prototype I, this resets the game. |
+| **Reset** | Putting the ball back on the tee, at rest. |
+| **Trail** | The mark the ball leaves on the floor as it rolls. It keeps every attempt, with gaps where the ball was in the air. |
+
+### A.3 · Controls
+
+| Term | Meaning |
+|---|---|
+| **Drag** | Pressing on the ball and pulling back, with a single press. The drag sets the shot's direction and power. |
+| **Double press** | Pressing, letting go and pressing again quickly in the same place. A double press and drag turns the view. |
+| **Direction** | Where the ball will travel. It points opposite to the drag: the player pulls back and the ball goes forward. |
+| **Power** | How hard the ball is shot. It grows with the length of the drag, up to a maximum. |
+| **Release** | Letting go at the end of a drag, which fires the shot. |
+| **Cancel** | Releasing the drag inside the cancel distance. The shot is abandoned and the ball does not move. |
+| **Cancel distance** | How far from the ball's centre the drag must go before a release shoots. |
+| **Max-power distance** | The drag length at which power is full. Dragging further adds no power. |
+| **Rotate** | A double press and drag anywhere, to turn the view around the hole. On release, the view settles on the nearest 90° step. |
+
+### A.4 · HUD
+
+| Term | Meaning |
+|---|---|
+| **Cancel circle** | The faint circle around the ball, shown during a drag, that marks the cancel distance. |
+| **Drag dot** | The dot that follows the pointer during a drag. |
+| **Drag line** | The dashed line from the cancel circle to the drag dot, flowing toward the ball. |
+| **Direction arrow** | The arrow from the cancel circle that shows where the ball will go. It grows with power. |
+| **Power arc** | The arc drawn along the cancel circle that shows the power. It closes into a full circle at max power. |
+| **Ready pulse** | The soft pulse around the ball when it is fully stopped and ready to be hit again. |
+
+### A.5 · Development
+
+| Term | Meaning |
+|---|---|
+| **Config** | A set of values we tune by playing, such as the ball's friction or the HUD's line width, edited live in debug builds (DBG-01). |
+| **Biome Lab** | The debug scene for making, tuning and saving biomes on the real hole (DBG-02). |
+| **Trajectory preview** | A debug line that shows the path the ball will take while aiming (DBG-03). Never in the game. |
+| **Debug build** | A build with the development tools. Release builds leave them out. |
