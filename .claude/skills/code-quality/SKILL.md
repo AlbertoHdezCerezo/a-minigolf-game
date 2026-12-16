@@ -37,7 +37,7 @@ The spec is the GDD (`docs/gdd/`). A rule that comes from it names the requireme
 
 ## 2. Tests
 
-- Rules the game depends on (ball physics, rest, shot maths, holed and lost) live in classes that run without the scene tree, such as `BallPhysics`, `ShotMath` and `HoleRules` (CODE-04). 🟡 Stroke counting, the stroke limit, the last lie and unlock order arrive with later prototypes, under the same rule.
+- Rules the game depends on (shot maths, holed and lost) live in classes that run without the scene tree, such as `ShotMath` and `HoleRules`; the ball's physics and rest rule live in the `Ball` scene and are tested by firing shots at it without a screen (CODE-04, ARC-08). 🟡 Stroke counting, the stroke limit, the last lie and unlock order arrive with later prototypes, under the same rule.
 - Tests come at three levels (QA-02): unit tests for logic, simulation tests that fire shots without a screen, and scene tests that drive a drag with simulated input. 🟡
 - New or changed behaviour in such code gets tests (gdUnit4, run by `tools/test.sh`). 🔴 Feel and visuals are checked by playing, and the PR body says how and where (editor, phone, web build). A behaviour change with neither: 🔴. When it can't be played yet (no web build) and the body says Alberto plays it in the editor at review, naming what to try: 🔵
 - A test can fail: it asserts on results, not on the double it set up, and goes red if the code under test is removed. Doubles stand in for dependencies, never for the unit under test. 🔴
@@ -115,13 +115,13 @@ The spec is the GDD (`docs/gdd/`). A rule that comes from it names the requireme
 
 ## 8. Frames and physics
 
-- Gameplay and physics in `_physics_process` (fixed tick), visuals in `_process`; the ball's position, the mesh's spin and the trail are set in the physics step and smoothed by physics interpolation (ARC-01), while per-frame visuals such as the occlusion cutout stay in `_process` (ARC-07); everything time-based scales by `delta` and still behaves at 30, 60 and 120 fps and after a 200 ms hitch. 🔴
-- The ball is a `Node3D` that moves only through `BallPhysics.step()`, once per physics step (ARC-08). Nothing else sets its position or velocity; the tee and resets go through `Ball.place_at()`, and a shot through `Ball.shoot()`. A `RigidBody3D` ball, or a second path that moves it: 🔴
-- `BallPhysics` and the other rule classes use no nodes, so tests and the trajectory preview run the same step as the game (ARC-08, CODE-04). 🟡
-- The ball's tuning (radius, gravity, rolling, bounces, rest rule) lives in `BallConfig`, not in a `PhysicsMaterial` or in body properties. 🟡
+- Gameplay and physics in `_physics_process` (fixed tick), visuals in `_process`; the engine moves and spins the ball in the physics step, the trail follows it there, and physics interpolation smooths them (ARC-01), while per-frame visuals such as the occlusion cutout stay in `_process` (ARC-07); everything time-based scales by `delta` and still behaves at 30, 60 and 120 fps and after a 200 ms hitch. 🔴
+- The ball is a `RigidBody3D` that the physics engine moves (ARC-08). `Ball` changes its velocity only inside `_integrate_forces()`; the tee and resets go through `Ball.place_at()`, and a shot through `Ball.shoot()`. Anything else that sets its position or velocity, or a second physics step of our own: 🔴
+- The Jolt settings that size the engine for a small ball (penetration slop, speculative contact distance, bounce threshold, maximum angular velocity) are set in the project settings and explained in ARC-08. Changing one without the ball tests and a play check: 🔴
+- The ball's tuning (radius, mass, grip, gravity, rolling, bounce, rest rule) lives in `BallConfig`, which `Ball` applies to its body, shape and physics material; values set by hand on the body or in the scene instead: 🟡
 - Collision shapes are primitives (sphere, box, capsule, convex) on anything that moves; `ConcavePolygonShape3D` (trimesh) only on static geometry. 🔴 on a moving body.
 - Collision layers and masks are named in the project settings and as narrow as the interaction needs. 🟡
-- The ball has no body for an `Area3D` to see, so the cup and out-of-bounds checks are pure functions in `HoleRules`, fed by `Cup.holds(point)` and the course's out-of-bounds height and called by `HoleReferee` (ARC-05, ARC-10). Other detection uses `Area3D` signals (`body_entered`, `body_exited`) rather than per-frame distance checks. 🟡
+- The cup and out-of-bounds checks are pure functions in `HoleRules`, fed by `Cup.holds(point)` and the course's out-of-bounds height and called by `HoleReferee` (ARC-05, ARC-10). Other detection uses `Area3D` signals (`body_entered`, `body_exited`) rather than per-frame distance checks. 🟡
 - The physics tick stays at 60 steps per second with physics interpolation on, and the frame rate is capped at 60, or at a steady 30 where a platform can't hold it (ARC-01). A change to any of them: 🔵
 - Bodies that can rest have `can_sleep` on; nodes with nothing to do stop processing (`set_process(false)`). ⚪
 - Behaviour that depends on randomness uses a seeded `RandomNumberGenerator` the code owns. 🟡

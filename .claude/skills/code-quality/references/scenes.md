@@ -41,7 +41,7 @@ Prototype I's tree, from ARC-10, ARC-14 and ARC-15:
 
 ```
 DebugGame (Node)             # debug builds only: wraps the game and adds the tools
-├── ConfigPanel, TrajectoryPreview, PerformanceOverlay
+├── ConfigPanel, KeyboardAim, PerformanceOverlay
 └── GameLoop (Node)          # main scene of release builds: start, reset, finish
     ├── InputRouter
     └── Level (Node3D)       # composition root: places its children, wires their signals
@@ -62,7 +62,7 @@ Every node costs memory and a place in the tree's processing. For data or logic 
 
 | Type | Freed | Use for |
 |---|---|---|
-| `RefCounted` | automatically, when unreferenced | rule classes: `BallPhysics`, `ShotMath`, `HoleRules` |
+| `RefCounted` | automatically, when unreferenced | rule classes: `ShotMath`, `HoleRules` |
 | `Resource` | like `RefCounted`, plus saved to `.tres` and edited in the inspector | configs, level data and biomes |
 | `Object` | by hand with `free()` | almost never |
 

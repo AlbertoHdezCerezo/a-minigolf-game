@@ -7,19 +7,25 @@ The reasoning and examples behind §1 and §3 of the checklist. Based on Godot's
 ```gdscript
 @icon("res://assets/icons/ball.svg")
 class_name Ball
-extends Node3D
-## The golf ball: runs its own physics on every physics step and signals what happened.
-## BALL-01 to BALL-10, SHOT-01.
+extends RigidBody3D
+## The golf ball: a rigid body the physics engine moves. Adds rolling resistance, the rest
+## rule and the signals for what happened. BALL-01 to BALL-10, SHOT-01.
 
+## A shot sent the ball off with `velocity`.
 signal shot_taken(velocity: Vector3)
+## The ball has stayed still long enough and can be shot again (BALL-10).
 signal came_to_rest
+## The ball hit a wall. `impact` is reused: read it at once.
 signal wall_hit(impact: BallImpactData)
 
+## The ball's tuning, applied to the body at start and whenever it changes.
 @export var config: BallConfig
 
-var _physics: BallPhysics = BallPhysics.new()
-var _motion: BallMotionData = BallMotionData.new()
-var _impacts: Array[BallImpactData] = []
+## True once the ball has stayed still long enough: only then can it be shot.
+var is_at_rest: bool = true
+
+var _still_time: float = 0.0
+var _impact: BallImpactData = BallImpactData.new()
 
 @onready var _audio: BallAudio = %Audio
 
@@ -28,26 +34,28 @@ func _ready() -> void:
 	wall_hit.connect(_audio.play_knock)
 
 
-func _physics_process(delta: float) -> void:
-	var was_at_rest: bool = _motion.is_at_rest
-	_physics.step(_motion, delta, _impacts)
-	global_position = _motion.position
-	_report(was_at_rest)
+func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
+	if is_at_rest:
+		return
+	_read_contacts(state)
+	_update_rest(state)
 
 
 ## Sends the ball off. Ignored unless the ball is at rest (SHOT-03).
 func shoot(velocity: Vector3) -> void:
-	if not _motion.is_at_rest:
+	if not is_at_rest:
 		return
-	_motion.launch(velocity)
+	is_at_rest = false
+	linear_velocity = velocity
 	shot_taken.emit(velocity)
 
 
-func _report(was_at_rest: bool) -> void:
-	for impact: BallImpactData in _impacts:
-		wall_hit.emit(impact)
-	if _motion.is_at_rest and not was_at_rest:
-		came_to_rest.emit()
+func _update_rest(state: PhysicsDirectBodyState3D) -> void:
+	_still_time += state.step
+	if _still_time < config.rest_time:
+		return
+	is_at_rest = true
+	came_to_rest.emit()
 ```
 
 The example shows the order of a script, not the final `Ball`: ARC-09 has its shape, and the names it doesn't give (`play_knock`, `_report`, `position`) are only illustrative.
@@ -75,7 +83,7 @@ gdformat owns formatting; don't fight it. What it and the style guide expect:
 Types make the editor and the compiler catch mistakes, give autocompletion, and let GDScript use faster typed instructions.
 
 - Annotate everything: `var power: float`, `func shoot(velocity: Vector3) -> void`, `const GROUP: StringName = &"draggables"`.
-- `:=` infers from the right-hand side. Use it when the type is obvious there (`var motion := BallMotionData.new()`, `var offset := Vector3.UP * 2.0`). Write the type when it isn't, and always for `get_node()`, `$Path`, `%Name`, `Array.pop_back()`, `Dictionary.get()` and anything else that returns `Variant`: inference would give `Node` or `Variant`.
+- `:=` infers from the right-hand side. Use it when the type is obvious there (`var impact := BallImpactData.new()`, `var offset := Vector3.UP * 2.0`). Write the type when it isn't, and always for `get_node()`, `$Path`, `%Name`, `Array.pop_back()`, `Dictionary.get()` and anything else that returns `Variant`: inference would give `Node` or `Variant`.
 - Typed collections: `Array[BallImpactData]`, `Dictionary[StringName, int]`. Nested typed arrays (`Array[Array[int]]`) aren't supported; use a small class. Assign a plain array into a typed one with `typed.assign(plain)`.
 - Typed loop variables: `for impact: BallImpactData in impacts:`.
 - Typed signal parameters: `signal shot_taken(velocity: Vector3)`.

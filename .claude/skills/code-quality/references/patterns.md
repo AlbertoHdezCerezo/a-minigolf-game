@@ -8,7 +8,7 @@ Further reading: Robert Nystrom, *Game Programming Patterns* (free at gameprogra
 
 **Idea:** an object is in exactly one state at a time; each state decides what input it accepts, what it does each tick, and which states it can move to.
 
-**Here:** the aim gesture (idle, dragging, armed, cancelled) and the camera rig (resting, dragged, settling). The ball needs none: it is at rest or not (`BallMotionData.is_at_rest`), and holed and lost belong to `HoleReferee` (ARC-10). Later prototypes add the game flow (course select, playing, between holes).
+**Here:** the aim gesture (idle, dragging, armed, cancelled) and the camera rig (resting, dragged, settling). The ball needs none: it is at rest or not (`Ball.is_at_rest`), and holed and lost belong to `HoleReferee` (ARC-10). Later prototypes add the game flow (course select, playing, between holes).
 
 **Smell it fixes:** booleans that can contradict each other (`is_rolling`, `can_hit`, `is_transitioning`); input handled at the wrong moment; `if` ladders in `_physics_process`.
 
@@ -54,7 +54,7 @@ Further reading: Robert Nystrom, *Game Programming Patterns* (free at gameprogra
 
 **Idea:** turn an action into a small object instead of a direct call.
 
-**Here:** not needed in Prototype I: `ShotController` turns the drag into an `AimData` and calls `Ball.shoot(velocity)`, and the trajectory preview runs `BallPhysics` from the same `AimData` (ARC-12). A `Shot` object earns its place once shots are stored or replayed:
+**Here:** not needed in Prototype I: `ShotController` turns the drag into an `AimData` and calls `Ball.shoot(velocity)` (ARC-12). A `Shot` object earns its place once shots are stored or replayed:
 
 ```gdscript
 class_name Shot
@@ -99,7 +99,7 @@ func velocity(config: ShotConfig) -> Vector3:
 
 **Idea:** create a fixed set of objects once and reuse them, instead of creating and freeing them during play.
 
-**Here:** the bounce particles (a pool of three) and the impact records `BallPhysics` fills each step (ARC-08, ARC-09).
+**Here:** the bounce particles (a pool of three) and the one impact record `Ball` reuses for every impact (ARC-08, ARC-09).
 
 **Godot shape:** a pool node with the scene to pool and an initial size; `acquire()` re-enables and shows an instance, `release()` hides it, stops its processing and parks it. Released objects reset their state.
 
