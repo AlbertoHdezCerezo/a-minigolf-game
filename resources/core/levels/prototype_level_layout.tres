@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="LevelLayoutData" format=3]
+
+[ext_resource type="Script" path="res://scenes/core/course/level_layout_data.gd" id="1_layout"]
+
+[resource]
+script = ExtResource("1_layout")
+cup_position = Vector3(-0.7154, 0.14, -0.63)

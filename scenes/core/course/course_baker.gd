@@ -3,7 +3,8 @@ class_name CourseBaker
 extends Node3D
 ## Root of a course built by hand with CSG shapes. Bake turns it into the course scene the game
 ## loads: one mesh and one collision shape per surface type, so a surface has no seams for the
-## ball to catch on. Editor only. ARC-05, LVL-04, SCN-03.
+## ball to catch on, with the cup's pocket cut into the floor where the layout puts it. Editor
+## only. ARC-05, LVL-04, SCN-03, BALL-05.
 
 ## A face whose normal points up at least this much is a playing surface: floors and ramps,
 ## not the sides of the blocks or their undersides.
@@ -12,6 +13,12 @@ const FLOOR_MATERIAL: Material = preload("res://scenes/core/course/floor.tres")
 const WALLS_MATERIAL: Material = preload("res://scenes/core/course/walls.tres")
 ## Walls are livelier and smoother than the floor; CSG collision cannot carry this.
 const WALLS_PHYSICS: PhysicsMaterial = preload("res://scenes/core/course/walls_physics.tres")
+const CUP_SCENE: PackedScene = preload("res://scenes/core/cup/cup.tscn")
+## The pocket's cutter starts this far above the green, so the cut leaves no skin on top.
+const CUP_HOLE_OVERSHOOT: float = 0.01
+
+## Where the level's pieces go.
+@export var layout: LevelLayoutData
 
 ## Where the baked course is saved.
 @export_file("*.tscn") var baked_path: String
@@ -21,14 +28,27 @@ const WALLS_PHYSICS: PhysicsMaterial = preload("res://scenes/core/course/walls_p
 
 @onready var _floor: CSGCombiner3D = %Floor
 @onready var _walls: CSGCombiner3D = %Walls
+@onready var _cup_hole: CSGCylinder3D = get_node_or_null(^"%CupHole")
 
 
 ## Bakes the course and saves it to `baked_path`. Returns the error from saving, or an error
-## without saving when the floor or the walls have nothing to bake.
+## without saving when the floor or the walls have nothing to bake. It takes a frame: the CSG
+## shapes only rebuild between frames, after the cup's pocket has moved.
 func bake() -> Error:
 	if baked_path.is_empty():
 		push_error("CourseBaker: set baked_path before baking.")
 		return ERR_FILE_BAD_PATH
+	if layout == null:
+		push_error("CourseBaker: set layout before baking.")
+		return ERR_UNCONFIGURED
+	if not is_inside_tree() or _cup_hole == null:
+		push_error("CourseBaker: bake from inside a scene tree, with a CupHole in the Floor.")
+		return ERR_UNCONFIGURED
+	# Kept as an instance of its scene, so the bake stores only where it stands.
+	var cup: Cup = CUP_SCENE.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+	cup.position = layout.cup_position
+	_place_cup_hole(cup)
+	await get_tree().process_frame
 	var course := Course.new()
 	course.name = name.trim_suffix("Csg")
 	var floor_mesh: ArrayMesh = _add_surface(
@@ -39,7 +59,10 @@ func bake() -> Error:
 	)
 	if floor_mesh == null or walls_mesh == null:
 		course.queue_free()
+		cup.queue_free()
 		return ERR_CANT_CREATE
+	_adopt(course, course, cup)
+	course.cup = cup
 	# The walls' tops, not their feet sunk into the floor.
 	course.playing_bounds = _upward_bounds(floor_mesh).merge(_upward_bounds(walls_mesh))
 	course.out_of_bounds_height = course.playing_bounds.position.y - out_of_bounds_margin
@@ -61,6 +84,13 @@ func _reload_in_editor() -> void:
 	var open_scenes: PackedStringArray = editor.call(&"get_open_scenes")
 	if open_scenes.has(baked_path):
 		editor.call(&"reload_scene_from_path", baked_path)
+
+
+## Moves the cutter of the cup's pocket under the cup and sizes it to match.
+func _place_cup_hole(cup: Cup) -> void:
+	_cup_hole.radius = cup.radius
+	_cup_hole.height = cup.depth + CUP_HOLE_OVERSHOOT
+	_cup_hole.position = cup.position + Vector3.UP * (CUP_HOLE_OVERSHOOT - _cup_hole.height * 0.5)
 
 
 ## Adds a mesh and a static body with one collision shape for `source` to `course`. Returns

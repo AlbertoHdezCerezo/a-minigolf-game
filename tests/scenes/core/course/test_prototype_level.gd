@@ -1,12 +1,14 @@
 extends GdUnitTestSuite
 ## The baked Tower Stair: its floor and walls are on their layers with one shape each, walls
 ## edge the fairway everywhere but the kicker, the bounds cover the playing surfaces, and the
-## committed bake is the source's latest. LVL-01, LVL-02, LVL-04, LVL-05, SCN-01, SCN-03,
-## FLOW-04, ARC-05.
+## cup's pocket is open where the layout puts it, and the committed bake is the source's latest.
+## LVL-01, LVL-02, LVL-04, LVL-05, SCN-01, SCN-03, FLOW-04, BALL-05, ARC-05.
 
 const Fairway := preload("res://tests/scenes/core/course/test_prototype_level_fixture.gd")
 const LEVEL_SCENE: String = "res://scenes/core/course/prototype_level.tscn"
 const SOURCE_SCENE: String = "res://scenes/core/course/prototype_level_csg.tscn"
+const LAYOUT: LevelLayoutData = preload("res://resources/core/levels/prototype_level_layout.tres")
+const APART: Vector3 = Vector3(10.0, 0.0, 0.0)
 const FRESH_BAKE: String = "user://test_prototype_level.tscn"
 const WALLS_PHYSICS: PhysicsMaterial = preload("res://scenes/core/course/walls_physics.tres")
 const BALL_RADIUS: float = 0.021
@@ -125,6 +127,54 @@ func test_the_island_is_walled_on_three_sides_and_open_towards_the_kicker() -> v
 	assert_bool(_hits_wall(start, Vector3.RIGHT * reach)).is_false()
 
 
+func test_the_cup_sits_where_the_layout_puts_it() -> void:
+	assert_vector(_course.cup.global_position).is_equal_approx(
+		LAYOUT.cup_position, Vector3.ONE * TOLERANCE
+	)
+
+
+func test_the_cup_is_an_open_pocket_as_deep_as_the_cup() -> void:
+	var cup: Cup = _course.cup
+	var bottom: Vector3 = _floor_below(cup.global_position)
+
+	assert_float(bottom.y).is_equal_approx(cup.global_position.y - cup.depth, TOLERANCE)
+	assert_bool(cup.holds(bottom + Vector3.UP * BALL_RADIUS)).is_true()
+
+
+func test_the_green_is_whole_just_outside_the_cup() -> void:
+	var cup: Cup = _course.cup
+	var beside: Vector3 = cup.global_position + Vector3.BACK * (cup.radius + 0.005)
+
+	assert_float(_floor_below(beside).y).is_equal_approx(cup.global_position.y, TOLERANCE)
+
+
+func test_a_bake_cuts_the_pocket_where_a_new_layout_puts_the_cup() -> void:
+	var source: CourseBaker = (load(SOURCE_SCENE) as PackedScene).instantiate()
+	source.baked_path = FRESH_BAKE
+	source.layout = LevelLayoutData.new()
+	source.layout.cup_position = LAYOUT.cup_position + Vector3.BACK * 0.05
+	add_child(source)
+	auto_free(source)
+	await get_tree().process_frame
+
+	assert_int(await source.bake()).is_equal(OK)
+	var fresh: Course = auto_free(
+		(
+			(ResourceLoader.load(FRESH_BAKE, "", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene)
+			. instantiate()
+		)
+	)
+	# Apart from the committed bake, which shares the world.
+	fresh.position = APART
+	add_child(fresh)
+	await get_tree().physics_frame
+	var cup: Cup = fresh.cup
+	assert_vector(cup.position).is_equal_approx(source.layout.cup_position, Vector3.ONE * TOLERANCE)
+	var bottom: Vector3 = _floor_below(cup.global_position)
+	assert_float(bottom.y).is_equal_approx(cup.global_position.y - cup.depth, TOLERANCE)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(FRESH_BAKE))
+
+
 func test_the_playing_bounds_reach_from_the_lowest_deck_to_the_top_of_the_tee_walls() -> void:
 	var bounds: AABB = _course.playing_bounds
 
@@ -164,7 +214,7 @@ func test_the_committed_course_is_the_latest_bake_of_its_source() -> void:
 	auto_free(source)
 	await get_tree().process_frame  # CSG builds its shapes on the next frame
 
-	assert_int(source.bake()).is_equal(OK)
+	assert_int(await source.bake()).is_equal(OK)
 	var fresh: Course = auto_free(
 		(
 			(ResourceLoader.load(FRESH_BAKE, "", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene)
