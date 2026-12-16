@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/cup/cup.gd" id="1_cup"]
+[ext_resource type="PackedScene" path="res://scenes/core/flag/flag.tscn" id="2_flag"]
+
+[node name="Cup" type="Node3D"]
+script = ExtResource("1_cup")
+
+[node name="Flag" parent="." instance=ExtResource("2_flag")]
