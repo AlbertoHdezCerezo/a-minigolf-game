@@ -1,5 +1,6 @@
-// A surface of the hole in one of the biome's colours, lit by the biome's painted light
-// (ART-01). See painted_light.gdshaderinc for how the light works.
+// A surface of the hole in one of the biome's colours, lit by the biome's painted light and
+// faded into the fog below (ART-01, SCN-06). See painted_light.gdshaderinc for how the light
+// works. The occlusion cutout (SCN-07) is added with its own ticket.
 shader_type spatial;
 // The painted light replaces Godot's own ambient light and highlights.
 render_mode ambient_light_disabled, specular_disabled;
@@ -9,14 +10,14 @@ render_mode ambient_light_disabled, specular_disabled;
 global uniform vec4 floor_color : source_color;
 global uniform vec4 wall_color : source_color;
 
-// Whether this surface is a wall; otherwise it is floor.
-uniform bool is_wall = false;
+// Which of the biome's colours this surface takes.
+uniform int surface : hint_enum("Floor", "Wall") = 0;
 
 void fragment() {
 	// NORMAL and VERTEX are relative to the camera here; the light is fixed in the world.
 	vec3 world_normal = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	float world_height = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y;
-	vec3 base_color = is_wall ? wall_color.rgb : floor_color.rgb;
+	vec3 base_color = surface == 1 ? wall_color.rgb : floor_color.rgb;
 
 	vec3 color = painted(base_color, world_normal, world_height);
 	float shadow_share = sun_shadow_share(world_normal);
