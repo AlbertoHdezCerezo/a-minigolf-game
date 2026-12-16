@@ -246,7 +246,7 @@ ustwo games, 2014. The main inspiration: simple, great colour palettes and very 
 - **Architecture from simple blocks.** Each level is one hand-crafted object, built "like a piece of fine furniture" with hidden joins.
 - **A fixed axonometric view.** Levels read like illustrations, and every screen is worth framing.
 - **Biomes of small, flat, vibrant palettes.** A few strong colours per place that evoke the environment they stand for.
-- **Colour first, light second.** Monument Valley paints its light with authored colour, partly to serve its impossible geometry. We don't need that trick: we simulate light and tune it to keep an authored look (ART-01).
+- **Colour first, light second.** Monument Valley paints its light with authored colour, partly to serve its impossible geometry. We paint ours the same way, for the look rather than the geometry: each face takes an authored tone, and the sun only casts shadows (ART-01).
 - **Interaction answered with sound.** Moving parts play musical tones, and every touch gets clear feedback.
 
 ![Monument Valley · The Garden](assets/refs/mv-garden.svg)
@@ -289,7 +289,7 @@ Sources: [IsoPutt](https://nightowl.games/isoputt/) · [Ball Trails in IsoPutt](
 |---|---|---|---|
 | Shapes | Simple blocks and minimal geometry, with colour on the shapes instead of detailed textures. | REF-01, REF-02 | 3.2 |
 | Palette | Biomes made of small palettes of flat, vibrant colours that evoke a place, on a neutral base with one strong accent. | REF-01, REF-02 | 3.2 |
-| Light | Colour comes first. Light is simulated and tuned to keep the authored colours. | REF-01, REF-02 | ART-01 |
+| Light | Colour comes first. Light is painted with authored tones; the sun only casts shadows. | REF-01, REF-02 | ART-01 |
 | Atmosphere | Soft fog and light for depth, and a background in the same spirit as the hole. | REF-02 | SCN-05, SCN-06, ART-01 |
 | Camera | A fixed axonometric view where every screen is worth framing, rotating in 90° steps. | REF-01 | SCN-02 to SCN-04 |
 | Feedback and sound | Every interaction answered with sound and clear feedback, over a soft ambience. | REF-01, REF-02 | BALL-06, BALL-09 |
@@ -339,16 +339,16 @@ Sources: Monument Valley screenshots © ustwo games, via [Monument Palettes](htt
 
 <div class="keep" markdown="1">
 
-The scene uses regular lighting: one directional sun that casts shadows, plus soft ambient light. Materials carry only the base colours above; the side tones and the shadows come from the light. Light and materials are tuned so the rendered hole matches these targets, which keep the look we designed with flat colours:
+The light is painted, as in Monument Valley (REF-01), not computed. Materials carry only the base colours above. Every face takes a tone from the way it points: one for the faces that point up, one for the walls that face the light and one for the walls that face away. Walls can also darken softly towards their base. The sun adds no light: it only casts shadows, and only the floors show them. The tones are set so the hole matches these targets:
 
 | Target | Hex | Where |
 |---|---|---|
 | Top, in the sun | `#B9C76A` | Flat surfaces in full light |
-| Side, lit | `#8E9A66` | Side faces turned towards the sun |
-| Side, shade | `#6F7D61` | Side faces turned away from the sun |
-| Shadow | `#4E5A45` | Shadows cast on the hole |
+| Side, lit | `#8E9A66` | Walls that face the light |
+| Side, shade | `#6F7D61` | Walls that face away from the light |
+| Shadow | `#4E5A45` | Shadows cast on the floors |
 
-The sun is warm and 45° above the horizon. It is fixed in the world: when the view turns, the light and the shadows stay where they are on the hole, and at the starting view it comes from the right of the screen. The ambient fill is cool and bluish, which gives the sides their tones. The mockups use a sun of `#FFF09A` and a fill from `#D3D5E4` above to `#5C62D1` below. Godot lights in linear colour space, so these values are only a starting point: tune against the targets.
+The light comes from the right of the screen at the starting view, and the sun stands 45° above the horizon on the same side. Both are fixed in the world: when the view turns, the tones and the shadows stay where they are on the hole. A tone multiplies the surface's colour: for the targets above the lit side is `#C4C5F5`, the shade side `#99A0E9` and the shadow `#6C73A6`. The darkening of the walls is subtle, and a biome can leave it out: in the references most walls are flat, and only tall walls, or walls that meet the ground, darken towards their base.
 
 </div>
 
@@ -456,7 +456,7 @@ The architecture rests on a few ideas:
 - **Physics apart from drawing.** The ball's physics runs at a fixed number of steps per second (60, Godot's default), separate from how often the screen is drawn. The ball moves exactly the same at 30 or 60 frames per second, and the simulation tests (QA-02) give the same result as the game.
 - **Smooth movement.** Godot's physics interpolation draws the ball between physics steps, so it moves smoothly when frames and steps don't line up.
 - **A fixed cap.** The frame rate is capped at 60, also on 120 Hz screens, to save battery and make every device feel the same. Where a platform cannot hold 60, its cap is set to 30 with a project-setting override for that platform. The rate is never left to swing between the two.
-- **A frame budget.** At 60 frames per second each frame has 16.6 ms. The costs to watch on a phone are the sun's shadows, the particles and the number of draw calls. The sky's ambient light is only rebuilt when a biome value changes, so it costs nothing during play.
+- **A frame budget.** At 60 frames per second each frame has 16.6 ms. The costs to watch on a phone are the sun's shadows, the particles and the number of draw calls. The painted light is a few multiplications per pixel and no extra pass, so it costs next to nothing during play.
 - **No waste per frame.** Code that runs every frame or every physics step creates no new arrays, objects or strings, and looks up no nodes: it reuses what it made at start.
 - **Measured, not assumed.** Debug builds show the frame rate, the frame time and the slowest recent frame (ARC-15). Before a prototype is closed, it is profiled on a real phone.
 
@@ -515,7 +515,7 @@ func get_display_name() -> String:
 | `ShotConfig` | cancel and max-power distances, power curve, maximum speed | `ShotController`, `ShotHud` |
 | `ShotHudConfig` | colour, widths, dashes, arrow, arc, opacities, fades | `ShotHud` |
 | `CameraConfig` | elevation, start angle, turning, settling, flick, margin | `CameraRig` |
-| `BiomeConfig` | five small configs: `SkyConfig`, `AmbientConfig`, `SunConfig`, `PaletteConfig`, `FogConfig` | `Biome` |
+| `BiomeConfig` | six small configs: `SkyConfig`, `AmbientConfig`, `DepthConfig`, `SunConfig`, `PaletteConfig`, `FogConfig` | `Biome` |
 | `InputConfig` | double-press time and distance, touch size, velocity window | `InputRouter`, `Draggable3D` |
 | `OcclusionCutoutConfig` | radius, edge and ring of one cutout | `OcclusionCutout` |
 | `TrajectoryPreviewConfig` | on or off, how much to show, the line's look | `TrajectoryPreview` |
@@ -524,14 +524,15 @@ World units are real metres. Colours follow ART-01: the biome colours the world;
 
 #### ARC-04 · Biome
 
-The place around the hole: sky, sun, ambient light, palette and fog (SCN-05, SCN-06, ART-01). Each feature of a biome is a child part that applies its own small config and applies it again when it changes. To add a feature, such as wind, add a part and a config.
+The place around the hole: sky, ambient light, depth, sun, palette and fog (SCN-05, SCN-06, ART-01). Each feature of a biome is a child part that applies its own small config and applies it again when it changes. To add a feature, such as wind, add a part and a config.
 
 ```
 Biome (Node3D)                       biome.gd
 ├── Sky (BiomeSky)                   sky.gdshader: the background gradient
-│   └── WorldEnvironment             linear tone mapping, ambient light from the sky
-├── Ambient (BiomeAmbient)           the soft fill from above and below
-├── Sun (BiomeSun)                   colour, strength, direction, shadows
+│   └── WorldEnvironment             linear tone mapping, no ambient light of its own
+├── Ambient (BiomeAmbient)           the painted tones of the faces
+├── Depth (BiomeDepth)               walls darkening towards their base
+├── Sun (BiomeSun)                   direction, height and the shadows on the floors
 │   └── Light (DirectionalLight3D)
 ├── Palette (BiomePalette)           floor, wall, tee, cup, flag and trail colours
 └── Fog (BiomeFog)                   fog colour and heights; biome_fog.gdshaderinc
@@ -561,9 +562,11 @@ func apply(biome: BiomeConfig) -> void:
 @abstract func _refresh() -> void
 ```
 
-- **Colours reach the hole through global shader parameters.** `BiomePalette` and `BiomeFog` write them; the course, tee, cup, flag and trail shaders read them and never know about the biome.
-- **The sky shader does two jobs, each with its own part.** It draws the background gradient, set by `BiomeSky`, and in its ambient pass it gives the cool fill from below and above that tints the sides of the blocks, set by `BiomeAmbient`. Godot only lights by direction from a sky, so the fill travels through the sky's shader while staying its own feature of a biome.
-- **The sun is fixed in the world.** `SunConfig` gives its direction and height. Turning the view changes nothing in the biome: the light and the shadows stay on the hole (ART-01).
+- **Colours reach the hole through global shader parameters.** `BiomePalette`, `BiomeAmbient`, `BiomeDepth`, `BiomeSun` and `BiomeFog` write them through `BiomeShaderParameters` (ARC-16); the course, tee, cup, flag and trail shaders read them and never know about the biome.
+- **The light is painted by the surface shaders.** Every world shader includes `painted_light.gdshaderinc`, which gives a surface its tone from the way it points and from its height (ART-01). `BiomeAmbient` writes the tones and the light's direction, `BiomeDepth` the darkening of walls towards their base. A biome without the first shows every surface in its plain colour; one without the second has flat walls. Godot's own ambient light is off.
+- **The sun only casts shadows, on the floors.** `SunConfig` gives its direction, its height and the shadow's tone. In the shader the sun's light is reduced to "in the open or not", and a surface shows the shadow by how much it points up: all of it on a floor, none on a wall. A biome without a sun has no shadows and loses nothing else.
+- **The sun and the light are fixed in the world.** Turning the view changes nothing in the biome: the tones and the shadows stay on the hole (ART-01).
+- **The camera's far plane stays close.** With the far plane left at Godot's default of 4000 m the sun's shadows fade to almost nothing; at 80 m they are sharp.
 - **Editor preview.** `Biome` and its parts are tool scripts, so a biome can be tuned in the editor's Inspector and seen at once in the viewport.
 
 #### ARC-05 · Course, tee, cup and flag
@@ -866,16 +869,37 @@ DebugGame (Node)                      debug_game.gd: wires the tools to the game
 
 #### ARC-16 · Global shader parameters
 
-Values many shaders share, declared in the project settings and written by one owner:
+Values many shaders share. A global shader parameter is a value every shader can read, whatever material it belongs to, so one write reaches the whole world and the shaders never know who wrote it.
+
+Each parameter lives in three places that must agree: a declaration in the project settings, with the value it has before anyone writes it; a `global uniform` of the same name in a shader; and one owner that writes it.
+
+The biome's parameters go through one gate, `BiomeShaderParameters`. It names every one of them as a constant and has the only function that writes them, so code never spells a name by hand and no other script calls the `RenderingServer` for them. It also remembers what it wrote, because the `RenderingServer` cannot be asked without a screen: that is how the specs check the values. They check what the parts handed over, not what the shaders received, which is checked by eye. The parts reach the class as `const Parameters = preload("…/biome_shader_parameters.gd")`: a short name for it, written as a preload because the linter refuses a capitalised constant that is not one.
+
+```gdscript
+# BiomeDepth
+func _refresh() -> void:
+	var depth := _settings as DepthConfig
+	Parameters.write(Parameters.DEPTH_STRENGTH, depth.strength)
+```
+
+```glsl
+// painted_light.gdshaderinc
+global uniform float depth_strength;
+```
+
+The parameters and their owners:
 
 | Parameter | Written by | Read by |
 |---|---|---|
 | `floor_color` `wall_color` `tee_color`<br>`cup_color` `flag_color` `trail_color` | `BiomePalette` | course, tee, cup, flag, trail |
+| `ambient_top_tint` `ambient_light_side_tint`<br>`ambient_shade_side_tint` `ambient_light_direction` | `BiomeAmbient` | every world shader |
+| `depth_strength` `depth_tint`<br>`depth_top_height` `depth_distance` | `BiomeDepth` | every world shader |
+| `sun_shadow_tint` `sun_shadow_strength` | `BiomeSun` | every world shader |
 | `fog_color` `fog_top` `fog_bottom` | `BiomeFog` | every world shader |
 | `wind_direction` `wind_strength` | project defaults for now | flag |
 | `cutout_0…3` `cutout_look_0…3`<br>`cutout_ring_color_0…3` | `OcclusionCutout` | course, cup, flag, trail |
 
-Before building on them, one small test scene checks four things in the Compatibility renderer: ambient light from a custom sky shader, global shader parameters, the `FOG` output of a spatial shader, and `IN_SHADOW_PASS`.
+Before building on them, one small test scene checks four things in the Compatibility renderer: the painted light with the sun's shadows, global shader parameters, the `FOG` output of a spatial shader, and `IN_SHADOW_PASS`.
 
 ### 4.3 · Conventions and quality
 
