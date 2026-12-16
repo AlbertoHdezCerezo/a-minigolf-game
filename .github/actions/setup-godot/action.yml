@@ -1,0 +1,78 @@
+name: Set up Godot
+description: >
+  Installs the official Godot build for Linux, checked against the release's published
+  SHA-512 sums and cached, and optionally its web export templates. Exposes the binary's
+  path as the `godot` output.
+
+inputs:
+  version:
+    description: The Godot release to install, as named on godot-builds.
+    default: 4.8-stable
+  web-templates:
+    description: Also install the single-threaded web export templates.
+    default: "false"
+
+outputs:
+  godot:
+    description: Absolute path to the Godot binary.
+    value: ${{ steps.paths.outputs.godot }}
+
+runs:
+  using: composite
+  steps:
+    - name: Paths
+      id: paths
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        echo "godot=$HOME/godot/godot" >> "$GITHUB_OUTPUT"
+        # Godot looks for templates under <data dir>/export_templates/<version with a dot>.
+        echo "templates=$HOME/.local/share/godot/export_templates/${VERSION/-/.}" >> "$GITHUB_OUTPUT"
+        echo "base=https://github.com/godotengine/godot-builds/releases/download/$VERSION" >> "$GITHUB_OUTPUT"
+
+    - name: Cache Godot
+      id: cache-godot
+      uses: actions/cache@v6
+      with:
+        path: ~/godot
+        key: godot-${{ inputs.version }}-linux.x86_64
+
+    - name: Install Godot
+      if: steps.cache-godot.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        BASE: ${{ steps.paths.outputs.base }}
+      run: |
+        zip="Godot_v${VERSION}_linux.x86_64.zip"
+        mkdir -p ~/godot && cd ~/godot
+        curl -fsSLO "$BASE/$zip"
+        curl -fsSL "$BASE/SHA512-SUMS.txt" | grep " $zip\$" | sha512sum -c -
+        unzip -q "$zip" && rm "$zip"
+        mv "Godot_v${VERSION}_linux.x86_64" godot
+
+    - name: Cache web templates
+      id: cache-templates
+      if: inputs.web-templates == 'true'
+      uses: actions/cache@v6
+      with:
+        path: ${{ steps.paths.outputs.templates }}
+        key: godot-${{ inputs.version }}-web-templates
+
+    # The templates come in one archive for every platform: only the web ones are kept.
+    - name: Install web templates
+      if: inputs.web-templates == 'true' && steps.cache-templates.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        BASE: ${{ steps.paths.outputs.base }}
+        TEMPLATES: ${{ steps.paths.outputs.templates }}
+      run: |
+        tpz="Godot_v${VERSION}_export_templates.tpz"
+        cd "$RUNNER_TEMP"
+        curl -fsSLO "$BASE/$tpz"
+        curl -fsSL "$BASE/SHA512-SUMS.txt" | grep " $tpz\$" | sha512sum -c -
+        mkdir -p "$TEMPLATES"
+        unzip -q -j "$tpz" templates/version.txt 'templates/web_nothreads_*.zip' -d "$TEMPLATES"
+        rm "$tpz"
