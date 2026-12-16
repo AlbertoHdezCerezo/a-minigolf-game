@@ -30,13 +30,13 @@ description: A Minigolf Game's conventions for branches, commits, authorship, hi
 
 <optional body: what and why, wrapped at 72 characters>
 
-Refs: #<issue>, E01
+Refs: #<issue>, BALL-05
 ```
 
 - Types: `feat`, `fix`, `chore`, `docs`, `refactor`, `test`, `perf`, `build`, `ci`, `style`, `revert`.
 - Scope is optional and names the game area: `ball`, `aim`, `camera`, `hole`, `course`, `ui`, `audio`, …
 - Subject: imperative, lower case, no trailing period, ideally under 72 characters.
-- **Reference IDs:** the issue number in the subject when there is one, and a `Refs:` footer with the issue plus any GDD IDs the commit covers (experiments such as `E01`).
+- **Reference IDs:** the issue number in the subject when there is one, and a `Refs:` footer with the issue plus the GDD requirement IDs the commit covers, such as `BALL-05` (CODE-05).
 - Example: `feat(aim): clamp the drag to the maximum power (#12)`
 - Godot: commit `.uid` files and `.import` settings; never commit `.godot/`.
 
@@ -53,7 +53,7 @@ Refs: #<issue>, E01
 ### Before opening
 
 1. All intended changes are committed following the rules above, and the branch is rebased on the latest `main`.
-2. The work is verified: open the project in Godot and play what changed, and run `tools/lint.sh` and the tests the project has. Say in the PR body what was verified and on what (editor, phone, web build).
+2. The work is verified: play what changed (the web build in the browser, or the editor; when it can't be played yet, say so and Alberto plays it at review), and run `tools/lint.sh` and the tests the project has. Say in the PR body what was verified and on what (editor, phone, web build).
 3. The branch is reviewed: run the `code-reviewer` agent (`.claude/agents/code-reviewer.md`) on it, naming the issue it works on and saying how the change was verified (there is no PR body yet). Fix every **blocking** finding, consider the suggestions and questions, and run the agent again until no blocking finding is left. The review is for you, not for the PR: don't paste it into the PR body or a comment. This is not optional and needs no permission; skip it only when Alberto says so for that PR.
 4. The branch is pushed to `origin`.
 
@@ -108,12 +108,12 @@ Every PR gets exactly one type label, matching its title prefix:
 - `fix`: bugfixes
 - `documentation`: documentation only
 
-Also add any area or `spike` label the linked issue has. Do **not** add `run-ci` when creating the PR: CI is opt-in, and Alberto adds the label to run it as part of review. The label is removed when the run finishes; adding it again runs CI again.
+Also add any area or `spike` label the linked issue has. Do **not** add `run-ci` when creating the PR: CI is opt-in and runs only once Alberto has approved the change (`work-ticket` §9), or when he adds the label himself. The label is removed when the run finishes; adding it again runs CI again.
 
 ### Scope
 
-Keep PRs small and single-topic: one concern per PR; split large issues into a sequence of PRs. Open PRs one at a time and wait for review before starting the next, unless told otherwise.
+Keep PRs small and single-topic: one concern per PR; split large issues into a sequence of PRs. Outside a milestone run, open PRs one at a time and wait for review before starting the next, unless told otherwise. Under `run-milestone`, ticket sessions open their PRs in parallel.
 
 ### Merging
 
-Alberto reviews and merges. Merge with **Rebase and merge** only, to keep `main` linear. Never use merge commits or squash merges.
+Alberto reviews. The PR is merged only after his explicit OK and a green `run-ci` run: by him, or by the ticket session he tells to merge (`work-ticket` §9). Merge with **Rebase and merge** only, to keep `main` linear. Never use merge commits or squash merges.
