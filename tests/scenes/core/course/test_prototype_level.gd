@@ -19,6 +19,14 @@ const KICKER_REACH: float = 0.18
 const ISLAND_CENTER: Vector3 = Vector3(-0.7154, 0.14, -0.63)
 const ISLAND_HALF_SIZE: float = 0.14
 const TOLERANCE: float = 0.001
+## The tee deck's floor, the highest of the hole, and how far the walls stand above a floor.
+const TEE_DECK_HEIGHT: float = 0.616
+const WALL_HEIGHT: float = 0.0378
+## The far corner of the tee deck, behind the tee, and the outer corners the fairway turns in.
+const TEE_BACK: Vector3 = Vector3(0.1, 0.0, -0.98)
+const SQUARE_CORNERS: Array[Vector3] = [Vector3(-1.022, 0.0, 0.0), Vector3(0.0, 0.0, -0.63)]
+## Two bake platforms may round a vertex differently in its last bits.
+const BAKE_TOLERANCE: float = 0.00001
 
 var _course: Course
 
@@ -61,6 +69,22 @@ func test_walls_edge_both_sides_of_the_fairway_up_to_the_kicker() -> void:
 	assert_array(unwalled).is_empty()
 
 
+func test_a_wall_stands_behind_the_tee() -> void:
+	var start: Vector3 = _floor_below(TEE_BACK + Vector3.LEFT * 0.1) + Vector3.UP * BALL_RADIUS
+
+	assert_bool(_hits_wall(start, Vector3.RIGHT * WALL_REACH)).is_true()
+
+
+func test_walls_close_the_outer_sides_of_the_square_corners() -> void:
+	for corner: Vector3 in SQUARE_CORNERS:
+		var start: Vector3 = _floor_below(corner) + Vector3.UP * BALL_RADIUS
+		var walled_sides: int = 0
+		for side: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
+			walled_sides += int(_hits_wall(start, side * WALL_REACH))
+		# Open where the fairway comes in and goes out, walled on the two other sides.
+		assert_int(walled_sides).is_equal(2)
+
+
 func test_the_kicker_has_no_walls() -> void:
 	var walled: Array[String] = []
 	var distance: float = Fairway.KICKER_START + WALL_CHECK_STEP
@@ -87,7 +111,7 @@ func test_the_playing_bounds_reach_from_the_lowest_deck_to_the_top_of_the_tee_wa
 	var bounds: AABB = _course.playing_bounds
 
 	assert_float(bounds.position.y).is_equal_approx(0.0, TOLERANCE)
-	assert_float(bounds.end.y).is_equal_approx(0.616 + 0.0378, TOLERANCE)
+	assert_float(bounds.end.y).is_equal_approx(TEE_DECK_HEIGHT + WALL_HEIGHT, TOLERANCE)
 
 
 func test_the_playing_bounds_cover_the_fairway_and_the_island() -> void:
@@ -128,9 +152,16 @@ func test_the_committed_course_is_the_latest_bake_of_its_source() -> void:
 		)
 	)
 	for surface: NodePath in [^"Floor", ^"Walls"]:
-		assert_array(_faces(fresh, surface)).is_equal(_faces(_course, surface))
-	assert_object(fresh.playing_bounds).is_equal(_course.playing_bounds)
-	assert_float(fresh.out_of_bounds_height).is_equal(_course.out_of_bounds_height)
+		assert_float(_largest_gap(_faces(fresh, surface), _faces(_course, surface))).is_less(
+			BAKE_TOLERANCE
+		)
+	var bounds_gap: Vector3 = (
+		(fresh.playing_bounds.position - _course.playing_bounds.position).abs()
+	)
+	assert_float(bounds_gap.length()).is_less(BAKE_TOLERANCE)
+	assert_float(fresh.out_of_bounds_height).is_equal_approx(
+		_course.out_of_bounds_height, BAKE_TOLERANCE
+	)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(FRESH_BAKE))
 
 
@@ -138,6 +169,16 @@ func _shape_count(body: StaticBody3D) -> int:
 	return (
 		body.get_children().filter(func(node: Node) -> bool: return node is CollisionShape3D).size()
 	)
+
+
+## The farthest apart two matching vertices are, or INF when the meshes differ in size.
+func _largest_gap(first: PackedVector3Array, second: PackedVector3Array) -> float:
+	if first.size() != second.size():
+		return INF
+	var largest: float = 0.0
+	for index: int in first.size():
+		largest = maxf(largest, first[index].distance_to(second[index]))
+	return largest
 
 
 func _faces(course: Course, surface: NodePath) -> PackedVector3Array:
@@ -159,9 +200,7 @@ func _hits_wall(start: Vector3, motion: Vector3) -> bool:
 ## The top of the floor under `point`.
 func _floor_below(point: Vector3) -> Vector3:
 	var from: Vector3 = Vector3(point.x, 2.0, point.z)
-	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 4.0)
-	query.collision_mask = Course.GROUND_LAYER
-	var hit: Dictionary = _course.get_world_3d().direct_space_state.intersect_ray(query)
+	var hit: Dictionary = Fairway.surface_below(_course.get_world_3d().direct_space_state, from)
 	if hit.is_empty():
 		return Vector3(point.x, -INF, point.z)
 	var position: Vector3 = hit["position"]

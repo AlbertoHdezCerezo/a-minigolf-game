@@ -64,3 +64,10 @@ static func direction(distance: float) -> Vector3:
 ## The fairway's sideways direction at `distance` along the centreline.
 static func side(distance: float) -> Vector3:
 	return direction(distance).cross(Vector3.UP)
+
+
+## The first ground surface straight below `from`: the ray's hit, or empty if there is none.
+static func surface_below(space: PhysicsDirectSpaceState3D, from: Vector3) -> Dictionary:
+	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 4.0)
+	query.collision_mask = Course.GROUND_LAYER
+	return space.intersect_ray(query)

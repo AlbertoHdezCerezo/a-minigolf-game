@@ -20,6 +20,8 @@ const MIN_TRAVEL: float = 0.15
 var _course: Course
 var _ball: Ball
 var _has_hit_wall: bool = false
+## Whether every impact so far was against the walls' body, not an edge of the floor.
+var _were_impacts_on_walls: bool = true
 ## How far the last shot went before it stopped being measured.
 var _travelled: float = 0.0
 
@@ -28,13 +30,14 @@ func before_test() -> void:
 	Engine.time_scale = TIME_SCALE
 	Engine.physics_ticks_per_second = STEPS_PER_SECOND * TIME_SCALE
 	_has_hit_wall = false
+	_were_impacts_on_walls = true
 	_travelled = 0.0
 	_course = LEVEL_SCENE.instantiate()
 	add_child(_course)
 	auto_free(_course)
 	_ball = BALL_SCENE.instantiate()
 	_course.add_child(_ball)
-	_ball.wall_hit.connect(func(_impact: BallImpactData) -> void: _has_hit_wall = true)
+	_ball.wall_hit.connect(_on_ball_wall_hit)
 	await get_tree().physics_frame
 
 
@@ -43,7 +46,7 @@ func after_test() -> void:
 	Engine.physics_ticks_per_second = STEPS_PER_SECOND
 
 
-func test_a_ball_rolls_across_the_tee_deck_onto_the_first_flight() -> void:
+func test_a_ball_rolls_across_the_tee_deck_up_to_the_first_flight() -> void:
 	# From the tee to just before the crest of the first flight.
 	var lift: float = await _roll(0.17, 0.0, Vector3.ZERO, 0.18)
 
@@ -57,6 +60,7 @@ func test_a_ball_rolls_across_the_first_landing_into_the_bank_corner() -> void:
 	assert_float(lift).is_less(HOP_TOLERANCE)
 	assert_float(_travelled).is_greater(MIN_TRAVEL)
 	assert_bool(_has_hit_wall).is_true()
+	assert_bool(_were_impacts_on_walls).is_true()
 
 
 func test_a_ball_rolls_diagonally_across_the_square_corner() -> void:
@@ -65,6 +69,7 @@ func test_a_ball_rolls_diagonally_across_the_square_corner() -> void:
 	assert_float(lift).is_less(HOP_TOLERANCE)
 	assert_float(_travelled).is_greater(MIN_TRAVEL)
 	assert_bool(_has_hit_wall).is_true()
+	assert_bool(_were_impacts_on_walls).is_true()
 
 
 func test_a_ball_rolls_across_the_lowest_level_into_the_bank_corner() -> void:
@@ -73,6 +78,7 @@ func test_a_ball_rolls_across_the_lowest_level_into_the_bank_corner() -> void:
 	assert_float(lift).is_less(HOP_TOLERANCE)
 	assert_float(_travelled).is_greater(MIN_TRAVEL)
 	assert_bool(_has_hit_wall).is_true()
+	assert_bool(_were_impacts_on_walls).is_true()
 
 
 func test_a_ball_rolls_across_the_top_of_the_climb_into_the_turn_in() -> void:
@@ -81,6 +87,7 @@ func test_a_ball_rolls_across_the_top_of_the_climb_into_the_turn_in() -> void:
 	assert_float(lift).is_less(HOP_TOLERANCE)
 	assert_float(_travelled).is_greater(MIN_TRAVEL)
 	assert_bool(_has_hit_wall).is_true()
+	assert_bool(_were_impacts_on_walls).is_true()
 
 
 ## Shoots from `distance` along the fairway and `lateral` to its side, along the fairway or in
@@ -118,6 +125,16 @@ func _lift() -> float:
 
 
 func _surface_below(from: Vector3) -> Dictionary:
-	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 2.0)
-	query.collision_mask = Course.GROUND_LAYER
-	return _course.get_world_3d().direct_space_state.intersect_ray(query)
+	return Fairway.surface_below(_course.get_world_3d().direct_space_state, from)
+
+
+## Read at once: the impact is reused (Ball.wall_hit). A short ray into the surface it touched
+## tells a wall from a sharp edge of the floor.
+func _on_ball_wall_hit(impact: BallImpactData) -> void:
+	_has_hit_wall = true
+	var start: Vector3 = impact.point + impact.normal * 0.005
+	var query := PhysicsRayQueryParameters3D.create(
+		start, start - impact.normal * 0.01, Course.WALLS_LAYER
+	)
+	if _course.get_world_3d().direct_space_state.intersect_ray(query).is_empty():
+		_were_impacts_on_walls = false
