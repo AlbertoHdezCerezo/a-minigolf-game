@@ -1,0 +1,153 @@
+# Game code patterns
+
+The patterns behind §12 of the checklist. Suggest one only when it removes a real bug risk, duplication or coupling in the change, and explain it in plain words first: the problem, then how it looks here. Each entry says when not to use it.
+
+Further reading: Robert Nystrom, *Game Programming Patterns* (free at gameprogrammingpatterns.com); Henrique Campos, *Game Development Patterns with Godot 4*; Godot's Best practices pages.
+
+## State machine
+
+**Idea:** an object is in exactly one state at a time; each state decides what input it accepts, what it does each tick, and which states it can move to.
+
+**Here:** the ball (resting, aiming, rolling, in cup, out of bounds), the aim gesture (idle, dragging, cancelled), the game flow (course select, playing, between holes).
+
+**Smell it fixes:** booleans that can contradict each other (`is_rolling`, `can_hit`, `is_transitioning`); input handled at the wrong moment; `if` ladders in `_physics_process`.
+
+**Godot shapes**, smallest first:
+
+1. **Enum and `match`**, for a few states with little logic each. A setter runs the exit and enter steps, so a state can't change without them:
+   ```gdscript
+   enum State { RESTING, ROLLING, IN_CUP }
+
+   signal state_changed(from: State, to: State)
+
+   var state: State = State.RESTING:
+   	set(value):
+   		if value == state:
+   			return
+   		var previous := state
+   		_exit(previous)
+   		state = value
+   		_enter(value)
+   		state_changed.emit(previous, value)
+   ```
+2. **A node per state**, when states carry their own logic. A `StateMachine` node forwards `_physics_process` and `_unhandled_input` to the current `State` child, which has `enter()`, `exit()`, `physics_update(delta)` and `handle_input(event)`, and asks the machine to `transition_to(&"Rolling")`. Inactive states have `process_mode = PROCESS_MODE_DISABLED`.
+3. **Pushdown automaton** (a stack of states), when you must return to where you were: a pause overlay pushed over play, popped to resume.
+4. **Hierarchical**, when several states share behaviour: "on the course" with "aiming" and "rolling" inside it.
+
+**Rules:** transitions are checked (a small table of allowed moves, or a guard that rejects unknown names with `push_error`); a transition to the current state does nothing; states talk to the outside with signals; transitions get unit tests.
+
+**Don't use** for two states that a single boolean describes without contradiction.
+
+## Observer: signals and the event bus
+
+**Idea:** something announces "this happened"; whoever cares listens. The announcer doesn't know who listens.
+
+**Here:** the ball's `hit`, `bonked`, `stopped`, `dropped_in_cup`, `went_out_of_bounds`. Audio, haptics, trail, camera and stroke marks react without the ball knowing about them.
+
+**Smell it fixes:** the ball script calling the audio player, the camera and the overlay; a change in one system breaking another.
+
+**Godot shape:** a typed `signal` on the emitter for wiring inside a scene; the `Events` autoload (signals only) for events that cross scenes. See the scenes reference for when not to use the bus.
+
+**Don't use** to command: "do this" is a method call down the tree, not a signal.
+
+## Command
+
+**Idea:** turn an action into a small object instead of a direct call.
+
+**Here:** a `Shot` (direction, power, from which lie) built by the aim gesture and executed by the ball.
+
+```gdscript
+class_name Shot
+extends RefCounted
+## One stroke: where it was aimed and how hard.
+
+var direction: Vector3
+var power: float
+
+
+func impulse() -> Vector3:
+	return direction * power
+```
+
+**What it gives:** replays and ghost balls, automated playtests (feed recorded shots to a hole), a trajectory preview from the same numbers, tests without touch input.
+
+**Smell it fixes:** input code applying impulses to the ball directly, impossible to test or replay.
+
+**Don't use** for actions that are never stored, replayed or previewed.
+
+## Type object (data-driven design with Resources)
+
+**Idea:** describe kinds of things in data, not code: one script, many data files.
+
+**Here:** `HoleDef`, `CourseDef`, `BiomeDef`, `SurfaceDef`, `BallTuning` as Resources. A new hole or biome is a new `.tres`, not a new script.
+
+**Smell it fixes:** one script per hole or biome; tuning numbers scattered through scripts; a designer change needing a code change.
+
+**Watch:** shared Resources are shared (duplicate before changing); player-shared content is never loaded as a Resource (resources reference).
+
+## Component (composition)
+
+**Idea:** build behaviour by attaching small, focused parts instead of deep inheritance.
+
+**Here:** obstacles get child nodes like `SurfaceFriction`, `BonkFeedback` or `Mover` instead of a class tree of obstacle types. Each component exports its settings and talks to its owner through signals.
+
+**Smell it fixes:** `class SandRampBumper extends RampBumper extends Bumper`; copy-pasted behaviour between obstacles.
+
+**Don't use** for a part that only ever exists in one place and has no logic of its own.
+
+## Object pool
+
+**Idea:** create a fixed set of objects once and reuse them, instead of creating and freeing them during play.
+
+**Here:** stroke marks, trail segments, particles, one-shot sound players.
+
+**Godot shape:** a pool node with the scene to pool and an initial size; `acquire()` re-enables and shows an instance, `release()` hides it, stops its processing and parks it. Released objects reset their state.
+
+**Smell it fixes:** stutter on phones from `instantiate()` and `queue_free()` every shot.
+
+**Don't use** for things created once per hole; measure before pooling.
+
+## Strategy
+
+**Idea:** swap one piece of behaviour behind a common interface.
+
+**Here:** input sources (touch, mouse, a recorded replay) feeding the same gesture events; camera framing rules per hole.
+
+**Godot shape:** a small base class or a `Callable` the owner is given.
+
+**Smell it fixes:** `if OS.has_feature("mobile")` branches in gameplay code.
+
+**Don't use** for a single implementation "in case".
+
+## Dependency injection and services
+
+**Idea:** a part receives what it needs instead of finding it.
+
+**Here:** the hole gives the camera its target and the ball its tuning; game-wide services (`Settings`, `Save`, `Audio`, `Events`) are the only autoloads.
+
+**Godot shape:** in order of preference, the parent connects to the child's signal, sets a `Callable`, or assigns a typed `@export` reference. Services stay few, own their data, and hold no gameplay state.
+
+**Smell it fixes:** nodes reaching up the tree or into autoloads for what they need; scenes that can't run alone.
+
+## Sequencer
+
+**Idea:** a timed sequence of steps (camera move, sound, fade, next hole) written in one place and cancellable as a unit.
+
+**Here:** dropping in the cup, moving between holes, the course start.
+
+**Godot shape:** one tween with chained steps (`tween_property`, `tween_interval`, `tween_callback`), or one function with checked `await`s, owned by the node that runs the sequence. Killing the tween cancels it.
+
+**Smell it fixes:** a sequence spread across signal handlers in several scripts, impossible to follow or interrupt.
+
+## Dirty flag
+
+**Idea:** recompute something expensive only when its inputs change.
+
+**Here:** the aim preview, a course preview, anything derived from the drag that doesn't need recomputing every frame.
+
+**Godot shape:** a setter marks the value dirty; the next `_process` recomputes once and clears the flag.
+
+## Game loop details
+
+- **Fixed timestep:** gameplay in `_physics_process` for stable, repeatable results; physics interpolation (or interpolating in `_process`) smooths what you see.
+- **Update order:** don't rely on the order nodes process in; if one result feeds another in the same tick, make the call explicit, or use `process_priority`.
