@@ -1,0 +1,26 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://utils/nodes/occlusion_cutout.gd" id="1_cutout"]
+[ext_resource type="Shader" path="res://utils/shaders/occlusion_cutout_ring.gdshader" id="2_ring_shader"]
+
+[ext_resource type="Script" path="res://utils/nodes/occlusion_cutout_ring.gd" id="3_ring"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ring"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ring"]
+resource_local_to_scene = true
+render_priority = 100
+shader = ExtResource("2_ring_shader")
+
+[node name="OcclusionCutout" type="Node3D"]
+script = ExtResource("1_cutout")
+
+[node name="Ring" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+top_level = true
+visible = false
+physics_interpolation_mode = 2
+material_override = SubResource("ShaderMaterial_ring")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_ring")
+script = ExtResource("3_ring")
