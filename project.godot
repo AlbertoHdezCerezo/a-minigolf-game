@@ -157,3 +157,11 @@ wind_strength={
 "type": "float",
 "value": 1.0
 }
+cutout={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+cutout_min_height={
+"type": "float",
+"value": 0.0
+}
