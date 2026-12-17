@@ -476,10 +476,10 @@ scenes/                 one folder per scene, holding its scripts, shaders and m
                         config_panel, biome_lab, keyboard_aim, trajectory_preview,
                         performance_overlay
 utils/                  shared building blocks that know nothing about minigolf
-  nodes/                node components: draggable, draggable_3d, input_router, occlusion_cutout
+  nodes/                node components: draggable, draggable_3d, input_router, occlusion_probe, occlusion_cutout, occlusion_cutout_ring
   resources/            resource classes: editable_config, input_config, occlusion_cutout_config
-  shaders/              shader includes: occlusion_cutout, dashes, dither
-  scripts/              plain code: camera_frame_settings, device_screen, screen_projection, drag_data
+  shaders/              shaders: occlusion_cutout, occlusion_cutout_ring, dashes
+  scripts/              plain code: camera_frame_settings, device_screen, screen_projection, drag_data, occlusion_cutout_parameters
 resources/core/         the .tres files: biomes/, levels/ and the configs in play
 assets/                 sounds, fonts and other files made outside Godot
 addons/                 third-party Godot add-ons, such as gdUnit4
@@ -524,7 +524,7 @@ func get_display_name() -> String:
 | `CameraConfig` | elevation, start angle, turning, settling, flick, margin, view depth | `CameraRig` |
 | `BiomeConfig` | six small configs: `SkyConfig`, `AmbientConfig`, `DepthConfig`, `SunConfig`, `PaletteConfig`, `FogConfig` | `Biome` |
 | `InputConfig` | double-press time and distance, touch size, velocity window | `InputRouter`, `Draggable3D` |
-| `OcclusionCutoutConfig` | radius, edge and ring of one cutout | `OcclusionCutout` |
+| `OcclusionCutoutConfig` | radius, fade time and curve, ring and glow of the cutout | `OcclusionCutout` |
 | `TrajectoryPreviewConfig` | on or off, how much to show, the line's look | `TrajectoryPreview` |
 
 World units are real metres. Colours follow ART-01: the biome colours the world; what belongs to the player carries its own colour.
@@ -652,18 +652,25 @@ static func nearest_rest_yaw(yaw: float, first: float) -> float:
 
 Keeps the ball visible when part of the hole stands between it and the camera (SCN-07). It lives in `utils/`, so any object can use it.
 
-- **`OcclusionCutout`** is a node added as a child of what must stay visible. Each frame it writes its position and radius to one of four slots of global shader parameters, and it writes its look when its config changes.
-- **`occlusion_cutout.gdshaderinc`** is included by every surface that can hide something: the course, the cup, the flag and the trail. A surface is cut away in a circle around the target when it is closer to the camera and higher than the target, with a soft dithered edge and a thin ring.
-- **No real transparency.** The cut is done with a dither pattern, which works the same in every renderer and costs little on phones. The shadow pass skips the cut, so the shadows of the walls stay whole.
+- **Two nodes, two jobs.** `OcclusionProbe` tells whether its parent is hidden from the camera. `OcclusionCutout` opens a circle round its parent while its probe says so. Both are children of what must stay visible; the probe works on its own, and each is tested on its own.
+- **`OcclusionProbe`** takes its size from the mesh it must keep visible, so its parent needs to know nothing about it. It casts rays each physics step from the camera to the target's centre and rim, against the physics bodies of the hole. The target is hidden when a ray meets something higher than the target's top, so the floor and the low kerbs beside it never count.
+- **`OcclusionCutout`** is a small scene (`occlusion_cutout.tscn`: the node and its ring). When the probe's answer changes, a tween grows or shrinks the circle, over the config's fade time and along its curve. Each frame the cutout follows the target, tells the shaders what to cut and draws the ring. There is one cutout at a time: a second one in the tree is ignored, with a warning. A hidden cutout closes at once.
+- **`OcclusionCutoutParameters`** is the cutout as the shaders see it: the circle's centre and radius, and the height above which surfaces are cut. It owns the cutout's two global shader parameters and is the only one to write them (ARC-16).
+- **`occlusion_cutout.gdshaderinc`** is included by every surface that can hide something. Today that is the course's surface shader: floor, walls, cup and tee. The flag is left whole.
+- **Measured on the ground.** A surface is cut where it hides the ground within the radius of the target, and only if it is in front of the target and higher than its top, so the floor, the low kerbs beside the ball and whatever stands behind it stay. The opening is a circle lying on the floor, which the tilted camera shows as an ellipse. A tall block in front loses only the part that covers the ball's surroundings, not everything above the ball.
+- **Both sides are drawn.** A surface that can be cut draws its inner side too, with its own colour and light. The blocks of the hole are hollow, so an opened block shows its inside, not the sky behind it.
+- **The ring and the glow** are the scene's flat mesh, `OcclusionCutoutRing`, placed round the opening: an intense ring at the edge and a glow just inside it that fades towards the ball, so the eye reads the opening as a window. The mesh is drawn over everything, so the ring is always whole.
+- **No dither, one see-through mesh.** The cut is a plain `discard`, which works the same in every renderer and costs little on phones. The ring's mesh is the only see-through thing it adds. The shadow pass skips the cut, so the shadows of the walls stay whole.
 
 ```glsl
+render_mode cull_disabled;
+
 void fragment() {
-	if (!IN_SHADOW_PASS
-			&& occlusion_cutout(VERTEX, world_height, VIEW_MATRIX) > dither(FRAGCOORD.xy)) {
+	vec3 world = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec3 view_ray = occlusion_cutout_view_ray(INV_VIEW_MATRIX, PROJECTION_MATRIX, world);
+	if (!IN_SHADOW_PASS && occlusion_cutout(world, view_ray)) {
 		discard;
 	}
-	vec4 ring = IN_SHADOW_PASS ? vec4(0.0) : occlusion_cutout_ring(VERTEX, world_height, VIEW_MATRIX);
-	ALBEDO = mix(base_color, ring.rgb, ring.a);
 }
 ```
 
@@ -707,6 +714,7 @@ Ball (RigidBody3D)                    ball.gd
 ├── Trail (BallTrail)                 the mark on the floor, with gaps over jumps (BALL-08)
 ├── BounceParticles (BallBounceParticles)   bursts on impacts (BALL-07)
 ├── Audio (BallAudio)                 roll, knock and thud (BALL-06)
+├── OcclusionProbe                    tells when the ball is hidden from the camera (SCN-07)
 ├── OcclusionCutout                   keeps the ball visible (SCN-07)
 └── ShotDrag (Draggable3D)            grabbed on the ball, at least a fingertip wide
 ```
@@ -920,7 +928,7 @@ The parameters and their owners:
 | `fog_strength` `fog_top` `fog_bottom` | `BiomeFog` | every world shader |
 | `sky_top_color` `sky_center_color`<br>`sky_bottom_color` `sky_center_height` | `BiomeSky` | every world shader |
 | `wind_direction` `wind_strength` | project defaults for now | flag |
-| `cutout_0…3` `cutout_look_0…3`<br>`cutout_ring_color_0…3` | `OcclusionCutout` | course, cup, flag, trail |
+| `cutout` `cutout_min_height` | `OcclusionCutoutParameters` | course (floor, walls, cup, tee) |
 
 Before building on them, one small test scene checks four things in the Compatibility renderer: the painted light with the sun's shadows, global shader parameters, the fog fading into the sky, and `IN_SHADOW_PASS`.
 
