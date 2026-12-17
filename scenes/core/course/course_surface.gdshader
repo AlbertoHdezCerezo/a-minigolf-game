@@ -2,10 +2,12 @@
 // faded into the fog below (ART-01, SCN-06). See painted_light.gdshaderinc for how the light
 // works.
 shader_type spatial;
-// The painted light replaces Godot's own ambient light and highlights.
-render_mode ambient_light_disabled, specular_disabled;
+// The painted light replaces Godot's own ambient light and highlights. Both sides are drawn,
+// so a block opened by an occlusion cutout shows its inside, not the sky (SCN-07).
+render_mode ambient_light_disabled, specular_disabled, cull_disabled;
 
 #include "res://scenes/core/biome/painted_light.gdshaderinc"
+#include "res://utils/shaders/occlusion_cutout.gdshaderinc"
 
 global uniform vec4 floor_color : source_color;
 global uniform vec4 wall_color : source_color;
@@ -21,7 +23,14 @@ uniform int surface : hint_enum("Floor", "Wall", "Cup", "Tee") = 0;
 void fragment() {
 	// NORMAL and VERTEX are relative to the camera here; the light is fixed in the world.
 	vec3 world_normal = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
-	float world_height = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y;
+	vec3 world = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float world_height = world.y;
+	// Whatever must stay visible shows through this surface (SCN-07). The shadow pass skips
+	// the cut, so the surface's shadow stays whole.
+	vec3 view_ray = occlusion_cutout_view_ray(INV_VIEW_MATRIX, PROJECTION_MATRIX, world);
+	if (!IN_SHADOW_PASS && occlusion_cutout(world, view_ray)) {
+		discard;
+	}
 	vec3 base_color = floor_color.rgb;
 	if (surface == WALL) {
 		base_color = wall_color.rgb;

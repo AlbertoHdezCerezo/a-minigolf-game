@@ -1,6 +1,10 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scenes/core/ball/ball.gd" id="1_ball"]
+[ext_resource type="PackedScene" path="res://utils/nodes/occlusion_cutout.tscn" id="2_cutout"]
+[ext_resource type="Resource" path="res://resources/core/ball_occlusion_cutout.tres" id="3_cutout_config"]
+
+[ext_resource type="Script" path="res://utils/nodes/occlusion_probe.gd" id="4_probe"]
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_ball"]
 radius = 0.021
@@ -28,3 +32,12 @@ shape = SubResource("SphereShape3D_ball")
 [node name="Mesh" type="MeshInstance3D" parent="."]
 unique_name_in_owner = true
 mesh = SubResource("SphereMesh_ball")
+
+[node name="OcclusionProbe" type="Node3D" parent="." node_paths=PackedStringArray("target")]
+script = ExtResource("4_probe")
+target = NodePath("../Mesh")
+occluder_mask = 3
+
+[node name="OcclusionCutout" parent="." node_paths=PackedStringArray("probe") instance=ExtResource("2_cutout")]
+config = ExtResource("3_cutout_config")
+probe = NodePath("../OcclusionProbe")
