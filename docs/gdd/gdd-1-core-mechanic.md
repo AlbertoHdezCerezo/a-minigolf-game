@@ -203,7 +203,7 @@ The ball makes simple sounds close to a real ball:
 
 #### BALL-07 · Bounce particles
 
-When the ball hits a wall or lands, a small burst of particles comes out at the point of contact. A harder impact makes a bigger burst.
+When the ball hits a wall hard enough, a few white sparks pop out of the point of contact: water drops, tail towards the hit, that fly out a short way and fade as they keep drifting out, over a quick flash. They lie flat on the screen and fan out up, down, left or right, whichever is nearest the way the wall faces on screen. A gentle touch makes none; a harder hit throws more sparks, further. Landings make no sparks.
 
 #### BALL-08 · Trail
 
@@ -517,7 +517,7 @@ func get_display_name() -> String:
 |---|---|---|
 | `BallConfig` | radius, mass, grip, gravity, rolling, bounce, rest rule, colour | `Ball` |
 | `BallTrailConfig` | width, opacity, spacing of the trail | `BallTrail` |
-| `BallBounceParticlesConfig` | burst size, colour, lifetime | `BallBounceParticles` |
+| `BallBounceParticlesConfig` | speeds that start and fill a burst, sparks, shape, fan, timing, flash | `BallBounceParticles` |
 | `BallAudioConfig` | volumes and pitch of the ball's sounds | `BallAudio` |
 | `ShotConfig` | cancel and max-power distances, power curve, maximum speed | `ShotController`, `ShotHud` |
 | `ShotHudConfig` | colour, widths, dashes, arrow, arc, opacities, fades | `ShotHud` |
@@ -724,7 +724,7 @@ Ball (RigidBody3D)                    ball.gd
 ├── CollisionShape3D                  the ball's sphere
 ├── Mesh (MeshInstance3D)             the white sphere, turned by the body as it rolls
 ├── Trail (BallTrail)                 the mark on the floor, with gaps over jumps (BALL-08)
-├── BounceParticles (BallBounceParticles)   bursts on impacts (BALL-07)
+├── BounceParticles (BallBounceParticles)   sparks on wall hits (BALL-07)
 ├── Audio (BallAudio)                 roll, knock and thud (BALL-06)
 ├── OcclusionProbe                    tells when the ball is hidden from the camera (SCN-07)
 ├── OcclusionCutout                   keeps the ball visible (SCN-07)
@@ -769,9 +769,9 @@ func shoot(velocity: Vector3) -> void:
 	shot_taken.emit(velocity)
 ```
 
-- **The parts listen.** `Ball` connects its own signals to its children in `_ready()`: impacts make particles and sounds; leaving the ground and landing make the gaps in the trail.
+- **The parts listen.** `Ball` connects its own signals to its children in `_ready()`: wall hits make sparks, impacts make sounds; leaving the ground and landing make the gaps in the trail.
 - **Trail.** A ribbon laid on the floor in chunks, so only the last chunk is rebuilt as it grows. It is never cleared, so it keeps every attempt. Its colour comes from the biome palette.
-- **Particles.** A pool of three `CPUParticles3D`; the impact speed sets how many particles a burst has. CPU particles run the same everywhere.
+- **Particles.** A pool of three bursts of a few quads each; the impact speed sets how many sparks a burst has and how far they fly. A shader draws each spark flat to the screen and runs its whole animation from its age, which the node counts up while a burst shows: no particle system, so it looks the same on every renderer.
 - **Audio.** Non-positional players: with a far orthographic camera, 3D distance means nothing. The cup plays its own drop sound (ARC-05).
 - **Ready pulse.** BALL-09 is left out until its look is defined in 3.2.
 
