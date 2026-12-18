@@ -2,7 +2,7 @@ extends GdUnitTestSuite
 ## Ball: shots fired without a screen at the Ball scene, on small pieces of a hole built in
 ## code, checked by where the ball goes and what it signals. These guard what is ours, Ball's
 ## code and the tuning of the engine for a small ball, not the engine's physics. BALL-01,
-## BALL-02, BALL-03, BALL-04, BALL-05, BALL-10, ARC-01, ARC-08, ARC-09, DBG-01.
+## BALL-02, BALL-03, BALL-04, BALL-05, BALL-07, BALL-10, ARC-01, ARC-08, ARC-09, DBG-01.
 
 const Fixture := preload("res://tests/scenes/core/ball/test_ball_fixture.gd")
 const BALL_SCENE: PackedScene = preload("res://scenes/core/ball/ball.tscn")
@@ -285,6 +285,29 @@ func test_a_ball_bounces_back_off_a_wall_and_keeps_most_of_its_rebound() -> void
 	assert_float(-_ball.linear_velocity.x).is_greater(0.9)
 
 
+# Sparks on wall hits: BALL-07.
+
+
+func test_a_wall_hit_throws_sparks_only_from_the_minimum_speed() -> void:
+	_hole.add_floor(Vector3.ZERO, Vector2(4.0, 2.0))
+	_hole.add_wall(Vector3(1.0, 0.1, 0.0), Vector3(0.1, 0.2, 2.0))
+	var sparks: BallBounceParticles = _ball.get_node(^"BounceParticles")
+	var minimum: float = sparks.config.min_impact_speed
+
+	_place_and_shoot(_on_floor(0.8), Vector3.RIGHT * minimum * 0.6)
+	var soft: float = await _step_until_impact()
+	var after_soft: bool = sparks.is_showing()
+	await _step(STEPS_PER_SECOND)
+	_forget_impacts()
+	_place_and_shoot(_on_floor(0.5), Vector3.RIGHT * minimum * 2.0)
+	var hard: float = await _step_until_impact()
+
+	assert_float(soft).is_less(minimum)
+	assert_bool(after_soft).is_false()
+	assert_float(hard).is_greater(minimum)
+	assert_bool(sparks.is_showing()).is_true()
+
+
 # Ramps, jumps and landing: BALL-04.
 
 
@@ -320,22 +343,16 @@ func test_a_ball_off_an_edge_says_so_flies_lands_bounces_a_little_and_rolls_on()
 # Dropping into the cup: BALL-05.
 
 
-func test_a_slow_ball_drops_into_the_cup() -> void:
+func test_a_slow_ball_drops_into_the_cup_and_a_fast_one_rolls_over() -> void:
 	_hole.add_cup_floor(Vector3.ZERO, 10.0, CUP_RADIUS, CUP_DEPTH)
 
-	var resting: Vector3 = await _shoot_until_rest(_on_floor(-0.5), Vector3.RIGHT * 1.2)
+	var slow: Vector3 = await _shoot_until_rest(_on_floor(-0.5), Vector3.RIGHT * 1.2)
+	var fast: Vector3 = await _shoot_until_rest(_on_floor(-0.5), Vector3.RIGHT * 3.0)
 
-	assert_float(resting.y).is_less(-CUP_DEPTH * 0.5)
-	assert_float(Vector2(resting.x, resting.z).length()).is_less(CUP_RADIUS)
-
-
-func test_a_fast_ball_rolls_over_the_cup() -> void:
-	_hole.add_cup_floor(Vector3.ZERO, 10.0, CUP_RADIUS, CUP_DEPTH)
-
-	var resting: Vector3 = await _shoot_until_rest(_on_floor(-0.5), Vector3.RIGHT * 3.0)
-
-	assert_float(resting.x).is_greater(CUP_RADIUS + 0.1)
-	assert_float(resting.y).is_equal_approx(_ball.config.radius, HOP_TOLERANCE)
+	assert_float(slow.y).is_less(-CUP_DEPTH * 0.5)
+	assert_float(Vector2(slow.x, slow.z).length()).is_less(CUP_RADIUS)
+	assert_float(fast.x).is_greater(CUP_RADIUS + 0.1)
+	assert_float(fast.y).is_equal_approx(_ball.config.radius, HOP_TOLERANCE)
 
 
 # What the tests share.
