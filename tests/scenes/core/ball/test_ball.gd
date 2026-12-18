@@ -183,16 +183,33 @@ func test_a_ball_too_slow_for_a_ramp_rolls_back_and_never_rests_at_the_top() -> 
 	assert_float(_ball.global_position.x).is_less(0.0)
 
 
-func test_a_ball_held_by_a_wall_at_the_foot_of_a_ramp_comes_to_rest() -> void:
+## Put down, not shot: on a gentle ramp the ball stays, even when the engine wakes it; on a
+## steep one it rolls down on its own, as a moving ball, and rests once against the wall at its
+## foot.
+func test_a_ball_put_on_a_ramp_stays_if_it_is_gentle_and_rolls_down_if_it_is_steep() -> void:
+	_hole.add_ramp(Vector3(0.0, 0.0, 3.0), 1.0, 0.03, 1.0)
 	_hole.add_ramp(Vector3.ZERO, 0.5, 0.15, 2.0)
 	_hole.add_wall(Vector3(-0.05, 0.1, 0.0), Vector3(0.1, 0.4, 2.0))
-	_place_and_shoot(Vector3(0.3, 0.09 + _ball.config.radius, 0.0), Vector3.LEFT * 1.0)
+	_ball.place_at(Vector3(0.5, 0.015 + _ball.config.radius / cos(atan(0.03)), 3.0))
+	await _step(60)  # it may settle a hair onto the ramp first
+	var on_the_gentle_ramp: Vector3 = _ball.global_position
+	var rests_before: int = _rests_announced
+	_ball.sleeping = false
+	await _step(60)
+	var has_stayed: bool = _ball.is_at_rest and _rests_announced == rests_before
+	var moved_on_the_gentle_ramp: float = _ball.global_position.distance_to(on_the_gentle_ramp)
 
+	_rests_announced = 0
+	_ball.place_at(Vector3(0.3, 0.09 + _ball.config.radius / cos(atan(0.3)), 0.0))
+	await _step(10)
+	var has_moved_on_its_own: bool = not _ball.is_at_rest
 	await _step_until_rest()
 
-	assert_bool(_ball.is_at_rest).is_true()
+	assert_bool(has_stayed).is_true()
+	assert_float(moved_on_the_gentle_ramp).is_less(0.002)
+	assert_bool(has_moved_on_its_own).is_true()
 	assert_float(_ball.global_position.x).is_between(0.0, 0.1)
-	assert_int(_impact_speeds.size()).is_between(1, 20)
+	assert_int(_rests_announced).is_equal(1)
 
 
 func test_a_shot_into_the_wall_the_ball_leans_on_is_a_wall_hit() -> void:
