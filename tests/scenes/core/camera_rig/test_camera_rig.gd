@@ -1,9 +1,12 @@
 extends GdUnitTestSuite
 ## CameraRig: frame() shows the whole Tower Stair with no perspective, at every angle of its
-## pivot and inside the safe area of the screen, and config changes show at once.
-## SCN-02, SCN-03, SCN-04, LVL-03, PLAT-07, DBG-01, ARC-06.
+## pivot and inside the safe area of the screen, config changes show at once, and a double
+## press and drag turns the view. SCN-02, SCN-03, SCN-04, LVL-03, PLAT-07, DBG-01, ARC-06,
+## ARC-11.
 
 const Fixture := preload("res://tests/scenes/core/camera_rig/test_camera_rig_fixture.gd")
+const RouterFixture := preload("res://tests/utils/nodes/test_input_router_fixture.gd")
+const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
 const RIG_SCENE: PackedScene = preload("res://scenes/core/camera_rig/camera_rig.tscn")
 const COURSE_SCENE: PackedScene = preload("res://scenes/core/course/prototype_level.tscn")
 const TOLERANCE: float = 0.0001
@@ -16,6 +19,9 @@ const WIDE: Vector2i = Vector2i(450, 800)
 ## A turn small enough to stop between the rest views.
 const TURN_STEP_DEGREES: float = 15.0
 const FIRST_REST: float = PI / 4.0
+const START: Vector2 = Vector2(150.0, 500.0)
+## Comfortably inside the double-press time.
+const QUICK: float = 0.05
 
 var _screen: SubViewport
 var _rig: Fixture
@@ -122,8 +128,70 @@ func test_the_camera_sees_the_configured_depth_centred_on_the_hole() -> void:
 	assert_float(to_hole).is_equal_approx(5.0, TOLERANCE)
 
 
+# turning
+
+
+func test_a_double_press_and_drag_turns_the_view_with_the_finger() -> void:
+	var router: RouterFixture = _add_router()
+	var touch := FakeTouchScreen.new(_screen)
+	_double_press(router, touch)
+
+	touch.drag(0, START + Vector2(_pixels_for(30.0), 0.0))
+
+	assert_float(_pivot.rotation.y).is_equal_approx(FIRST_REST - deg_to_rad(30.0), TOLERANCE)
+
+
+func test_a_single_drag_never_turns_the_view() -> void:
+	_add_router()
+	var touch := FakeTouchScreen.new(_screen)
+	touch.press(0, START)
+
+	touch.drag(0, START + Vector2(_pixels_for(30.0), 0.0))
+
+	assert_float(_pivot.rotation.y).is_equal_approx(FIRST_REST, TOLERANCE)
+
+
+func test_a_quick_flick_carries_the_view_on_to_the_next_one_only() -> void:
+	var router: RouterFixture = _add_router()
+	var touch := FakeTouchScreen.new(_screen)
+	_double_press(router, touch)
+
+	for step: int in range(1, 4):
+		router.time += 0.01
+		touch.drag(0, START + Vector2(_pixels_for(10.0) * step, 0.0))
+	touch.release(0)
+
+	# 30° turned at 1000°/s: past halfway once carried on, and far past the view after.
+	assert_float(_pivot.rotation.y).is_equal_approx(FIRST_REST - PI / 2.0, TOLERANCE)
+
+
+func test_a_cancelled_turn_settles_on_the_nearest_view() -> void:
+	var router: RouterFixture = _add_router()
+	var touch := FakeTouchScreen.new(_screen)
+	_double_press(router, touch)
+	touch.drag(0, START + Vector2(_pixels_for(60.0), 0.0))
+
+	router.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+
+	assert_float(_pivot.rotation.y).is_equal_approx(FIRST_REST - PI / 2.0, TOLERANCE)
+
+
 func _camera() -> Camera3D:
 	return _screen.get_camera_3d()
+
+
+func _add_router() -> RouterFixture:
+	var router: RouterFixture = auto_free(RouterFixture.new())
+	router.config = InputConfig.new()
+	_screen.add_child(router)
+	return router
+
+
+## Presses, lets go and presses again at START, quickly enough to make a double press.
+func _double_press(router: RouterFixture, touch: FakeTouchScreen) -> void:
+	touch.tap(0, START)
+	router.time += QUICK
+	touch.press(0, START)
 
 
 func _pixels_for(degrees: float) -> float:
