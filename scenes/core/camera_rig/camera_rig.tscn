@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scenes/core/camera_rig/camera_rig.gd" id="1_rig"]
 [ext_resource type="Resource" path="res://resources/core/camera/camera_config.tres" id="2_config"]
 [ext_resource type="Script" path="res://scenes/core/camera_rig/camera_pivot.gd" id="3_pivot"]
+[ext_resource type="Script" path="res://utils/nodes/draggable.gd" id="4_drag"]
 
 [node name="CameraRig" type="Node3D"]
 script = ExtResource("1_rig")
@@ -15,3 +16,8 @@ script = ExtResource("3_pivot")
 [node name="Camera3D" type="Camera3D" parent="CameraPivot"]
 unique_name_in_owner = true
 projection = 1
+
+[node name="TurnDrag" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("4_drag")
+press_count = 2
