@@ -14,17 +14,51 @@
 	--color-paper: #f8f4e9;
 	--color-blueprint: #2747a6;
 	--color-blueprint-paper: #edf2fb;
+	--color-sky-glow: #45425e;
 	--font-display: "Archivo", system-ui, sans-serif;
 	--font-typewriter: "Courier Prime", "Courier New", monospace;
+	/* On load the game's half fades up: the picture, then the title, then Play. */
+	--animate-rise: rise 1.4s cubic-bezier(0.65, 0, 0.35, 1) backwards;
+
+	@keyframes rise {
+		from {
+			opacity: 0;
+			translate: 0 28px;
+		}
+	}
 }
 
 /* The page's states, set as attributes on <body> by shell.js:
    started = Play was pressed, running = the game draws, failed = it cannot run,
-   manual = the manual's sheet is open (phones only). */
+   manual = the manual's sheet is open (phones only).
+   And one set by notebook.js: notebook = the manual is drawn as a notebook (wide screens). */
 @custom-variant started (&:where([data-started], [data-started] *));
 @custom-variant running (&:where([data-running], [data-running] *));
 @custom-variant failed (&:where([data-failed], [data-failed] *));
 @custom-variant manual-open (&:where([data-manual], [data-manual] *));
+@custom-variant notebook (&:where([data-notebook], [data-notebook] *));
+
+/* Archivo's regular and bold, and Caveat, are for the notebook's pages and sticky notes. */
+@font-face {
+	font-family: "Archivo";
+	font-weight: 400;
+	font-display: swap;
+	src: url("fonts/archivo-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "Archivo";
+	font-weight: 700;
+	font-display: swap;
+	src: url("fonts/archivo-latin-700-normal.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "Caveat";
+	font-weight: 700;
+	font-display: swap;
+	src: url("fonts/caveat-latin-700-normal.woff2") format("woff2");
+}
 
 @font-face {
 	font-family: "Archivo";
@@ -45,6 +79,24 @@
 	font-weight: 700;
 	font-display: swap;
 	src: url("fonts/courier-prime-latin-700-normal.woff2") format("woff2");
+}
+
+/* With the notebook, one sky runs behind both halves of the page: a soft glow at its centre... */
+@utility dusk-glow {
+	background-image: radial-gradient(90% 110% at 50% 45%, var(--color-sky-glow), var(--color-sky) 75%);
+}
+
+/* ...and the game's half keeps its own flat sky behind the picture, fading into the shared one
+   at its right edge, so no seam shows between the halves. */
+@utility sky-fade-right {
+	background: linear-gradient(90deg, var(--color-sky) 82%, transparent);
+}
+
+/* The manual's own blueprints stand still while the notebook draws them instead. */
+@media (width >= 64rem) {
+	[data-notebook] #manual * {
+		animation-play-state: paused;
+	}
 }
 
 /* Paper: a fine warm grain (an SVG noise tile), a shadow at the spine and darker edges. */

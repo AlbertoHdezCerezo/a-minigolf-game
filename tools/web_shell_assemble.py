@@ -4,8 +4,8 @@
     python3 tools/web_shell_assemble.py <src dir> <built dir> <out file>
 
 Takes <src dir>/shell.html and inlines what it points at, so the Godot export needs a single
-file: the compiled styles and the blueprints (from <built dir>), the script, and the fonts and
-pictures as data URIs. tools/build-web-shell.sh runs it.
+file: the compiled styles, the blueprints and the bundled notebook (from <built dir>), the
+script, and the fonts and pictures as data URIs. tools/build-web-shell.sh runs it.
 """
 
 import base64
@@ -51,6 +51,15 @@ def assemble(src, built):
     loose = re.findall(r'url\((?!["\']?(?:data:|#|%23))[^)]*\)|\bsrc="(?!data:|\$GODOT_URL")[^"]*"', html)
     if loose:
         raise SystemExit(f"not inlined: {sorted(set(loose))[:5]}")
+    # The notebook goes in after that check: it is code (three.js included), not markup. Inside a
+    # <script> the tag's own end must not appear, nor an HTML comment's start, which changes how
+    # the browser reads the rest. three.js's licence (MIT) asks to travel with every copy, so it
+    # leads the script as a comment.
+    licence = (built / "three-LICENSE.txt").read_text(encoding="utf-8").strip()
+    notebook = (built / "notebook.js").read_text(encoding="utf-8").replace("</script", "<\\/script")
+    if "<!--" in notebook:
+        raise SystemExit("notebook.js contains '<!--', which an inline script cannot hold")
+    html = replace_once(html, "/* inline:notebook.js */", f"/*\nthree.js\n\n{licence}\n*/\n{notebook}")
     # Godot fills in every $GODOT_ name it knows; anything else with that prefix is a mistake.
     known = {"PROJECT_NAME", "HEAD_INCLUDE", "URL", "CONFIG", "THREADS_ENABLED"}
     unknown = set(re.findall(r"\$GODOT_([A-Z_]+)", html)) - known

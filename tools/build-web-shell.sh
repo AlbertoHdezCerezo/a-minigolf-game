@@ -5,8 +5,8 @@
 #   tools/build-web-shell.sh --check  fail if web/shell.html is not what the sources build
 #
 # The built file is committed, so exporting the game needs none of this. Run it after changing
-# anything in web/src or tools/web_blueprints.py. Needs Node (Tailwind, pinned in
-# web/package-lock.json) and Python 3.
+# anything in web/src or tools/web_blueprints.py. Needs Node (Tailwind, esbuild and three.js,
+# pinned in web/package-lock.json) and Python 3.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -28,15 +28,18 @@ for tool in node npm python3; do
 	fi
 done
 
-# Tailwind must be the version the lock file pins, or the same sources build another file.
-tailwind_version() {
+# The packages must be the versions the lock file pins, or the same sources build another file.
+version_of() {
 	node -p "try { require('./web/$1').$2.version } catch (error) { '' }"
 }
-wanted="$(tailwind_version package-lock.json "packages['node_modules/tailwindcss']")"
-installed="$(tailwind_version node_modules/tailwindcss/package.json "valueOf()")"
-if [[ ! -x web/node_modules/.bin/tailwindcss || "$installed" != "$wanted" ]]; then
-	npm ci --prefix web --no-audit --no-fund >/dev/null
-fi
+for package in tailwindcss esbuild three; do
+	wanted="$(version_of package-lock.json "packages['node_modules/$package']")"
+	installed="$(version_of "node_modules/$package/package.json" "valueOf()")"
+	if [[ -z "$installed" || "$installed" != "$wanted" ]]; then
+		npm ci --prefix web --no-audit --no-fund >/dev/null
+		break
+	fi
+done
 
 built="$(mktemp -d)"
 trap 'rm -rf "$built"' EXIT
@@ -44,6 +47,13 @@ trap 'rm -rf "$built"' EXIT
 python3 tools/web_blueprints.py "$built"
 if ! (cd web && node_modules/.bin/tailwindcss --input src/shell.css --output "$built/shell.css" --minify) 2>"$built/tailwind.log"; then
 	cat "$built/tailwind.log" >&2
+	exit 1
+fi
+# The notebook and the parts of three.js it uses, as one script. three.js's licence goes with it.
+cp web/node_modules/three/LICENSE "$built/three-LICENSE.txt"
+if ! (cd web && node_modules/.bin/esbuild src/notebook.js --bundle --minify --format=iife \
+	--target=es2020 --legal-comments=inline --log-level=warning --outfile="$built/notebook.js") 2>"$built/esbuild.log"; then
+	cat "$built/esbuild.log" >&2
 	exit 1
 fi
 python3 tools/web_shell_assemble.py web/src "$built" "$built/shell.html"

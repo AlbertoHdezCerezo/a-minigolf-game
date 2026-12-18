@@ -4,6 +4,8 @@
   "description": "Build tools for the web shell (web/shell.html). Run tools/build-web-shell.sh.",
   "devDependencies": {
     "@tailwindcss/cli": "4.3.5",
-    "tailwindcss": "4.3.5"
+    "esbuild": "0.28.2",
+    "tailwindcss": "4.3.5",
+    "three": "0.170.0"
   }
 }
