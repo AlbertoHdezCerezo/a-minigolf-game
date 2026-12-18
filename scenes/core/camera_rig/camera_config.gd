@@ -19,3 +19,6 @@ extends EditableConfig
 @export_range(0.0, 1.0, 0.01, "suffix:s") var flick_lookahead_time: float = 0.15
 ## Space left around the hole, as a share of the screen.
 @export_range(0.0, 0.5, 0.005) var frame_margin: float = 0.08
+## Depth the camera sees, centred on the hole. Keep it just deep enough for the hole and the
+## blocks under it: the sun's shadows band when it is much deeper.
+@export_range(1.0, 100.0, 0.5, "suffix:m") var view_depth: float = 16.0
