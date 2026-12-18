@@ -1,7 +1,8 @@
 class_name InputConfig
 extends EditableConfig
 ## How touches and clicks are read: double presses, the size of a touch and drag speeds, read
-## by InputRouter and Draggable3D. Distances are shares of the screen width. SCN-04, SHOT-01.
+## by InputRouter and Draggable3D. Distances are shares of the screen width. SCN-04, SHOT-01,
+## FLOW-03.
 
 ## Longest time between two presses of a double press.
 @export_range(0.05, 1.0, 0.01, "suffix:s") var double_press_time: float = 0.3
@@ -11,3 +12,8 @@ extends EditableConfig
 @export_range(0.0, 0.5, 0.005) var min_touch_size: float = 0.12
 ## Time over which a drag's speed is measured on release.
 @export_range(0.01, 0.5, 0.01, "suffix:s") var velocity_window: float = 0.08
+## Longest time from the first finger down to the last finger up, for a tap with several
+## fingers.
+@export_range(0.05, 1.0, 0.01, "suffix:s") var tap_time: float = 0.25
+## Farthest any finger can move during a tap with several fingers.
+@export_range(0.0, 0.5, 0.005) var tap_distance: float = 0.03

@@ -1,3 +1,11 @@
 [gd_scene format=3 uid="uid://cuo1b240dlihk"]
 
+[ext_resource type="Script" path="res://utils/nodes/input_router.gd" id="1_router"]
+[ext_resource type="Resource" path="res://resources/core/input/input_config.tres" id="2_config"]
+
 [node name="GameLoop" type="Node"]
+
+[node name="InputRouter" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("1_router")
+config = ExtResource("2_config")
