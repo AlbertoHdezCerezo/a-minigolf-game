@@ -479,7 +479,7 @@ utils/                  shared building blocks that know nothing about minigolf
   nodes/                node components: draggable, draggable_3d, input_router, occlusion_cutout
   resources/            resource classes: editable_config, input_config, occlusion_cutout_config
   shaders/              shader includes: occlusion_cutout, dashes, dither
-  scripts/              plain code: camera_framing, drag_data
+  scripts/              plain code: camera_frame_settings, device_screen, screen_projection, drag_data
 resources/core/         the .tres files: biomes/, levels/ and the configs in play
 assets/                 sounds, fonts and other files made outside Godot
 addons/                 third-party Godot add-ons, such as gdUnit4
@@ -491,7 +491,7 @@ tools/  docs/           scripts and documents, hidden from Godot with .gdignore
 - **Configs.** The script of a config goes with the scene it configures (`BallConfig` in `ball/`). Generic configs go in `utils/resources/`. The `.tres` files go in `resources/core/`.
 - **Utils.** Files are sorted by what they extend, with no folder per item; a shared prefix keeps a feature together (`occlusion_cutout_*`).
 - **One-way dependencies.** Core uses utils; utils never uses core or `scenes/`. Core never refers to `scenes/debug/`; the debug tools wrap the game instead (ARC-15). Tests check both rules.
-- **Type names.** `*Config` for values tuned live (extends `EditableConfig`), `*Data` for data that is authored or passed around, `*Controller` for nodes that turn input into actions. Pure logic is named after what it computes (`ShotMath`, `CameraFraming`).
+- **Type names.** `*Config` for values tuned live (extends `EditableConfig`), `*Data` for data that is authored or passed around, `*Controller` for nodes that turn input into actions. Pure logic is named after what it computes (`ShotMath`, `CameraFrameSettings`).
 
 #### ARC-03 · Configs
 
@@ -521,7 +521,7 @@ func get_display_name() -> String:
 | `BallAudioConfig` | volumes and pitch of the ball's sounds | `BallAudio` |
 | `ShotConfig` | cancel and max-power distances, power curve, maximum speed | `ShotController`, `ShotHud` |
 | `ShotHudConfig` | colour, widths, dashes, arrow, arc, opacities, fades | `ShotHud` |
-| `CameraConfig` | elevation, start angle, turning, settling, flick, margin | `CameraRig` |
+| `CameraConfig` | elevation, start angle, turning, settling, flick, margin, view depth | `CameraRig` |
 | `BiomeConfig` | six small configs: `SkyConfig`, `AmbientConfig`, `DepthConfig`, `SunConfig`, `PaletteConfig`, `FogConfig` | `Biome` |
 | `InputConfig` | double-press time and distance, touch size, velocity window | `InputRouter`, `Draggable3D` |
 | `OcclusionCutoutConfig` | radius, edge and ring of one cutout | `OcclusionCutout` |
@@ -621,13 +621,14 @@ extends Node3D
 The raised isometric camera (SCN-02 to SCN-04, PLAT-07). It frames the whole hole, turns when the player double-presses and drags, and settles on the nearest 90° view.
 
 ```
-CameraRig (Node3D)                   camera_rig.gd: at the hole's centre, turns around it
-├── Pivot (Node3D)                   tilted 45° down
+CameraRig (Node3D)                   camera_rig.gd: at the hole's centre, frames it
+├── CameraPivot (Node3D)             camera_pivot.gd: tilted 45° down, turns and settles
 │   └── Camera3D                     orthographic
 └── TurnDrag (Draggable)             answers to a double press, anywhere on screen
 ```
 
 ```gdscript
+# camera_pivot.gd
 ## Eases to the nearest rest view; a quick flick carries on to the next one.
 func release(screen_velocity_x: float) -> void:
 	var spin: float = -_screen_to_radians(screen_velocity_x)
@@ -640,10 +641,12 @@ static func nearest_rest_yaw(yaw: float, first: float) -> float:
 	return first + roundf((yaw - first) / (PI / 2.0)) * (PI / 2.0)
 ```
 
-- **Two nodes, two angles.** The rig turns around the vertical axis and the pivot holds the tilt, so turning never disturbs the tilt.
-- **Same zoom at every angle.** `CameraFraming` (in `utils/scripts/`) finds the orthographic size that fits the hole's bounds over a full turn, so the ball and the HUD keep the same size on screen in every view. On phones, the hole is fitted inside the safe area.
+- **Two jobs, two nodes.** The rig stands at the hole's centre and frames it; the pivot holds both angles, the turn around the vertical axis and the tilt. The pivot turns first and tilts second, so turning never disturbs the tilt.
+- **Same zoom at every angle.** `CameraFrameSettings` (in `utils/scripts/`) finds the orthographic size and offset that fit the hole's bounds over a full turn, so the ball and the HUD keep the same size on screen in every view. On phones, the hole is fitted inside the safe area, which `DeviceScreen` (in `utils/scripts/`) reports.
 - **Turning.** The view follows the pointer directly while dragging; the drag direction "grabs the hole". On release it eases to the nearest of the four views.
-- **Projection for the shot.** `screen_to_plane(point, height)` finds where a screen point lands on a horizontal plane, used to measure the pull (ARC-12).
+- **A tight depth.** The camera sees only `CameraConfig.view_depth` metres, centred on the hole: the sun's shadows band when it sees much deeper.
+- **Not interpolated.** The rig turns on screen frames, so physics interpolation is off for it: an interpolated camera would project screen points from where it was a tick ago.
+- **Projection for the shot.** `ScreenProjection.screen_to_world(camera, point, height)` (in `utils/scripts/`) finds where a screen point lands on a horizontal plane, used to measure the pull (ARC-12); `world_to_screen` goes the other way. Neither needs the rig, only its camera.
 
 #### ARC-07 · Occlusion cutout
 
