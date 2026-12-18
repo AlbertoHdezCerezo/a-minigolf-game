@@ -1,0 +1,210 @@
+<!doctype html>
+<!--
+	The web build's page (ticket #52): a landing screen with the game's manual, and the frame the
+	game runs in. Godot fills in the $GODOT_ placeholders when it exports the Web preset.
+	Source: web/src/shell.html. tools/build-web-shell.sh turns it into web/shell.html, the file
+	the export uses, with the styles, fonts, picture, drawings and script inlined.
+-->
+<html lang="en" class="scroll-smooth bg-sky">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+		<meta name="theme-color" content="#3A3647">
+		<title>$GODOT_PROJECT_NAME</title>
+		<style>
+			/* inline:shell.css */
+		</style>
+		$GODOT_HEAD_INCLUDE
+	</head>
+	<body class="bg-sky font-typewriter text-[0.9375rem] text-ink">
+		<main class="lg:flex lg:h-dvh">
+			<!-- Left half (the whole screen on a phone): the picture and Play, then the game. -->
+			<section id="game" aria-label="The game" class="relative h-dvh overflow-hidden bg-sky font-display text-white lg:w-1/2 lg:shrink-0">
+				<img src="cover.jpg" alt="The hole, rendered from the game" class="absolute inset-0 size-full object-cover transition-[scale,opacity] duration-700 ease-[cubic-bezier(0.6,0,0.2,1)] started:opacity-0 motion-reduce:transition-none lg:started:scale-55">
+
+				<!-- The game's frame: the whole screen on a phone, a phone-shaped window beside the manual. -->
+				<div id="frame" class="absolute inset-0 overflow-hidden opacity-0 transition-opacity delay-500 duration-500 started:opacity-100 motion-reduce:transition-none lg:inset-x-auto lg:inset-y-8 lg:left-1/2 lg:aspect-402/874 lg:max-w-[calc(100%-4rem)] lg:-translate-x-1/2 lg:rounded-[22px] lg:border-[1.5px] lg:border-white/40 lg:bg-white/4">
+					<canvas id="canvas" class="block size-full touch-none opacity-0 outline-none transition-opacity duration-500 running:opacity-100 motion-reduce:transition-none">
+						Your browser does not support the canvas tag.
+					</canvas>
+				</div>
+
+				<div class="absolute inset-0 flex flex-col justify-between p-6 transition-[opacity,visibility] duration-300 started:pointer-events-none started:invisible started:opacity-0 motion-reduce:transition-none lg:px-12 lg:py-10">
+					<h1 class="text-5xl leading-[0.95] font-extrabold tracking-[-0.02em] uppercase lg:text-[3.5rem]">A Minigolf Game</h1>
+					<div class="flex flex-col gap-3">
+						<!-- Side by side on a phone, where Manual opens the manual's sheet; Play alone on a wide screen. -->
+						<div class="flex gap-3">
+							<button id="play" type="button" disabled class="h-14 flex-1 cursor-pointer rounded bg-white text-base font-extrabold tracking-[0.06em] text-ink uppercase disabled:cursor-progress failed:hidden lg:w-65 lg:flex-none lg:text-lg">Loading</button>
+							<button id="open-manual" type="button" aria-expanded="false" aria-controls="manual" class="h-14 flex-1 cursor-pointer rounded border-[1.5px] border-white text-base font-extrabold tracking-[0.06em] uppercase lg:hidden">Manual</button>
+						</div>
+						<p id="notice" role="alert" class="hidden max-w-80 rounded bg-white p-4 font-typewriter text-[0.9375rem] leading-normal text-ink failed:block"></p>
+						<noscript>
+							<p class="max-w-80 rounded bg-white p-4 font-typewriter text-[0.9375rem] leading-normal text-ink">The game needs JavaScript to run. Turn it on and reload the page.</p>
+						</noscript>
+					</div>
+				</div>
+			</section>
+
+			<!-- Right half (a sheet that slides over the page, on a phone): the manual, one scroll with four sections. -->
+			<article id="manual" aria-label="Manual" class="@container h-dvh overflow-y-auto paper-grain scroll-smooth motion-reduce:scroll-auto bg-paper scrollbar-thin max-lg:motion-reduce:transition-none max-lg:invisible max-lg:fixed max-lg:inset-0 max-lg:z-30 max-lg:translate-y-full max-lg:transition-[translate,visibility] max-lg:duration-300 manual-open:max-lg:visible manual-open:max-lg:translate-y-0 lg:relative lg:w-1/2">
+				<!-- Worn ink: fades patches of the text and roughens its edges. -->
+				<svg aria-hidden="true" width="0" height="0" class="absolute">
+					<filter id="ink" x="-2%" y="-15%" width="104%" height="130%">
+						<feTurbulence type="fractalNoise" baseFrequency="0.03 0.07" numOctaves="2" seed="4" result="blot"/>
+						<feColorMatrix in="blot" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3.0 2.35" result="patches"/>
+						<feComponentTransfer in="patches" result="mask">
+							<feFuncA type="linear" slope="0.62" intercept="0.38"/>
+						</feComponentTransfer>
+						<feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="1" seed="9" result="fine"/>
+						<feDisplacementMap in="SourceGraphic" in2="fine" scale="1.6" xChannelSelector="R" yChannelSelector="G" result="rough"/>
+						<feComposite in="rough" in2="mask" operator="in"/>
+					</filter>
+				</svg>
+
+				<nav aria-label="Manual sections" class="sticky top-0 z-10 paper-grain bg-paper px-6 pt-6 lg:px-12 lg:pt-9">
+					<div class="relative flex gap-6 overflow-x-auto border-b border-ink/18 text-xs tracking-[0.08em] whitespace-nowrap uppercase scrollbar-none">
+					<a href="#about" data-nav class="border-b border-transparent pb-2.5 text-ink-soft aria-[current=true]:border-ink aria-[current=true]:text-ink">01 About the game</a>
+					<a href="#instructions" data-nav class="border-b border-transparent pb-2.5 text-ink-soft aria-[current=true]:border-ink aria-[current=true]:text-ink">02 Instructions</a>
+					<a href="#faq" data-nav class="border-b border-transparent pb-2.5 text-ink-soft aria-[current=true]:border-ink aria-[current=true]:text-ink">03 FAQ</a>
+					<a href="#ai-manifest" data-nav class="border-b border-transparent pb-2.5 text-ink-soft aria-[current=true]:border-ink aria-[current=true]:text-ink">04 AI Manifest</a>
+					</div>
+				</nav>
+
+				<div class="px-6 pb-30 lg:px-12">
+					<section id="about" class="flex scroll-mt-16 flex-col gap-4 pt-7.5">
+						<h2 class="flex gap-4 border-b border-ink pb-2.5 text-[1.75rem] leading-none font-bold uppercase lg:worn-ink lg:text-[2rem]"><span>01</span><span>About the game</span></h2>
+						<p class="text-[1.375rem] leading-tight font-bold lg:worn-ink">Pull back. Let go. Find the flag.</p>
+						<div class="grid gap-6 @xl:grid-cols-2">
+							<p class="leading-[1.55] lg:worn-ink">A small minigolf game you play with one finger. Each hole is a little island to read: bank off its walls, take its jumps and turn it around to find the line to the cup.</p>
+							<p class="leading-[1.55] lg:worn-ink">Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.</p>
+						</div>
+					</section>
+
+					<section id="instructions" class="flex scroll-mt-16 flex-col gap-1.5 pt-30">
+						<h2 class="flex gap-4 border-b border-ink pb-2.5 text-[1.75rem] leading-none font-bold uppercase lg:worn-ink lg:text-[2rem]"><span>02</span><span>Instructions</span></h2>
+						<ol>
+					<li class="flex flex-col gap-4 border-t border-ink/18 py-4.5 first:border-t-0 @xl:flex-row @xl:items-center @xl:gap-6 @xl:even:flex-row-reverse">
+						<figure class="blueprint-grid aspect-3/2 w-full border-[1.5px] border-blueprint bg-blueprint-paper p-1.5 @xl:w-75 @xl:shrink-0">
+							<!-- blueprint:aim -->
+						</figure>
+						<div class="flex flex-col gap-2.5">
+							<p class="text-[0.6875rem] tracking-[0.08em] text-ink-soft uppercase">Fig. 2.1</p>
+							<h3 class="text-[1.0625rem] leading-tight font-bold uppercase lg:worn-ink"><span class="border-b border-ink pb-0.5">2.1&nbsp; Aim</span></h3>
+							<p class="leading-[1.55] lg:worn-ink">Press on the ball and drag away from it. The arrow points the opposite way: that is where the ball will go. Move around the ball to aim, then let go.</p>
+						</div>
+					</li>
+					<li class="flex flex-col gap-4 border-t border-ink/18 py-4.5 first:border-t-0 @xl:flex-row @xl:items-center @xl:gap-6 @xl:even:flex-row-reverse">
+						<figure class="blueprint-grid aspect-3/2 w-full border-[1.5px] border-blueprint bg-blueprint-paper p-1.5 @xl:w-75 @xl:shrink-0">
+							<!-- blueprint:power -->
+						</figure>
+						<div class="flex flex-col gap-2.5">
+							<p class="text-[0.6875rem] tracking-[0.08em] text-ink-soft uppercase">Fig. 2.2</p>
+							<h3 class="text-[1.0625rem] leading-tight font-bold uppercase lg:worn-ink"><span class="border-b border-ink pb-0.5">2.2&nbsp; Power</span></h3>
+							<p class="leading-[1.55] lg:worn-ink">The further you drag from the ball, the harder the shot. A short drag rolls the ball gently; a long one sends it far.</p>
+						</div>
+					</li>
+					<li class="flex flex-col gap-4 border-t border-ink/18 py-4.5 first:border-t-0 @xl:flex-row @xl:items-center @xl:gap-6 @xl:even:flex-row-reverse">
+						<figure class="blueprint-grid aspect-3/2 w-full border-[1.5px] border-blueprint bg-blueprint-paper p-1.5 @xl:w-75 @xl:shrink-0">
+							<!-- blueprint:cancel -->
+						</figure>
+						<div class="flex flex-col gap-2.5">
+							<p class="text-[0.6875rem] tracking-[0.08em] text-ink-soft uppercase">Fig. 2.3</p>
+							<h3 class="text-[1.0625rem] leading-tight font-bold uppercase lg:worn-ink"><span class="border-b border-ink pb-0.5">2.3&nbsp; Cancel shot</span></h3>
+							<p class="leading-[1.55] lg:worn-ink">Changed your mind? Bring the drag back inside the ring around the ball and let go. Nothing is shot.</p>
+						</div>
+					</li>
+					<li class="flex flex-col gap-4 border-t border-ink/18 py-4.5 first:border-t-0 @xl:flex-row @xl:items-center @xl:gap-6 @xl:even:flex-row-reverse">
+						<figure class="blueprint-grid aspect-3/2 w-full border-[1.5px] border-blueprint bg-blueprint-paper p-1.5 @xl:w-75 @xl:shrink-0">
+							<!-- blueprint:rotate -->
+						</figure>
+						<div class="flex flex-col gap-2.5">
+							<p class="text-[0.6875rem] tracking-[0.08em] text-ink-soft uppercase">Fig. 2.4</p>
+							<h3 class="text-[1.0625rem] leading-tight font-bold uppercase lg:worn-ink"><span class="border-b border-ink pb-0.5">2.4&nbsp; Rotate camera</span></h3>
+							<p class="leading-[1.55] lg:worn-ink">Double click and drag sideways to turn the hole a quarter turn. Look at it from every side to find the line to the cup.</p>
+						</div>
+					</li>
+						</ol>
+					</section>
+
+					<section id="faq" class="flex scroll-mt-16 flex-col gap-1.5 pt-30">
+						<h2 class="flex gap-4 border-b border-ink pb-2.5 text-[1.75rem] leading-none font-bold uppercase lg:worn-ink lg:text-[2rem]"><span>03</span><span>FAQ</span></h2>
+						<div class="border-b border-ink/18">
+					<details class="border-t border-ink/18 py-3.25" open>
+						<summary class="flex cursor-pointer list-none items-baseline justify-between gap-3 [&::-webkit-details-marker]:hidden">
+							<h3 class="text-[1.0625rem] leading-tight font-bold uppercase lg:worn-ink"><span class="border-b border-ink pb-0.5">3.1&nbsp; Does it work on my phone?</span></h3>
+							<span aria-hidden="true" class="faq-marker text-xl"></span>
+						</summary>
+						<p class="mt-2 max-w-135 pl-9 leading-[1.55] lg:worn-ink">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+					</details>
+					<details class="border-t border-ink/18 py-3.25">
+						<summary class="flex cursor-pointer list-none items-baseline justify-between gap-3 [&::-webkit-details-marker]:hidden">
+							<h3 class="text-[1.0625rem] leading-tight font-bold uppercase lg:worn-ink"><span class="border-b border-ink pb-0.5">3.2&nbsp; Is there a score to beat?</span></h3>
+							<span aria-hidden="true" class="faq-marker text-xl"></span>
+						</summary>
+						<p class="mt-2 max-w-135 pl-9 leading-[1.55] lg:worn-ink">Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
+					</details>
+					<details class="border-t border-ink/18 py-3.25">
+						<summary class="flex cursor-pointer list-none items-baseline justify-between gap-3 [&::-webkit-details-marker]:hidden">
+							<h3 class="text-[1.0625rem] leading-tight font-bold uppercase lg:worn-ink"><span class="border-b border-ink pb-0.5">3.3&nbsp; Can I play with a mouse?</span></h3>
+							<span aria-hidden="true" class="faq-marker text-xl"></span>
+						</summary>
+						<p class="mt-2 max-w-135 pl-9 leading-[1.55] lg:worn-ink">Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.</p>
+					</details>
+					<details class="border-t border-ink/18 py-3.25">
+						<summary class="flex cursor-pointer list-none items-baseline justify-between gap-3 [&::-webkit-details-marker]:hidden">
+							<h3 class="text-[1.0625rem] leading-tight font-bold uppercase lg:worn-ink"><span class="border-b border-ink pb-0.5">3.4&nbsp; Will there be more holes?</span></h3>
+							<span aria-hidden="true" class="faq-marker text-xl"></span>
+						</summary>
+						<p class="mt-2 max-w-135 pl-9 leading-[1.55] lg:worn-ink">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+					</details>
+					<details class="border-t border-ink/18 py-3.25">
+						<summary class="flex cursor-pointer list-none items-baseline justify-between gap-3 [&::-webkit-details-marker]:hidden">
+							<h3 class="text-[1.0625rem] leading-tight font-bold uppercase lg:worn-ink"><span class="border-b border-ink pb-0.5">3.5&nbsp; Is my progress saved?</span></h3>
+							<span aria-hidden="true" class="faq-marker text-xl"></span>
+						</summary>
+						<p class="mt-2 max-w-135 pl-9 leading-[1.55] lg:worn-ink">Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
+					</details>
+						</div>
+					</section>
+
+					<section id="ai-manifest" class="flex scroll-mt-16 flex-col gap-4 pt-30">
+						<h2 class="flex gap-4 border-b border-ink pb-2.5 text-[1.75rem] leading-none font-bold uppercase lg:worn-ink lg:text-[2rem]"><span>04</span><span>AI Manifest</span></h2>
+						<p class="max-w-145 leading-[1.55] lg:worn-ink">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+						<div class="border-b border-ink/18">
+					<div class="flex flex-col gap-1.5 border-t border-ink/18 py-3.25">
+						<h3 class="text-[1.0625rem] leading-tight font-bold uppercase lg:worn-ink"><span class="border-b border-ink pb-0.5">4.1&nbsp; Made by people</span></h3>
+						<p class="max-w-140 pl-9 leading-[1.55] lg:worn-ink">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+					</div>
+					<div class="flex flex-col gap-1.5 border-t border-ink/18 py-3.25">
+						<h3 class="text-[1.0625rem] leading-tight font-bold uppercase lg:worn-ink"><span class="border-b border-ink pb-0.5">4.2&nbsp; Where AI helped</span></h3>
+						<p class="max-w-140 pl-9 leading-[1.55] lg:worn-ink">Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
+					</div>
+					<div class="flex flex-col gap-1.5 border-t border-ink/18 py-3.25">
+						<h3 class="text-[1.0625rem] leading-tight font-bold uppercase lg:worn-ink"><span class="border-b border-ink pb-0.5">4.3&nbsp; Where it did not</span></h3>
+						<p class="max-w-140 pl-9 leading-[1.55] lg:worn-ink">Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.</p>
+					</div>
+						</div>
+					</section>
+
+					<footer class="mt-30 flex justify-between gap-4 border-t border-ink/18 pt-2.5 text-[0.6875rem] tracking-[0.08em] text-ink-soft uppercase">
+						<span>A Minigolf Game</span>
+						<span>&copy; 2026 &middot; Created by Alberto Hernandez</span>
+					</footer>
+				</div>
+
+				<!-- The text fades out at the bottom of the page instead of being cut. -->
+				<div aria-hidden="true" class="pointer-events-none sticky bottom-0 -mt-14 h-14 bg-linear-to-b from-paper/0 to-paper"></div>
+			</article>
+
+			<!-- Puts the manual's sheet away (phones only). Outside the sheet, so it stays in its corner while the manual scrolls. -->
+			<button id="close-manual" type="button" class="invisible fixed right-6 bottom-6 z-40 h-12 cursor-pointer rounded bg-ink px-5 font-typewriter text-xs tracking-[0.08em] text-paper uppercase opacity-0 shadow-lg transition-[opacity,visibility] duration-300 manual-open:max-lg:visible manual-open:max-lg:opacity-100 motion-reduce:transition-none">Close &times;</button>
+		</main>
+
+		<script src="$GODOT_URL"></script>
+		<script>
+			const GODOT_CONFIG = $GODOT_CONFIG;
+			const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+			/* inline:shell.js */
+		</script>
+	</body>
+</html>

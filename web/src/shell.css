@@ -1,0 +1,92 @@
+/* Tailwind input for the web shell. tools/build-web-shell.sh compiles it, inlines the files it
+   points at (fonts, cover) and adds the blueprints' generated animations.
+   Colours follow GDD ART-01 (the dusk palette); the manual's paper and blueprint colours are
+   the shell's own. */
+@import "tailwindcss" source(none);
+@source "./shell.html";
+/* Used by the generated blueprints, which Tailwind does not scan. */
+@source inline("size-full");
+
+@theme {
+	--color-sky: #3a3647;
+	--color-ink: #26232e;
+	--color-ink-soft: #6b6675;
+	--color-paper: #f8f4e9;
+	--color-blueprint: #2747a6;
+	--color-blueprint-paper: #edf2fb;
+	--font-display: "Archivo", system-ui, sans-serif;
+	--font-typewriter: "Courier Prime", "Courier New", monospace;
+}
+
+/* The page's states, set as attributes on <body> by shell.js:
+   started = Play was pressed, running = the game draws, failed = it cannot run,
+   manual = the manual's sheet is open (phones only). */
+@custom-variant started (&:where([data-started], [data-started] *));
+@custom-variant running (&:where([data-running], [data-running] *));
+@custom-variant failed (&:where([data-failed], [data-failed] *));
+@custom-variant manual-open (&:where([data-manual], [data-manual] *));
+
+@font-face {
+	font-family: "Archivo";
+	font-weight: 800;
+	font-display: swap;
+	src: url("fonts/archivo-latin-800-normal.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "Courier Prime";
+	font-weight: 400;
+	font-display: swap;
+	src: url("fonts/courier-prime-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "Courier Prime";
+	font-weight: 700;
+	font-display: swap;
+	src: url("fonts/courier-prime-latin-700-normal.woff2") format("woff2");
+}
+
+/* Paper: a fine warm grain (an SVG noise tile), a shadow at the spine and darker edges. */
+@utility paper-grain {
+	background-image:
+		linear-gradient(90deg, rgb(38 35 46 / 0.1), rgb(38 35 46 / 0) 30px),
+		radial-gradient(120% 90% at 50% 40%, rgb(255 255 255 / 0) 60%, rgb(120 100 60 / 0.1)),
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.42 0 0 0 0 0.36 0 0 0 0 0.26 0 0 0 0.33 0'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23g)'/%3E%3C/svg%3E");
+	background-size:
+		100% 100%,
+		100% 100%,
+		320px 320px;
+}
+
+/* Text typed with a ribbon that is running dry: see the #ink filter in shell.html. */
+@utility worn-ink {
+	filter: url(#ink);
+}
+
+/* The squared paper behind each blueprint. */
+@utility blueprint-grid {
+	background-image:
+		linear-gradient(rgb(39 71 166 / 0.1) 1px, transparent 1px),
+		linear-gradient(90deg, rgb(39 71 166 / 0.1) 1px, transparent 1px);
+	background-size: 16px 16px;
+}
+
+@utility scrollbar-thin {
+	scrollbar-width: thin;
+	scrollbar-color: rgb(38 35 46 / 0.3) transparent;
+}
+
+@utility scrollbar-none {
+	scrollbar-width: none;
+}
+
+/* A question's marker: + when closed, − when open. */
+@utility faq-marker {
+	&::after {
+		content: "+";
+	}
+	details[open] > summary &::after {
+		content: "\2212";
+	}
+}
