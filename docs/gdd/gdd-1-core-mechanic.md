@@ -813,11 +813,11 @@ signal ball_dropped_in_cup
 One input layer turns mouse and touch into the same gestures (SHOT-01, SCN-04, FLOW-03). It lives in `utils/`: nothing in it knows about golf.
 
 - **One path.** Godot turns the mouse into touch events, so the router only handles touch, and the desktop runs the phone's code.
-- **Gestures.** A press and drag; a double press and drag (two presses close in time and place); a tap with two or more fingers.
+- **Gestures.** A press and drag; a double press and drag (two presses close in time and place); a tap with two or more fingers, all lifted soon after the first went down and none moved (`InputConfig.tap_time` and `tap_distance`).
 - **`Draggable`** is a node component added to whatever can be dragged. It says which gesture it answers to and where it can be grabbed. `Draggable3D` can only be grabbed within a circle around a 3D node on screen, at least `InputConfig.min_touch_size` across.
 - **Who gets a drag.** On each press, the router offers the drag to the enabled draggables in their group; the highest priority that accepts it gets the updates. The shot answers to a press on the ball; the camera to a double press anywhere.
 - **UI first.** The router listens to unhandled input, so on-screen controls such as the config panel take their events first.
-- **Cancel.** Losing focus or going to the background mid-drag cancels the drag.
+- **Cancel.** Losing focus or going to the background mid-drag cancels the drag. So does a second finger: the gesture is then a possible multi-finger tap, so a two-finger reset that lands on the ball never starts a shot. A Draggable disabled or taken out of the tree mid-drag is cancelled too. A lift can be lost (released outside the page): a finger pressed again, or a press long after a gesture whose drag is over, starts afresh, even if other fingers still rest on the screen.
 
 ```gdscript
 class_name Draggable
