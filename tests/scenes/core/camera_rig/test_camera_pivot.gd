@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## CameraPivot: reset() goes to the first rest view; drag() turns the view as if the hole
 ## were turned by hand; release() settles on the nearest 90° view or, after a flick, on the
-## next; and the tilt and the rest views follow the config at once.
+## next and never further; and the tilt and the rest views follow the config at once.
 ## SCN-02, SCN-04, DBG-01, ARC-06.
 
 const TOLERANCE: float = 0.0001
@@ -136,6 +136,30 @@ func test_release_with_a_quick_flick_carries_on_to_the_next_rest_view() -> void:
 	_pivot.release(_pixels_for(200.0))
 
 	assert_float(_pivot.rotation.y).is_equal_approx(FIRST_REST - PI / 2.0, TOLERANCE)
+
+
+func test_release_with_a_very_fast_flick_stops_at_the_next_rest_view() -> void:
+	_pivot.drag(_pixels_for(20.0))
+
+	_pivot.release(_pixels_for(5000.0))
+
+	assert_float(_pivot.rotation.y).is_equal_approx(FIRST_REST - PI / 2.0, TOLERANCE)
+
+
+func test_release_past_halfway_with_a_flick_goes_one_rest_view_further() -> void:
+	_pivot.drag(_pixels_for(50.0))
+
+	_pivot.release(_pixels_for(5000.0))
+
+	assert_float(_pivot.rotation.y).is_equal_approx(FIRST_REST - PI, TOLERANCE)
+
+
+func test_release_with_a_flick_back_returns_to_the_rest_view_it_left() -> void:
+	_pivot.drag(_pixels_for(50.0))
+
+	_pivot.release(_pixels_for(-5000.0))
+
+	assert_float(_pivot.rotation.y).is_equal_approx(FIRST_REST, TOLERANCE)
 
 
 func test_release_eases_to_the_rest_view_over_the_settle_time() -> void:

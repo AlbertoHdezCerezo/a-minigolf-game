@@ -36,12 +36,15 @@ func drag(screen_delta_x: float) -> void:
 
 
 ## Ends a turn: the view eases to the nearest rest view, and a pointer still moving at
-## [param screen_velocity_x] pixels per second carries it on to the next one (SCN-04).
+## [param screen_velocity_x] pixels per second carries it on to the next one, never further,
+## however fast the flick (SCN-04).
 func release(screen_velocity_x: float) -> void:
 	_is_dragging = false
+	var first: float = deg_to_rad(config.start_yaw_degrees)
+	var here: float = nearest_rest_yaw(rotation.y, first)
 	var spin: float = -_screen_to_radians(screen_velocity_x)
-	var projected: float = rotation.y + spin * config.flick_lookahead_time
-	_settle_to(nearest_rest_yaw(projected, deg_to_rad(config.start_yaw_degrees)))
+	var target: float = nearest_rest_yaw(rotation.y + spin * config.flick_lookahead_time, first)
+	_settle_to(clampf(target, here - REST_STEP, here + REST_STEP))
 
 
 func _set_config(value: CameraConfig) -> void:
