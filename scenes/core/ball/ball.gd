@@ -1,9 +1,9 @@
 class_name Ball
 extends RigidBody3D
 ## The golf ball: a rigid body the physics engine moves. The engine does gravity, collisions
-## and bounces; this script adds what makes it a minigolf ball: rolling resistance, the rest
-## rule and the signals for what happened. BALL-01, BALL-02, BALL-03, BALL-04, BALL-05,
-## BALL-10, ARC-08, ARC-09.
+## and bounces, and turns the ball as it rolls; this script adds what makes it a minigolf
+## ball: rolling resistance, the rest rule, the signals for what happened, and its look.
+## BALL-01, BALL-02, BALL-03, BALL-04, BALL-05, BALL-10, ARC-08, ARC-09.
 
 ## A shot sent the ball off with `velocity`.
 signal shot_taken(velocity: Vector3)
@@ -96,6 +96,7 @@ func _apply_config() -> void:
 	var sphere_mesh: SphereMesh = _mesh.mesh
 	sphere_mesh.radius = config.radius
 	sphere_mesh.height = config.radius * 2.0
+	_mesh.set_instance_shader_parameter(&"color", config.color)
 	mass = config.mass
 	gravity_scale = config.gravity / _engine_gravity()
 	physics_material_override.bounce = config.bounce

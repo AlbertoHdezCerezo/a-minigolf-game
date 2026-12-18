@@ -79,16 +79,19 @@ func test_a_rolling_ball_only_slows_down_on_flat_ground() -> void:
 	assert_bool(has_sped_up).is_false()
 
 
-func test_a_changed_setting_applies_to_a_ball_already_rolling() -> void:
+func test_changed_settings_apply_to_a_ball_already_rolling() -> void:
 	_hole.add_floor(Vector3.ZERO, Vector2(10.0, 2.0))
 	var untouched: float = (await _shoot_until_rest(_on_floor(-4.0), Vector3.RIGHT * 2.0)).x
 	_place_and_shoot(_on_floor(-4.0), Vector3.RIGHT * 2.0)
 	await _step(10)
 
 	_ball.config.set_value(&"rolling_resistance", _ball.config.rolling_resistance * 3.0)
+	_ball.config.set_value(&"color", Color.RED)
 	await _step_until_rest()
 
 	assert_float(_ball.global_position.x).is_less(untouched - 0.5)
+	var mesh: MeshInstance3D = _ball.get_node(^"%Mesh")
+	assert_that(mesh.get_instance_shader_parameter(&"color")).is_equal(Color.RED)
 
 
 func test_a_roll_across_the_joins_of_a_floor_never_turns_or_hops() -> void:
