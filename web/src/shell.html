@@ -2,8 +2,10 @@
 <!--
 	The web build's page (ticket #52): a landing screen with the game's manual, and the frame the
 	game runs in. Godot fills in the $GODOT_ placeholders when it exports the Web preset.
+	On a wide screen the manual is drawn as a notebook (web/src/notebook.js) where WebGL works;
+	its text below is what the notebook's pages are read from, and what shows without it.
 	Source: web/src/shell.html. tools/build-web-shell.sh turns it into web/shell.html, the file
-	the export uses, with the styles, fonts, picture, drawings and script inlined.
+	the export uses, with the styles, fonts, picture, drawings and scripts inlined.
 -->
 <html lang="en" class="scroll-smooth bg-sky">
 	<head>
@@ -16,11 +18,11 @@
 		</style>
 		$GODOT_HEAD_INCLUDE
 	</head>
-	<body class="bg-sky font-typewriter text-[0.9375rem] text-ink">
+	<body class="bg-sky font-typewriter text-[0.9375rem] text-ink lg:notebook:dusk-glow">
 		<main class="lg:flex lg:h-dvh">
 			<!-- Left half (the whole screen on a phone): the picture and Play, then the game. -->
-			<section id="game" aria-label="The game" class="relative h-dvh overflow-hidden bg-sky font-display text-white lg:w-1/2 lg:shrink-0">
-				<img src="cover.jpg" alt="The hole, rendered from the game" class="absolute inset-0 size-full object-cover transition-[scale,opacity] duration-700 ease-[cubic-bezier(0.6,0,0.2,1)] started:opacity-0 motion-reduce:transition-none lg:started:scale-55">
+			<section id="game" aria-label="The game" class="relative h-dvh overflow-hidden bg-sky font-display text-white lg:w-1/2 lg:shrink-0 lg:notebook:sky-fade-right">
+				<img src="cover.jpg" alt="The hole, rendered from the game" class="absolute inset-0 size-full animate-rise object-cover transition-[scale,opacity] duration-700 ease-[cubic-bezier(0.6,0,0.2,1)] [animation-delay:0.6s] [animation-duration:1.8s] started:opacity-0 motion-reduce:animate-none motion-reduce:transition-none lg:started:scale-55 lg:notebook:mask-r-from-88%">
 
 				<!-- The game's frame: the whole screen on a phone, a phone-shaped window beside the manual. -->
 				<div id="frame" class="absolute inset-0 overflow-hidden opacity-0 transition-opacity delay-500 duration-500 started:opacity-100 motion-reduce:transition-none lg:inset-x-auto lg:inset-y-8 lg:left-1/2 lg:aspect-402/874 lg:max-w-[calc(100%-4rem)] lg:-translate-x-1/2 lg:rounded-[22px] lg:border-[1.5px] lg:border-white/40 lg:bg-white/4">
@@ -30,10 +32,10 @@
 				</div>
 
 				<div class="absolute inset-0 flex flex-col justify-between p-6 transition-[opacity,visibility] duration-300 started:pointer-events-none started:invisible started:opacity-0 motion-reduce:transition-none lg:px-12 lg:py-10">
-					<h1 class="text-5xl leading-[0.95] font-extrabold tracking-[-0.02em] uppercase lg:text-[3.5rem]">A Minigolf Game</h1>
+					<h1 class="animate-rise text-5xl leading-[0.95] font-extrabold tracking-[-0.02em] uppercase [animation-delay:1.1s] motion-reduce:animate-none lg:text-[3.5rem]">A Minigolf Game</h1>
 					<div class="flex flex-col gap-3">
 						<!-- Side by side on a phone, where Manual opens the manual's sheet; Play alone on a wide screen. -->
-						<div class="flex gap-3">
+						<div class="flex animate-rise gap-3 [animation-delay:1.4s] motion-reduce:animate-none">
 							<button id="play" type="button" disabled class="h-14 flex-1 cursor-pointer rounded bg-white text-base font-extrabold tracking-[0.06em] text-ink uppercase disabled:cursor-progress failed:hidden lg:w-65 lg:flex-none lg:text-lg">Loading</button>
 							<button id="open-manual" type="button" aria-expanded="false" aria-controls="manual" class="h-14 flex-1 cursor-pointer rounded border-[1.5px] border-white text-base font-extrabold tracking-[0.06em] uppercase lg:hidden">Manual</button>
 						</div>
@@ -45,8 +47,9 @@
 				</div>
 			</section>
 
-			<!-- Right half (a sheet that slides over the page, on a phone): the manual, one scroll with four sections. -->
-			<article id="manual" aria-label="Manual" class="@container h-dvh overflow-y-auto paper-grain scroll-smooth motion-reduce:scroll-auto bg-paper scrollbar-thin max-lg:motion-reduce:transition-none max-lg:invisible max-lg:fixed max-lg:inset-0 max-lg:z-30 max-lg:translate-y-full max-lg:transition-[translate,visibility] max-lg:duration-300 manual-open:max-lg:visible manual-open:max-lg:translate-y-0 lg:relative lg:w-1/2">
+			<!-- Right half (a sheet that slides over the page, on a phone): the manual, one scroll with four sections.
+			     Where the notebook shows, it leaves the screen but stays in the page, for screen readers. -->
+			<article id="manual" aria-label="Manual" class="@container h-dvh overflow-y-auto lg:notebook:sr-only! paper-grain scroll-smooth motion-reduce:scroll-auto bg-paper scrollbar-thin max-lg:motion-reduce:transition-none max-lg:invisible max-lg:fixed max-lg:inset-0 max-lg:z-30 max-lg:translate-y-full max-lg:transition-[translate,visibility] max-lg:duration-300 manual-open:max-lg:visible manual-open:max-lg:translate-y-0 lg:relative lg:w-1/2">
 				<!-- Worn ink: fades patches of the text and roughens its edges. -->
 				<svg aria-hidden="true" width="0" height="0" class="absolute">
 					<filter id="ink" x="-2%" y="-15%" width="104%" height="130%">
@@ -71,16 +74,16 @@
 				</nav>
 
 				<div class="px-6 pb-30 lg:px-12">
-					<section id="about" class="flex scroll-mt-16 flex-col gap-4 pt-7.5">
+					<section id="about" data-note="about" class="flex scroll-mt-16 flex-col gap-4 pt-7.5">
 						<h2 class="flex gap-4 border-b border-ink pb-2.5 text-[1.75rem] leading-none font-bold uppercase lg:worn-ink lg:text-[2rem]"><span>01</span><span>About the game</span></h2>
-						<p class="text-[1.375rem] leading-tight font-bold lg:worn-ink">Pull back. Let go. Find the flag.</p>
+						<p data-lead class="text-[1.375rem] leading-tight font-bold lg:worn-ink">Pull back. Let go. Find the flag.</p>
 						<div class="grid gap-6 @xl:grid-cols-2">
 							<p class="leading-[1.55] lg:worn-ink">A small minigolf game you play with one finger. Each hole is a little island to read: bank off its walls, take its jumps and turn it around to find the line to the cup.</p>
 							<p class="leading-[1.55] lg:worn-ink">Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.</p>
 						</div>
 					</section>
 
-					<section id="instructions" class="flex scroll-mt-16 flex-col gap-1.5 pt-30">
+					<section id="instructions" data-note="how to play" class="flex scroll-mt-16 flex-col gap-1.5 pt-30">
 						<h2 class="flex gap-4 border-b border-ink pb-2.5 text-[1.75rem] leading-none font-bold uppercase lg:worn-ink lg:text-[2rem]"><span>02</span><span>Instructions</span></h2>
 						<ol>
 					<li class="flex flex-col gap-4 border-t border-ink/18 py-4.5 first:border-t-0 @xl:flex-row @xl:items-center @xl:gap-6 @xl:even:flex-row-reverse">
@@ -126,7 +129,7 @@
 						</ol>
 					</section>
 
-					<section id="faq" class="flex scroll-mt-16 flex-col gap-1.5 pt-30">
+					<section id="faq" data-note="faq" class="flex scroll-mt-16 flex-col gap-1.5 pt-30">
 						<h2 class="flex gap-4 border-b border-ink pb-2.5 text-[1.75rem] leading-none font-bold uppercase lg:worn-ink lg:text-[2rem]"><span>03</span><span>FAQ</span></h2>
 						<div class="border-b border-ink/18">
 					<details class="border-t border-ink/18 py-3.25" open>
@@ -167,7 +170,7 @@
 						</div>
 					</section>
 
-					<section id="ai-manifest" class="flex scroll-mt-16 flex-col gap-4 pt-30">
+					<section id="ai-manifest" data-note="AI notes" class="flex scroll-mt-16 flex-col gap-4 pt-30">
 						<h2 class="flex gap-4 border-b border-ink pb-2.5 text-[1.75rem] leading-none font-bold uppercase lg:worn-ink lg:text-[2rem]"><span>04</span><span>AI Manifest</span></h2>
 						<p class="max-w-145 leading-[1.55] lg:worn-ink">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
 						<div class="border-b border-ink/18">
@@ -196,10 +199,21 @@
 				<div aria-hidden="true" class="pointer-events-none sticky bottom-0 -mt-14 h-14 bg-linear-to-b from-paper/0 to-paper"></div>
 			</article>
 
+			<!-- The manual as a notebook, in the manual's place on a wide screen: see web/src/notebook.js.
+			     Each section is a page, and the sticky note at its top (the section's data-note) opens it. -->
+			<div id="notebook" class="relative hidden h-dvh w-1/2 lg:notebook:block">
+				<canvas id="pages" tabindex="0" role="img" aria-label="The manual, drawn as a notebook: the arrow keys turn its pages. Its text is in the Manual section of this page." class="block size-full outline-none focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white/60"></canvas>
+			</div>
+
 			<!-- Puts the manual's sheet away (phones only). Outside the sheet, so it stays in its corner while the manual scrolls. -->
 			<button id="close-manual" type="button" class="invisible fixed right-6 bottom-6 z-40 h-12 cursor-pointer rounded bg-ink px-5 font-typewriter text-xs tracking-[0.08em] text-paper uppercase opacity-0 shadow-lg transition-[opacity,visibility] duration-300 manual-open:max-lg:visible manual-open:max-lg:opacity-100 motion-reduce:transition-none">Close &times;</button>
 		</main>
 
+		<!-- The notebook first: it is in this file, so it takes the manual's place before the engine
+		     below has downloaded, and the text manual does not show in between. -->
+		<script>
+			/* inline:notebook.js */
+		</script>
 		<script src="$GODOT_URL"></script>
 		<script>
 			const GODOT_CONFIG = $GODOT_CONFIG;
