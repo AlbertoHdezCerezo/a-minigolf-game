@@ -629,21 +629,26 @@ CameraRig (Node3D)                   camera_rig.gd: at the hole's centre, frames
 
 ```gdscript
 # camera_pivot.gd
-## Eases to the nearest rest view; a quick flick carries on to the next one.
+const REST_STEP: float = PI / 2.0  ## the angle between two rest views
+
+
+## Eases to the nearest rest view; a quick flick carries on to the next one, never further.
 func release(screen_velocity_x: float) -> void:
+	var first: float = deg_to_rad(config.start_yaw_degrees)
+	var here: float = nearest_rest_yaw(rotation.y, first)
 	var spin: float = -_screen_to_radians(screen_velocity_x)
-	var projected: float = rotation.y + spin * config.flick_lookahead_time
-	_settle_to(nearest_rest_yaw(projected, deg_to_rad(config.start_yaw_degrees)))
+	var target: float = nearest_rest_yaw(rotation.y + spin * config.flick_lookahead_time, first)
+	_settle_to(clampf(target, here - REST_STEP, here + REST_STEP))
 
 
 ## The rest view closest to `yaw`: `first` plus a whole number of 90° steps.
 static func nearest_rest_yaw(yaw: float, first: float) -> float:
-	return first + roundf((yaw - first) / (PI / 2.0)) * (PI / 2.0)
+	return first + roundf((yaw - first) / REST_STEP) * REST_STEP
 ```
 
 - **Two jobs, two nodes.** The rig stands at the hole's centre and frames it; the pivot holds both angles, the turn around the vertical axis and the tilt. The pivot turns first and tilts second, so turning never disturbs the tilt.
 - **Same zoom at every angle.** `CameraFrameSettings` (in `utils/scripts/`) finds the orthographic size and offset that fit the hole's bounds over a full turn, so the ball and the HUD keep the same size on screen in every view. On phones, the hole is fitted inside the safe area, which `DeviceScreen` (in `utils/scripts/`) reports.
-- **Turning.** The view follows the pointer directly while dragging; the drag direction "grabs the hole". On release it eases to the nearest of the four views.
+- **Turning.** The view follows the pointer directly while dragging; the drag direction "grabs the hole". On release it eases to the nearest of the four views; a flick goes one view further, never more (SCN-04).
 - **A tight depth.** The camera sees only `CameraConfig.view_depth` metres, centred on the hole: the sun's shadows band when it sees much deeper.
 - **Not interpolated.** The rig turns on screen frames, so physics interpolation is off for it: an interpolated camera would project screen points from where it was a tick ago.
 - **Projection for the shot.** `ScreenProjection.screen_to_world(camera, point, height)` (in `utils/scripts/`) finds where a screen point lands on a horizontal plane, used to measure the pull (ARC-12); `world_to_screen` goes the other way. Neither needs the rig, only its camera.
