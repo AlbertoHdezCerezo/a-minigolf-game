@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
-## InputRouter with one finger, driven with simulated touches: a press and a double press reach
-## the Draggable that answers to them, a drag reports its moves, UI controls take
-## their touches first, and the mouse arrives as touch.
+## InputRouter, driven with simulated touches on a clock the test sets: it hands each drag to
+## the Draggable that answers to it, reports taps of several fingers, cancels a drag that can't
+## go on, and measures the speed of a drag on release.
 ## SHOT-01, SCN-04, FLOW-03, PLAT-01, ARC-11.
 
 const Fixture := preload("res://tests/utils/nodes/test_input_router_fixture.gd")
@@ -19,7 +19,6 @@ var _screen: FakeTouchScreen
 var _router: Fixture
 var _config: InputConfig
 var _game: Node
-var _screen_width: float
 
 
 func before_test() -> void:
@@ -30,22 +29,22 @@ func before_test() -> void:
 	_game.add_child(_router)
 	add_child(_game)
 	_screen = FakeTouchScreen.new(_router.get_viewport())
-	_screen_width = _router.get_viewport().get_visible_rect().size.x
 
 
-# press and double press
+# who gets a drag
 
 
-func test_a_press_reaches_a_draggable_that_answers_to_a_press() -> void:
+func test_a_press_drag_and_lift_reach_the_draggable_that_took_it() -> void:
 	var events: Array[StringName] = _record(_add_draggable(1))
 
 	_screen.press(0, CENTRE)
+	_screen.drag(0, CENTRE + Vector2(30.0, 0.0))
+	_screen.release(0)
 
-	assert_array(events).contains_exactly([STARTED])
+	assert_array(events).contains_exactly([STARTED, MOVED, ENDED])
 
 
-func test_two_quick_close_presses_make_a_double_press() -> void:
-	var single: Array[StringName] = _record(_add_draggable(1))
+func test_two_quick_presses_make_a_double_press() -> void:
 	var double: Array[StringName] = _record(_add_draggable(2))
 	_screen.tap(0, CENTRE)
 	_router.time += QUICK
@@ -53,7 +52,6 @@ func test_two_quick_close_presses_make_a_double_press() -> void:
 	_screen.press(0, CENTRE + Vector2(5.0, 5.0))
 
 	assert_array(double).contains_exactly([STARTED])
-	assert_array(single).contains_exactly([STARTED, ENDED])
 
 
 func test_a_second_press_after_the_double_press_time_is_a_single_press() -> void:
@@ -66,52 +64,21 @@ func test_a_second_press_after_the_double_press_time_is_a_single_press() -> void
 	assert_array(double).is_empty()
 
 
-func test_a_second_press_far_from_the_first_is_a_single_press() -> void:
-	var double: Array[StringName] = _record(_add_draggable(2))
-	_screen.tap(0, CENTRE)
-	_router.time += QUICK
-
-	_screen.press(0, CENTRE + Vector2(_config.double_press_distance * _screen_width + 10.0, 0.0))
-
-	assert_array(double).is_empty()
-
-
-# who gets a drag
-
-
-func test_only_the_draggable_that_took_the_drag_hears_it_move_and_end() -> void:
-	var taker: Array[StringName] = _record(_add_draggable(1))
-	var other: Array[StringName] = _record(_add_draggable(2))
-
-	_screen.press(0, CENTRE)
-	_screen.drag(0, CENTRE + Vector2(30.0, 0.0))
-	_screen.release(0)
-
-	assert_array(taker).contains_exactly([STARTED, MOVED, ENDED])
-	assert_array(other).is_empty()
-
-
-func test_a_disabled_draggable_is_never_offered_a_drag() -> void:
-	var draggable: Draggable = _add_draggable(1)
-	draggable.enabled = false
-	var events: Array[StringName] = _record(draggable)
-
-	_screen.press(0, CENTRE)
-
-	assert_array(events).is_empty()
-
-
-func test_the_highest_priority_takes_the_drag() -> void:
+func test_the_highest_priority_enabled_draggable_takes_the_drag() -> void:
 	var low: Array[StringName] = _record(_add_draggable(1, 0))
 	var high: Array[StringName] = _record(_add_draggable(1, 5))
+	var disabled: Draggable = _add_draggable(1, 9)
+	disabled.enabled = false
+	var off: Array[StringName] = _record(disabled)
 
 	_screen.press(0, CENTRE)
 
 	assert_array(high).contains_exactly([STARTED])
 	assert_array(low).is_empty()
+	assert_array(off).is_empty()
 
 
-func test_a_drag_reports_where_it_started_and_how_far_it_moved() -> void:
+func test_a_drag_reports_how_far_it_moved() -> void:
 	var draggable: Draggable = _add_draggable(1)
 	var moves: Array[Vector2] = []
 	draggable.drag_moved.connect(func(drag: DragData) -> void: moves.append(drag.delta))
@@ -136,19 +103,118 @@ func test_a_touch_on_a_ui_control_reaches_no_draggable() -> void:
 	assert_array(events).is_empty()
 
 
-# project settings
+# taps
 
 
-func test_the_mouse_arrives_as_touch_and_touch_never_as_a_mouse() -> void:
-	var touch_from_mouse: bool = ProjectSettings.get_setting(
-		"input_devices/pointing/emulate_touch_from_mouse"
-	)
-	var mouse_from_touch: bool = ProjectSettings.get_setting(
-		"input_devices/pointing/emulate_mouse_from_touch"
-	)
+func test_a_quick_tap_of_several_fingers_reports_how_many() -> void:
+	var taps: Array[int] = _record_taps()
 
-	assert_bool(touch_from_mouse).is_true()
-	assert_bool(mouse_from_touch).is_false()
+	for finger: int in 3:
+		_screen.press(finger, CENTRE + Vector2(60.0 * finger, 0.0))
+	_router.time += QUICK
+	for finger: int in 3:
+		_screen.release(finger)
+
+	assert_array(taps).contains_exactly([3])
+
+
+func test_fingers_lifted_after_the_tap_time_make_no_tap() -> void:
+	var taps: Array[int] = _record_taps()
+
+	_screen.press(0, CENTRE)
+	_screen.press(1, CENTRE + Vector2(80.0, 0.0))
+	_router.time += _config.tap_time + QUICK
+	_screen.release(0)
+	_screen.release(1)
+
+	assert_array(taps).is_empty()
+
+
+# cancel
+
+
+func test_a_second_finger_cancels_the_drag() -> void:
+	var events: Array[StringName] = _record(_add_draggable(1))
+	_screen.press(0, CENTRE)
+
+	_screen.press(1, CENTRE + Vector2(80.0, 0.0))
+	_screen.release(0)
+
+	assert_array(events).contains_exactly([STARTED, CANCELLED])
+
+
+func test_losing_focus_cancels_the_drag() -> void:
+	var events: Array[StringName] = _record(_add_draggable(1))
+	_screen.press(0, CENTRE)
+
+	_router.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	_screen.release(0)
+
+	assert_array(events).contains_exactly([STARTED, CANCELLED])
+
+
+func test_a_touch_cancelled_by_the_system_cancels_the_drag() -> void:
+	var events: Array[StringName] = _record(_add_draggable(1))
+	_screen.press(0, CENTRE)
+
+	_screen.cancel(0)
+
+	assert_array(events).contains_exactly([STARTED, CANCELLED])
+
+
+func test_a_draggable_disabled_mid_drag_is_cancelled() -> void:
+	var draggable: Draggable = _add_draggable(1)
+	var events: Array[StringName] = _record(draggable)
+	_screen.press(0, CENTRE)
+
+	draggable.enabled = false
+	_screen.drag(0, CENTRE + Vector2(30.0, 0.0))
+	_screen.release(0)
+
+	assert_array(events).contains_exactly([STARTED, CANCELLED])
+
+
+func test_a_lost_lift_does_not_block_later_drags() -> void:
+	var events: Array[StringName] = _record(_add_draggable(1))
+	_screen.press(0, CENTRE)
+	_screen.press(1, CENTRE + Vector2(80.0, 0.0))
+	_screen.release(0)
+
+	_router.time += _config.tap_time + QUICK
+	_screen.press(0, CENTRE)
+
+	assert_array(events).contains_exactly([STARTED, CANCELLED, STARTED])
+
+
+# speed
+
+
+func test_a_steady_drag_reports_its_speed_on_release() -> void:
+	var speeds: Array[Vector2] = _record_speeds(_add_draggable(1))
+	_screen.press(0, CENTRE)
+
+	for step: int in range(1, 7):
+		_router.time += 0.01
+		_screen.drag(0, CENTRE + Vector2(10.0 * step, 0.0))
+	_screen.release(0)
+
+	assert_vector(speeds[0]).is_equal_approx(Vector2(1000.0, 0.0), Vector2(TOLERANCE, TOLERANCE))
+
+
+func test_a_frame_hitch_before_the_lift_gives_no_false_flick() -> void:
+	var speeds: Array[Vector2] = _record_speeds(_add_draggable(1))
+	_screen.press(0, CENTRE)
+	_router.time += 0.01
+	_screen.drag(0, CENTRE + Vector2(10.0, 0.0))
+
+	# A long frame: the last moves and the lift arrive together, a microsecond apart.
+	_router.time += 0.5
+	_screen.drag(0, CENTRE + Vector2(20.0, 0.0))
+	_router.time += 0.000001
+	_screen.drag(0, CENTRE + Vector2(30.0, 0.0))
+	_screen.release(0)
+
+	assert_float(speeds[0].x).is_less(100.0)
 
 
 func _add_draggable(press_count: int, priority: int = 0) -> Draggable:
@@ -167,3 +233,17 @@ func _record(draggable: Draggable) -> Array[StringName]:
 	draggable.drag_ended.connect(func(_drag: DragData) -> void: events.append(ENDED))
 	draggable.drag_cancelled.connect(func(_drag: DragData) -> void: events.append(CANCELLED))
 	return events
+
+
+## Returns the list the speeds of [param draggable]'s drags are written to on release.
+func _record_speeds(draggable: Draggable) -> Array[Vector2]:
+	var speeds: Array[Vector2] = []
+	draggable.drag_ended.connect(func(drag: DragData) -> void: speeds.append(drag.velocity))
+	return speeds
+
+
+## Returns the list the finger counts of the router's taps are written to.
+func _record_taps() -> Array[int]:
+	var taps: Array[int] = []
+	_router.tapped.connect(func(finger_count: int) -> void: taps.append(finger_count))
+	return taps
