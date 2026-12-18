@@ -1,10 +1,10 @@
 extends GdUnitTestSuite
 ## InputRouter, driven with simulated touches on a clock the test sets: it hands each drag to
-## the Draggable that answers to it, reports taps of several fingers, cancels a drag that can't
-## go on, and measures the speed of a drag on release.
-## SHOT-01, SCN-04, FLOW-03, PLAT-01, ARC-11.
+## the Draggable that answers to it, cancels a drag that can't go on, turns taps off while a
+## drag is held, and measures the speed of a drag on release. SHOT-01, SCN-04, PLAT-01, ARC-11.
 
 const Fixture := preload("res://tests/utils/nodes/test_input_router_fixture.gd")
+const TapFixture := preload("res://tests/utils/nodes/test_tap_detector_fixture.gd")
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
 const TOLERANCE: float = 0.001
 ## Comfortably inside the double-press time, the tap time and the velocity window.
@@ -103,33 +103,6 @@ func test_a_touch_on_a_ui_control_reaches_no_draggable() -> void:
 	assert_array(events).is_empty()
 
 
-# taps
-
-
-func test_a_quick_tap_of_several_fingers_reports_how_many() -> void:
-	var taps: Array[int] = _record_taps()
-
-	for finger: int in 3:
-		_screen.press(finger, CENTRE + Vector2(60.0 * finger, 0.0))
-	_router.time += QUICK
-	for finger: int in 3:
-		_screen.release(finger)
-
-	assert_array(taps).contains_exactly([3])
-
-
-func test_fingers_lifted_after_the_tap_time_make_no_tap() -> void:
-	var taps: Array[int] = _record_taps()
-
-	_screen.press(0, CENTRE)
-	_screen.press(1, CENTRE + Vector2(80.0, 0.0))
-	_router.time += _config.tap_time + QUICK
-	_screen.release(0)
-	_screen.release(1)
-
-	assert_array(taps).is_empty()
-
-
 # cancel
 
 
@@ -174,16 +147,58 @@ func test_a_draggable_disabled_mid_drag_is_cancelled() -> void:
 	assert_array(events).contains_exactly([STARTED, CANCELLED])
 
 
-func test_a_lost_lift_does_not_block_later_drags() -> void:
+func test_a_finger_pressed_again_without_its_lift_starts_afresh() -> void:
 	var events: Array[StringName] = _record(_add_draggable(1))
+	_screen.press(0, CENTRE)
+
+	_screen.press(0, CENTRE + Vector2(100.0, 0.0))
+
+	assert_array(events).contains_exactly([STARTED, CANCELLED, STARTED])
+
+
+func test_fingers_that_join_a_second_finger_start_no_drag() -> void:
+	var events: Array[StringName] = _record(_add_draggable(1))
+	_screen.press(0, CENTRE)
+	_screen.press(1, CENTRE + Vector2(60.0, 0.0))
+
+	_router.time += QUICK
+	_screen.press(2, CENTRE + Vector2(120.0, 0.0))
+
+	assert_array(events).contains_exactly([STARTED, CANCELLED])
+
+
+# taps
+
+
+func test_taps_are_off_while_a_draggable_holds_a_drag() -> void:
+	var detector: TapDetector = auto_free(TapDetector.new())
+	_router.tap_detector = detector
+	_add_draggable(1)
+
+	_screen.press(0, CENTRE)
+	var during: bool = detector.enabled
+	_screen.release(0)
+
+	assert_bool(during).is_false()
+	assert_bool(detector.enabled).is_true()
+
+
+func test_a_two_finger_tap_that_starts_on_a_draggable_is_still_a_tap() -> void:
+	var detector: TapFixture = auto_free(TapFixture.new())
+	detector.config = _config
+	_game.add_child(detector)
+	_router.tap_detector = detector
+	var taps: Array[int] = []
+	detector.tapped.connect(func(finger_count: int) -> void: taps.append(finger_count))
+	var events: Array[StringName] = _record(_add_draggable(1))
+
 	_screen.press(0, CENTRE)
 	_screen.press(1, CENTRE + Vector2(80.0, 0.0))
 	_screen.release(0)
+	_screen.release(1)
 
-	_router.time += _config.tap_time + QUICK
-	_screen.press(0, CENTRE)
-
-	assert_array(events).contains_exactly([STARTED, CANCELLED, STARTED])
+	assert_array(taps).contains_exactly([2])
+	assert_array(events).contains_exactly([STARTED, CANCELLED])
 
 
 # speed
@@ -240,10 +255,3 @@ func _record_speeds(draggable: Draggable) -> Array[Vector2]:
 	var speeds: Array[Vector2] = []
 	draggable.drag_ended.connect(func(drag: DragData) -> void: speeds.append(drag.velocity))
 	return speeds
-
-
-## Returns the list the finger counts of the router's taps are written to.
-func _record_taps() -> Array[int]:
-	var taps: Array[int] = []
-	_router.tapped.connect(func(finger_count: int) -> void: taps.append(finger_count))
-	return taps

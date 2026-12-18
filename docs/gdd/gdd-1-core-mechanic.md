@@ -814,10 +814,11 @@ One input layer turns mouse and touch into the same gestures (SHOT-01, SCN-04, F
 
 - **One path.** Godot turns the mouse into touch events, so the router only handles touch, and the desktop runs the phone's code.
 - **Gestures.** A press and drag; a double press and drag (two presses close in time and place); a tap with two or more fingers, all lifted soon after the first went down and none moved (`InputConfig.tap_time` and `tap_distance`).
+- **Router and tap detector.** The `InputRouter` follows only the finger of the drag. A separate `TapDetector` counts fingers for taps and reports `tapped(finger_count)`. It watches touches without taking them, and the router turns it off while a draggable holds a drag, so a shot or a turn never ends in a reset. A second finger cancels the drag and turns it back on, so a two-finger tap that starts on the ball still resets.
 - **`Draggable`** is a node component added to whatever can be dragged. It says which gesture it answers to and where it can be grabbed. `Draggable3D` can only be grabbed within a circle around a 3D node on screen, at least `InputConfig.min_touch_size` across.
 - **Who gets a drag.** On each press, the router offers the drag to the enabled draggables in their group; the highest priority that accepts it gets the updates. The shot answers to a press on the ball; the camera to a double press anywhere.
 - **UI first.** The router listens to unhandled input, so on-screen controls such as the config panel take their events first.
-- **Cancel.** Losing focus or going to the background mid-drag cancels the drag. So does a second finger: the gesture is then a possible multi-finger tap, so a two-finger reset that lands on the ball never starts a shot. A Draggable disabled or taken out of the tree mid-drag is cancelled too. A lift can be lost (released outside the page): a finger pressed again, or a press long after a gesture whose drag is over, starts afresh, even if other fingers still rest on the screen.
+- **Cancel.** Losing focus or going to the background mid-drag cancels the drag. So does a second finger: the gesture is then a possible multi-finger tap, so a reset never starts a shot, and fingers pressed within `tap_time` after it start no drag. A Draggable disabled or taken out of the tree mid-drag is cancelled too. A lift can be lost (released outside the page): the finger pressed again starts afresh. A press with another finger counts as a second finger, so that one press is lost and the next one drags.
 
 ```gdscript
 class_name Draggable
@@ -879,13 +880,13 @@ extends Node
 signal finished
 
 @onready var level: Level = %Level
-@onready var input_router: InputRouter = %InputRouter
+@onready var tap_detector: TapDetector = %TapDetector
 
 
 func _ready() -> void:
 	level.holed_out.connect(_on_level_holed_out)
 	level.ball_lost.connect(level.reset)
-	input_router.tapped.connect(_on_input_router_tapped)
+	tap_detector.tapped.connect(_on_tap_detector_tapped)
 ```
 
 - **Reset.** The `reset` input action (R) or a two-finger tap puts the ball back on the tee.
