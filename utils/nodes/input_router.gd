@@ -1,36 +1,30 @@
 class_name InputRouter
 extends Node
-## Turns touches into gestures and hands each drag to the Draggable that takes it: a press and
-## drag, a double press and drag (two presses close in time and place), and a tap with several
-## fingers. Reads touch only: with "emulate touch from mouse" on and "emulate mouse from touch"
-## off, the mouse arrives as touch and the desktop runs the phone's controls. Listens to
-## unhandled input, so UI controls get their events first. One per game.
-## SHOT-01, SCN-04, FLOW-03, PLAT-01, ARC-11.
-
-## A tap with [param finger_count] fingers, two or more: every finger lifted soon after the
-## first went down, none of them moved.
-signal tapped(finger_count: int)
+## Turns one finger's touches into drags and hands each to the Draggable that takes it: a press
+## and drag, or a double press and drag (two presses close in time and place). Follows only the
+## finger of the drag: taps of several fingers are the TapDetector's. Reads touch only: with
+## "emulate touch from mouse" on and "emulate mouse from touch" off, the mouse arrives as touch
+## and the desktop runs the phone's controls. Listens to unhandled input, so UI controls get
+## their events first. One per game. SHOT-01, SCN-04, PLAT-01, ARC-11.
 
 ## How many recent positions are kept to measure a drag's speed: about half a second of
 ## 120 Hz touch, the longest velocity window.
 const VELOCITY_SAMPLES: int = 64
-## The finger count of a tap the router reports: a single finger is a press, not a tap.
-const MIN_TAP_FINGERS: int = 2
 ## No finger.
 const NO_FINGER: int = -1
 
 ## Double presses, taps and drag speeds.
 @export var config: InputConfig
+## Turned off while a Draggable holds a drag, so a shot or a turn never ends in a tap. Optional.
+@export var tap_detector: TapDetector
 
 var _drag := DragData.new()
 var _owner: Draggable
-## The finger of the drag under way, or NO_FINGER.
+## The finger of the drag, or NO_FINGER.
 var _finger: int = NO_FINGER
-## Where each finger now down went down, by index.
-var _fingers: Dictionary[int, Vector2] = {}
-var _gesture_start_time: float = 0.0
-var _most_fingers: int = 0
-var _can_be_tap: bool = false
+var _start_time: float = 0.0
+## When a second finger last cancelled a drag: presses soon after belong to that tap.
+var _second_finger_time: float = -INF
 var _last_release_time: float = -INF
 var _last_release_position: Vector2
 ## Recent positions and times of the drag, oldest first.
@@ -43,21 +37,22 @@ func _unhandled_input(event: InputEvent) -> void:
 		var touch := event as InputEventScreenTouch
 		if touch.pressed:
 			_on_finger_down(touch.index, touch.position)
-		elif touch.canceled:
-			_cancel()
-		else:
-			_on_finger_up(touch.index, touch.position)
+		elif touch.index == _finger and touch.canceled:
+			_cancel_drag()
+		elif touch.index == _finger:
+			_on_finger_up(touch.position)
 		get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag:
 		var motion := event as InputEventScreenDrag
-		_on_finger_moved(motion.index, motion.position)
+		if motion.index == _finger:
+			_on_finger_moved(motion.position)
 		get_viewport().set_input_as_handled()
 
 
 func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED:
-			_cancel()
+			_cancel_drag()
 		_:
 			pass
 
@@ -68,58 +63,37 @@ func _now() -> float:
 
 
 func _on_finger_down(finger: int, at: Vector2) -> void:
-	# A finger pressed again, or a press long after a gesture whose drag is over, means a lift
-	# was lost (outside the page, after a blur): start afresh rather than stay stuck with
-	# fingers that are no longer down.
-	var is_stale: bool = (
-		not _fingers.is_empty()
-		and _finger == NO_FINGER
-		and _now() - _gesture_start_time > config.tap_time
-	)
-	if _fingers.has(finger) or is_stale:
-		_cancel()
-	if _fingers.is_empty():
-		_gesture_start_time = _now()
-		_most_fingers = 0
-		_can_be_tap = true
-	_fingers[finger] = at
-	_most_fingers = maxi(_most_fingers, _fingers.size())
-	if _fingers.size() == 1:
-		_begin(finger, at)
+	if finger == _finger:
+		# Pressed again without its lift, lost outside the page: start afresh.
+		_cancel_drag()
 	elif _finger != NO_FINGER:
-		# A second finger turns the gesture into a tap, so a reset that lands on the ball
-		# never starts a shot.
+		# A second finger makes the gesture a tap, so a reset that lands on the ball never
+		# starts a shot.
 		_cancel_drag()
-
-
-func _on_finger_moved(finger: int, at: Vector2) -> void:
-	if not _fingers.has(finger):
+		_second_finger_time = _now()
 		return
-	if finger == _finger and not _is_owner_listening():
-		_cancel_drag()
-	if at.distance_to(_fingers[finger]) > config.tap_distance * _screen_width():
-		_can_be_tap = false
-	if finger == _finger:
+	if _now() - _second_finger_time <= config.tap_time:
+		return
+	_begin(finger, at)
+
+
+func _on_finger_moved(at: Vector2) -> void:
+	if _is_owner_listening():
 		_move(at)
-
-
-func _on_finger_up(finger: int, at: Vector2) -> void:
-	if not _fingers.has(finger):
-		return
-	if finger == _finger and not _is_owner_listening():
+	else:
 		_cancel_drag()
-	if finger == _finger:
+
+
+func _on_finger_up(at: Vector2) -> void:
+	if _is_owner_listening():
 		_end(at)
-	_fingers.erase(finger)
-	if not _fingers.is_empty():
-		return
-	var is_quick: bool = _now() - _gesture_start_time <= config.tap_time
-	if _most_fingers >= MIN_TAP_FINGERS and _can_be_tap and is_quick:
-		tapped.emit(_most_fingers)
+	else:
+		_cancel_drag()
 
 
 func _begin(finger: int, at: Vector2) -> void:
 	_finger = finger
+	_start_time = _now()
 	_drag.press_count = 2 if _is_double_press(at) else 1
 	_drag.start_position = at
 	_drag.position = at
@@ -131,13 +105,14 @@ func _begin(finger: int, at: Vector2) -> void:
 	_add_sample(at, 0.0)
 	_owner = _first_taker(_drag)
 	if _owner:
+		_set_taps_on(false)
 		_owner.begin(_drag)
 
 
 func _move(at: Vector2) -> void:
 	_drag.delta = at - _drag.position
 	_drag.position = at
-	_drag.duration = _now() - _gesture_start_time
+	_drag.duration = _now() - _start_time
 	_add_sample(at, _drag.duration)
 	if _owner:
 		_owner.move(_drag)
@@ -147,7 +122,7 @@ func _end(at: Vector2) -> void:
 	if at != _drag.position:
 		_move(at)
 	# The lift is a sample too, so a finger held still before lifting has no speed.
-	_drag.duration = _now() - _gesture_start_time
+	_drag.duration = _now() - _start_time
 	_add_sample(at, _drag.duration)
 	_drag.velocity = _recent_velocity()
 	if _owner:
@@ -157,21 +132,21 @@ func _end(at: Vector2) -> void:
 	_last_release_position = at
 	_finger = NO_FINGER
 	_owner = null
+	_set_taps_on(true)
 
 
-## Stops the gesture under way, if any: the drag is cancelled and its fingers forgotten, so
-## their lifts start nothing.
-func _cancel() -> void:
-	_cancel_drag()
-	_fingers.clear()
-	_can_be_tap = false
-
-
+## Stops the drag under way, if any, before its finger lifts.
 func _cancel_drag() -> void:
 	if is_instance_valid(_owner):
 		_owner.cancel(_drag)
 	_finger = NO_FINGER
 	_owner = null
+	_set_taps_on(true)
+
+
+func _set_taps_on(is_on: bool) -> void:
+	if tap_detector:
+		tap_detector.enabled = is_on
 
 
 ## Whether the Draggable that took the drag still wants it: it was not freed, disabled or
