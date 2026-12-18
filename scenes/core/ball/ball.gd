@@ -48,7 +48,16 @@ func _ready() -> void:
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	if is_at_rest:
-		return
+		if _is_held(state):
+			state.linear_velocity = Vector3.ZERO
+			state.angular_velocity = Vector3.ZERO
+			state.sleeping = true  # asleep, gravity no longer drags it down the slope
+			return
+		if state.linear_velocity.length() <= config.rest_speed:
+			return
+		# A ball put down where it can't stay, on a steep slope or in the air, rolls off on its
+		# own: it moves, and rolls and comes to rest like a shot ball.
+		_start_moving(state.linear_velocity)
 	var ground_normal: Vector3 = _read_contacts(state)
 	if is_at_rest:  # a listener of an impact placed the ball
 		return
@@ -78,16 +87,35 @@ func place_at(point: Vector3) -> void:
 func shoot(velocity: Vector3) -> void:
 	if not is_at_rest:
 		return
-	is_at_rest = false
-	_still_point = global_position
-	_still_time = 0.0
-	_velocity_before = velocity
-	_was_touching_wall = false  # a shot into the wall the ball leans on is a hit
+	_start_moving(velocity)
 	sleeping = false
 	linear_velocity = velocity
 	# The putter sends the ball rolling, not sliding.
 	angular_velocity = Vector3.UP.cross(velocity) / config.radius
 	shot_taken.emit(velocity)
+
+
+## Whether a ball at rest stays where it is: it stands on ground gentle enough for rolling
+## resistance to hold it. Gravity pulls a rolling ball down a slope with 5/7 of its pull along
+## the slope; the resistance pushes back with its share of the pull into the ground.
+func _is_held(state: PhysicsDirectBodyState3D) -> bool:
+	var max_ground_cosine: float = cos(deg_to_rad(config.max_ground_angle_degrees))
+	for contact: int in state.get_contact_count():
+		var normal: Vector3 = state.get_contact_local_normal(contact)
+		if normal.y < max_ground_cosine:
+			continue
+		var along_slope: float = sqrt(maxf(1.0 - normal.y * normal.y, 0.0))
+		if along_slope * 5.0 / 7.0 <= config.rolling_resistance * normal.y:
+			return true
+	return false
+
+
+func _start_moving(velocity: Vector3) -> void:
+	is_at_rest = false
+	_still_point = global_position
+	_still_time = 0.0
+	_velocity_before = velocity
+	_was_touching_wall = false  # a ball leaving rest against a wall hits it anew
 
 
 func _apply_config() -> void:
