@@ -328,7 +328,7 @@ The prototype uses one biome: The Garden's field from Monument Valley under the 
 
 These are the only base colours, and code never writes a colour directly. The biome colours the world: sky, floor, walls, tee, trail, cup, flag and fog. The ball and the HUD carry their own colours, so a later ball skin needs no biome change. The fog uses the sky colours (SCN-06). The mockups in 2.4 predate the palette: the HUD is white.
 
-The flag is the one saturated colour, so the target stands out. The HUD is white like the ball; the ball still reads apart from it by its shading and its shadow.
+The flag is the one saturated colour, so the target stands out. The HUD is white like the ball. The ball is flat: its colour with no tone, light or shadow on it, so it reads as a clean dot on the hole; it reads apart from the HUD by its shadow on the floor.
 
 </div>
 <div markdown="1">
