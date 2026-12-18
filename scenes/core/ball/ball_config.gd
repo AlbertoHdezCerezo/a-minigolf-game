@@ -14,7 +14,7 @@ extends EditableConfig
 @export_range(0.0, 30.0, 0.01, "suffix:m/s²") var gravity: float = 9.81
 ## How much rolling slows the ball, as a share of gravity's pull into the ground. Never pushes
 ## the ball back.
-@export_range(0.0, 2.0, 0.005) var rolling_resistance: float = 0.08
+@export_range(0.0, 2.0, 0.005) var rolling_resistance: float = 0.06
 ## The ball's own bounce: how lively it lands. A wall adds its own on top.
 @export_range(0.0, 1.0, 0.01) var bounce: float = 0.4
 ## The softest hit that counts as an impact: below it, no wall hit or landing is signalled.

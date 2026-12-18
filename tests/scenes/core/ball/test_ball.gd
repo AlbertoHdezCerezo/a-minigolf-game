@@ -9,6 +9,7 @@ const BALL_SCENE: PackedScene = preload("res://scenes/core/ball/ball.tscn")
 ## How much faster than real time the shots of these tests run. Godot stretches each physics
 ## step by the time scale, so the steps per second go up by the same factor: a step stays 1/60 s.
 const TIME_SCALE: int = 20
+const ROLLING_RESISTANCE: float = 0.08
 const STEPS_PER_SECOND: int = 60
 ## Long enough for any shot of these tests to finish.
 const MAX_STEPS: int = 1200
@@ -40,6 +41,9 @@ func before_test() -> void:
 	auto_free(_hole)
 	add_child(_hole)
 	_ball = BALL_SCENE.instantiate()
+	_ball.config = BallConfig.new()
+	# The distances in these tests were set for this value; tuning the default must not move them.
+	_ball.config.rolling_resistance = ROLLING_RESISTANCE
 	_hole.add_child(_ball)
 	_ball.wall_hit.connect(_on_ball_impact)
 	_ball.landed.connect(_on_ball_impact)
