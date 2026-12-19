@@ -14,7 +14,6 @@ const BURSTS: int = 3
 ## Sparks in one burst, at most.
 const MAX_SPARKS: int = 8
 ## Share of the full distance a spark of the softest burst flies.
-const SOFTEST_DISTANCE: float = 0.6
 ## How far, in radians, a spark may stray from its even place in the fan.
 const ANGLE_JITTER: float = 0.125
 const SHADER: Shader = preload("res://scenes/core/ball/ball_bounce_spark.gdshader")
@@ -65,19 +64,20 @@ func _ready() -> void:
 func burst(collision: Collision3D) -> void:
 	if collision.speed < config.min_impact_speed:
 		return
-	var hardness: float = clampf(
+	var burst_strength: float = clampf(
 		inverse_lerp(config.min_impact_speed, config.full_impact_speed, collision.speed), 0.0, 1.0
 	)
-	if is_nan(hardness):  # the two speeds are equal: every burst is the biggest
-		hardness = 1.0
+	if is_nan(burst_strength):  # the two speeds are equal: every burst is the biggest
+		burst_strength = 1.0
 	var index: int = _next
 	_next = (_next + 1) % BURSTS
 	var parts: Array = _bursts[index]
 	var count: int = clampi(
-		roundi(lerpf(config.amount_soft, config.amount_hard, hardness)), 1, MAX_SPARKS
+		roundi(lerpf(config.amount_soft, config.amount_hard, burst_strength)), 1, MAX_SPARKS
 	)
 	var spread: float = deg_to_rad(config.spread_degrees)
-	var reach: float = config.distance * lerpf(SOFTEST_DISTANCE, 1.0, hardness)
+	var reach: float = config.distance * lerpf(config.soft_distance_share, 1.0, burst_strength)
+	var biggest: float = config.size * lerpf(config.soft_size_share, 1.0, burst_strength)
 	var randomness: float = config.distance_randomness
 	for part: int in parts.size():
 		var instance: MeshInstance3D = parts[part]
@@ -93,16 +93,18 @@ func burst(collision: Collision3D) -> void:
 			continue
 		var share: float = 0.5 if count == 1 else float(spark) / (count - 1)
 		var angle: float = (share - 0.5) * spread + _random.randf_range(-1.0, 1.0) * ANGLE_JITTER
-		var length: float = config.size * lerpf(config.size_min_share, 1.0, _random.randf())
+		var length: float = biggest * lerpf(config.size_min_share, 1.0, _random.randf())
 		var start_spread: float = 1.0 - randomness * 0.4 + randomness * 0.8 * _random.randf()
 		var travel_spread: float = 1.0 - randomness * 0.5 + randomness * _random.randf()
+		var curve: float = deg_to_rad(config.curve_degrees) * _random.randf_range(-1.0, 1.0)
+		instance.set_instance_shader_parameter(&"curve", curve)
 		instance.set_instance_shader_parameter(&"fan_angle", angle)
 		instance.set_instance_shader_parameter(&"length_m", length)
 		instance.set_instance_shader_parameter(
 			&"start_offset", config.start_distance * maxf(0.0, start_spread) + length * 0.5
 		)
 		instance.set_instance_shader_parameter(&"travel", reach * maxf(0.1, travel_spread))
-		instance.set_instance_shader_parameter(&"hardness", hardness)
+		instance.set_instance_shader_parameter(&"burst_strength", burst_strength)
 	_ages[index] = 0.0
 	set_process(true)
 
