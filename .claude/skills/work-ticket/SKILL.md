@@ -54,9 +54,9 @@ tools/test.sh       # every test, headless
 
 Play what changed, as a player would:
 
-- Export and serve the web build (`tools/web.sh`, once it exists), open it in the in-app browser at a phone size, and play: drag to aim, shoot, turn the view, reset.
+- Export and serve the web build (`tools/export-as-web-game.sh`; set `PORT` when another session already serves on 8060), open it in the in-app browser at a phone size, and play: drag to aim, shoot, turn the view, reset.
 - Check each **Done when** item and take screenshots (or a short clip) for the PR.
-- Before the web build exists, run the scene headless and say what you checked, and write "not played yet: Alberto plays it in the editor at review" in the commit messages, for the code reviewer, and in the PR body, with what he should try.
+- When the change can't be played in the web build, run the scene headless and say what you checked, and write "not played yet: Alberto plays it in the editor at review" in the commit messages, for the code reviewer, and in the PR body, with what he should try.
 - When the ticket asks to explore options with Alberto (particles, colours, the look of something), build them side by side in a debug scene, share screenshots, and iterate on his feedback until he picks one.
 
 ## 6. Code review

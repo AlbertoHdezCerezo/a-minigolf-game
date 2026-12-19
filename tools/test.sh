@@ -23,6 +23,11 @@ if grep -E "ERROR|Parse Error" <<<"$import_log"; then
 	exit 1
 fi
 
+# Keeps Godot from importing the reports as project resources, which would also put them in
+# local exports.
+mkdir -p reports
+touch reports/.gdignore
+
 # --remote-debug to port 0 keeps Godot out of its interactive debugger on a script error, as
 # gdUnit4's own runtest.sh does. It prints two expected ERROR lines: an invalid remote port and
 # "Unable to connect".
