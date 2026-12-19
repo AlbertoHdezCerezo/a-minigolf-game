@@ -49,7 +49,7 @@ extends EditableConfig
 @export_range(0.0, 1.5, 0.05) var stretch: float = 0.9
 ## Size of a shard when it is gone, as a share of its size.
 @export_range(0.1, 1.0, 0.05) var size_at_end: float = 0.75
-## Colour of the shards and the flash.
+## Colour of the drops.
 @export var color: Color = Color.WHITE
 
 @export_group("Timing")
@@ -61,14 +61,6 @@ extends EditableConfig
 @export_range(0.0, 1.0, 0.01, "suffix:s") var hold_time: float = 0.1
 ## How long a shard takes to fade out.
 @export_range(0.01, 1.0, 0.01, "suffix:s") var fade_time: float = 0.3
-
-@export_group("Flash")
-## A disc that flashes at the hit, under the shards.
-@export var has_flash: bool = true
-## Radius of the flash when it starts; it grows to twice this as it fades.
-@export_range(0.0, 0.1, 0.0005, "suffix:m") var flash_radius: float = 0.0168
-## How long the flash lasts.
-@export_range(0.01, 0.5, 0.01, "suffix:s") var flash_time: float = 0.07
 
 
 ## How long one shard lives, from the hit to gone.

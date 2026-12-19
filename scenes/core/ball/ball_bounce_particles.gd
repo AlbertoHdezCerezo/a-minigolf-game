@@ -1,8 +1,8 @@
 class_name BallBounceParticles
 extends Node3D
 ## The sparks where the ball hits a wall: a few water drops that pop out of the hit, fly a short
-## way and fade as they drift on, with a quick flash under them. A harder hit makes a bigger
-## burst; a hit slower than the config's minimum makes none. BALL-07, ARC-09.
+## way and fade as they drift on. A harder hit makes a bigger burst; a hit slower than the
+## config's minimum makes none. BALL-07, ARC-09.
 ##
 ## A pool of BURSTS bursts takes the hits in turn, so a new hit cuts a burst still showing short
 ## only when it is the fourth within one lifetime: then it takes the oldest. The parts are in
