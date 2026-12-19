@@ -45,8 +45,8 @@ func before_test() -> void:
 	# The distances in these tests were set for this value; tuning the default must not move them.
 	_ball.config.rolling_resistance = ROLLING_RESISTANCE
 	_hole.add_child(_ball)
-	_ball.wall_hit.connect(_on_ball_impact)
-	_ball.landed.connect(_on_ball_impact)
+	_ball.wall_hit.connect(_on_ball_impact.bind(false))
+	_ball.landed.connect(_on_ball_impact.bind(true))
 	_ball.came_to_rest.connect(func() -> void: _rests_announced += 1)
 	_ball.left_ground.connect(func() -> void: _ground_losses_announced += 1)
 	_forget_impacts()
@@ -429,8 +429,7 @@ func _forget_impacts() -> void:
 	_impact_landings.clear()
 
 
-## The ball reuses its impact, so what it says is copied when it is heard.
-func _on_ball_impact(impact: BallImpactData) -> void:
-	_impact_speeds.append(impact.speed)
-	_impact_normals.append(impact.normal)
-	_impact_landings.append(impact.is_landing)
+func _on_ball_impact(collision: Collision3D, is_landing: bool) -> void:
+	_impact_speeds.append(collision.speed)
+	_impact_normals.append(collision.normal)
+	_impact_landings.append(is_landing)

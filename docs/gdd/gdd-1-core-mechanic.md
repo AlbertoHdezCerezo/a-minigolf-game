@@ -463,7 +463,7 @@ The architecture rests on a few ideas:
 - **Smooth movement.** Godot's physics interpolation draws the ball between physics steps, so it moves smoothly when frames and steps don't line up.
 - **A fixed cap.** The frame rate is capped at 60, also on 120 Hz screens, to save battery and make every device feel the same. Where a platform cannot hold 60, its cap is set to 30 with a project-setting override for that platform. The rate is never left to swing between the two.
 - **A frame budget.** At 60 frames per second each frame has 16.6 ms. The costs to watch on a phone are the sun's shadows, the particles and the number of draw calls. The painted light is a few multiplications per pixel and no extra pass, so it costs next to nothing during play.
-- **No waste per frame.** Code that runs every frame or every physics step creates no new arrays, objects or strings, and looks up no nodes: it reuses what it made at start.
+- **No waste per frame.** Code that runs every frame or every physics step creates no new arrays, objects or strings, and looks up no nodes: it reuses what it made at start. The one exception is the ball's collision records (ARC-08).
 - **Measured, not assumed.** Debug builds show the frame rate, the frame time and the slowest recent frame (ARC-15). Before a prototype is closed, it is profiled on a real phone.
 
 #### ARC-02 · Folders and names
@@ -479,7 +479,7 @@ utils/                  shared building blocks that know nothing about minigolf
   nodes/                node components: draggable, draggable_3d, input_router, occlusion_probe, occlusion_cutout, occlusion_cutout_ring
   resources/            resource classes: editable_config, input_config, occlusion_cutout_config
   shaders/              shaders: occlusion_cutout, occlusion_cutout_ring, dashes
-  scripts/              plain code: camera_frame_settings, device_screen, screen_projection, drag_data, occlusion_cutout_parameters
+  scripts/              plain code: camera_frame_settings, device_screen, screen_projection, drag_data, occlusion_cutout_parameters, collision_3d
 resources/core/         the .tres files: biomes/, levels/ and the configs in play
 assets/                 sounds, fonts and other files made outside Godot
 addons/                 third-party Godot add-ons, such as gdUnit4
@@ -684,34 +684,34 @@ void fragment() {
 The ball's physics (BALL-01 to BALL-05, BALL-10). The ball is a `RigidBody3D`: Godot's physics engine, Jolt, moves it and does gravity, collisions, rolling and bounces. `Ball` adds only what makes it a minigolf ball, in `_integrate_forces()`, the engine's hook into each physics step.
 
 ```gdscript
-func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
+func _integrate_forces(ball_physics_state: PhysicsDirectBodyState3D) -> void:
 	if is_at_rest:
-		if _is_held(state):  # on ground gentle enough to hold it
-			state.linear_velocity = Vector3.ZERO
-			state.angular_velocity = Vector3.ZERO
-			state.sleeping = true
+		if _is_held_by_the_ground(ball_physics_state):  # on ground gentle enough to hold it
+			ball_physics_state.linear_velocity = Vector3.ZERO
+			ball_physics_state.angular_velocity = Vector3.ZERO
+			ball_physics_state.sleeping = true
 			return
-		if state.linear_velocity.length() <= config.rest_speed:
+		if ball_physics_state.linear_velocity.length() <= config.rest_speed:
 			return
-		_start_moving(state.linear_velocity)  # put where it can't stay: it rolls off
-	var ground_normal: Vector3 = _read_contacts(state)  # signals the impacts on the way
+		_start_moving(ball_physics_state.linear_velocity)  # put where it can't stay: it rolls off
+	var ground_normal: Vector3 = _read_collisions(ball_physics_state)  # signals the impacts on the way
 	var was_grounded: bool = is_grounded
 	is_grounded = ground_normal != Vector3.ZERO
 	if was_grounded and not is_grounded:
 		left_ground.emit()
 	if is_grounded:
-		_resist_rolling(state, ground_normal)
-	_update_rest(state)
+		_resist_rolling(ball_physics_state, ground_normal)
+	_update_rest(ball_physics_state)
 ```
 
 - **Engine settings for a small ball.** Jolt's defaults are sized for human-scale things and break a 21 mm ball: it sinks into the floor, cannot spin as fast as it rolls, and does not bounce below 1 m/s. The project settings name Jolt as the engine and set its penetration slop (0.5 mm), speculative contact distance (2 mm), bounce velocity threshold (0.1 m/s) and maximum angular velocity (600 rad/s).
 - **Rolling.** The ball's grip on the floor makes it roll, and a shot starts it already rolling. Rolling resistance, a share of gravity's pull into the ground, slows its speed and its spin together, without ever pushing it back.
 - **Bounces.** The engine bounces the ball with the ball's own bounce; walls carry more bounce and less grip of their own (ARC-05). A ball that rolls into a wall would keep spinning forwards and lose most of its speed, so it leaves the wall rolling the new way and a bank shot carries (BALL-03).
-- **Impacts.** Each step `Ball` reads its contacts. A surface steeper than the ground angle is a wall, a flatter one is ground. A first touch harder than the smallest impact speed signals `wall_hit` or `landed`; losing the ground signals `left_ground`.
+- **Impacts.** Each step `Ball` reads its contacts as `Collision3D` records (in `utils/scripts/`): where, the surface's normal, the speed into it and what was touched. A surface steeper than the ground angle is a wall, a flatter one is ground. A first touch harder than the smallest impact speed signals `wall_hit` or `landed`; losing the ground signals `left_ground`.
 - **Fast and small.** Continuous collision detection is on, so a fast ball never passes through a wall.
 - **At rest.** Without leaving a small spot for a short time (BALL-10): the top of a failed climb never counts; a ball held in a dip or against a wall does. On a slope gentle enough for rolling resistance to hold the ball, about 5° at the default values, the ball stays where it stops, as on real felt. The ball is then put to sleep, so the engine stops moving it until the next shot; while at rest it is held still on any slope that gentle. A ball put down where it can't stay, on a steeper slope or in the air, rolls off on its own and comes to rest like a shot ball.
 - **Tuned live.** `Ball` applies its `BallConfig` to the body, its shape and its physics material at start and whenever the config changes (DBG-01).
-- **No waste.** One impact record is reused for every impact (ARC-01).
+- **Collision records.** A moving ball makes one small record per contact each step, usually one or two. That is the one exception to making nothing per step (ARC-01): a listener can keep a record, and the code that reads contacts stays simple.
 - **No looking ahead.** Godot cannot run its physics ahead of time, so the path of a shot cannot be computed before it is played (DBG-03). On one machine the same shot ends within a millimetre of itself; across devices Jolt gives no such promise.
 - **Why a rigid body.** A physics step of our own was built first. It worked, but it redid by hand what the engine already does, and every new kind of surface would have meant more of it. The rigid body is far less code of ours, at the cost of the preview and of exact repeats.
 
@@ -739,8 +739,8 @@ extends RigidBody3D
 
 signal shot_taken(velocity: Vector3)
 signal came_to_rest
-signal wall_hit(impact: BallImpactData)
-signal landed(impact: BallImpactData)
+signal wall_hit(collision: Collision3D)
+signal landed(collision: Collision3D)
 signal left_ground
 
 @export var config: BallConfig
