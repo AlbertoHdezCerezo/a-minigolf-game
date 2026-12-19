@@ -203,7 +203,7 @@ The ball makes simple sounds close to a real ball:
 
 #### BALL-07 · Bounce particles
 
-When the ball hits a wall hard enough, a few white sparks pop out of the point of contact: water drops, tail towards the hit, that fly out a short way and fade as they keep drifting out, over a quick flash. They lie flat on the screen and fan out up, down, left or right, whichever is nearest the way the wall faces on screen. A gentle touch makes none; a harder hit throws more sparks, further. Landings make no sparks.
+When the ball hits a wall hard enough, a few white sparks pop out of the point of contact: water drops, tail towards the hit, that fly out a short way and fade as they keep drifting out, over a quick flash. They lie flat on the screen and fan out up, down, left or right, whichever is nearest the way the wall faces on screen. Each drop's way bends a little, so no two bursts look the same. A gentle touch makes none; a harder hit throws more drops, bigger, faster and further. Landings make no sparks.
 
 #### BALL-08 · Trail
 

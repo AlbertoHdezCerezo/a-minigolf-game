@@ -31,9 +31,11 @@ instance uniform vec3 hit_normal = vec3(0.0, 0.0, 1.0);
 instance uniform float fan_angle = 0.0;
 instance uniform float start_offset = 0.0;
 instance uniform float travel = 0.0;
+// How far the spark's way turns over its flight, in radians: left or right.
+instance uniform float curve = 0.0;
 instance uniform float length_m = 0.03;
 // 0 for the softest hit, 1 for the hardest.
-instance uniform float hardness = 1.0;
+instance uniform float burst_strength = 1.0;
 // 1 for the flash, 0 for a spark.
 instance uniform float is_flash = 0.0;
 
@@ -61,6 +63,16 @@ float fan_middle(vec3 normal_view) {
 	return round(angle / (0.5 * PI)) * 0.5 * PI;
 }
 
+// Where a spark is at `time`, from the hit: out along its way, which bends as it goes.
+vec2 spark_place(float time, float fan) {
+	float flight = clamp(time / flight_time, 0.0, 1.0);
+	// The flight eases out into a slow drift that goes on while the spark fades.
+	float flown = travel * ease_out(flight) + drift_speed * time;
+	// The way turns while the spark flies, and is straight once it drifts.
+	float angle = fan + fan_angle + curve * ease_out(flight);
+	return vec2(cos(angle), sin(angle)) * (start_offset + flown);
+}
+
 void vertex() {
 	vec3 hit_view = (VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0)).xyz;
 	vec3 normal_view = (VIEW_MATRIX * vec4(hit_normal, 0.0)).xyz;
@@ -74,23 +86,23 @@ void vertex() {
 		VERTEX = center + vec3(corner * radius * 2.0, 0.0);
 	} else {
 		float flight = clamp(age / flight_time, 0.0, 1.0);
-		float speed_left = (1.0 - flight) * (1.0 - flight) * hardness;
+		float speed_left = (1.0 - flight) * (1.0 - flight) * burst_strength;
 		float lifetime = flight_time + hold_time + fade_time;
 		float pop = ease_back(clamp(age / pop_time, 0.0, 1.0));
 		float shrink = 1.0 - (1.0 - size_at_end) * ease_out(clamp(age / lifetime, 0.0, 1.0));
 		float scale = pop * shrink;
 		float long_side = length_m * scale * (1.0 + stretch * speed_left);
 		float short_side = length_m * width * scale * (1.0 - 0.35 * stretch * speed_left);
-		float angle = fan_middle(normal_view) + fan_angle;
-		vec2 along = vec2(cos(angle), sin(angle));
+		float fan = fan_middle(normal_view);
+		vec2 place = spark_place(age, fan);
+		// The spark keeps pointing the way it set off, while its way bends a little.
+		vec2 along = vec2(cos(fan + fan_angle), sin(fan + fan_angle));
 		vec2 across = vec2(-along.y, along.x);
-		// The flight eases out into a slow drift that goes on while the spark fades.
-		float out_from_hit = start_offset + travel * ease_out(flight) + drift_speed * age;
 		float f = clamp((age - flight_time - hold_time) / fade_time, 0.0, 1.0);
 		fade = 1.0 - f * f * (3.0 - 2.0 * f);
 		extent = vec2(long_side, short_side);
 		// The quad's x runs along the spark: -0.5 is its point, by the hit.
-		vec2 offset = along * (out_from_hit + corner.x * long_side) + across * corner.y * short_side;
+		vec2 offset = place + along * corner.x * long_side + across * corner.y * short_side;
 		VERTEX = center + vec3(offset, 0.0);
 	}
 	NORMAL = vec3(0.0, 0.0, 1.0);
