@@ -35,4 +35,9 @@ Every font, sound, texture and model that was not made for this game is listed h
 
 | Asset | Files | Author | Licence | Source |
 |---|---|---|---|---|
-| _None yet_ | | | | |
+| Courier Prime, regular and bold (Latin subset) | `web/src/fonts/courier-prime-latin-*.woff2` | The Courier Prime Project Authors | SIL Open Font License 1.1, in [`web/src/fonts/courier-prime-OFL.txt`](web/src/fonts/courier-prime-OFL.txt) | [@fontsource/courier-prime 5.3.1](https://www.npmjs.com/package/@fontsource/courier-prime/v/5.3.1) |
+| Archivo, regular, bold and extra bold (Latin subset) | `web/src/fonts/archivo-latin-*.woff2` | The Archivo Project Authors | SIL Open Font License 1.1, in [`web/src/fonts/archivo-OFL.txt`](web/src/fonts/archivo-OFL.txt) | [@fontsource/archivo 5.3.1](https://www.npmjs.com/package/@fontsource/archivo/v/5.3.1) |
+| Caveat, bold (Latin subset) | `web/src/fonts/caveat-latin-700-normal.woff2` | The Caveat Project Authors | SIL Open Font License 1.1, in [`web/src/fonts/caveat-OFL.txt`](web/src/fonts/caveat-OFL.txt) | [@fontsource/caveat 5.3.1](https://www.npmjs.com/package/@fontsource/caveat/v/5.3.1) |
+| three.js 0.170.0 (the parts the manual's notebook uses) | bundled into `web/shell.html` | Three.js Authors | MIT; the licence text is embedded with it | [three 0.170.0](https://www.npmjs.com/package/three/v/0.170.0) |
+
+These are part of the web build's page (`web/shell.html`); [`web/README.md`](web/README.md) says how it is built.
