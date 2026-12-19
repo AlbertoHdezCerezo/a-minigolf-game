@@ -203,7 +203,7 @@ The ball makes simple sounds close to a real ball:
 
 #### BALL-07 · Bounce particles
 
-When the ball hits a wall hard enough, a few white sparks pop out of the point of contact: water drops, tail towards the hit, that fly out a short way and fade as they keep drifting out, over a quick flash. They lie flat on the screen and fan out up, down, left or right, whichever is nearest the way the wall faces on screen. Each drop's way bends a little, so no two bursts look the same. A gentle touch makes none; a harder hit throws more drops, bigger, faster and further. Landings make no sparks.
+When the ball hits a wall hard enough, a few white sparks pop out of the point of contact: water drops, tail towards the hit, that fly out a short way and fade as they keep drifting out. They lie flat on the screen and fan out up, down, left or right, whichever is nearest the way the wall faces on screen. Each drop's way bends a little, so no two bursts look the same. A gentle touch makes none; a harder hit throws more drops, bigger, faster and further. Landings make no sparks.
 
 #### BALL-08 · Trail
 
@@ -517,7 +517,7 @@ func get_display_name() -> String:
 |---|---|---|
 | `BallConfig` | radius, mass, grip, gravity, rolling, bounce, rest rule, colour | `Ball` |
 | `BallTrailConfig` | width, opacity, spacing of the trail | `BallTrail` |
-| `BallBounceParticlesConfig` | speeds that start and fill a burst, sparks, shape, fan, timing, flash | `BallBounceParticles` |
+| `BallBounceParticlesConfig` | speeds that start and fill a burst, sparks, shape, fan, timing | `BallBounceParticles` |
 | `BallAudioConfig` | volumes and pitch of the ball's sounds | `BallAudio` |
 | `ShotConfig` | cancel and max-power distances, power curve, maximum speed | `ShotController`, `ShotHud` |
 | `ShotHudConfig` | colour, widths, dashes, arrow, arc, opacities, fades | `ShotHud` |
