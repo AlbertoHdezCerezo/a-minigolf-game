@@ -42,7 +42,7 @@ func test_a_harder_hit_throws_more_sparks_up_to_the_hardest() -> void:
 
 
 func test_a_burst_shows_its_sparks_and_flash_on_the_hit_facing_out_of_the_wall() -> void:
-	var hit: BallImpactData = _hit(FULL_SPEED)
+	var hit: Collision3D = _hit(FULL_SPEED)
 	hit.point = Vector3(1.0, 0.02, -2.0)
 	hit.normal = Vector3.LEFT
 
@@ -112,8 +112,8 @@ func test_changed_settings_reach_the_shader_of_sparks_already_made() -> void:
 	assert_float(material.get_shader_parameter(&"fade_time")).is_equal_approx(0.5, 0.0001)
 
 
-func _hit(speed: float) -> BallImpactData:
-	var hit: BallImpactData = BallImpactData.new()
+func _hit(speed: float) -> Collision3D:
+	var hit: Collision3D = Collision3D.new()
 	hit.point = Vector3.ZERO
 	hit.normal = Vector3.BACK
 	hit.speed = speed
@@ -121,7 +121,7 @@ func _hit(speed: float) -> BallImpactData:
 
 
 ## How many sparks a burst of the hit throws, with no other burst showing; the flash not counted.
-func _sparks_of(hit: BallImpactData) -> int:
+func _sparks_of(hit: Collision3D) -> int:
 	_particles._process(_config.get_lifetime() + 0.1)
 	_particles.burst(hit)
 	return _visible_sparks().size() - 1

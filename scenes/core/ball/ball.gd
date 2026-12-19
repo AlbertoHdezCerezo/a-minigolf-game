@@ -9,11 +9,10 @@ extends RigidBody3D
 signal shot_taken(velocity: Vector3)
 ## The ball has stayed still long enough and can be shot again (BALL-10).
 signal came_to_rest
-## The ball hit a wall. Sent from inside the physics step; `impact` is reused for the next
-## impact, so read it at once and keep no reference.
-signal wall_hit(impact: BallImpactData)
-## The ball touched the ground after a flight. Same rules as `wall_hit` for `impact`.
-signal landed(impact: BallImpactData)
+## The ball hit a wall. Sent from inside the physics step.
+signal wall_hit(collision: Collision3D)
+## The ball touched the ground after a flight. Sent from inside the physics step.
+signal landed(collision: Collision3D)
 ## The ball lost the ground: off a ledge, a kicker or into the cup.
 signal left_ground
 
@@ -29,8 +28,6 @@ var _still_point: Vector3 = Vector3.ZERO
 var _still_time: float = 0.0
 var _velocity_before: Vector3 = Vector3.ZERO
 var _was_touching_wall: bool = false
-## Reused for every impact, so a step makes no new object (ARC-01).
-var _impact: BallImpactData = BallImpactData.new()
 
 @onready var _shape: CollisionShape3D = %CollisionShape3D
 @onready var _mesh: MeshInstance3D = %Mesh
@@ -48,19 +45,19 @@ func _ready() -> void:
 	sleeping = true
 
 
-func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
+func _integrate_forces(ball_physics_state: PhysicsDirectBodyState3D) -> void:
 	if is_at_rest:
-		if _is_held(state):
-			state.linear_velocity = Vector3.ZERO
-			state.angular_velocity = Vector3.ZERO
-			state.sleeping = true  # asleep, gravity no longer drags it down the slope
+		if _is_held_by_the_ground(ball_physics_state):
+			ball_physics_state.linear_velocity = Vector3.ZERO
+			ball_physics_state.angular_velocity = Vector3.ZERO
+			ball_physics_state.sleeping = true  # asleep, gravity no longer drags it down the slope
 			return
-		if state.linear_velocity.length() <= config.rest_speed:
+		if ball_physics_state.linear_velocity.length() <= config.rest_speed:
 			return
 		# A ball put down where it can't stay, on a steep slope or in the air, rolls off on its
 		# own: it moves, and rolls and comes to rest like a shot ball.
-		_start_moving(state.linear_velocity)
-	var ground_normal: Vector3 = _read_contacts(state)
+		_start_moving(ball_physics_state.linear_velocity)
+	var ground_normal: Vector3 = _read_collisions(ball_physics_state)
 	if is_at_rest:  # a listener of an impact placed the ball
 		return
 	var was_grounded: bool = is_grounded
@@ -68,9 +65,9 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	if was_grounded and not is_grounded:
 		left_ground.emit()
 	if is_grounded:
-		_resist_rolling(state, ground_normal)
-	_update_rest(state)
-	_velocity_before = state.linear_velocity
+		_resist_rolling(ball_physics_state, ground_normal)
+	_update_rest(ball_physics_state)
+	_velocity_before = ball_physics_state.linear_velocity
 
 
 ## Puts the ball at `point`, at rest. Used for the tee and for resets (FLOW-01, FLOW-03).
@@ -100,11 +97,10 @@ func shoot(velocity: Vector3) -> void:
 ## Whether a ball at rest stays where it is: it stands on ground gentle enough for rolling
 ## resistance to hold it. Gravity pulls a rolling ball down a slope with 5/7 of its pull along
 ## the slope; the resistance pushes back with its share of the pull into the ground.
-func _is_held(state: PhysicsDirectBodyState3D) -> bool:
-	var max_ground_cosine: float = cos(deg_to_rad(config.max_ground_angle_degrees))
-	for contact: int in state.get_contact_count():
-		var normal: Vector3 = state.get_contact_local_normal(contact)
-		if normal.y < max_ground_cosine:
+func _is_held_by_the_ground(ball_physics_state: PhysicsDirectBodyState3D) -> bool:
+	for contact: int in ball_physics_state.get_contact_count():
+		var normal: Vector3 = ball_physics_state.get_contact_local_normal(contact)
+		if _is_wall(normal):
 			continue
 		var along_slope: float = sqrt(maxf(1.0 - normal.y * normal.y, 0.0))
 		if along_slope * 5.0 / 7.0 <= config.rolling_resistance * normal.y:
@@ -133,70 +129,69 @@ func _apply_config() -> void:
 	physics_material_override.friction = config.friction
 
 
-## Reads this step's contacts: signals the impacts, and returns the normal of the ground under
-## the ball, or Vector3.ZERO when it touches none.
-func _read_contacts(state: PhysicsDirectBodyState3D) -> Vector3:
-	var max_ground_cosine: float = cos(deg_to_rad(config.max_ground_angle_degrees))
+## Reads this step's collisions: signals the impacts, and returns the normal of the ground
+## under the ball, or Vector3.ZERO when it touches none. A surface steeper than the ground angle
+## is a wall, a flatter one is ground.
+func _read_collisions(ball_physics_state: PhysicsDirectBodyState3D) -> Vector3:
 	var ground_normal: Vector3 = Vector3.ZERO
 	var is_touching_wall: bool = false
-	for contact: int in state.get_contact_count():
-		var normal: Vector3 = state.get_contact_local_normal(contact)
-		var speed_into: float = -_velocity_before.dot(normal)
-		var is_ground: bool = normal.y >= max_ground_cosine
-		if is_ground:
-			ground_normal = normal
-			if not is_grounded and speed_into > config.min_impact_speed:
-				_emit_impact(landed, state, contact, speed_into, true)
-		else:
+	for collision: Collision3D in Collision3D.from_body(self, _velocity_before):
+		if _is_wall(collision.normal):
 			is_touching_wall = true
-			if not _was_touching_wall and speed_into > config.min_impact_speed:
-				_emit_impact(wall_hit, state, contact, speed_into, false)
-				# A ball that rolls into a wall still spins forwards after the bounce, and
-				# that spin would eat most of its speed. It leaves the wall rolling instead,
-				# so a bank shot carries (BALL-03).
-				state.angular_velocity = Vector3.UP.cross(state.linear_velocity) / config.radius
+			if not _was_touching_wall and _is_impact(collision):
+				wall_hit.emit(collision)
+				_roll_off_the_wall(ball_physics_state)
+		else:
+			ground_normal = collision.normal
+			if not is_grounded and _is_impact(collision):
+				landed.emit(collision)
 	_was_touching_wall = is_touching_wall
 	return ground_normal
 
 
-func _emit_impact(
-	impact_signal: Signal,
-	state: PhysicsDirectBodyState3D,
-	contact: int,
-	speed: float,
-	is_landing: bool
-) -> void:
-	_impact.point = state.get_contact_collider_position(contact)
-	_impact.normal = state.get_contact_local_normal(contact)
-	_impact.speed = speed
-	_impact.is_landing = is_landing
-	impact_signal.emit(_impact)
+## Whether a surface with this normal is a wall: steeper than the ground angle.
+func _is_wall(normal: Vector3) -> bool:
+	return Collision3D.slope_degrees_of(normal) > config.max_ground_angle_degrees
+
+
+## Whether a collision is hard enough to count as an impact.
+func _is_impact(collision: Collision3D) -> bool:
+	return collision.speed > config.min_impact_speed
+
+
+## A ball that rolls into a wall still spins forwards after the bounce, and that spin would eat
+## most of its speed. It leaves the wall rolling instead, so a bank shot carries (BALL-03).
+func _roll_off_the_wall(ball_physics_state: PhysicsDirectBodyState3D) -> void:
+	var rolling: Vector3 = Vector3.UP.cross(ball_physics_state.linear_velocity) / config.radius
+	ball_physics_state.angular_velocity = rolling
 
 
 ## Slows a rolling ball, and its spin with it, without ever pushing it back.
-func _resist_rolling(state: PhysicsDirectBodyState3D, ground_normal: Vector3) -> void:
-	var speed: float = state.linear_velocity.length()
+func _resist_rolling(ball_physics_state: PhysicsDirectBodyState3D, ground_normal: Vector3) -> void:
+	var speed: float = ball_physics_state.linear_velocity.length()
 	if speed <= 0.0:
 		return
-	var slowdown: float = config.rolling_resistance * config.gravity * ground_normal.y * state.step
+	var slowdown: float = (
+		config.rolling_resistance * config.gravity * ground_normal.y * ball_physics_state.step
+	)
 	var kept: float = maxf(1.0 - slowdown / speed, 0.0)
-	state.linear_velocity *= kept
-	state.angular_velocity *= kept
+	ball_physics_state.linear_velocity *= kept
+	ball_physics_state.angular_velocity *= kept
 
 
 ## Counts how long the ball has stayed in one small spot, and stops it after rest_time (BALL-10).
-func _update_rest(state: PhysicsDirectBodyState3D) -> void:
+func _update_rest(ball_physics_state: PhysicsDirectBodyState3D) -> void:
 	var still_distance: float = config.rest_speed * config.rest_time
-	if state.transform.origin.distance_to(_still_point) > still_distance:
-		_still_point = state.transform.origin
+	if ball_physics_state.transform.origin.distance_to(_still_point) > still_distance:
+		_still_point = ball_physics_state.transform.origin
 		_still_time = 0.0
 		return
-	_still_time += state.step
+	_still_time += ball_physics_state.step
 	if _still_time < config.rest_time:
 		return
-	state.linear_velocity = Vector3.ZERO
-	state.angular_velocity = Vector3.ZERO
-	state.sleeping = true
+	ball_physics_state.linear_velocity = Vector3.ZERO
+	ball_physics_state.angular_velocity = Vector3.ZERO
+	ball_physics_state.sleeping = true
 	is_at_rest = true
 	came_to_rest.emit()
 

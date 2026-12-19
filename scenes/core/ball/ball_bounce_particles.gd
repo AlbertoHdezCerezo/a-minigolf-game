@@ -61,13 +61,12 @@ func _ready() -> void:
 	set_process(false)
 
 
-## Fires a burst at the hit's point. Connected to the ball's `wall_hit`, so it reads the hit at
-## once and keeps nothing of it.
-func burst(impact: BallImpactData) -> void:
-	if impact.speed < config.min_impact_speed:
+## Fires a burst at the collision's point. Connected to the ball's `wall_hit`.
+func burst(collision: Collision3D) -> void:
+	if collision.speed < config.min_impact_speed:
 		return
 	var hardness: float = clampf(
-		inverse_lerp(config.min_impact_speed, config.full_impact_speed, impact.speed), 0.0, 1.0
+		inverse_lerp(config.min_impact_speed, config.full_impact_speed, collision.speed), 0.0, 1.0
 	)
 	if is_nan(hardness):  # the two speeds are equal: every burst is the biggest
 		hardness = 1.0
@@ -82,9 +81,9 @@ func burst(impact: BallImpactData) -> void:
 	var randomness: float = config.distance_randomness
 	for part: int in parts.size():
 		var instance: MeshInstance3D = parts[part]
-		instance.position = impact.point
+		instance.position = collision.point
 		instance.set_instance_shader_parameter(&"age", 0.0)
-		instance.set_instance_shader_parameter(&"hit_normal", impact.normal)
+		instance.set_instance_shader_parameter(&"hit_normal", collision.normal)
 		if part == 0:
 			instance.visible = config.has_flash
 			continue
