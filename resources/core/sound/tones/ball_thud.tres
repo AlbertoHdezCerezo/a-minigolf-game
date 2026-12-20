@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="MaterialContactSoundTones" format=3]
+
+[ext_resource type="Script" path="res://utils/resources/material_contact_sound_tones.gd" id="1_script"]
+[ext_resource type="Script" path="res://utils/resources/contact_sound.gd" id="2_sound"]
+
+[resource]
+script = ExtResource("1_script")
+sounds = Array[ExtResource("2_sound")]([])
