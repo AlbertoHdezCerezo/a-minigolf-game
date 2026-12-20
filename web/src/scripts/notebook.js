@@ -678,7 +678,7 @@ async function start(renderer, canvas) {
 	scene.add(sun);
 	const ground = new Mesh(new PlaneGeometry(60, 60), new ShadowMaterial({ opacity: SHADOW }));
 	ground.rotation.x = -Math.PI / 2;
-	ground.position.y = -0.125; // just under the covers
+	ground.position.y = -0.2; // just under the covers
 	ground.receiveShadow = true;
 	scene.add(ground);
 
@@ -949,7 +949,7 @@ async function start(renderer, canvas) {
 		card.position.set(
 			lookAt.x + CARD_AWAY.x + (CARD_OUT.x - CARD_AWAY.x) * out,
 			// Under the notebook when put away; in an arc high over it on the way to the front.
-			-0.12 + out * 0.75 + Math.sin(out * Math.PI) * 1.3,
+			-0.19 + out * 0.75 + Math.sin(out * Math.PI) * 1.3,
 			lookAt.z + awayZ + (CARD_OUT.z - awayZ) * out
 		);
 		card.rotation.set(out * Math.PI * 2, awayTurn + (CARD_OUT.turn - awayTurn) * out, 0, 'YXZ');
@@ -1081,8 +1081,8 @@ async function start(renderer, canvas) {
 function buildBlock(book) {
 	const centre = HINGE + PAGE_HEIGHT / 2;
 	const parts = [
-		[PAGE_WIDTH + 0.1, 0.03, PAGE_HEIGHT + 0.12, COLOUR.cover, -0.015],
-		[PAGE_WIDTH + 0.1, 0.03, PAGE_HEIGHT + 0.12, COLOUR.coverBack, -0.05],
+		[PAGE_WIDTH + 0.26, 0.06, PAGE_HEIGHT + 0.28, COLOUR.cover, -0.03],
+		[PAGE_WIDTH + 0.26, 0.06, PAGE_HEIGHT + 0.28, COLOUR.coverBack, -0.095],
 		[PAGE_WIDTH, STACK, PAGE_HEIGHT, COLOUR.paperUnder, STACK / 2],
 	];
 	for (const [width, height, depth, colour, y] of parts) {
