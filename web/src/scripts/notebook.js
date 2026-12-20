@@ -724,11 +724,11 @@ function drawSheen() {
 	context.fillStyle = '#000';
 	context.fillRect(0, 0, 512, 256);
 	context.transform(1, 0, -0.5, 1, 64, 0); // slanted
-	const light = context.createLinearGradient(120, 0, 330, 0);
-	light.addColorStop(0, 'rgba(255,255,255,0)');
-	light.addColorStop(0.5, 'rgba(255,250,235,.2)');
-	light.addColorStop(0.62, 'rgba(210,225,255,.1)');
-	light.addColorStop(1, 'rgba(255,255,255,0)');
+	// A wide, soft band of the card's own colour, lighter: it reads as a gradient, not a glint.
+	const light = context.createLinearGradient(20, 0, 430, 0);
+	[0, 0.03, 0.1, 0.17, 0.2, 0.17, 0.1, 0.03, 0].forEach((alpha, index, all) =>
+		light.addColorStop(index / (all.length - 1), `rgba(238,246,170,${alpha})`)
+	);
 	context.fillStyle = light;
 	context.fillRect(-200, 0, 900, 256);
 	return band;
@@ -740,8 +740,8 @@ function drawSheetShadow() {
 	patch.width = 412;
 	patch.height = 564;
 	const context = patch.getContext('2d');
-	context.filter = 'blur(7px)';
-	context.fillStyle = 'rgba(38,35,46,.5)';
+	context.filter = 'blur(11px)';
+	context.fillStyle = 'rgba(38,35,46,.26)';
 	context.fillRect(18, 18, 376, 528);
 	return patch;
 }
