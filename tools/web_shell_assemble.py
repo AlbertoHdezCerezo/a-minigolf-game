@@ -4,11 +4,14 @@
     python3 tools/web_shell_assemble.py <src dir> <built dir> <out file>
 
 Takes <src dir>/shell.html and inlines what it points at, so the Godot export needs a single
-file: the compiled styles, the blueprints and the bundled notebook (from <built dir>), the
-script, and the fonts and pictures as data URIs. tools/build-web-shell.sh runs it.
+file: the compiled styles, the blueprints and the bundled script (from <built dir>), and the
+fonts and pictures as data URIs. It also checks the locales against the page.
+tools/build-web-shell.sh runs it.
 """
 
 import base64
+import html as entities
+import json
 import re
 import sys
 from pathlib import Path
@@ -36,30 +39,47 @@ def replace_once(text, marker, content):
     return text.replace(marker, content.strip())
 
 
+def check_locales(src, html):
+    """Every text key the page uses is in every locale, and the page's own text is the English one."""
+    locales = {path.stem: json.loads(path.read_text(encoding="utf-8")) for path in sorted((src / "locales").glob("*.json"))}
+    english = locales["en"]
+    for code, texts in locales.items():
+        if texts.keys() != english.keys():
+            raise SystemExit(f"locales/{code}.json: keys differ from en.json: {sorted(texts.keys() ^ english.keys())}")
+    used = set(re.findall(r'data-i18n="([\w.-]+)"', html))
+    for pairs in re.findall(r'data-i18n-attr="([^"]+)"', html):
+        used |= {pair.split(":")[1].strip() for pair in pairs.split(";")}
+    missing = used - english.keys()
+    if missing:
+        raise SystemExit(f"locales/en.json lacks keys the page uses: {sorted(missing)}")
+    # An element with a key holds only text, so its text runs up to the next tag.
+    for key, text in re.findall(r'data-i18n="([\w.-]+)"[^>]*>([^<]*)<', html):
+        if entities.unescape(text).strip() != english[key]:
+            raise SystemExit(f"shell.html: the text of {key!r} is not the one in locales/en.json")
+
+
 def assemble(src, built):
     html = (src / "shell.html").read_text(encoding="utf-8")
     css = (built / "shell.css").read_text(encoding="utf-8")
     css += (built / "blueprints.css").read_text(encoding="utf-8")
-    css = inline_files(css, r'url\("?((?:fonts/)?[\w.-]+\.(?:woff2|jpg|png))"?\)', src)
+    # The styles name the fonts from web/src/styles: the fonts are one folder up.
+    css = inline_files(css, r'url\("?((?:\.\./)?(?:fonts/)?[\w.-]+\.(?:woff2|jpg|png))"?\)', src / "styles")
     html = replace_once(html, "/* inline:shell.css */", css)
-    html = replace_once(html, "/* inline:shell.js */", (src / "shell.js").read_text(encoding="utf-8"))
     for name in ("aim", "power", "cancel", "rotate"):
         drawing = (built / f"{name}.svg").read_text(encoding="utf-8")
         html = replace_once(html, f"<!-- blueprint:{name} -->", drawing)
     html = inline_files(html, r'<img src="([\w.-]+\.(?:jpg|png))"', src)
+    check_locales(src, html)
     # The export is this one file: a link to anything beside it would lead nowhere.
     loose = re.findall(r'url\((?!["\']?(?:data:|#|%23))[^)]*\)|\bsrc="(?!data:|\$GODOT_URL")[^"]*"', html)
     if loose:
         raise SystemExit(f"not inlined: {sorted(set(loose))[:5]}")
-    # The notebook goes in after that check: it is code (three.js included), not markup. Inside a
-    # <script> the tag's own end must not appear, nor an HTML comment's start, which changes how
-    # the browser reads the rest. three.js's licence (MIT) asks to travel with every copy, so it
-    # leads the script as a comment.
-    licence = (built / "three-LICENSE.txt").read_text(encoding="utf-8").strip()
-    notebook = (built / "notebook.js").read_text(encoding="utf-8").replace("</script", "<\\/script")
-    if "<!--" in notebook:
-        raise SystemExit("notebook.js contains '<!--', which an inline script cannot hold")
-    html = replace_once(html, "/* inline:notebook.js */", f"/*\nthree.js\n\n{licence}\n*/\n{notebook}")
+    # The script goes in after that check: it is code, not markup. Inside a <script> the tag's own
+    # end must not appear, nor an HTML comment's start, which changes how the browser reads the rest.
+    script = (built / "shell.js").read_text(encoding="utf-8").replace("</script", "<\\/script")
+    if "<!--" in script:
+        raise SystemExit("shell.js contains '<!--', which an inline script cannot hold")
+    html = replace_once(html, "/* inline:shell.js */", script)
     # Godot fills in every $GODOT_ name it knows; anything else with that prefix is a mistake.
     known = {"PROJECT_NAME", "HEAD_INCLUDE", "URL", "CONFIG", "THREADS_ENABLED"}
     unknown = set(re.findall(r"\$GODOT_([A-Z_]+)", html)) - known
