@@ -81,6 +81,7 @@ const CARD_SECONDS = 0.9; // from put away to out, and back
 
 // ---- Page art, in pixels of a page's texture: three to a design pixel ----
 const PX = 3;
+const DOT_STEP = 16 * PX; // the dotted paper's grid, as in the page's own (`paper-grain`)
 const TEXTURE_WIDTH = PAGE_WIDTH * 100 * PX;
 const TEXTURE_HEIGHT = PAGE_HEIGHT * 100 * PX;
 const MARGIN = 34 * PX;
@@ -265,7 +266,7 @@ function loadBlueprint(blueprint, seconds) {
 
 // ---- Paper and ink, drawn on 2D canvases that become the pages' textures ----
 
-// Paper grain: fine dark and light speckles.
+// Paper grain: fine dark and light speckles, and a few short fibres.
 const grain = (function () {
 	const tile = document.createElement('canvas');
 	tile.width = tile.height = 256;
@@ -273,9 +274,20 @@ const grain = (function () {
 	const pixels = context.createImageData(256, 256);
 	for (let i = 0; i < pixels.data.length; i += 4) {
 		pixels.data.set(Math.random() < 0.5 ? [60, 60, 60] : [255, 255, 255], i);
-		pixels.data[i + 3] = Math.random() * 22;
+		pixels.data[i + 3] = Math.random() * 26;
 	}
 	context.putImageData(pixels, 0, 0);
+	context.strokeStyle = 'rgba(90,80,110,.1)';
+	context.lineWidth = 1;
+	for (let fibre = 0; fibre < 26; fibre++) {
+		const x = Math.random() * 256;
+		const y = Math.random() * 256;
+		const angle = Math.random() * 7;
+		context.beginPath();
+		context.moveTo(x, y);
+		context.lineTo(x + Math.cos(angle) * 9, y + Math.sin(angle) * 9);
+		context.stroke();
+	}
 	return tile;
 })();
 
@@ -291,6 +303,15 @@ function drawPaper(context) {
 	light.addColorStop(1, 'rgba(84,74,120,.1)');
 	context.fillStyle = light;
 	context.fillRect(0, 0, TEXTURE_WIDTH, TEXTURE_HEIGHT);
+	// Dotted paper.
+	context.fillStyle = 'rgba(58,54,71,.2)';
+	for (let y = DOT_STEP; y < TEXTURE_HEIGHT; y += DOT_STEP) {
+		for (let x = DOT_STEP; x < TEXTURE_WIDTH; x += DOT_STEP) {
+			context.beginPath();
+			context.arc(x, y, 0.8 * PX, 0, Math.PI * 2);
+			context.fill();
+		}
+	}
 }
 
 // The holes the wire goes through, cut out of the page along its top.
