@@ -1,6 +1,6 @@
 # Web shell
 
-The page the web build opens on (tickets #52 and #62): a landing screen under a night sky, the game's manual, and the frame the game runs in. On a wide screen the manual is a notebook whose pages turn; on a phone it is a sheet of text that slides over the page. Godot uses [`shell.html`](shell.html) as the Web preset's custom HTML shell and fills in its `$GODOT_` placeholders at export.
+The page the web build opens on (tickets #52 and #62): a landing screen under a night sky, the game's manual, and the frame the game runs in. On a wide screen the manual is a notebook whose pages turn; on a phone the same notebook comes up over the page. Godot uses [`shell.html`](shell.html) as the Web preset's custom HTML shell and fills in its `$GODOT_` placeholders at export.
 
 `shell.html` is built and committed. Edit the sources, then rebuild:
 

@@ -44,7 +44,8 @@ function startSheet(manual) {
 	openButton.addEventListener('click', () => show(true));
 	closeButton.addEventListener('click', () => show(false));
 	document.addEventListener('keydown', function (event) {
-		if (event.key === 'Escape' && 'manual' in body.dataset) {
+		// With the card out over the notebook, Escape is the card's: it goes back first.
+		if (event.key === 'Escape' && 'manual' in body.dataset && !('card' in body.dataset)) {
 			show(false);
 		}
 	});
@@ -129,12 +130,19 @@ function startNotebook(manual) {
 		leaf.addEventListener('transitionend', finish);
 		window.setTimeout(finish, SETTLE_MS);
 		// The next frame: the leaf's starting --turn must be painted before it can ease away from it.
-		requestAnimationFrame(() => pull(complete ? 1 : 0));
+		// By then the fallback above may have settled the turn (a tab in the background).
+		requestAnimationFrame(function () {
+			if (turn) {
+				pull(complete ? 1 : 0);
+			}
+		});
 	}
 
 	function turnTo(target) {
 		if (begin(target)) {
-			// Read the layout so the leaf's starting place is taken in before it moves.
+			// Held, the leaf jumps to its starting place without easing; reading the layout takes
+			// that place in before release() lets it ease away.
+			stack.dataset.held = '';
 			void stack.offsetHeight;
 			release(true);
 		}
@@ -149,6 +157,11 @@ function startNotebook(manual) {
 	});
 	stack.addEventListener('pointermove', function (event) {
 		if (!drag) {
+			return;
+		}
+		// The button was let go outside the notebook, where no pointerup reaches the stack.
+		if (!drag.held && event.buttons === 0) {
+			drag = null;
 			return;
 		}
 		const travelled = drag.y - event.clientY;
@@ -208,7 +221,8 @@ function startNotebook(manual) {
 			// The page is already settling from the last pull: let it land.
 			return;
 		}
-		wheelled += (turn.forward ? event.deltaY : -event.deltaY) / stack.getBoundingClientRect().height;
+		const step = (turn.forward ? event.deltaY : -event.deltaY) / stack.getBoundingClientRect().height;
+		wheelled = Math.min(Math.max(wheelled + step, 0), 1);
 		pull(wheelled);
 		window.clearTimeout(wheelRest);
 		wheelRest = window.setTimeout(() => release(turn.progress >= TURN_AT), WHEEL_REST_MS);

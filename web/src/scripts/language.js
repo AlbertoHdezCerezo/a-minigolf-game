@@ -6,9 +6,11 @@ import es from '../locales/es.json';
 
 const LOCALES = { en, es, de };
 const FALLBACK = 'en';
-const STORAGE_KEY = 'language';
+const STORAGE_KEY = 'a-minigolf-game.language';
 // How far into the notebook's turn (see --animate-flip) the text changes: when it is edge-on.
 const SWAP_AFTER_MS = 340;
+// Longer than the turn (--animate-flip): the fallback when no animationend comes.
+const FLIP_MS = 1200;
 
 const listeners = [];
 let current = FALLBACK;
@@ -70,9 +72,20 @@ export function startLanguages() {
 	const notebook = document.getElementById('notebook');
 	const still = window.matchMedia('(prefers-reduced-motion: reduce)');
 
+	// The notes are out under the pointer, with the keyboard's focus, or after a tap (data-open):
+	// the styles show them, this keeps aria-expanded saying the same.
+	function sync() {
+		const out = picker.hasAttribute('data-open') || picker.matches(':hover, :focus-within');
+		toggle.setAttribute('aria-expanded', String(out));
+	}
+
 	function setOpen(open) {
 		picker.toggleAttribute('data-open', open);
-		toggle.setAttribute('aria-expanded', String(open));
+		// Put away, the notes must not stay out on the focus a tap left behind.
+		if (!open && picker.contains(document.activeElement)) {
+			document.activeElement.blur();
+		}
+		sync();
 	}
 
 	// The notebook turns once around itself and the text changes mid-turn, when the page is
@@ -88,7 +101,9 @@ export function startLanguages() {
 		}
 		body.dataset.flipping = '';
 		window.setTimeout(() => apply(code), SWAP_AFTER_MS);
-		notebook.addEventListener('animationend', () => delete body.dataset.flipping, { once: true });
+		const done = () => delete body.dataset.flipping;
+		notebook.addEventListener('animationend', done, { once: true });
+		window.setTimeout(done, FLIP_MS);
 	}
 
 	// The pointer and the keyboard's focus open the notes through CSS; a tap needs this.
@@ -105,6 +120,11 @@ export function startLanguages() {
 			setOpen(false);
 		}
 	});
+
+	for (const type of ['pointerenter', 'pointerleave', 'focusin', 'focusout']) {
+		// The next frame: the focus has landed by then.
+		picker.addEventListener(type, () => requestAnimationFrame(sync));
+	}
 
 	apply(preferredLanguage());
 }
