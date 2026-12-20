@@ -872,11 +872,9 @@ async function start(renderer, canvas) {
 	const sheetShadow = textureOf(drawSheetShadow(), 1);
 	const sheets = [];
 	for (let index = 0; index < pageCount; index++) {
+		// Blank until paint() has drawn them.
 		const pageTexture = textureOf(sheetCanvas().sheet, anisotropy);
-		const tabCanvas = document.createElement('canvas');
-		tabCanvas.width = (TAB_SHOWN + TAB_HIDDEN) * 100 * PX;
-		tabCanvas.height = TAB_HEIGHT * 100 * PX;
-		const tabTexture = textureOf(tabCanvas, anisotropy);
+		const tabTexture = textureOf(document.createElement('canvas'), anisotropy);
 		const tabTop = HINGE + TAB_FIRST + index * TAB_STEP;
 		const left = -PAGE_WIDTH / 2;
 		const pageStrip = stripGeometry(left, -left, HINGE, HINGE + PAGE_HEIGHT);
@@ -902,9 +900,7 @@ async function start(renderer, canvas) {
 			pageStrip,
 			tabStrip,
 			tab,
-			tabCanvas,
-			tabTexture,
-			pageTexture,
+			face: pageSides.children[0].material,
 			materials: [...pageSides.children.map((mesh) => mesh.material), tab.material],
 			turned: 0, // 0 = lying on the notebook, 1 = folded all the way over the wire and under it
 			target: 0,
@@ -924,45 +920,74 @@ async function start(renderer, canvas) {
 
 	let live = null; // the page whose blueprints keep moving: one page only, the last that has any
 	let painting = 0;
+	let turnAfterPaint = false; // a change of language asked for the notebook's turn
+	const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+	// The new pages are drawn, and sent to the graphics card a page to a frame, before anything
+	// shows or turns: swapping them in later is then free, so the turn runs without a stutter.
 	async function paint() {
 		const round = ++painting;
 		const pages = readManual(manual);
 		const flags = await loadFlags();
 		let moving = null;
 		const ready = [];
-		live = null;
+		const fresh = [];
+		const send = function (canvas) {
+			const texture = textureOf(canvas, anisotropy);
+			fresh.push(texture);
+			return texture;
+		};
 		for (const [index, page] of pages.entries()) {
 			const sheet = sheets[index];
 			const blueprints = page.entries.filter((entry) => entry.drawing).map((entry) => readBlueprint(entry.drawing));
 			// The page opens on each blueprint a little way into its loop, so none starts out empty.
 			const pictures = await Promise.all(blueprints.map((blueprint) => loadBlueprint(blueprint, blueprint.seconds * 0.4)));
-			if (round !== painting) {
-				return; // the language changed again meanwhile: that round paints
-			}
-			const drawn = fitPage(page, pictures, flags);
-			if (blueprints.length > 0 && !reducedMotion.matches) {
-				moving = { index, blueprints, drawn, texture: sheet.pageTexture, busy: false };
-			}
-			ready.push(function () {
-				sheet.pageTexture.image = drawn.sheet;
-				sheet.pageTexture.needsUpdate = true;
+			const drawn = round === painting ? fitPage(page, pictures, flags) : null;
+			if (drawn) {
+				const pageTexture = send(drawn.sheet);
+				const tabCanvas = document.createElement('canvas');
+				tabCanvas.width = (TAB_SHOWN + TAB_HIDDEN) * 100 * PX;
+				tabCanvas.height = TAB_HEIGHT * 100 * PX;
+				drawTab(tabCanvas.getContext('2d'), textOf(tabLabels[index]), COLOUR.tabs[index % COLOUR.tabs.length]);
+				const tabTexture = send(tabCanvas);
 				if (blueprints.length > 0 && !reducedMotion.matches) {
 					// Redrawn many times a second: skip the smaller copies a still texture would get.
-					sheet.pageTexture.generateMipmaps = false;
-					sheet.pageTexture.minFilter = LinearFilter;
+					pageTexture.generateMipmaps = false;
+					pageTexture.minFilter = LinearFilter;
+					moving = { index, blueprints, drawn, texture: pageTexture, busy: false };
 				}
-				drawTab(sheet.tabCanvas.getContext('2d'), textOf(tabLabels[index]), COLOUR.tabs[index % COLOUR.tabs.length]);
-				sheet.tabTexture.needsUpdate = true;
-			});
+				renderer.initTexture(pageTexture);
+				renderer.initTexture(tabTexture);
+				ready.push(function () {
+					sheet.face.map.dispose();
+					sheet.face.map = pageTexture;
+					sheet.tab.material.map.dispose();
+					sheet.tab.material.map = tabTexture;
+				});
+				await nextFrame();
+			}
+			if (round !== painting) {
+				fresh.forEach((texture) => texture.dispose());
+				return; // the language changed again meanwhile: that round paints
+			}
 		}
-		const face = drawCardFace(cardElement);
+		const faceTexture = send(drawCardFace(cardElement));
+		renderer.initTexture(faceTexture);
+		await nextFrame();
+		if (round !== painting) {
+			fresh.forEach((texture) => texture.dispose());
+			return;
+		}
 		// Shown by frame(): at once, or, while the notebook turns, when its back is to the reader.
 		repaint = function () {
 			ready.forEach((show) => show());
-			cardFace.image = face;
-			cardFace.needsUpdate = true;
+			card.material[0].map.dispose();
+			card.material[0].map = faceTexture;
 			live = moving;
 		};
+		if (turnAfterPaint) {
+			turnAfterPaint = false;
+			spin = 0;
+		}
 		changed = true;
 	}
 
@@ -1105,8 +1130,9 @@ async function start(renderer, canvas) {
 	let spinLift = 0; // it rises off the desk to turn, and lands again
 	let repaint = null; // new text, waiting for the notebook to show its back
 	new MutationObserver(function () {
+		// The turn begins once the new pages are ready (paint): nothing heavy is left to do in it.
 		if ('flipping' in body.dataset && spin >= SPIN_SECONDS && !reducedMotion.matches) {
-			spin = 0;
+			turnAfterPaint = true;
 		}
 	}).observe(body, { attributes: true, attributeFilter: ['data-flipping'] });
 	onLanguageChange(paint);
@@ -1194,6 +1220,11 @@ async function start(renderer, canvas) {
 	let hovered = false;
 	function blueprintsInView() {
 		if (!live || live.busy || sheets.some((sheet) => sheet.turned !== sheet.target)) {
+			return false;
+		}
+		// Each redraw sends a whole page to the graphics card: not while the notebook or the card
+		// turns, which would stutter.
+		if (spin < SPIN_SECONDS || (cardOut > 0 && cardOut < 1)) {
 			return false;
 		}
 		// Once the game runs it gets the frames: the blueprints only move under the pointer.
