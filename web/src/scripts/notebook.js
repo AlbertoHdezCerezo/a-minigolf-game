@@ -1099,7 +1099,7 @@ async function start(renderer, canvas) {
 
 	// ---- A change of language: the notebook turns once around itself (language.js) ----
 
-	const SPIN_SECONDS = 0.95;
+	const SPIN_SECONDS = 1.05;
 	let spin = SPIN_SECONDS;
 	let spinTurn = 0; // the turn so far, in radians
 	let spinLift = 0; // it rises off the desk to turn, and lands again
@@ -1110,9 +1110,6 @@ async function start(renderer, canvas) {
 		}
 	}).observe(body, { attributes: true, attributeFilter: ['data-flipping'] });
 	onLanguageChange(paint);
-	// Leans back a touch before it turns, and swings a little past the full turn before it settles.
-	const BACK = 1.1;
-	const wind = (t) => (t < 0.5 ? (4 * t * t * ((BACK + 1) * 2 * t - BACK)) / 2 : ((2 * t - 2) ** 2 * ((BACK + 1) * (2 * t - 2) + BACK) + 2) / 2);
 
 	function turnAround(seconds) {
 		if (spin >= SPIN_SECONDS) {
@@ -1121,7 +1118,7 @@ async function start(renderer, canvas) {
 		spin = Math.min(SPIN_SECONDS, spin + seconds);
 		const done = spin >= SPIN_SECONDS;
 		const along = spin / SPIN_SECONDS;
-		spinTurn = done ? 0 : wind(along) * Math.PI * 2;
+		spinTurn = done ? 0 : ease(along) * Math.PI * 2;
 		spinLift = done ? 0 : Math.sin(along * Math.PI) ** 2 * 0.7;
 		pivot.rotation.z = spinTurn;
 		return true;
@@ -1161,17 +1158,20 @@ async function start(renderer, canvas) {
 		const pace = ease(cardOut);
 		const out = pace * pace; // how far it has travelled to its place on top
 		const apart = 6.75 * pace * (1 - pace) ** 2; // 0, up to 1 a third of the way, back to 0
-		const flip = smooth(Math.max(0, (pace - 0.15) / 0.85));
+		const flip = smooth(Math.min(1, Math.max(0, (pace - 0.05) / 0.75)));
+		const rise = Math.max(0, (pace - 0.1) / 0.9);
 		const awayZ = CARD_AWAY.z - (1 - slip) * 0.7 + CARD_PEEK * cardPeek;
 		const awayTurn = CARD_AWAY.turn + (1 - slip) * 0.07;
 		card.visible = cardSlip > 0;
 		card.position.set(
 			lookAt.x + CARD_AWAY.x + (CARD_OUT.x - CARD_AWAY.x) * out,
 			// Under the notebook when put away; in an arc high over it on the way to the front.
-			-0.3 + out * 0.87 + Math.sin(pace * Math.PI) ** 2 * 1.5 + spinLift,
+			-0.3 + out * 0.87 + Math.sin(rise * Math.PI) ** 2 * 1.9 + spinLift,
 			lookAt.z + awayZ + (CARD_OUT.z - awayZ) * out + CARD_CLEAR * apart
 		);
-		card.rotation.set(flip * Math.PI * 2, awayTurn + (CARD_OUT.turn - awayTurn) * out, spinTurn, 'YXZ');
+		// It turns over away from the notebook: the edge that was under it dips first, so the card
+		// never passes through the notebook on its way round.
+		card.rotation.set(-flip * Math.PI * 2, awayTurn + (CARD_OUT.turn - awayTurn) * out, spinTurn, 'YXZ');
 		sheenTexture.offset.x = (eye.x - home.x) * 0.16 + (eye.z - home.z) * 0.08 + cardOut * 1.5;
 		// The notebook draws back from a card that peeks, and lies back down under one that is out.
 		pivot.position.z -= BOOK_PEEK * cardPeek * (1 - out) + BOOK_CLEAR * apart;
