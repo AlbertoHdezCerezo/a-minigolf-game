@@ -218,13 +218,6 @@
 	writing-mode: vertical-rl;
 }
 
-/* The language in use carries a tick. */
-@utility language-tick {
-	&[aria-pressed="true"]::before {
-		content: "\2713\00a0";
-	}
-}
-
 @utility scrollbar-thin {
 	scrollbar-width: thin;
 	scrollbar-color: rgb(38 35 46 / 0.3) transparent;

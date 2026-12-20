@@ -1,5 +1,5 @@
-// The page's languages: fills every text from the chosen locale, and runs the sticky notes that
-// choose one. English is also in the markup, so the page reads before this runs.
+// The page's languages: fills every text from the chosen locale, and runs the flags on the
+// notebook's page that choose one. English is also in the markup, so the page reads before this runs.
 import de from '../locales/de.json';
 import en from '../locales/en.json';
 import es from '../locales/es.json';
@@ -67,26 +67,9 @@ function apply(code) {
 
 export function startLanguages() {
 	const body = document.body;
-	const picker = document.getElementById('languages');
-	const toggle = document.getElementById('language-toggle');
+	const flags = document.getElementById('languages');
 	const notebook = document.getElementById('notebook');
 	const still = window.matchMedia('(prefers-reduced-motion: reduce)');
-
-	// The notes are out under the pointer, with the keyboard's focus, or after a tap (data-open):
-	// the styles show them, this keeps aria-expanded saying the same.
-	function sync() {
-		const out = picker.hasAttribute('data-open') || picker.matches(':hover, :focus-within');
-		toggle.setAttribute('aria-expanded', String(out));
-	}
-
-	function setOpen(open) {
-		picker.toggleAttribute('data-open', open);
-		// Put away, the notes must not stay out on the focus a tap left behind.
-		if (!open && picker.contains(document.activeElement)) {
-			document.activeElement.blur();
-		}
-		sync();
-	}
 
 	// The notebook turns once around itself and the text changes mid-turn, when the page is
 	// edge-on. With reduced motion, or the notebook put away, the text just changes.
@@ -106,25 +89,12 @@ export function startLanguages() {
 		window.setTimeout(done, FLIP_MS);
 	}
 
-	// The pointer and the keyboard's focus open the notes through CSS; a tap needs this.
-	toggle.addEventListener('click', () => setOpen(!picker.hasAttribute('data-open')));
-	picker.addEventListener('click', function (event) {
+	flags.addEventListener('click', function (event) {
 		const button = event.target.closest('[data-language]');
 		if (button) {
 			choose(button.dataset.language);
-			setOpen(false);
 		}
 	});
-	document.addEventListener('click', function (event) {
-		if (!picker.contains(event.target)) {
-			setOpen(false);
-		}
-	});
-
-	for (const type of ['pointerenter', 'pointerleave', 'focusin', 'focusout']) {
-		// The next frame: the focus has landed by then.
-		picker.addEventListener(type, () => requestAnimationFrame(sync));
-	}
 
 	apply(preferredLanguage());
 }
