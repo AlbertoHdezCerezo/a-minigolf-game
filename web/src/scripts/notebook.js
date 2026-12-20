@@ -103,7 +103,7 @@ const FIGURE_HEIGHT = (FIGURE_WIDTH * 2) / 3;
 const TEXT_SCALES = [1, 0.94, 0.88, 0.82, 0.76];
 const DISPLAY = '"Josefin Sans"';
 const TYPED = '"IBM Plex Mono"';
-const HAND = 'Gaegu';
+const HAND = 'Gochi Hand';
 
 // The palette of theme.css, for what is painted on a canvas or lit in the scene.
 const COLOUR = {
@@ -592,7 +592,7 @@ function drawTab(context, label, colour) {
 	context.rotate(-Math.PI / 2);
 	context.fillStyle = COLOUR.ink;
 	context.textAlign = 'center';
-	setType(context, 700, 18 * PX, HAND);
+	setType(context, 400, 18 * PX, HAND);
 	context.fillText(label, 0, 0);
 	context.restore();
 }
@@ -900,7 +900,7 @@ async function start(renderer, canvas) {
 	sheen.position.y = 0.002;
 	card.add(sheen);
 	// The fonts must be in before any text is drawn on a canvas.
-	const fonts = [`300 30px ${DISPLAY}`, `400 30px ${DISPLAY}`, `400 30px ${TYPED}`, `700 30px ${HAND}`];
+	const fonts = [`300 30px ${DISPLAY}`, `400 30px ${DISPLAY}`, `400 30px ${TYPED}`, `400 30px ${HAND}`];
 	await Promise.all(fonts.map((font) => document.fonts.load(font)));
 
 	const anisotropy = renderer.capabilities.getMaxAnisotropy();

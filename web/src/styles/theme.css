@@ -80,7 +80,7 @@
 
 	--font-display: "Josefin Sans", system-ui, sans-serif;
 	--font-typed: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-	--font-hand: "Gaegu", "Comic Sans MS", cursive;
+	--font-hand: "Gochi Hand", "Comic Sans MS", cursive;
 
 
 	/* The type scale, named by what the text is. */
@@ -125,7 +125,7 @@
 	--text-hand: calc(var(--u) * 18);
 	--text-hand--line-height: 1;
 	--text-hand--letter-spacing: 0;
-	--text-hand--font-weight: 700;
+	--text-hand--font-weight: 400;
 	/* The card's name, and the two typed lines at its foot. */
 	--text-card-name: calc(var(--u) * 15);
 	--text-card-name--line-height: 1;
