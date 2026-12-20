@@ -71,6 +71,7 @@ export function startLanguages() {
 	const notebook = document.getElementById('notebook');
 	const still = window.matchMedia('(prefers-reduced-motion: reduce)');
 	const wide = window.matchMedia('(min-width: 64rem)');
+	let turning = 0;
 
 	// The notebook turns once around itself and the text changes mid-turn, when the page is
 	// edge-on. With reduced motion, or the notebook put away, the text just changes.
@@ -91,9 +92,11 @@ export function startLanguages() {
 		} else {
 			window.setTimeout(() => apply(code), SWAP_AFTER_MS);
 		}
+		// One turn at a time: an earlier turn's timer must not end this one early.
+		window.clearTimeout(turning);
 		const done = () => delete body.dataset.flipping;
 		notebook.addEventListener('animationend', done, { once: true });
-		window.setTimeout(done, FLIP_MS);
+		turning = window.setTimeout(done, FLIP_MS);
 	}
 
 	flags.addEventListener('click', function (event) {
