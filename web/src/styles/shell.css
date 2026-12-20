@@ -22,6 +22,8 @@
 @custom-variant page-current (&:where([data-page="current"]));
 @custom-variant page-under (&:where([data-page="under"]));
 /* While a finger or the wheel holds the page, it follows without easing. */
+/* The notebook and the card are drawn in 3D (notebook.js): their own elements go unseen. */
+@custom-variant drawn (&:where([data-notebook] *));
 @custom-variant held (&:where([data-held], [data-held] *));
 
 @font-face {
