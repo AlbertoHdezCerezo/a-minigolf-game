@@ -1130,7 +1130,9 @@ async function start(renderer, canvas) {
 	// ---- The card: it slips out once the notebook is in, peeks under the pointer, and flips to
 	// the front when its element in the page is opened (card.js) ----
 
-	const CARD_AFTER = 2.2; // seconds into the entrance
+	// Seconds into the entrance: once the notebook has finished rising off the desk. Sooner, the
+	// card slid out while the notebook still rose and its shadow grew, which read as a pulse.
+	const CARD_AFTER = LIFT_AFTER + LIFT_SECONDS;
 	let cardPeek = 0; // 0..1: how far the pointer has drawn it out
 	let cardOut = 0; // 0 = put away, 1 = out in front
 	let cardSlip = reducedMotion.matches ? 1 : 0; // 0 = still hidden under the notebook, 1 = in its place
