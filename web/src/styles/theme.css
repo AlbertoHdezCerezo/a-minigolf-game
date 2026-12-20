@@ -172,15 +172,16 @@
 	--animate-notebook-enter: notebook-enter 1.9s 0.5s backwards;
 	--animate-notebook-open: notebook-enter 1.5s backwards;
 	--animate-card-slip: card-slip 0.7s var(--ease-spring) 2.5s backwards;
+	--animate-note-slip: note-slip 0.7s var(--ease-settle) 3s backwards;
 	--animate-card-rise: card-rise 0.7s var(--ease-spring) 1.6s backwards;
 	/* Stars: some fade in and out, some only pulse. Each group runs on its own clock. */
-	--animate-star-fade-a: star-fade 11s ease-in-out infinite;
-	--animate-star-fade-b: star-fade 14s ease-in-out -5s infinite;
-	--animate-star-fade-c: star-fade 17s ease-in-out -9s infinite;
-	--animate-star-fade-d: star-fade 13s ease-in-out -2s infinite;
-	--animate-star-pulse-a: star-pulse 3.8s ease-in-out infinite alternate;
-	--animate-star-pulse-b: star-pulse 5.2s ease-in-out -1.5s infinite alternate;
-	--animate-star-pulse-c: star-pulse 6.6s ease-in-out -3s infinite alternate;
+	--animate-star-fade-a: star-fade 7s ease-in-out infinite;
+	--animate-star-fade-b: star-fade 9s ease-in-out -5s infinite;
+	--animate-star-fade-c: star-fade 11s ease-in-out -9s infinite;
+	--animate-star-fade-d: star-fade 8s ease-in-out -2s infinite;
+	--animate-star-pulse-a: star-pulse 2.4s ease-in-out infinite alternate;
+	--animate-star-pulse-b: star-pulse 3.1s ease-in-out -1.5s infinite alternate;
+	--animate-star-pulse-c: star-pulse 3.9s ease-in-out -3s infinite alternate;
 
 	@keyframes rise {
 		from {
@@ -236,6 +237,17 @@
 		}
 	}
 
+	/* Unseen while it waits (the notebook is not there to hide it yet), then out from under it. */
+	@keyframes note-slip {
+		from {
+			transform: translateX(-105%);
+			opacity: 0;
+		}
+		2% {
+			opacity: 1;
+		}
+	}
+
 	@keyframes star-fade {
 		0%,
 		38% {
@@ -252,7 +264,7 @@
 
 	@keyframes star-pulse {
 		from {
-			opacity: 0.4;
+			opacity: 0.12;
 		}
 	}
 }
