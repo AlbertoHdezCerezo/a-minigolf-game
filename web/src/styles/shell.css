@@ -17,7 +17,7 @@
 @custom-variant manual-open (&:where([data-manual], [data-manual] *));
 @custom-variant card-open (&:where([data-card], [data-card] *));
 @custom-variant flipping (&:where([data-flipping], [data-flipping] *));
-/* A notebook page's place in the stack (wide screens): the one being read, and the one a turn
+/* A notebook page's place in the stack: the one being read, and the one a turn
    is uncovering. A page that is neither is put away. */
 @custom-variant page-current (&:where([data-page="current"]));
 @custom-variant page-under (&:where([data-page="under"]));
