@@ -58,10 +58,15 @@ def check_locales(src, html):
             raise SystemExit(f"shell.html: the text of {key!r} is not the one in locales/en.json")
 
 
+def trim_zeros(css):
+    """`css` with the zeros no number needs: 20.00% is 20%, 89.80deg is 89.8deg."""
+    return re.sub(r"(?<=\d)\.(\d*?)0+(?!\d)", lambda found: f".{found[1]}" if found[1] else "", css)
+
+
 def assemble(src, built):
     html = (src / "shell.html").read_text(encoding="utf-8")
     css = (built / "shell.css").read_text(encoding="utf-8")
-    css += (built / "blueprints.css").read_text(encoding="utf-8")
+    css += trim_zeros((built / "blueprints.css").read_text(encoding="utf-8"))
     # The styles name the fonts from web/src/styles: the fonts are one folder up.
     css = inline_files(css, r'url\("?((?:\.\./)?(?:fonts/)?[\w.-]+\.(?:woff2|jpg|png))"?\)', src / "styles")
     html = replace_once(html, "/* inline:shell.css */", css)
