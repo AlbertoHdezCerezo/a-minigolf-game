@@ -18,6 +18,7 @@ import {
 	CylinderGeometry,
 	DirectionalLight,
 	DoubleSide,
+	Euler,
 	ExtrudeGeometry,
 	FrontSide,
 	Group,
@@ -29,6 +30,7 @@ import {
 	PCFSoftShadowMap,
 	PerspectiveCamera,
 	PlaneGeometry,
+	Quaternion,
 	RepeatWrapping,
 	Scene,
 	Shape,
@@ -78,6 +80,11 @@ const CARD_CORNER = 0.1;
 // brought out over the middle of the desk.
 const CARD_AWAY = { x: 0.175, z: 1.675, turn: 0.017 };
 const CARD_OUT = { x: 0, z: 0, turn: REST_TURN }; // out, it lies as the notebook does at rest
+const PENCIL_FACE = 0.5; // how the pencil lies: a yellow face and a black one toward the reader
+const PENCIL_DIP = 0.3; // how far an end dips, and how far it rolls, to the view's lean
+const PENCIL_ROLL = 5;
+const COUNTER = 2; // how hard a thing leans against the view: 2 mirrors the view's own lean
+const GROUND = -0.31; // where the shadows fall: just under the covers
 const CARD_PEEK = 0.14; // under the pointer the card comes this much further out
 const BOOK_PEEK = 0.1; // and the notebook draws back this much
 const CARD_SECONDS = 0.85;
@@ -113,9 +120,13 @@ const COLOUR = {
 	blueprint: '#2747a6',
 	blueprintPaper: '#edf2fb',
 	wire: '#c9ccd3',
-	inkSoft: '#6b6675',
-	card: '#fdfaf1',
-	avatar: '#d9d3e6',
+	card: '#b9c76a',
+	cardEdge: '#a3b157',
+	cardSoft: '#55603a',
+	avatar: '#dfe6b4',
+	ball: '#f4f3f8',
+	dimple: '#bdb9cc',
+	flag: '#f2542d',
 	tabs: ['#b9c76a', '#f1dc6b', '#f0a384', '#b9aee6'],
 };
 
@@ -566,21 +577,71 @@ function drawShapes(context, drawing, x, y, width) {
 	context.restore();
 }
 
+// The game's name as the page's title writes it: a golf ball for its O and a flag for its F.
+// `x` is its left end, or its middle when `centred`.
+function drawTitle(context, x, y, size, spacing, centred = false) {
+	setType(context, 400, size, DISPLAY, spacing);
+	context.textAlign = 'left';
+	const gap = size * spacing;
+	const ball = size * 0.78;
+	const flag = size * 0.46;
+	const parts = ['A MINIG', 'L', ' GAME'].map((text) => ({ text, width: context.measureText(text).width }));
+	let at = centred ? x - (parts.reduce((sum, part) => sum + part.width, 0) + ball + flag + gap * 2) / 2 : x;
+	const ink = context.fillStyle;
+	context.fillText(parts[0].text, at, y);
+	at += parts[0].width;
+	// The ball, with the dimples of the title's own.
+	const scale = ball / 24;
+	context.save();
+	context.translate(at, y + size * 0.04 - ball);
+	context.scale(scale, scale);
+	context.beginPath();
+	context.arc(12, 12, 11.5, 0, Math.PI * 2);
+	context.fillStyle = COLOUR.ball;
+	context.fill();
+	context.clip();
+	context.fillStyle = COLOUR.dimple;
+	for (const dimple of document.querySelectorAll('#ball-glyph ellipse')) {
+		const [cx, cy, rx, ry] = ['cx', 'cy', 'rx', 'ry'].map((name) => Number(dimple.getAttribute(name)));
+		const turn = (parseFloat(dimple.getAttribute('transform').slice(7)) * Math.PI) / 180;
+		context.beginPath();
+		context.ellipse(cx, cy, rx, ry, turn, 0, Math.PI * 2);
+		context.fill();
+	}
+	context.restore();
+	at += ball + gap;
+	context.fillStyle = ink;
+	context.fillText(parts[1].text, at, y);
+	at += parts[1].width;
+	// The flag: a pole of the text's colour and a pennant.
+	const unit = (size * 0.74) / 24;
+	context.save();
+	context.translate(at, y + size * 0.02 - size * 0.74);
+	context.scale(unit, unit);
+	context.fillRect(0.55, 0, 1.9, 24);
+	context.fillStyle = COLOUR.flag;
+	context.fill(new Path2D('M3.2 1L14.5 6.2L3.2 11.4Z'));
+	context.restore();
+	at += flag + gap;
+	context.fillStyle = ink;
+	context.fillText(parts[2].text, at, y);
+}
+
 // The card's face, laid out as shell.html lays out #card (in design pixels).
 function drawCardFace(card) {
 	const { face, context } = cardCanvas();
 	const say = (key) => textOf(card.querySelector(`[data-i18n="${key}"]`)).toUpperCase();
-	const [level, ...icons] = card.querySelectorAll('svg');
+	const level = card.querySelector('svg');
+	const icons = card.querySelectorAll('ul svg');
 	// The hole's outline, faint, as a passport's background.
-	context.globalAlpha = 0.16;
-	context.strokeStyle = COLOUR.blueprint;
+	context.globalAlpha = 0.22;
+	context.strokeStyle = COLOUR.cardSoft;
 	drawShapes(context, level, 179, -4, 164);
 	context.globalAlpha = 1;
 	context.textBaseline = 'alphabetic';
 	context.fillStyle = COLOUR.ink;
-	setType(context, 400, 11, DISPLAY, 0.2);
-	context.fillText('A MINIGOLF GAME', 14, 25);
-	context.fillStyle = COLOUR.inkSoft;
+	drawTitle(context, 14, 25, 11, 0.2);
+	context.fillStyle = COLOUR.cardSoft;
 	setType(context, 400, 7.5, TYPED, 0.08);
 	context.textAlign = 'right';
 	context.fillText(`${say('card.passport')} \u00b7 \u00a9 2026`, 329, 24);
@@ -589,7 +650,7 @@ function drawCardFace(card) {
 	context.beginPath();
 	context.roundRect(14, 38, 81, 106, [40.5, 40.5, 0, 0]);
 	context.fill();
-	context.fillStyle = COLOUR.inkSoft;
+	context.fillStyle = COLOUR.cardSoft;
 	context.textAlign = 'center';
 	setType(context, 300, 24, DISPLAY, 0.2);
 	context.fillText('AH', 57, 100);
@@ -612,13 +673,11 @@ function drawCardFace(card) {
 	return face;
 }
 
-// Its back: the same paper, with the game's name.
+// Its back: the same card, with the game's name.
 function drawCardBack() {
 	const { face, context } = cardCanvas();
-	context.fillStyle = COLOUR.inkSoft;
-	context.textAlign = 'center';
-	setType(context, 300, 15, DISPLAY, 0.4);
-	context.fillText('A MINIGOLF GAME', 171.5, 114);
+	context.fillStyle = COLOUR.cardSoft;
+	drawTitle(context, 171.5, 114, 15, 0.4, true);
 	return face;
 }
 
@@ -705,6 +764,9 @@ async function start(renderer, canvas) {
 	const home = new Vector3();
 	const eye = new Vector3();
 	const eyeTarget = new Vector3();
+	let reach = 1; // from the eye's home to the point it looks at
+	const counter = new Euler();
+	const counterTurn = new Quaternion();
 	// The whole notebook hangs from a pivot at its own centre, so it can slide and turn about itself.
 	const pivot = new Group();
 	const book = new Group();
@@ -733,23 +795,23 @@ async function start(renderer, canvas) {
 	scene.add(sun);
 	const ground = new Mesh(new PlaneGeometry(60, 60), new ShadowMaterial({ opacity: SHADOW, depthWrite: false }));
 	ground.rotation.x = -Math.PI / 2;
-	ground.position.y = -0.31; // just under the covers
+	ground.position.y = GROUND;
 	ground.receiveShadow = true;
 	scene.add(ground);
 
 	buildBlock(book);
 	buildWire(book);
-	buildPencil(book);
+	const pencil = buildPencil(book);
 
-	// The card: a thin slab with its face up, its back down and paper edges.
+	// The card: a thin slab with its face up, its back down and edges of its own colour.
 	const cardElement = document.getElementById('card');
-	const paperEdge = new MeshLambertMaterial({ color: COLOUR.board });
+	const cardEdge = new MeshLambertMaterial({ color: COLOUR.cardEdge });
 	const cardFace = textureOf(cardCanvas().face, renderer.capabilities.getMaxAnisotropy());
 	const cardBack = textureOf(drawCardBack(), renderer.capabilities.getMaxAnisotropy());
 	const card = new Mesh(cardGeometry(), [
 		new MeshLambertMaterial({ map: cardFace }),
 		new MeshLambertMaterial({ map: cardBack }),
-		paperEdge,
+		cardEdge,
 	]);
 	card.castShadow = card.receiveShadow = true;
 	scene.add(card);
@@ -1064,8 +1126,7 @@ async function start(renderer, canvas) {
 		const out = ease(Math.max(0, (cardOut - 0.22) / 0.78));
 		const apart = clear * (1 - out);
 		const awayZ = CARD_AWAY.z - (1 - slip) * 0.7 + CARD_PEEK * cardPeek + CARD_CLEAR * apart;
-		// Under the pointer it turns its own way, against the notebook, and lifts one corner.
-		const awayTurn = CARD_AWAY.turn + (1 - slip) * 0.07 + 0.055 * cardPeek;
+		const awayTurn = CARD_AWAY.turn + (1 - slip) * 0.07;
 		card.visible = cardSlip > 0;
 		card.position.set(
 			lookAt.x + CARD_AWAY.x + (CARD_OUT.x - CARD_AWAY.x) * out,
@@ -1073,14 +1134,28 @@ async function start(renderer, canvas) {
 			-0.3 + out * 0.87 + Math.sin(out * Math.PI) * 1.3 + spinLift,
 			lookAt.z + awayZ + (CARD_OUT.z - awayZ) * out
 		);
-		card.rotation.set(out * Math.PI * 2, awayTurn + (CARD_OUT.turn - awayTurn) * out, spinTurn + 0.05 * cardPeek * (1 - out), 'YXZ');
+		card.rotation.set(out * Math.PI * 2, awayTurn + (CARD_OUT.turn - awayTurn) * out, spinTurn, 'YXZ');
 		sheenTexture.offset.x = (eye.x - home.x) * 0.16 + (eye.z - home.z) * 0.08 + cardOut * 1.5;
 		// The notebook draws back from a card that peeks, and lies back down under one that is out.
 		pivot.position.z -= BOOK_PEEK * cardPeek * (1 - out) + BOOK_CLEAR * apart;
-		// Under a card that is out, the notebook lies turned the other way.
-		if (entrance >= ENTRANCE_END) {
-			pivot.rotation.y = REST_TURN * (1 - 2 * out);
-		}
+		// The view leans toward the pointer, and all it shows leans with it. The card leans the other
+		// way from the notebook: put away it is the card that goes against the view, and out it is
+		// the notebook. Whichever does sinks by as much as its corners rise, so the two never meet.
+		const leanX = (COUNTER * (eye.z - home.z)) / reach;
+		const leanZ = (-COUNTER * (eye.x - home.x)) / reach;
+		const rise = (width, height) => (Math.abs(Math.sin(leanZ)) * width + Math.abs(Math.sin(leanX)) * height) / 2;
+		const cardSink = rise(CARD_WIDTH, CARD_HEIGHT) * (1 - out);
+		const bookSink = rise(PAGE_WIDTH + 0.26, PAGE_HEIGHT) * out;
+		counter.set(leanX * (1 - out), 0, leanZ * (1 - out));
+		card.quaternion.premultiply(counterTurn.setFromEuler(counter));
+		card.position.y -= cardSink;
+		pivot.rotation.x = leanX * out;
+		pivot.rotation.z = spinTurn + leanZ * out;
+		pivot.position.y -= bookSink;
+		ground.position.y = GROUND - Math.max(cardSink, bookSink);
+		// The pencil is loose in the wire: as the view leans one end dips, and it rolls a little.
+		pencil.rotation.y = (PENCIL_DIP * (eye.x - home.x)) / reach;
+		pencil.rotation.x = PENCIL_FACE + (PENCIL_ROLL * (eye.z - home.z)) / reach;
 		return before !== cardPeek + cardOut + cardSlip || spin < SPIN_SECONDS;
 	}
 
@@ -1140,7 +1215,6 @@ async function start(renderer, canvas) {
 		}
 		pivot.position.z = pageCentre + slideBy;
 		pivot.position.y = restLift + spinLift;
-		moving = moveCard(seconds) || moving;
 		// The view leans toward the pointer, for depth (not for whoever asked for less motion).
 		const lean = reducedMotion.matches ? 0 : 1;
 		eyeTarget.set(home.x + pointer.x * 3.4 * lean, home.y, home.z + pointer.y * 3 * lean);
@@ -1148,6 +1222,7 @@ async function start(renderer, canvas) {
 			eye.lerp(eyeTarget, 1 - Math.exp(-3.7 * seconds));
 			moving = true;
 		}
+		moving = moveCard(seconds) || moving;
 		// As often as the pictures load: each redraw starts the next.
 		if (blueprintsInView()) {
 			redrawBlueprints();
@@ -1173,6 +1248,7 @@ async function start(renderer, canvas) {
 		renderer.setSize(width, height, false);
 		camera.aspect = width / height;
 		const distance = height / unit / (2 * Math.tan((camera.fov * Math.PI) / 360));
+		reach = distance;
 		home.set(lookAt.x, lookAt.y + distance * Math.cos(TILT), lookAt.z + distance * Math.sin(TILT));
 		eye.copy(home);
 		camera.updateProjectionMatrix();
@@ -1281,9 +1357,10 @@ function buildPencil(book) {
 		pencil.add(mesh);
 	}
 	pencil.rotation.z = -Math.PI / 2; // lying along the wire, the eraser to the left
-	pencil.rotation.x = 0.5; // a yellow face and a black one toward the reader
+	pencil.rotation.x = PENCIL_FACE;
 	pencil.position.set(-0.01, 0.2, -0.01); // centred on the wire, end to end
 	book.add(pencil);
+	return pencil;
 }
 
 function textureOf(source, anisotropy) {
