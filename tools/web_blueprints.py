@@ -25,7 +25,7 @@ BALL_RADIUS = 6.5  # screen pixels
 CANCEL_RADIUS = 0.45  # ground units
 MAX_POWER_DRAG = 1.6  # ground units
 SAMPLES = 180  # per loop, before the straight runs are dropped
-FONT = "font-family=\"'Courier Prime', 'Courier New', monospace\" font-size=\"11\" letter-spacing=\"1\""
+FONT = "font-family=\"'IBM Plex Mono', ui-monospace, Menlo, monospace\" font-size=\"11\" letter-spacing=\"1\""
 POINTER = (
     f'<polygon points="0,0 0,17 4.6,13 7.8,20 10.6,18.8 7.4,12 13,12" fill="{BALL_FILL}" '
     f'stroke="{LINE}" stroke-width="1.3" stroke-linejoin="round"/>'
@@ -166,23 +166,26 @@ class Figure:
             f'fill="{FLAG}"/>'
         )
 
-    def label(self, x, y, text, css_class="", centred=False):
+    def label(self, x, y, key, text, css_class="", centred=False):
+        """A typed label. `key` names its text in web/src/locales, for the other languages."""
         width = len(text) * 7.3
         left = x - width / 2 if centred else x
         self.extent += [(left, y - 10), (left + width, y + 2)]
         anchor = ' text-anchor="middle"' if centred else ""
         named = f' class="{css_class}"' if css_class else ""
         self.parts.append(
-            f'<text{named} x="{x:.1f}" y="{y:.1f}"{anchor} {FONT} fill="{LINE}">{text}</text>'
+            f'<text{named} data-i18n="blueprint.{key}" x="{x:.1f}" y="{y:.1f}"{anchor} {FONT} '
+            f'fill="{LINE}">{text}</text>'
         )
 
-    def svg(self, description):
+    def svg(self, key, description):
         xs = [point[0] for point in self.extent]
         ys = [point[1] for point in self.extent]
         pad = 22
         box = f"{min(xs) - pad:.0f} {min(ys) - pad:.0f} {max(xs) - min(xs) + 2 * pad:.0f} {max(ys) - min(ys) + 2 * pad:.0f}"
         return (
-            f'<svg role="img" aria-label="{description}" viewBox="{box}" '
+            f'<svg role="img" aria-label="{description}" '
+            f'data-i18n-attr="aria-label:blueprint.{key}" viewBox="{box}" '
             f'class="size-full">{"".join(self.parts)}</svg>\n'
         )
 
@@ -399,9 +402,10 @@ def aim(sheet):
         (0.55, (away, 1.45)),
     ]
     centre = add_shot(figure, sheet, "bp-aim", ball, 0.25, keys, 0.07, 0.55, cup, 0.86, 9, sinks=True)
-    figure.label(centre[0] - 70, centre[1] - 52, "AIM")
-    figure.label(centre[0] - 112, centre[1] + 34, "DRAG")
+    figure.label(centre[0] - 70, centre[1] - 52, "aim.aim", "AIM")
+    figure.label(centre[0] - 112, centre[1] + 34, "aim.drag", "DRAG")
     return figure.svg(
+        "aim.description",
         "Blueprint: dragging back from the ball aims an arrow the opposite way; "
         "on release the ball rolls to the flag"
     )
@@ -420,9 +424,10 @@ def power(sheet):
     add_shot(figure, sheet, "bp-long", (3.2, 3.7), 0.25, keys(1.6), 0.08, 0.46, (3.2, 0.5), 0.84, 8)
     short_end = project(0.8, 5.6)
     long_end = project(3.2, 5.6)
-    figure.label(short_end[0] - 58, short_end[1] + 30, "SHORT DRAG")
-    figure.label(long_end[0] - 20, long_end[1] + 38, "LONG DRAG")
+    figure.label(short_end[0] - 58, short_end[1] + 30, "power.short", "SHORT DRAG")
+    figure.label(long_end[0] - 20, long_end[1] + 38, "power.long", "LONG DRAG")
     return figure.svg(
+        "power.description",
         "Blueprint: two balls, a short drag and a long drag; "
         "the long drag sends its ball much further"
     )
@@ -441,10 +446,11 @@ def cancel(sheet):
         f'<line x1="{centre[0] + 16:.1f}" y1="{centre[1] + 8:.1f}" x2="{centre[0] + 56:.1f}" '
         f'y2="{centre[1] + 46:.1f}" stroke="{LINE}" stroke-width="1"/>'
     )
-    figure.label(centre[0] + 60, centre[1] + 54, "CANCEL RING")
+    figure.label(centre[0] + 60, centre[1] + 54, "cancel.ring", "CANCEL RING")
     no_shot = sheet.steps("bp-cancel-note", 7, lambda u: f"opacity:{1 if 0.64 <= u < 0.9 else 0}")
-    figure.label(centre[0] + 60, centre[1] + 72, "NO SHOT", no_shot)
+    figure.label(centre[0] + 60, centre[1] + 72, "cancel.none", "NO SHOT", no_shot)
     return figure.svg(
+        "cancel.description",
         "Blueprint: the drag comes back inside the ring around the ball; "
         "on release the ball does not move"
     )
@@ -542,8 +548,11 @@ def rotate(sheet):
     # Keep the hole in the middle of the frame, whatever sticks out on one side.
     half = max(abs(x - centre[0]) for x, _ in figure.extent)
     figure.extent += [(centre[0] - half, centre[1]), (centre[0] + half, centre[1])]
-    figure.label(centre[0], start[1] + 44, "DOUBLE CLICK + DRAG", centred=True)
-    return figure.svg("Blueprint: a double click and a drag turn the hole a quarter turn, and back")
+    figure.label(centre[0], start[1] + 44, "rotate.gesture", "DOUBLE CLICK + DRAG", centred=True)
+    return figure.svg(
+        "rotate.description",
+        "Blueprint: a double click and a drag turn the hole a quarter turn, and back",
+    )
 
 
 def main():
