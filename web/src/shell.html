@@ -136,7 +136,8 @@
 				     phone it waits under the screen and "Manual" brings it up over the page. -->
 				<article id="manual" aria-label="Manual" data-i18n-attr="aria-label:manual.label" class="fixed top-full left-1/2 z-30 ml-4 h-150 w-80 -translate-x-1/2 translate-y-8 -rotate-1 manual-unit transition-[top,translate] duration-500 ease-spring perspective-distant manual-open:top-1/2 manual-open:-translate-y-1/2 max-lg:manual-open:transition-none max-lg:manual-open:motion-safe:animate-notebook-open motion-reduce:transition-none lg:absolute lg:top-1/2 lg:z-10 lg:ml-0 lg:h-132 lg:w-94 lg:-translate-x-42.5 lg:-translate-y-74 lg:transition-none lg:motion-safe:animate-notebook-enter">
 					<div id="notebook" class="relative size-full transform-3d lg:drawn:opacity-0 flipping:animate-flip motion-reduce:animate-none">
-						<!-- The sheets under the page being read. -->
+						<!-- The red hard cover behind everything, then the sheets under the page being read. -->
+						<div aria-hidden="true" class="absolute -inset-1 translate-3 rounded-control bg-cover shadow-note"></div>
 						<div aria-hidden="true" class="absolute inset-0 translate-2 bg-paper-under"></div>
 						<div aria-hidden="true" class="absolute inset-0 translate-1 bg-paper-under"></div>
 
