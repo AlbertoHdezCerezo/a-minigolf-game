@@ -22,15 +22,17 @@
 	</head>
 	<body class="overflow-hidden bg-page font-typed text-body text-ink">
 		<!-- The sky: one group of stars stays lit, the others fade or pulse, each on its own clock. -->
-		<div aria-hidden="true" class="pointer-events-none fixed inset-0 night-sky">
-			<div class="absolute top-0 left-0 size-px stars-still"></div>
-			<div class="absolute top-0 left-0 size-px stars-fade-a animate-star-fade-a motion-reduce:animate-none"></div>
-			<div class="absolute top-0 left-0 size-px stars-fade-b animate-star-fade-b motion-reduce:animate-none"></div>
-			<div class="absolute top-0 left-0 size-px stars-fade-c animate-star-fade-c motion-reduce:animate-none"></div>
-			<div class="absolute top-0 left-0 size-px stars-fade-d animate-star-fade-d motion-reduce:animate-none"></div>
-			<div class="absolute top-0 left-0 size-0.5 rounded-round stars-pulse-a animate-star-pulse-a motion-reduce:animate-none"></div>
-			<div class="absolute top-0 left-0 size-0.5 rounded-round stars-pulse-b animate-star-pulse-b motion-reduce:animate-none"></div>
-			<div class="absolute top-0 left-0 size-0.5 rounded-round stars-pulse-c animate-star-pulse-c motion-reduce:animate-none"></div>
+		<div aria-hidden="true" class="pointer-events-none fixed inset-0 night-sky motion-safe:animate-sky-in">
+			<div class="motion-safe:animate-stars-in">
+				<div class="absolute top-0 left-0 size-px stars-still"></div>
+				<div class="absolute top-0 left-0 size-px stars-fade-a animate-star-fade-a motion-reduce:animate-none"></div>
+				<div class="absolute top-0 left-0 size-px stars-fade-b animate-star-fade-b motion-reduce:animate-none"></div>
+				<div class="absolute top-0 left-0 size-px stars-fade-c animate-star-fade-c motion-reduce:animate-none"></div>
+				<div class="absolute top-0 left-0 size-px stars-fade-d animate-star-fade-d motion-reduce:animate-none"></div>
+				<div class="absolute top-0 left-0 size-0.5 rounded-round stars-pulse-a animate-star-pulse-a motion-reduce:animate-none"></div>
+				<div class="absolute top-0 left-0 size-0.5 rounded-round stars-pulse-b animate-star-pulse-b motion-reduce:animate-none"></div>
+				<div class="absolute top-0 left-0 size-0.5 rounded-round stars-pulse-c animate-star-pulse-c motion-reduce:animate-none"></div>
+			</div>
 		</div>
 
 		<main class="relative h-dvh overflow-hidden lg:flex">
