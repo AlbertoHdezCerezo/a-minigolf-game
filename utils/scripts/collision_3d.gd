@@ -4,6 +4,9 @@ extends RefCounted
 ## reads its own with `from_body()` and applies its own rules to them: what counts as ground,
 ## which hits are worth a signal. ARC-08.
 
+## The metadata entry by which a body names the kind of surface it is, as a StringName.
+const SURFACE_META: StringName = &"surface"
+
 ## Where the body touches the surface.
 var point: Vector3 = Vector3.ZERO
 ## The surface's normal at the contact, pointing towards the body.
@@ -14,6 +17,8 @@ var velocity: Vector3 = Vector3.ZERO
 var speed: float = 0.0
 ## What the body touched. It may be freed later: check `is_instance_valid()` on a kept record.
 var collider: Object = null
+## The kind of surface touched, as its body names it; empty when it names none.
+var surface: StringName = &""
 
 
 ## Every contact of `body` in this physics step. Call it from the body's `_integrate_forces()`;
@@ -32,8 +37,20 @@ static func from_body(body: RigidBody3D, velocity_before: Vector3) -> Array[Coll
 		collision.velocity = velocity_before
 		collision.speed = -velocity_before.dot(collision.normal)
 		collision.collider = body_physics_state.get_contact_collider_object(contact)
+		collision.surface = surface_of(collision.collider)
 		collisions.append(collision)
 	return collisions
+
+
+## The kind of surface a body is, as it names itself; empty when it names none, or names it
+## with something that is not a name.
+static func surface_of(collider: Object) -> StringName:
+	if collider == null or not collider.has_meta(SURFACE_META):
+		return &""
+	var surface_name: Variant = collider.get_meta(SURFACE_META)
+	if surface_name is StringName or surface_name is String:
+		return surface_name
+	return &""
 
 
 ## The body's state in the physics engine, or null when the body is in no physics space.
