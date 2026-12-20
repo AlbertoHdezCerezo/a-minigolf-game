@@ -17,6 +17,7 @@ tools/build-web-shell.sh --check  # fail if it is out of date
 | `src/styles/sky.css` | The stars |
 | `src/scripts/shell.js` | The entry script: loads the game, starts it on Play, sizes the canvas |
 | `src/scripts/manual.js` | The manual: the phone's sheet, the notebook's page turns |
+| `src/scripts/notebook.js` | Draws the notebook and the card in 3D on a wide screen (three.js) |
 | `src/scripts/language.js` | Fills the page's text from a locale and runs the language notes |
 | `src/scripts/card.js` | The author's card |
 | `src/locales/*.json` | The page's text, one file per language |
@@ -25,7 +26,9 @@ tools/build-web-shell.sh --check  # fail if it is out of date
 | `tools/web_blueprints.py` | Draws the manual's four animated blueprints |
 | `tools/web_shell_assemble.py` | Inlines everything into the one file and checks the locales |
 
-The build needs Node (Tailwind and esbuild, pinned in `package-lock.json`) and Python 3. Exporting the game needs neither. The page loads no library: the notebook, the sky and every animation are HTML and CSS.
+The build needs Node (Tailwind, esbuild and three.js, pinned in `package-lock.json`) and Python 3. Exporting the game needs neither.
+
+**Notebook.** The notebook and the card are plain HTML and CSS: that is what a phone shows, and what a browser without WebGL shows. On a wide screen `notebook.js` draws the same two in 3D with three.js on a canvas over them, and the HTML ones turn invisible but keep taking the clicks, swipes and keys. The blueprints' labels are part of the drawings and stay in English.
 
 **Styles.** Sizes are in design pixels (`--u`): on a wide screen the page is one 1280 × 800 composition that scales with the window, and one step of Tailwind's spacing scale is four of them. Markup uses the tokens named by role (`bg-paper`, `text-heading`), never a raw colour or size; a new value goes into `theme.css` first.
 
@@ -40,5 +43,6 @@ Everything here allows commercial use without royalties (GDD PLAT-09).
 | Josefin Sans, light and regular (Latin subset) | `src/fonts/josefin-sans-latin-*.woff2` | The Josefin Sans Project Authors | SIL Open Font License 1.1, in [`src/fonts/josefin-sans-OFL.txt`](src/fonts/josefin-sans-OFL.txt) | [@fontsource/josefin-sans 5.3.1](https://www.npmjs.com/package/@fontsource/josefin-sans/v/5.3.1) |
 | IBM Plex Mono, regular and bold (Latin subset) | `src/fonts/ibm-plex-mono-latin-*.woff2` | IBM Corp. | SIL Open Font License 1.1, in [`src/fonts/ibm-plex-mono-OFL.txt`](src/fonts/ibm-plex-mono-OFL.txt) | [@fontsource/ibm-plex-mono 5.3.2](https://www.npmjs.com/package/@fontsource/ibm-plex-mono/v/5.3.2) |
 | Gaegu, bold (Latin subset) | `src/fonts/gaegu-latin-700-normal.woff2` | The Gaegu Project Authors | SIL Open Font License 1.1, in [`src/fonts/gaegu-OFL.txt`](src/fonts/gaegu-OFL.txt) | [@fontsource/gaegu 5.3.1](https://www.npmjs.com/package/@fontsource/gaegu/v/5.3.1) |
+| three.js 0.170.0 (the parts the notebook uses) | bundled into `shell.html` | Three.js Authors | MIT; the licence text is embedded with it | [three 0.170.0](https://www.npmjs.com/package/three/v/0.170.0) |
 
-All are embedded in `shell.html`, which the licence allows. Josefin Sans declares a Reserved Font Name; the files here are Fontsource's Latin subsets, unchanged. The cover picture, the blueprints, the notebook, the card and the paper textures are made for this game. Tailwind CSS and esbuild (both MIT) are build tools: none of their code ships beyond the generated styles and the bundled script.
+All are embedded in `shell.html`, which the licence allows. Josefin Sans declares a Reserved Font Name; the files here are Fontsource's Latin subsets, unchanged. The cover picture, the blueprints, the notebook, the card and the paper textures are made for this game. three.js is bundled into the script with its licence text. Tailwind CSS and esbuild (both MIT) are build tools: none of their code ships beyond the generated styles and the bundled script.

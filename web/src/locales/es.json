@@ -49,16 +49,5 @@
 	"ai.title": "Manifiesto IA",
 	"ai.people": "Hecho por personas",
 	"ai.helped": "Dónde ayudó la IA",
-	"ai.not": "Dónde no",
-	"blueprint.aim.aim": "APUNTA",
-	"blueprint.aim.drag": "ARRASTRA",
-	"blueprint.aim.description": "Plano: al arrastrar desde la bola, una flecha apunta al lado contrario; al soltar, la bola rueda hasta la bandera",
-	"blueprint.power.short": "CORTO",
-	"blueprint.power.long": "LARGO",
-	"blueprint.power.description": "Plano: dos bolas, un arrastre corto y uno largo; el largo manda su bola mucho más lejos",
-	"blueprint.cancel.ring": "ANILLO",
-	"blueprint.cancel.none": "SIN GOLPE",
-	"blueprint.cancel.description": "Plano: el arrastre vuelve al anillo que rodea la bola; al soltar, la bola no se mueve",
-	"blueprint.rotate.gesture": "DOBLE CLIC + ARRASTRA",
-	"blueprint.rotate.description": "Plano: un doble clic y un arrastre giran el hoyo un cuarto de vuelta, y de vuelta"
+	"ai.not": "Dónde no"
 }

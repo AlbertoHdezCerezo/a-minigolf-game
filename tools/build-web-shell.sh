@@ -5,8 +5,8 @@
 #   tools/build-web-shell.sh --check  fail if web/shell.html is not what the sources build
 #
 # The built file is committed, so exporting the game needs none of this. Run it after changing
-# anything in web/src or tools/web_blueprints.py. Needs Node (Tailwind and esbuild, pinned in
-# web/package-lock.json) and Python 3.
+# anything in web/src or tools/web_blueprints.py. Needs Node (Tailwind, esbuild and three.js,
+# pinned in web/package-lock.json) and Python 3.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -32,7 +32,7 @@ done
 version_of() {
 	node -p "try { require('./web/$1').$2.version } catch (error) { '' }"
 }
-for package in tailwindcss esbuild; do
+for package in tailwindcss esbuild three; do
 	wanted="$(version_of package-lock.json "packages['node_modules/$package']")"
 	installed="$(version_of "node_modules/$package/package.json" "valueOf()")"
 	if [[ -z "$installed" || "$installed" != "$wanted" ]]; then
@@ -49,9 +49,11 @@ if ! (cd web && node_modules/.bin/tailwindcss --input src/styles/shell.css --out
 	cat "$built/tailwind.log" >&2
 	exit 1
 fi
-# The page's scripts and its locales, as one script.
+# The page's scripts, its locales and the parts of three.js the notebook uses, as one script.
+# three.js's licence goes with it.
+cp web/node_modules/three/LICENSE "$built/three-LICENSE.txt"
 if ! (cd web && node_modules/.bin/esbuild src/scripts/shell.js --bundle --minify --format=iife \
-	--target=es2020 --log-level=warning --outfile="$built/shell.js") 2>"$built/esbuild.log"; then
+	--target=es2020 --legal-comments=inline --log-level=warning --outfile="$built/shell.js") 2>"$built/esbuild.log"; then
 	cat "$built/esbuild.log" >&2
 	exit 1
 fi

@@ -49,16 +49,5 @@
 	"ai.title": "AI Manifest",
 	"ai.people": "Made by people",
 	"ai.helped": "Where AI helped",
-	"ai.not": "Where it did not",
-	"blueprint.aim.aim": "AIM",
-	"blueprint.aim.drag": "DRAG",
-	"blueprint.aim.description": "Blueprint: dragging back from the ball aims an arrow the opposite way; on release the ball rolls to the flag",
-	"blueprint.power.short": "SHORT DRAG",
-	"blueprint.power.long": "LONG DRAG",
-	"blueprint.power.description": "Blueprint: two balls, a short drag and a long drag; the long drag sends its ball much further",
-	"blueprint.cancel.ring": "CANCEL RING",
-	"blueprint.cancel.none": "NO SHOT",
-	"blueprint.cancel.description": "Blueprint: the drag comes back inside the ring around the ball; on release the ball does not move",
-	"blueprint.rotate.gesture": "DOUBLE CLICK + DRAG",
-	"blueprint.rotate.description": "Blueprint: a double click and a drag turn the hole a quarter turn, and back"
+	"ai.not": "Where it did not"
 }

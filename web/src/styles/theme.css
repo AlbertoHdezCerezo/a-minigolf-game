@@ -198,9 +198,18 @@
 			transform: translateY(110dvh) rotate(-9deg);
 			animation-timing-function: cubic-bezier(0.2, 0.8, 0.25, 1);
 		}
-		62% {
-			transform: rotate(5deg);
-			animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1);
+		55% {
+			transform: rotate(6deg);
+			animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1);
+		}
+		/* It straightens past straight, and swings back. */
+		80% {
+			transform: rotate(-2deg);
+			animation-timing-function: ease-in-out;
+		}
+		92% {
+			transform: rotate(0.6deg);
+			animation-timing-function: ease-in-out;
 		}
 		to {
 			transform: none;
@@ -210,18 +219,18 @@
 	/* Unseen while it waits its turn: the notebook that hides it has not landed yet. */
 	@keyframes card-slip {
 		from {
-			transform: translateY(calc(var(--u) * -46));
+			transform: translateY(calc(var(--u) * -46)) rotate(9deg);
 			opacity: 0;
 		}
 		1% {
-			transform: translateY(calc(var(--u) * -46));
+			transform: translateY(calc(var(--u) * -46)) rotate(9deg);
 			opacity: 1;
 		}
 	}
 
 	@keyframes card-rise {
 		from {
-			transform: translateY(calc(var(--u) * 60));
+			transform: translateY(calc(var(--u) * 60)) rotate(8deg);
 		}
 	}
 

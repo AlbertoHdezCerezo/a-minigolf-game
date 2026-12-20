@@ -79,7 +79,9 @@ def assemble(src, built):
     script = (built / "shell.js").read_text(encoding="utf-8").replace("</script", "<\\/script")
     if "<!--" in script:
         raise SystemExit("shell.js contains '<!--', which an inline script cannot hold")
-    html = replace_once(html, "/* inline:shell.js */", script)
+    # three.js's licence (MIT) asks to travel with every copy: it goes in above the script.
+    licence = (built / "three-LICENSE.txt").read_text(encoding="utf-8").strip()
+    html = replace_once(html, "/* inline:shell.js */", f"/*\nthree.js\n\n{licence}\n*/\n{script}")
     # Godot fills in every $GODOT_ name it knows; anything else with that prefix is a mistake.
     known = {"PROJECT_NAME", "HEAD_INCLUDE", "URL", "CONFIG", "THREADS_ENABLED"}
     unknown = set(re.findall(r"\$GODOT_([A-Z_]+)", html)) - known
