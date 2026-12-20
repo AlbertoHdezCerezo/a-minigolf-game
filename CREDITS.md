@@ -35,9 +35,8 @@ Every font, sound, texture and model that was not made for this game is listed h
 
 | Asset | Files | Author | Licence | Source |
 |---|---|---|---|---|
-| Courier Prime, regular and bold (Latin subset) | `web/src/fonts/courier-prime-latin-*.woff2` | The Courier Prime Project Authors | SIL Open Font License 1.1, in [`web/src/fonts/courier-prime-OFL.txt`](web/src/fonts/courier-prime-OFL.txt) | [@fontsource/courier-prime 5.3.1](https://www.npmjs.com/package/@fontsource/courier-prime/v/5.3.1) |
-| Archivo, regular, bold and extra bold (Latin subset) | `web/src/fonts/archivo-latin-*.woff2` | The Archivo Project Authors | SIL Open Font License 1.1, in [`web/src/fonts/archivo-OFL.txt`](web/src/fonts/archivo-OFL.txt) | [@fontsource/archivo 5.3.1](https://www.npmjs.com/package/@fontsource/archivo/v/5.3.1) |
-| Caveat, bold (Latin subset) | `web/src/fonts/caveat-latin-700-normal.woff2` | The Caveat Project Authors | SIL Open Font License 1.1, in [`web/src/fonts/caveat-OFL.txt`](web/src/fonts/caveat-OFL.txt) | [@fontsource/caveat 5.3.1](https://www.npmjs.com/package/@fontsource/caveat/v/5.3.1) |
-| three.js 0.170.0 (the parts the manual's notebook uses) | bundled into `web/shell.html` | Three.js Authors | MIT; the licence text is embedded with it | [three 0.170.0](https://www.npmjs.com/package/three/v/0.170.0) |
+| Josefin Sans, light and regular (Latin subset) | `web/src/fonts/josefin-sans-latin-*.woff2` | The Josefin Sans Project Authors | SIL Open Font License 1.1, in [`web/src/fonts/josefin-sans-OFL.txt`](web/src/fonts/josefin-sans-OFL.txt) | [@fontsource/josefin-sans 5.3.1](https://www.npmjs.com/package/@fontsource/josefin-sans/v/5.3.1) |
+| IBM Plex Mono, regular and bold (Latin subset) | `web/src/fonts/ibm-plex-mono-latin-*.woff2` | IBM Corp. | SIL Open Font License 1.1, in [`web/src/fonts/ibm-plex-mono-OFL.txt`](web/src/fonts/ibm-plex-mono-OFL.txt) | [@fontsource/ibm-plex-mono 5.3.2](https://www.npmjs.com/package/@fontsource/ibm-plex-mono/v/5.3.2) |
+| Gaegu, bold (Latin subset) | `web/src/fonts/gaegu-latin-700-normal.woff2` | The Gaegu Project Authors | SIL Open Font License 1.1, in [`web/src/fonts/gaegu-OFL.txt`](web/src/fonts/gaegu-OFL.txt) | [@fontsource/gaegu 5.3.1](https://www.npmjs.com/package/@fontsource/gaegu/v/5.3.1) |
 
 These are part of the web build's page (`web/shell.html`); [`web/README.md`](web/README.md) says how it is built.
