@@ -105,7 +105,7 @@
 /* The binding: a row of punched holes, and a pair of wire loops through each. One tile is one
    hole; the row repeats it across the page's top. */
 @utility binding-holes {
-	background-image: radial-gradient(calc(var(--u) * 7) 50% at center, var(--color-punch) 96%, transparent);
+	background-image: radial-gradient(circle calc(var(--u) * 4.5) at center, var(--color-punch) 96%, transparent);
 	background-size: calc(var(--u) * 30) 100%;
 	background-position: center;
 }
