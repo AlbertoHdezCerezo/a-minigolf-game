@@ -1,0 +1,244 @@
+/* The web shell's design tokens (ticket #62): a night sky, a paper notebook and a few sticky notes.
+   Colours follow GDD ART-01 where the game sets them (the dusk sky, the flag); the paper, the
+   blueprints and the notes are the shell's own.
+
+   Rules:
+   - Tailwind's own colours, fonts, type scale, radii and shadows are wiped: only these tokens exist.
+   - The palette (--mg-*) is plain CSS. Markup never uses it: it uses the semantic tokens below
+     (page, paper, ink, accent, …), which point at it.
+   - Sizes are counted in design pixels (--u). On a phone one design pixel is a CSS pixel. On a
+     wide screen the page is one composition of 1280 x 800 design pixels that grows and shrinks
+     with the window, so every spacing and type token scales with it. */
+
+:root {
+	--u: 0.0625rem;
+
+	/* night: the sky, from its top to the horizon */
+	--mg-night-950: #07060c;
+	--mg-night-900: #110e20;
+	--mg-night-800: #1f1838;
+	/* dusk: the game's own sky colour (ART-01), behind the picture and the game */
+	--mg-dusk-700: #3a3647;
+	/* ink: text on paper */
+	--mg-ink-900: #26232e;
+	--mg-ink-500: #6b6675;
+	/* paper: the notebook's sheets */
+	--mg-paper-50: #f8f4e9;
+	--mg-paper-200: #e9e3d3;
+	--mg-paper-400: #cfc7b2;
+	/* blueprint: the manual's drawings */
+	--mg-blueprint-600: #2747a6;
+	--mg-blueprint-50: #edf2fb;
+	/* flag: the game's flag (ART-01), the one accent */
+	--mg-flag-500: #f2542d;
+	/* notes: the sticky notes and the notebook's tabs */
+	--mg-moss-300: #b9c76a;
+	--mg-sun-200: #f6e68f;
+	--mg-sun-300: #f1dc6b;
+	--mg-sun-400: #e9d25c;
+	--mg-coral-300: #f0a384;
+	--mg-lilac-200: #d9d3e6;
+	--mg-lilac-300: #b9aee6;
+	/* metal: the binding's wire and the pencil's band */
+	--mg-metal-100: #e9e9ee;
+	--mg-metal-400: #8b8b96;
+	--mg-metal-500: #6f6f7b;
+	/* pencil */
+	--mg-pencil-300: #f3c53d;
+	--mg-pencil-500: #e0ae22;
+	--mg-eraser-300: #e58f86;
+	--mg-wood-200: #e3c9a0;
+	/* ball: the golf ball in the title */
+	--mg-ball-50: #f4f3f8;
+	--mg-ball-300: #bdb9cc;
+	--mg-white: #fff;
+}
+
+/* A wide screen: the design pixel follows the window, within limits so that zooming the page
+   still makes its text bigger. */
+@media (width >= 64rem) {
+	:root {
+		--u: clamp(0.05rem, min(0.125dvh, 0.078125vw), 0.09375rem);
+	}
+}
+
+@theme inline {
+	--color-*: initial;
+	--font-*: initial;
+	--text-*: initial;
+	--radius-*: initial;
+	--shadow-*: initial;
+	--drop-shadow-*: initial;
+	--tracking-*: initial;
+	--leading-*: initial;
+	--font-weight-*: initial;
+	--ease-*: initial;
+	--animate-*: initial;
+
+	/* One step of Tailwind's spacing scale is four design pixels: w-91 is 364 of them. */
+	--spacing: calc(var(--u) * 4);
+
+	--font-display: "Josefin Sans", system-ui, sans-serif;
+	--font-typed: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+	--font-hand: "Gaegu", "Comic Sans MS", cursive;
+
+
+	/* The type scale, named by what the text is. */
+	--text-title: calc(var(--u) * 24);
+	--text-title--line-height: 1;
+	--text-title--letter-spacing: 0.4em;
+	--text-title--font-weight: 300;
+	/* A large heading: the initials that stand in for the author's picture. */
+	--text-heading: calc(var(--u) * 24);
+	--text-heading--line-height: 1.1;
+	--text-heading--letter-spacing: 0.2em;
+	--text-heading--font-weight: 300;
+	--text-page-heading: calc(var(--u) * 19);
+	--text-page-heading--line-height: 1.1;
+	--text-page-heading--letter-spacing: 0.2em;
+	--text-page-heading--font-weight: 300;
+	--text-page-subheading: calc(var(--u) * 11);
+	--text-page-subheading--line-height: 1.25;
+	--text-page-subheading--letter-spacing: 0.2em;
+	--text-page-subheading--font-weight: 400;
+	--text-page-lead: calc(var(--u) * 13);
+	--text-page-lead--line-height: 1.3;
+	--text-body: calc(var(--u) * 15);
+	--text-body--line-height: 1.55;
+	--text-page-body: calc(var(--u) * 10);
+	--text-page-body--line-height: 1.5;
+	--text-label: calc(var(--u) * 11);
+	--text-label--line-height: 1.2;
+	--text-label--letter-spacing: 0.08em;
+	--text-page-label: calc(var(--u) * 7.5);
+	--text-page-label--line-height: 1.2;
+	--text-page-label--letter-spacing: 0.1em;
+	--text-button: calc(var(--u) * 16);
+	--text-button--line-height: 1;
+	--text-button--letter-spacing: 0.24em;
+	--text-button--font-weight: 400;
+	--text-credit: calc(var(--u) * 11);
+	--text-credit--line-height: 1;
+	--text-credit--letter-spacing: 0.3em;
+	--text-credit--font-weight: 300;
+	/* Handwriting: the notes, the tabs and the author's name. */
+	--text-hand: calc(var(--u) * 18);
+	--text-hand--line-height: 1;
+	--text-hand--letter-spacing: 0;
+	--text-hand--font-weight: 700;
+	/* The card's name, and the two typed lines at its foot. */
+	--text-card-name: calc(var(--u) * 15);
+	--text-card-name--line-height: 1;
+	--text-card-name--letter-spacing: 0.12em;
+	--text-card-name--font-weight: 400;
+	--text-card-code: calc(var(--u) * 9.5);
+	--text-card-code--line-height: 1.3;
+	--text-card-code--letter-spacing: 0.14em;
+
+	--radius-control: calc(var(--u) * 4);
+	--radius-note: calc(var(--u) * 3);
+	--radius-card: calc(var(--u) * 10);
+	--radius-frame: calc(var(--u) * 22);
+	--radius-round: 9999px;
+
+	--shadow-note: 0 calc(var(--u) * 2) calc(var(--u) * 5) rgb(0 0 0 / 0.35);
+	--shadow-sheet: 0 calc(var(--u) * 18) calc(var(--u) * 40) rgb(0 0 0 / 0.45);
+	/* The card has an edge: two hard steps of its own paper under it, then its shadow. */
+	--shadow-card:
+		0 calc(var(--u) * 1.25) 0 var(--mg-paper-200), 0 calc(var(--u) * 2.5) 0 var(--mg-paper-400),
+		0 calc(var(--u) * 12) calc(var(--u) * 26) rgb(0 0 0 / 0.45);
+	--shadow-glow: 0 0 calc(var(--u) * 70) rgb(190 200 255 / 0.12);
+	--drop-shadow-pencil: 0 calc(var(--u) * 2) calc(var(--u) * 2) rgb(0 0 0 / 0.35);
+
+	--ease-settle: cubic-bezier(0.3, 0.7, 0.2, 1);
+	--ease-spring: cubic-bezier(0.3, 1.3, 0.5, 1);
+	--ease-flip: cubic-bezier(0.5, 0, 0.3, 1);
+
+	--aspect-arch: 360 / 548;
+	--aspect-phone: 402 / 874;
+	--aspect-figure: 3 / 2;
+
+	/* On load the game's half fades up: the title, the picture, then Play. */
+	--animate-rise-1: rise 1.4s cubic-bezier(0.65, 0, 0.35, 1) 0.3s backwards;
+	--animate-rise-2: rise 1.4s cubic-bezier(0.65, 0, 0.35, 1) 0.6s backwards;
+	--animate-rise-3: rise 1.4s cubic-bezier(0.65, 0, 0.35, 1) 0.9s backwards;
+	--animate-rise-4: rise 1.4s cubic-bezier(0.65, 0, 0.35, 1) 1.1s backwards;
+	/* The notebook turns once around itself while its language changes. */
+	--animate-flip: flip 0.75s var(--ease-flip);
+	/* Stars: some fade in and out, some only pulse. Each group runs on its own clock. */
+	--animate-star-fade-a: star-fade 11s ease-in-out infinite;
+	--animate-star-fade-b: star-fade 14s ease-in-out -5s infinite;
+	--animate-star-fade-c: star-fade 17s ease-in-out -9s infinite;
+	--animate-star-fade-d: star-fade 13s ease-in-out -2s infinite;
+	--animate-star-pulse-a: star-pulse 3.8s ease-in-out infinite alternate;
+	--animate-star-pulse-b: star-pulse 5.2s ease-in-out -1.5s infinite alternate;
+	--animate-star-pulse-c: star-pulse 6.6s ease-in-out -3s infinite alternate;
+
+	@keyframes rise {
+		from {
+			opacity: 0;
+			translate: 0 calc(var(--u) * 28);
+		}
+	}
+
+	@keyframes flip {
+		to {
+			rotate: y 360deg;
+		}
+	}
+
+	@keyframes star-fade {
+		0%,
+		38% {
+			opacity: 0;
+		}
+		55%,
+		82% {
+			opacity: 1;
+		}
+		100% {
+			opacity: 0;
+		}
+	}
+
+	@keyframes star-pulse {
+		from {
+			opacity: 0.4;
+		}
+	}
+}
+
+/* The semantic tokens: what the markup uses. */
+@theme inline {
+	--color-page: var(--mg-night-950);
+	--color-sky-top: var(--mg-night-950);
+	--color-sky-middle: var(--mg-night-900);
+	--color-sky-horizon: var(--mg-night-800);
+	--color-frame: var(--mg-dusk-700);
+	--color-on-sky: var(--mg-white);
+	--color-accent: var(--mg-flag-500);
+	--color-ink: var(--mg-ink-900);
+	--color-ink-soft: var(--mg-ink-500);
+	--color-paper: var(--mg-paper-50);
+	--color-paper-under: var(--mg-paper-200);
+	--color-blueprint: var(--mg-blueprint-600);
+	--color-blueprint-paper: var(--mg-blueprint-50);
+	--color-note: var(--mg-sun-300);
+	--color-note-current: var(--mg-sun-200);
+	--color-note-other: var(--mg-sun-400);
+	--color-tab-about: var(--mg-moss-300);
+	--color-tab-instructions: var(--mg-sun-300);
+	--color-tab-faq: var(--mg-coral-300);
+	--color-tab-ai: var(--mg-lilac-300);
+	--color-avatar: var(--mg-lilac-200);
+	--color-wire-light: var(--mg-metal-100);
+	--color-wire: var(--mg-metal-400);
+	--color-wire-dark: var(--mg-metal-500);
+	--color-punch: var(--mg-night-900);
+	--color-pencil: var(--mg-pencil-300);
+	--color-pencil-shade: var(--mg-pencil-500);
+	--color-eraser: var(--mg-eraser-300);
+	--color-wood: var(--mg-wood-200);
+	--color-ball: var(--mg-ball-50);
+	--color-dimple: var(--mg-ball-300);
+}
