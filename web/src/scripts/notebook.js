@@ -1064,7 +1064,8 @@ async function start(renderer, canvas) {
 		const out = ease(Math.max(0, (cardOut - 0.22) / 0.78));
 		const apart = clear * (1 - out);
 		const awayZ = CARD_AWAY.z - (1 - slip) * 0.7 + CARD_PEEK * cardPeek + CARD_CLEAR * apart;
-		const awayTurn = CARD_AWAY.turn + (1 - slip) * 0.07;
+		// Under the pointer it turns its own way, against the notebook, and lifts one corner.
+		const awayTurn = CARD_AWAY.turn + (1 - slip) * 0.07 + 0.055 * cardPeek;
 		card.visible = cardSlip > 0;
 		card.position.set(
 			lookAt.x + CARD_AWAY.x + (CARD_OUT.x - CARD_AWAY.x) * out,
@@ -1072,7 +1073,7 @@ async function start(renderer, canvas) {
 			-0.3 + out * 0.87 + Math.sin(out * Math.PI) * 1.3 + spinLift,
 			lookAt.z + awayZ + (CARD_OUT.z - awayZ) * out
 		);
-		card.rotation.set(out * Math.PI * 2, awayTurn + (CARD_OUT.turn - awayTurn) * out, spinTurn, 'YXZ');
+		card.rotation.set(out * Math.PI * 2, awayTurn + (CARD_OUT.turn - awayTurn) * out, spinTurn + 0.05 * cardPeek * (1 - out), 'YXZ');
 		sheenTexture.offset.x = (eye.x - home.x) * 0.16 + (eye.z - home.z) * 0.08 + cardOut * 1.5;
 		// The notebook draws back from a card that peeks, and lies back down under one that is out.
 		pivot.position.z -= BOOK_PEEK * cardPeek * (1 - out) + BOOK_CLEAR * apart;
