@@ -82,9 +82,14 @@
 	height: min(100cqh, 100cqw * 548 / 360);
 }
 
-/* Paper: a shadow under the binding and darker edges. */
+/* Paper: dots, a shadow under the binding and darker edges. */
 @utility paper-grain {
+	background-size:
+		calc(var(--u) * 16) calc(var(--u) * 16),
+		auto,
+		auto;
 	background-image:
+		radial-gradient(circle, rgb(58 54 71 / 0.2) calc(var(--u) * 0.8), rgb(58 54 71 / 0) calc(var(--u) * 1.1)),
 		linear-gradient(180deg, rgb(38 35 46 / 0.1), rgb(38 35 46 / 0) calc(var(--u) * 34)),
 		radial-gradient(120% 90% at 50% 40%, rgb(255 255 255 / 0) 60%, rgb(120 100 60 / 0.1));
 }
