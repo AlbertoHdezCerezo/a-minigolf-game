@@ -149,6 +149,11 @@
 	vertical-align: -0.04em;
 }
 
+/* In text with tighter letter spacing than the title's. */
+@utility glyph-tight {
+	margin-right: 0.2em;
+}
+
 @utility glyph-flag {
 	display: inline-block;
 	width: 0.46em;

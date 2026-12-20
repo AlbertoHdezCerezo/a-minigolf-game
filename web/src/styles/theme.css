@@ -34,7 +34,9 @@
 	/* flag: the game's flag (ART-01), the one accent */
 	--mg-flag-500: #f2542d;
 	/* notes: the sticky notes and the notebook's tabs */
+	--mg-moss-100: #dfe6b4;
 	--mg-moss-300: #b9c76a;
+	--mg-moss-700: #55603a;
 	--mg-sun-200: #f6e68f;
 	--mg-sun-300: #f1dc6b;
 	--mg-sun-400: #e9d25c;
@@ -292,7 +294,9 @@
 	--color-tab-instructions: var(--mg-sun-300);
 	--color-tab-faq: var(--mg-coral-300);
 	--color-tab-ai: var(--mg-lilac-300);
-	--color-avatar: var(--mg-lilac-200);
+	--color-card: var(--mg-moss-300);
+	--color-card-soft: var(--mg-moss-700);
+	--color-avatar: var(--mg-moss-100);
 	--color-wire-light: var(--mg-metal-100);
 	--color-wire: var(--mg-metal-400);
 	--color-wire-dark: var(--mg-metal-500);
