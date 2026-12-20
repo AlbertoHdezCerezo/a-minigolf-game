@@ -1084,7 +1084,7 @@ async function start(renderer, canvas) {
 	// turning, and glides to a stop; then it straightens about its own centre, swinging a little
 	// past straight before it settles. Last, it lifts a little off the desk and its shadow comes in
 	// under it. The author's card waits for all that: --animate-card-slip's delay in theme.css.
-	const ENTRANCE_DELAY = 2.3; // once the game's side of the page has risen into place
+	const ENTRANCE_DELAY = 4.3; // after the sky and its stars, once the game's side of the page has risen into place
 	const ENTRANCE_END = 3.6;
 	const SLIDE_FROM = 11;
 	const SLIDE_RATE = 6.5; // a critically damped spring: in place after about a second
