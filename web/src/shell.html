@@ -91,30 +91,34 @@
 					<div id="card-details" inert class="relative flex h-full flex-col px-3.5 pt-3">
 						<p class="flex items-baseline justify-between">
 							<span aria-label="A Minigolf Game" class="font-display text-page-subheading whitespace-nowrap uppercase">A Minig<svg aria-hidden="true" viewBox="0 0 24 24" class="glyph-ball glyph-tight"><use href="#ball-glyph"/></svg>l<svg aria-hidden="true" viewBox="0 0 15 24" class="glyph-flag glyph-tight"><path d="M1.5 0.8V24" class="stroke-ink" stroke-width="1.9" stroke-linecap="round"/><path d="M3.2 1L14.5 6.2L3.2 11.4Z" class="fill-accent"/></svg> Game</span>
-							<span class="text-page-label text-card-soft uppercase"><span data-i18n="card.passport">Passport</span> &middot; &copy; 2026</span>
+							<span class="text-page-label text-card-soft uppercase" data-i18n="card.club">Club member</span>
 						</p>
 						<div class="mt-2.5 flex gap-4">
 							<!-- The author's picture goes here: until Alberto supplies it, his initials. -->
 							<div aria-hidden="true" class="flex h-26.5 w-20.25 shrink-0 items-center justify-center rounded-t-round bg-avatar font-display text-heading text-card-soft">AH</div>
-							<div class="flex flex-col gap-2">
+							<div class="flex flex-col gap-1.5">
 								<div>
-									<p class="text-page-label text-card-soft uppercase" data-i18n="card.created">Created by</p>
-									<p class="mt-1 font-display text-card-name uppercase">Alberto Hernandez</p>
+									<p class="text-page-label text-card-soft uppercase" data-i18n="card.member">Member</p>
+									<p id="card-name" class="mt-1 font-display text-card-name uppercase">Alberto Hernandez</p>
 								</div>
 								<div>
-									<p class="text-page-label text-card-soft uppercase" data-i18n="card.find">Find me</p>
-									<ul class="-ml-3 flex">
-										<!-- LinkedIn and mail have no address yet: Alberto supplies them. Until then they are placeholder links. -->
-										<li><a role="link" aria-disabled="true" aria-label="LinkedIn" class="flex size-11 items-center justify-center"><svg aria-hidden="true" viewBox="0 0 24 24" class="size-4"><path fill="currentColor" d="M20.4 2H3.6A1.6 1.6 0 0 0 2 3.6v16.8A1.6 1.6 0 0 0 3.6 22h16.8a1.6 1.6 0 0 0 1.6-1.6V3.6A1.6 1.6 0 0 0 20.4 2ZM8.1 18.9H5.2V9.6h2.9v9.3ZM6.6 8.3a1.7 1.7 0 1 1 0-3.4 1.7 1.7 0 0 1 0 3.4Zm12.3 10.6H16v-4.5c0-1.1 0-2.5-1.5-2.5s-1.8 1.2-1.8 2.4v4.6H9.9V9.6h2.8v1.3h0a3 3 0 0 1 2.7-1.5c2.900 0 3.5 1.900 3.5 4.400v5.100Z"/></svg></a></li>
-										<li><a href="https://github.com/AlbertoHdezCerezo/a-minigolf-game" target="_blank" rel="noopener noreferrer" aria-label="GitHub: the game's source" data-i18n-attr="aria-label:card.github" class="flex size-11 items-center justify-center"><svg aria-hidden="true" viewBox="0 0 24 24" class="size-4"><path fill="currentColor" d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5a3.9 3.9 0 0 1 1-2.7 3.6 3.6 0 0 1 .1-2.7s.8-.3 2.8 1a9.6 9.6 0 0 1 5 0c1.9-1.3 2.7-1 2.7-1 .6 1.4.2 2.4.1 2.7a3.9 3.9 0 0 1 1 2.7c0 3.9-2.3 4.7-4.6 5 .4.3.7.9.7 1.9v2.8c0 .3.2.6.7.5A10 10 0 0 0 12 2Z"/></svg></a></li>
+									<p class="text-page-label text-card-soft uppercase" data-i18n="card.position">Position</p>
+									<p class="mt-0.5 font-display text-page-subheading uppercase" data-i18n="card.role">Creator</p>
+								</div>
+								<div>
+									<p class="text-page-label text-card-soft uppercase" data-i18n="card.contact">Contact</p>
+									<ul class="-mt-1.5 -ml-3 flex">
+										<!-- Mail and LinkedIn have no address yet: Alberto supplies them. Until then they are placeholder links. -->
 										<li><a role="link" aria-disabled="true" aria-label="Mail" data-i18n-attr="aria-label:card.mail" class="flex size-11 items-center justify-center"><svg aria-hidden="true" viewBox="0 0 24 24" class="size-4.5"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M3 6.5l9 7 9-7"/></g></svg></a></li>
+										<li><a href="https://github.com/AlbertoHdezCerezo" target="_blank" rel="noopener noreferrer" aria-label="GitHub" class="flex size-11 items-center justify-center"><svg aria-hidden="true" viewBox="0 0 24 24" class="size-4"><path fill="currentColor" d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5a3.9 3.9 0 0 1 1-2.7 3.6 3.6 0 0 1 .1-2.7s.8-.3 2.8 1a9.6 9.6 0 0 1 5 0c1.9-1.3 2.7-1 2.7-1 .6 1.4.2 2.4.1 2.7a3.9 3.9 0 0 1 1 2.7c0 3.9-2.3 4.7-4.6 5 .4.3.7.9.7 1.9v2.8c0 .3.2.6.7.5A10 10 0 0 0 12 2Z"/></svg></a></li>
+										<li><a role="link" aria-disabled="true" aria-label="LinkedIn" class="flex size-11 items-center justify-center"><svg aria-hidden="true" viewBox="0 0 24 24" class="size-4"><path fill="currentColor" d="M20.4 2H3.6A1.6 1.6 0 0 0 2 3.6v16.8A1.6 1.6 0 0 0 3.6 22h16.8a1.6 1.6 0 0 0 1.6-1.6V3.6A1.6 1.6 0 0 0 20.4 2ZM8.1 18.9H5.2V9.6h2.9v9.3ZM6.6 8.3a1.7 1.7 0 1 1 0-3.4 1.7 1.7 0 0 1 0 3.4Zm12.3 10.6H16v-4.5c0-1.1 0-2.5-1.5-2.5s-1.8 1.2-1.8 2.4v4.6H9.9V9.6h2.8v1.3h0a3 3 0 0 1 2.7-1.5c2.900 0 3.5 1.900 3.5 4.400v5.100Z"/></svg></a></li>
 									</ul>
 								</div>
 							</div>
 						</div>
 						<button id="card-close" type="button" data-i18n="card.close" class="sr-only cursor-pointer text-page-label uppercase focus-visible:not-sr-only focus-visible:absolute focus-visible:top-8 focus-visible:right-3.5">Put the card back</button>
-						<!-- Two typed lines at the card's foot, as on a passport: the part that peeks out. -->
-						<p aria-hidden="true" class="absolute inset-x-0 bottom-0 h-9.75 overflow-hidden border-t border-ink/18 px-3.5 pt-1.75 text-card-code whitespace-nowrap">P&lt;AMG&lt;HERNANDEZ&lt;&lt;ALBERTO&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;<br>&copy;2026&lt;&lt;BUILT&lt;WITH&lt;AI&lt;ASSISTANCE&lt;&lt;&lt;</p>
+						<!-- The card's foot, the part that peeks out: the game's copyright. -->
+						<p id="card-foot" class="absolute inset-x-0 bottom-0 flex h-9.75 items-center border-t border-ink/18 px-3.5 text-card-code whitespace-nowrap uppercase">&copy; 2026 A Minigolf Game</p>
 					</div>
 					<button id="card-open" type="button" aria-expanded="false" aria-controls="card-details" class="absolute inset-0 cursor-pointer card-open:hidden"><span class="sr-only" data-i18n="card.open">Show the author's card</span></button>
 				</aside>

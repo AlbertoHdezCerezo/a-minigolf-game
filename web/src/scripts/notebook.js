@@ -691,7 +691,7 @@ function drawCardFace(card) {
 	const say = (key) => textOf(card.querySelector(`[data-i18n="${key}"]`)).toUpperCase();
 	const level = card.querySelector('svg');
 	const icons = card.querySelectorAll('ul svg');
-	// The hole's outline, faint, as a passport's background.
+	// The hole's outline, faint, behind the card's text.
 	context.globalAlpha = 0.22;
 	context.strokeStyle = COLOUR.cardSoft;
 	drawShapes(context, level, 179, -4, 164);
@@ -702,7 +702,7 @@ function drawCardFace(card) {
 	context.fillStyle = COLOUR.cardSoft;
 	setType(context, 400, 7.5, TYPED, 0.08);
 	context.textAlign = 'right';
-	context.fillText(`${say('card.passport')} \u00b7 \u00a9 2026`, 329, 24);
+	context.fillText(say('card.club'), 329, 24);
 	// The author's picture goes here: until there is one, his initials.
 	context.fillStyle = COLOUR.avatar;
 	context.beginPath();
@@ -714,20 +714,22 @@ function drawCardFace(card) {
 	context.fillText('AH', 57, 100);
 	context.textAlign = 'left';
 	setType(context, 400, 7.5, TYPED, 0.08);
-	context.fillText(say('card.created'), 111, 46);
-	context.fillText(say('card.find'), 111, 86);
+	context.fillText(say('card.member'), 111, 46);
+	context.fillText(say('card.position'), 111, 82);
+	context.fillText(say('card.contact'), 111, 116);
 	context.fillStyle = context.strokeStyle = COLOUR.ink;
 	setType(context, 400, 15, DISPLAY, 0.12);
-	context.fillText('ALBERTO HERNANDEZ', 111, 66);
-	icons.forEach((icon, index) => drawShapes(context, icon, 113 + index * 44, 103, index === 2 ? 18 : 16));
-	// Two typed lines at the foot, as on a passport: the part that peeks out.
+	context.fillText(textOf(card.querySelector('#card-name')).toUpperCase(), 111, 66);
+	setType(context, 400, 11, DISPLAY, 0.2);
+	context.fillText(say('card.role'), 111, 98);
+	// Mail first: its drawing is a little larger than the other two.
+	icons.forEach((icon, index) => drawShapes(context, icon, 113 + index * 44, 130, index === 0 ? 18 : 16));
+	// The foot, the part that peeks out: the game's copyright.
 	context.fillStyle = COLOUR.rule;
 	context.fillRect(0, 178, 343, 1);
 	context.fillStyle = COLOUR.ink;
 	setType(context, 400, 9.5, TYPED, 0.12);
-	const [first, second] = card.querySelector('p[aria-hidden]').innerText.split('\n');
-	context.fillText(first, 14, 194);
-	context.fillText(second, 14, 207);
+	context.fillText(textOf(card.querySelector('#card-foot')).toUpperCase(), 14, 201);
 	return face;
 }
 
