@@ -23,13 +23,13 @@ signal left_ground
 var is_at_rest: bool = true
 ## True while the ball touches the ground.
 var is_grounded: bool = false
-## The kind of ground the ball last touched, as its body names it; empty when it names none.
-var ground_surface: StringName = &""
 
 var _still_point: Vector3 = Vector3.ZERO
 var _still_time: float = 0.0
 var _velocity_before: Vector3 = Vector3.ZERO
 var _was_touching_wall: bool = false
+## The body the ball last stood on: what it rolls against, for its sound.
+var _ground_body: Object
 
 @onready var _shape: CollisionShape3D = %CollisionShape3D
 @onready var _mesh: MeshInstance3D = %Mesh
@@ -77,10 +77,12 @@ func _integrate_forces(ball_physics_state: PhysicsDirectBodyState3D) -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	# A ball at rest counts as standing still on the ground, so a reset mid-roll ends the roll
-	# at once instead of holding it like a hop.
-	var speed: float = 0.0 if is_at_rest else linear_velocity.length()
-	_audio.follow(speed, is_grounded or is_at_rest, ground_surface)
+	# A ball at rest stands on the ground: its roll dies away at once, also after a reset
+	# mid-roll, instead of playing on as over a hop.
+	if is_grounded or is_at_rest:
+		_audio.roll_on(_ground_body if is_instance_valid(_ground_body) else null)
+	else:
+		_audio.leave_ground()
 
 
 ## Puts the ball at `point`, at rest. Used for the tee and for resets (FLOW-01, FLOW-03).
@@ -156,7 +158,7 @@ func _read_collisions(ball_physics_state: PhysicsDirectBodyState3D) -> Vector3:
 				_roll_off_the_wall(ball_physics_state)
 		else:
 			ground_normal = collision.normal
-			ground_surface = collision.surface
+			_ground_body = collision.collider
 			if not is_grounded and _is_impact(collision):
 				landed.emit(collision)
 	_was_touching_wall = is_touching_wall
