@@ -1,4 +1,4 @@
-// Runs the web shell: starts the manual, the languages and the author's card, then loads the
+// Runs the web shell: starts the manual, the languages, the author's card and their 3D drawing, then loads the
 // game behind the landing screen, starts it on Play and keeps the canvas the size of its frame.
 // Bundled and inlined into web/shell.html after GODOT_CONFIG and GODOT_THREADS_ENABLED, which
 // Godot sets, and after the engine's own script, which defines Engine.
@@ -6,6 +6,7 @@
 import { startCard } from './card.js';
 import { onLanguageChange, startLanguages, translate } from './language.js';
 import { startManual } from './manual.js';
+import { startNotebook } from './notebook.js';
 
 const body = document.body;
 const canvas = document.getElementById('canvas');
@@ -112,4 +113,5 @@ onLanguageChange(write);
 startLanguages();
 startManual();
 startCard();
+startNotebook();
 startGame();

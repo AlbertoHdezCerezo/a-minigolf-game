@@ -20,7 +20,7 @@
 		</style>
 		$GODOT_HEAD_INCLUDE
 	</head>
-	<body class="bg-page font-typed text-body text-ink">
+	<body class="overflow-hidden bg-page font-typed text-body text-ink">
 		<!-- The sky: one group of stars stays lit, the others fade or pulse, each on its own clock. -->
 		<div aria-hidden="true" class="pointer-events-none fixed inset-0 night-sky">
 			<div class="absolute top-0 left-0 size-px stars-still"></div>
@@ -33,7 +33,7 @@
 			<div class="absolute top-0 left-0 size-px stars-pulse-c animate-star-pulse-c motion-reduce:animate-none"></div>
 		</div>
 
-		<main class="relative lg:flex lg:h-dvh lg:min-h-150">
+		<main class="relative h-dvh overflow-hidden lg:flex">
 			<!-- Left half (the whole screen on a phone): the title, the picture and Play, then the game. -->
 			<section id="game" aria-label="The game" data-i18n-attr="aria-label:game.label" class="relative h-dvh overflow-hidden font-display text-on-sky lg:h-full lg:w-1/2 lg:shrink-0">
 				<!-- The game's frame: the whole screen on a phone, a phone-shaped window beside the manual. -->
@@ -99,7 +99,7 @@
 				     on a phone). A click brings it to the front; a click outside (caught by the unseen sheet under it), or
 				     Escape, puts it back. -->
 				<div id="card-backdrop" class="fixed inset-0 z-40 hidden card-open:block"></div>
-				<aside id="card" aria-label="About the author" data-i18n-attr="aria-label:card.label" class="fixed top-full left-1/2 z-20 h-54.25 w-85.75 -translate-x-1/2 -translate-y-12.5 -rotate-1 overflow-hidden rounded-card bg-paper paper-grain text-ink shadow-card transition-[top,translate,rotate] duration-500 ease-spring card-open:top-1/2 card-open:z-50 lg:card-open:z-50 card-open:-translate-y-1/2 card-open:-rotate-3 max-lg:motion-safe:animate-card-rise motion-reduce:transition-none lg:absolute lg:top-1/2 lg:z-0 lg:motion-safe:animate-card-slip lg:-translate-x-38.5 lg:translate-y-14.75 lg:rotate-1 lg:hover:translate-y-16.25 lg:card-open:-translate-x-1/2 lg:card-open:-translate-y-1/2 lg:card-open:hover:-translate-y-1/2">
+				<aside id="card" aria-label="About the author" data-i18n-attr="aria-label:card.label" class="fixed top-full left-1/2 z-20 h-54.25 w-85.75 -translate-x-1/2 -translate-y-12.5 -rotate-1 overflow-hidden rounded-card bg-paper paper-grain text-ink shadow-card lg:drawn:opacity-0 transition-[top,translate,rotate] duration-500 ease-spring card-open:top-1/2 card-open:z-50 lg:card-open:z-50 card-open:-translate-y-1/2 card-open:-rotate-3 max-lg:motion-safe:animate-card-rise motion-reduce:transition-none lg:absolute lg:top-1/2 lg:z-0 lg:motion-safe:animate-card-slip lg:-translate-x-38.5 lg:translate-y-14.75 lg:rotate-1 lg:hover:translate-y-16.25 lg:card-open:-translate-x-1/2 lg:card-open:-translate-y-1/2 lg:card-open:hover:-translate-y-1/2">
 					<svg aria-hidden="true" viewBox="60 250 740 880" class="absolute -top-1 right-0 h-48.75 w-41 opacity-16"><g fill="none" class="stroke-blueprint" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M372 277L495 277L560 327L660 345L690 338L783 405L665 490L570 425L600 410L582 400L490 385L435 342L380 380L270 515L225 548L285 588L410 745L447 770L530 660L555 660L605 595L705 658L620 715L510 828L383 828L335 795L210 640L78 548L200 465L310 322Z"/><path d="M345 510L420 455L500 510L425 570ZM345 510V640M425 570V700M500 510V600"/><path d="M421 452V512M421 452L452 466L421 480"/><path d="M78 548V900M383 828V1120M510 828V1120M705 658V960M783 405V820M665 490V640M447 770V828" stroke-dasharray="14 12"/></g></svg>
 					<div id="card-details" inert class="relative flex h-full flex-col px-3.5 pt-3">
 						<p class="flex items-baseline justify-between">
@@ -135,7 +135,7 @@
 				<!-- The manual: a notebook, one section to a page. On a wide screen it lies on the desk; on a
 				     phone it waits under the screen and "Manual" brings it up over the page. -->
 				<article id="manual" aria-label="Manual" data-i18n-attr="aria-label:manual.label" class="fixed top-full left-1/2 z-30 ml-4 h-150 w-80 -translate-x-1/2 translate-y-8 -rotate-1 manual-unit transition-[top,translate] duration-500 ease-spring perspective-distant manual-open:top-1/2 manual-open:-translate-y-1/2 max-lg:manual-open:transition-none max-lg:manual-open:motion-safe:animate-notebook-open motion-reduce:transition-none lg:absolute lg:top-1/2 lg:z-10 lg:ml-0 lg:h-132 lg:w-94 lg:-translate-x-42.5 lg:-translate-y-74 lg:transition-none lg:motion-safe:animate-notebook-enter">
-					<div id="notebook" class="relative size-full transform-3d flipping:animate-flip motion-reduce:animate-none">
+					<div id="notebook" class="relative size-full transform-3d lg:drawn:opacity-0 flipping:animate-flip motion-reduce:animate-none">
 						<!-- The sheets under the page being read. -->
 						<div aria-hidden="true" class="absolute inset-0 translate-2 bg-paper-under"></div>
 						<div aria-hidden="true" class="absolute inset-0 translate-1 bg-paper-under"></div>
@@ -170,7 +170,7 @@
 						<div id="pages" role="group" aria-label="The manual's pages: the arrow keys turn them" data-i18n-attr="aria-label:manual.pages" class="absolute inset-0 touch-none outline-on-sky/60 select-none focus-visible:outline-2 focus-visible:outline-offset-4">
 							<section id="about" data-page="current" class="invisible absolute inset-0 flex touch-none flex-col gap-2 overflow-y-auto bg-paper paper-grain px-6 pt-13.5 pb-5 shadow-sheet lg:px-8.5 transition-[rotate,opacity] duration-450 ease-settle page-turn scrollbar-thin backface-hidden page-current:visible page-current:z-10 page-under:visible held:transition-none motion-reduce:transition-none">
 								<h2 class="flex gap-3.5 border-b border-ink pb-2 font-display text-page-heading uppercase"><span>01</span><span data-i18n="about.title">About the game</span></h2>
-								<p class="font-display text-page-lead" data-i18n="about.lead">Pull back. Let go. Find the flag.</p>
+								<p data-lead class="font-display text-page-lead" data-i18n="about.lead">Pull back. Let go. Find the flag.</p>
 								<p class="text-page-body" data-i18n="about.text">A small minigolf game you play with one finger. Each hole is a little island to read: bank off its walls, take its jumps and turn it around to find the line to the cup.</p>
 								<p class="text-page-body">Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.</p>
 							</section>
@@ -291,6 +291,10 @@
 						</div>
 					</div>
 				</article>
+
+				<!-- Where notebook.js draws the notebook and the card in 3D (wide screens). It covers the desk
+				     and lets every click through to their elements above, which it mirrors. -->
+				<canvas id="notebook-canvas" aria-hidden="true" class="pointer-events-none absolute inset-0 z-10 size-full max-lg:hidden"></canvas>
 
 				<!-- Puts the notebook away (phones only). -->
 				<button id="close-manual" type="button" class="invisible fixed right-6 bottom-6 z-30 h-12 cursor-pointer rounded-control bg-ink px-5 text-label text-paper uppercase opacity-0 shadow-note transition-[opacity,visibility] duration-300 manual-open:visible manual-open:opacity-100 lg:hidden motion-reduce:transition-none"><span data-i18n="manual.close">Close</span> &times;</button>
