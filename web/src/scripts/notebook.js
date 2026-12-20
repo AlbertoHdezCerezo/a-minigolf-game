@@ -86,7 +86,7 @@ const PENCIL_ROLL = 5;
 const COUNTER = 2; // how hard a thing leans against the view: 2 mirrors the view's own lean
 const CARD_PEEK = 0.14; // under the pointer the card comes this much further out
 const BOOK_PEEK = 0.1; // and the notebook draws back this much
-const CARD_SECONDS = 1.05;
+const CARD_SECONDS = 1.35;
 const CARD_CLEAR = 1.1; // how far the card slides down to come out from under the notebook
 const BOOK_CLEAR = 0.8; // and how far the notebook moves up to let it out // from put away to out, and back
 
@@ -290,7 +290,7 @@ function loadFlags() {
 	const drawings = buttons.map(function (button, index) {
 		const drawing = button.querySelector('svg').cloneNode(true);
 		const pressed = button.getAttribute('aria-pressed') === 'true';
-		drawing.querySelector('[data-flag]').setAttribute('opacity', pressed ? 1 : 0.6);
+		drawing.querySelector('[data-flag]').setAttribute('opacity', pressed ? 1 : 0.7);
 		if (!pressed) {
 			drawing.querySelector('[data-mark]').remove();
 		}
