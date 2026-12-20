@@ -48,10 +48,10 @@
 }
 
 @font-face {
-	font-family: "Gaegu";
-	font-weight: 700;
+	font-family: "Gochi Hand";
+	font-weight: 400;
 	font-display: swap;
-	src: url("../fonts/gaegu-latin-700-normal.woff2") format("woff2");
+	src: url("../fonts/gochi-hand-latin-400-normal.woff2") format("woff2");
 }
 
 /* The sky: near black overhead, indigo at the horizon. */
@@ -140,6 +140,12 @@
 	height: 0.78em;
 	margin-right: 0.4em;
 	vertical-align: -0.04em;
+}
+
+/* Letter spacing also follows a text's last letter: this takes that gap back, so what comes next
+   sits as far from it as from anything else. */
+@utility tracking-trim {
+	margin-inline-end: -0.3em;
 }
 
 /* In text with tighter letter spacing than the title's. */
