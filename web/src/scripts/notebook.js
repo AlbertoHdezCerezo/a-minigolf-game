@@ -813,7 +813,8 @@ async function start(renderer, canvas) {
 		new MeshLambertMaterial({ map: cardBack }),
 		cardEdge,
 	]);
-	card.castShadow = card.receiveShadow = true;
+	// It casts a shadow but takes none: the notebook's, falling across it, looked wrong as it moved.
+	card.castShadow = true;
 	scene.add(card);
 	// A faint sheen on its face, as on a laminated card: a band of light that slides across as the
 	// view leans and as the card turns.
