@@ -49,16 +49,5 @@
 	"ai.title": "KI-Manifest",
 	"ai.people": "Von Menschen gemacht",
 	"ai.helped": "Wo KI geholfen hat",
-	"ai.not": "Wo nicht",
-	"blueprint.aim.aim": "ZIEL",
-	"blueprint.aim.drag": "ZIEHEN",
-	"blueprint.aim.description": "Zeichnung: Wer vom Ball wegzieht, richtet einen Pfeil in die Gegenrichtung; beim Loslassen rollt der Ball zur Fahne",
-	"blueprint.power.short": "KURZ",
-	"blueprint.power.long": "LANG",
-	"blueprint.power.description": "Zeichnung: zwei Bälle, ein kurzer und ein langer Zug; der lange schickt seinen Ball viel weiter",
-	"blueprint.cancel.ring": "RING",
-	"blueprint.cancel.none": "KEIN SCHLAG",
-	"blueprint.cancel.description": "Zeichnung: Der Zug kehrt in den Ring um den Ball zurück; beim Loslassen bewegt sich der Ball nicht",
-	"blueprint.rotate.gesture": "DOPPELKLICK + ZIEHEN",
-	"blueprint.rotate.description": "Zeichnung: Doppelklick und Ziehen drehen die Bahn um eine Vierteldrehung und zurück"
+	"ai.not": "Wo nicht"
 }
