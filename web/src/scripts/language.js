@@ -11,6 +11,7 @@ const STORAGE_KEY = 'a-minigolf-game.language';
 const SWAP_AFTER_MS = 340;
 // Longer than the turn (--animate-flip): the fallback when no animationend comes.
 const FLIP_MS = 1200;
+const DRAWN_FLIP_MS = 4000;
 
 const listeners = [];
 let current = FALLBACK;
@@ -87,16 +88,18 @@ export function startLanguages() {
 		body.dataset.flipping = '';
 		// The drawn notebook (notebook.js) takes the text at once: it redraws its pages first, then
 		// turns and shows them mid-turn. The page's own notebook swaps its text as it turns.
-		if ('notebook' in body.dataset && wide.matches) {
-			apply(code);
-		} else {
-			window.setTimeout(() => apply(code), SWAP_AFTER_MS);
-		}
 		// One turn at a time: an earlier turn's timer must not end this one early.
 		window.clearTimeout(turning);
 		const done = () => delete body.dataset.flipping;
-		notebook.addEventListener('animationend', done, { once: true });
-		turning = window.setTimeout(done, FLIP_MS);
+		if ('notebook' in body.dataset && wide.matches) {
+			apply(code);
+			// The drawn notebook says when its own, longer turn is over; the timer is a net under it.
+			turning = window.setTimeout(done, DRAWN_FLIP_MS);
+		} else {
+			window.setTimeout(() => apply(code), SWAP_AFTER_MS);
+			notebook.addEventListener('animationend', done, { once: true });
+			turning = window.setTimeout(done, FLIP_MS);
+		}
 	}
 
 	flags.addEventListener('click', function (event) {
