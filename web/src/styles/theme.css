@@ -21,7 +21,6 @@
 	--mg-dusk-700: #3a3647;
 	/* ink: text on paper */
 	--mg-ink-900: #26232e;
-	--mg-ink-500: #6b6675;
 	/* paper: the notebook's sheets */
 	--mg-paper-50: #f8f4e9;
 	--mg-paper-200: #e9e3d3;
@@ -39,7 +38,6 @@
 	--mg-moss-700: #55603a;
 	--mg-sun-300: #f1dc6b;
 	--mg-coral-300: #f0a384;
-	--mg-lilac-200: #d9d3e6;
 	--mg-lilac-300: #b9aee6;
 	/* metal: the binding's wire and the pencil's band */
 	--mg-metal-100: #e9e9ee;
@@ -276,7 +274,6 @@
 	--color-on-sky: var(--mg-white);
 	--color-accent: var(--mg-flag-500);
 	--color-ink: var(--mg-ink-900);
-	--color-ink-soft: var(--mg-ink-500);
 	--color-paper: var(--mg-paper-50);
 	--color-paper-under: var(--mg-paper-200);
 	--color-cover: var(--mg-cover-500);

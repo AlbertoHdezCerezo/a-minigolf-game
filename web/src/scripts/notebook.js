@@ -86,9 +86,9 @@ const PENCIL_ROLL = 5;
 const COUNTER = 2; // how hard a thing leans against the view: 2 mirrors the view's own lean
 const CARD_PEEK = 0.14; // under the pointer the card comes this much further out
 const BOOK_PEEK = 0.1; // and the notebook draws back this much
-const CARD_SECONDS = 1.35;
+const CARD_SECONDS = 1.35; // from put away to out, and back
 const CARD_CLEAR = 1.1; // how far the card slides down to come out from under the notebook
-const BOOK_CLEAR = 0.8; // and how far the notebook moves up to let it out // from put away to out, and back
+const BOOK_CLEAR = 0.8; // and how far the notebook moves up to let it out
 
 // ---- Page art, in pixels of a page's texture: three to a design pixel ----
 const PX = 3;
@@ -112,7 +112,6 @@ const COLOUR = {
 	rule: 'rgba(38,35,46,.18)',
 	paper: '#f8f4e9',
 	paperUnder: '#e9e3d3',
-	board: '#cfc7b2',
 	punch: '#2b2733',
 	cover: '#c8475c',
 	coverBack: '#b23d51',
@@ -218,7 +217,20 @@ function readManual(manual) {
 
 const PAUSED_AT = 'animation-delay:-0s';
 
+const blueprintsRead = new Map();
 function readBlueprint(drawing) {
+	// A drawing is the same in every language: only less motion asks for another reading.
+	const key = reducedMotion.matches;
+	const known = blueprintsRead.get(drawing);
+	if (known && known.key === key) {
+		return known.blueprint;
+	}
+	const blueprint = parseBlueprint(drawing);
+	blueprintsRead.set(drawing, { key, blueprint });
+	return blueprint;
+}
+
+function parseBlueprint(drawing) {
 	const names = new Set();
 	for (const element of drawing.querySelectorAll('[class]')) {
 		for (const name of element.classList) {
@@ -400,6 +412,18 @@ function punchHoles(context) {
 	context.globalCompositeOperation = 'source-over';
 }
 
+// The bare paper, drawn once: every sheet starts as a copy of it.
+let bareSheet = null;
+function paper() {
+	if (!bareSheet) {
+		bareSheet = document.createElement('canvas');
+		bareSheet.width = TEXTURE_WIDTH;
+		bareSheet.height = TEXTURE_HEIGHT;
+		drawPaper(bareSheet.getContext('2d'));
+	}
+	return bareSheet;
+}
+
 function sheetCanvas() {
 	const sheet = document.createElement('canvas');
 	sheet.width = TEXTURE_WIDTH;
@@ -408,7 +432,7 @@ function sheetCanvas() {
 	context.beginPath();
 	context.roundRect(0, 0, TEXTURE_WIDTH, TEXTURE_HEIGHT, 3 * PX);
 	context.clip();
-	drawPaper(context);
+	context.drawImage(paper(), 0, 0);
 	return { sheet, context };
 }
 
@@ -920,6 +944,7 @@ async function start(renderer, canvas) {
 
 	let live = null; // the page whose blueprints keep moving: one page only, the last that has any
 	let painting = 0;
+	let waiting = null; // textures of a paint that was replaced before it showed
 	let turnAfterPaint = false; // a change of language asked for the notebook's turn
 	const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 	// The new pages are drawn, and sent to the graphics card a page to a frame, before anything
@@ -978,7 +1003,10 @@ async function start(renderer, canvas) {
 			return;
 		}
 		// Shown by frame(): at once, or, while the notebook turns, when its back is to the reader.
+		waiting?.forEach((texture) => texture.dispose());
+		waiting = fresh;
 		repaint = function () {
+			waiting = null;
 			ready.forEach((show) => show());
 			card.material[0].map.dispose();
 			card.material[0].map = faceTexture;
@@ -1135,7 +1163,7 @@ async function start(renderer, canvas) {
 			turnAfterPaint = true;
 		}
 	}).observe(body, { attributes: true, attributeFilter: ['data-flipping'] });
-	onLanguageChange(paint);
+	onLanguageChange(() => paint().catch(console.error));
 
 	function turnAround(seconds) {
 		if (spin >= SPIN_SECONDS) {
@@ -1238,16 +1266,19 @@ async function start(renderer, canvas) {
 		const page = live;
 		page.busy = true;
 		const now = performance.now() / 1000;
-		const pictures = await Promise.all(page.blueprints.map((blueprint) => loadBlueprint(blueprint, now % blueprint.seconds)));
-		pictures.forEach(function (picture, index) {
-			if (picture) {
-				const { x, y } = page.drawn.figures[index];
-				drawFigure(page.drawn.context, picture, x, y);
-			}
-		});
-		page.texture.needsUpdate = true;
-		page.busy = false;
-		changed = true;
+		try {
+			const pictures = await Promise.all(page.blueprints.map((blueprint) => loadBlueprint(blueprint, now % blueprint.seconds)));
+			pictures.forEach(function (picture, index) {
+				if (picture) {
+					const { x, y } = page.drawn.figures[index];
+					drawFigure(page.drawn.context, picture, x, y);
+				}
+			});
+			page.texture.needsUpdate = true;
+			changed = true;
+		} finally {
+			page.busy = false; // a picture that failed must not freeze the others for good
+		}
 	}
 
 	// ---- Frames ----
@@ -1287,7 +1318,7 @@ async function start(renderer, canvas) {
 		moving = moveCard(seconds) || moving;
 		// As often as the pictures load: each redraw starts the next.
 		if (blueprintsInView()) {
-			redrawBlueprints();
+			redrawBlueprints().catch(console.error);
 		}
 		if (!moving) {
 			return;
