@@ -46,7 +46,7 @@ import { onLanguageChange } from './language.js';
 const PAGE_WIDTH = 3.76;
 const PAGE_HEIGHT = 5.28;
 const HINGE = 0.07; // from the wire's axis to the top edge of a page
-const STACK = 0.1; // the block of pages
+const STACK = 0.16; // the block of pages
 const SHEET = 0.012; // from one loose page to the next
 const COLUMNS = 48; // quads down a page: enough for a smooth bend
 const TAB_SHOWN = 0.36; // how far a tab sticks out past the page's left edge
@@ -62,7 +62,10 @@ const RING_COUNT = 11;
 const OFFSET_X = 0.18;
 const OFFSET_Z = -0.32;
 const REST_TURN = -0.021; // the notebook lies a touch askew
-const TURN_SECONDS = 1.1;
+const TURN_SECONDS = 0.75;
+const TILT = 0.28; // how far the view leans back from straight above, in radians
+// Each sheet lies a little askew, as in a real notebook: its turn about the page's middle.
+const ASKEW = [0.004, -0.007, 0.006, -0.004];
 const TURN_STAGGER = 0.14; // between two pages that turn together
 const SHADOW = 0.3; // the desk's share of the notebook's shadow
 const LIFT = 0.1; // how far the notebook floats above the desk once it has come to rest
@@ -74,10 +77,12 @@ const CARD_CORNER = 0.1;
 // Its centre from the desk's centre, put away under the notebook's foot (and its turn there), and
 // brought out over the middle of the desk.
 const CARD_AWAY = { x: 0.175, z: 1.675, turn: 0.017 };
-const CARD_OUT = { x: 0, z: 0, turn: -0.052 };
+const CARD_OUT = { x: 0, z: 0, turn: REST_TURN }; // out, it lies as the notebook does at rest
 const CARD_PEEK = 0.14; // under the pointer the card comes this much further out
 const BOOK_PEEK = 0.1; // and the notebook draws back this much
-const CARD_SECONDS = 0.9; // from put away to out, and back
+const CARD_SECONDS = 0.85;
+const CARD_CLEAR = 1.1; // how far the card slides down to come out from under the notebook
+const BOOK_CLEAR = 0.8; // and how far the notebook moves up to let it out // from put away to out, and back
 
 // ---- Page art, in pixels of a page's texture: three to a design pixel ----
 const PX = 3;
@@ -102,6 +107,7 @@ const COLOUR = {
 	paper: '#f8f4e9',
 	paperUnder: '#e9e3d3',
 	board: '#cfc7b2',
+	punch: '#2b2733',
 	cover: '#c8475c',
 	coverBack: '#b23d51',
 	blueprint: '#2747a6',
@@ -274,7 +280,7 @@ const grain = (function () {
 	const pixels = context.createImageData(256, 256);
 	for (let i = 0; i < pixels.data.length; i += 4) {
 		pixels.data.set(Math.random() < 0.5 ? [60, 60, 60] : [255, 255, 255], i);
-		pixels.data[i + 3] = Math.random() * 26;
+		pixels.data[i + 3] = Math.random() * 48;
 	}
 	context.putImageData(pixels, 0, 0);
 	context.strokeStyle = 'rgba(90,80,110,.1)';
@@ -298,11 +304,30 @@ function drawPaper(context) {
 	context.fillRect(0, 0, TEXTURE_WIDTH, TEXTURE_HEIGHT);
 	// Light from the top left: bright there, cooler at the far corner.
 	const light = context.createLinearGradient(0, 0, TEXTURE_WIDTH, TEXTURE_HEIGHT);
-	light.addColorStop(0, 'rgba(255,255,255,.5)');
-	light.addColorStop(0.45, 'rgba(255,255,255,0)');
-	light.addColorStop(1, 'rgba(84,74,120,.1)');
+	light.addColorStop(0, 'rgba(255,255,255,.3)');
+	light.addColorStop(0.5, 'rgba(255,255,255,0)');
+	light.addColorStop(1, 'rgba(84,74,120,.07)');
 	context.fillStyle = light;
 	context.fillRect(0, 0, TEXTURE_WIDTH, TEXTURE_HEIGHT);
+	// The page dips a little toward the wire.
+	const dip = context.createLinearGradient(0, 0, 0, 34 * PX);
+	dip.addColorStop(0, 'rgba(58,54,71,.08)');
+	dip.addColorStop(1, 'rgba(58,54,71,0)');
+	context.fillStyle = dip;
+	context.fillRect(0, 0, TEXTURE_WIDTH, 34 * PX);
+	// And its edges are a little worn and darker.
+	const worn = 28 * PX;
+	for (const [x0, y0, x1, y1] of [
+		[0, 0, worn, 0],
+		[TEXTURE_WIDTH, 0, TEXTURE_WIDTH - worn, 0],
+		[0, TEXTURE_HEIGHT, 0, TEXTURE_HEIGHT - worn],
+	]) {
+		const edge = context.createLinearGradient(x0, y0, x1, y1);
+		edge.addColorStop(0, 'rgba(120,100,60,.07)');
+		edge.addColorStop(1, 'rgba(120,100,60,0)');
+		context.fillStyle = edge;
+		context.fillRect(0, 0, TEXTURE_WIDTH, TEXTURE_HEIGHT);
+	}
 	// Dotted paper.
 	context.fillStyle = 'rgba(58,54,71,.2)';
 	for (let y = DOT_STEP; y < TEXTURE_HEIGHT; y += DOT_STEP) {
@@ -319,10 +344,16 @@ function punchHoles(context) {
 	const y = 14 * PX;
 	for (let ring = 0; ring < RING_COUNT; ring++) {
 		const x = (RING_FIRST + ring * RING_STEP) * 100 * PX;
+		// Round, with the paper pressed in a little around each.
+		context.globalCompositeOperation = 'source-over';
+		context.fillStyle = 'rgba(58,54,71,.16)';
+		context.beginPath();
+		context.arc(x, y, 6.6 * PX, 0, Math.PI * 2);
+		context.fill();
 		context.globalCompositeOperation = 'destination-out';
 		context.fillStyle = '#000';
 		context.beginPath();
-		context.ellipse(x, y, 7 * PX, 4.5 * PX, 0, 0, Math.PI * 2);
+		context.arc(x, y, 5 * PX, 0, Math.PI * 2);
 		context.fill();
 	}
 	context.globalCompositeOperation = 'source-over';
@@ -644,15 +675,15 @@ function drawSheen() {
 	return band;
 }
 
-// A dark patch that fades out toward its edges.
-function drawSoftShadow() {
+// A sheet's shadow: dark, fading out over its last few millimetres.
+function drawSheetShadow() {
 	const patch = document.createElement('canvas');
-	patch.width = 256;
-	patch.height = 180;
+	patch.width = 412;
+	patch.height = 564;
 	const context = patch.getContext('2d');
-	context.filter = 'blur(14px)';
-	context.fillStyle = 'rgba(20,16,36,.9)';
-	context.fillRect(34, 34, 188, 112);
+	context.filter = 'blur(7px)';
+	context.fillStyle = 'rgba(38,35,46,.5)';
+	context.fillRect(18, 18, 376, 528);
 	return patch;
 }
 
@@ -667,9 +698,10 @@ async function start(renderer, canvas) {
 	const scene = new Scene();
 	const camera = new PerspectiveCamera(16, 1, 0.1, 200);
 	const pageCentre = HINGE + PAGE_HEIGHT / 2;
-	// The camera looks straight down at this point, from its home above it: the point that falls on
-	// the middle of the desk, so the page lands where shell.html puts the manual.
-	const lookAt = new Vector3(-OFFSET_X, 0, pageCentre - OFFSET_Z);
+	// The camera looks down at this point on the open page, leaning back a little (TILT) so the
+	// notebook's thickness shows: the point that falls on the middle of the desk, so the page lands
+	// where shell.html puts the manual.
+	const lookAt = new Vector3(-OFFSET_X, LIFT + STACK, pageCentre - OFFSET_Z);
 	const home = new Vector3();
 	const eye = new Vector3();
 	const eyeTarget = new Vector3();
@@ -694,12 +726,14 @@ async function start(renderer, canvas) {
 	sun.castShadow = true;
 	sun.shadow.mapSize.set(2048, 2048);
 	Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 });
-	sun.shadow.radius = 2.5;
-	sun.shadow.intensity = 0.5; // every shadow stays light: on the desk, the pages and under the pencil
+	sun.shadow.radius = 3;
+	sun.shadow.bias = -0.0006;
+	sun.shadow.normalBias = 0.012;
+	sun.shadow.intensity = 0.62; // every shadow stays light: on the desk, the pages and under the pencil
 	scene.add(sun);
-	const ground = new Mesh(new PlaneGeometry(60, 60), new ShadowMaterial({ opacity: SHADOW }));
+	const ground = new Mesh(new PlaneGeometry(60, 60), new ShadowMaterial({ opacity: SHADOW, depthWrite: false }));
 	ground.rotation.x = -Math.PI / 2;
-	ground.position.y = -0.2; // just under the covers
+	ground.position.y = -0.31; // just under the covers
 	ground.receiveShadow = true;
 	scene.add(ground);
 
@@ -713,8 +747,8 @@ async function start(renderer, canvas) {
 	const cardFace = textureOf(cardCanvas().face, renderer.capabilities.getMaxAnisotropy());
 	const cardBack = textureOf(drawCardBack(), renderer.capabilities.getMaxAnisotropy());
 	const card = new Mesh(cardGeometry(), [
-		new MeshBasicMaterial({ map: cardFace }),
-		new MeshBasicMaterial({ map: cardBack }),
+		new MeshLambertMaterial({ map: cardFace }),
+		new MeshLambertMaterial({ map: cardBack }),
 		paperEdge,
 	]);
 	card.castShadow = card.receiveShadow = true;
@@ -731,15 +765,6 @@ async function start(renderer, canvas) {
 	]);
 	sheen.position.y = 0.002;
 	card.add(sheen);
-	// The pages are painted, not lit, so no shadow falls on them: the card brings its own, a soft
-	// dark patch that lies on the notebook under it while it is out.
-	const cardShadow = new Mesh(
-		new PlaneGeometry(CARD_WIDTH + 0.9, CARD_HEIGHT + 0.9),
-		new MeshBasicMaterial({ map: textureOf(drawSoftShadow(), 1), transparent: true, depthWrite: false })
-	);
-	cardShadow.rotation.x = -Math.PI / 2;
-	scene.add(cardShadow);
-
 	// The fonts must be in before any text is drawn on a canvas.
 	const fonts = [`300 30px ${DISPLAY}`, `400 30px ${DISPLAY}`, `400 30px ${TYPED}`, `700 30px ${HAND}`];
 	await Promise.all(fonts.map((font) => document.fonts.load(font)));
@@ -747,6 +772,7 @@ async function start(renderer, canvas) {
 	const anisotropy = renderer.capabilities.getMaxAnisotropy();
 	const blankSide = textureOf(drawBlankSide(), anisotropy);
 	const pageCount = manual.querySelectorAll('[data-page]').length;
+	const sheetShadow = textureOf(drawSheetShadow(), 1);
 	const sheets = [];
 	for (let index = 0; index < pageCount; index++) {
 		const pageTexture = textureOf(sheetCanvas().sheet, anisotropy);
@@ -759,8 +785,21 @@ async function start(renderer, canvas) {
 		const pageStrip = stripGeometry(left, -left, HINGE, HINGE + PAGE_HEIGHT);
 		const tabStrip = stripGeometry(left - TAB_SHOWN, left + TAB_HIDDEN, tabTop, tabTop + TAB_HEIGHT);
 		const pageSides = twoSided(pageStrip, pageTexture, blankSide);
-		const tab = new Mesh(tabStrip, new MeshBasicMaterial({ map: tabTexture, side: DoubleSide, transparent: true, alphaTest: 0.5 }));
+		pageStrip.userData.askew = tabStrip.userData.askew = ASKEW[index % ASKEW.length];
+		const tab = new Mesh(tabStrip, new MeshLambertMaterial({ map: tabTexture, side: DoubleSide, shadowSide: DoubleSide, transparent: true, alphaTest: 0.5 }));
+		tab.castShadow = tab.receiveShadow = true;
 		book.add(pageSides, tab);
+		// The sun's shadow map cannot tell sheets this close apart, so each sheet carries its own:
+		// a soft dark patch just under it, a little down and to the left, that shows on the sheet
+		// below wherever this one does not cover it.
+		const shade = new Group();
+		const patch = new Mesh(
+			new PlaneGeometry(PAGE_WIDTH + 0.36, PAGE_HEIGHT + 0.36),
+			new MeshBasicMaterial({ map: sheetShadow, transparent: true, depthWrite: false })
+		);
+		patch.rotation.x = -Math.PI / 2;
+		shade.add(patch);
+		book.add(shade);
 		const above = pageCount - index;
 		sheets.push({
 			pageStrip,
@@ -775,7 +814,12 @@ async function start(renderer, canvas) {
 			wait: 0,
 			placedAt: -1,
 			restY: STACK + above * SHEET,
-			foldedY: -0.033 - above * 0.004,
+			swing: 0,
+			shade,
+			patch,
+			// Enough to bring the tab out by about 9 design pixels, and never more than 2 degrees.
+			swingOut: -Math.min(0.035, 0.09 / (tabTop + TAB_HEIGHT / 2 - HINGE)),
+			foldedY: -0.105 - above * 0.006,
 		});
 	}
 
@@ -787,6 +831,8 @@ async function start(renderer, canvas) {
 		const round = ++painting;
 		const pages = readManual(manual);
 		let moving = null;
+		const ready = [];
+		live = null;
 		for (const [index, page] of pages.entries()) {
 			const sheet = sheets[index];
 			const blueprints = page.entries.filter((entry) => entry.drawing).map((entry) => readBlueprint(entry.drawing));
@@ -796,20 +842,29 @@ async function start(renderer, canvas) {
 				return; // the language changed again meanwhile: that round paints
 			}
 			const drawn = fitPage(page, pictures);
-			sheet.pageTexture.image = drawn.sheet;
-			sheet.pageTexture.needsUpdate = true;
 			if (blueprints.length > 0 && !reducedMotion.matches) {
 				moving = { index, blueprints, drawn, texture: sheet.pageTexture, busy: false };
-				// Redrawn many times a second: skip the smaller copies a still texture would get.
-				sheet.pageTexture.generateMipmaps = false;
-				sheet.pageTexture.minFilter = LinearFilter;
 			}
-			drawTab(sheet.tabCanvas.getContext('2d'), textOf(tabLabels[index]), COLOUR.tabs[index % COLOUR.tabs.length]);
-			sheet.tabTexture.needsUpdate = true;
+			ready.push(function () {
+				sheet.pageTexture.image = drawn.sheet;
+				sheet.pageTexture.needsUpdate = true;
+				if (blueprints.length > 0 && !reducedMotion.matches) {
+					// Redrawn many times a second: skip the smaller copies a still texture would get.
+					sheet.pageTexture.generateMipmaps = false;
+					sheet.pageTexture.minFilter = LinearFilter;
+				}
+				drawTab(sheet.tabCanvas.getContext('2d'), textOf(tabLabels[index]), COLOUR.tabs[index % COLOUR.tabs.length]);
+				sheet.tabTexture.needsUpdate = true;
+			});
 		}
-		cardFace.image = drawCardFace(cardElement);
-		cardFace.needsUpdate = true;
-		live = moving;
+		const face = drawCardFace(cardElement);
+		// Shown by frame(): at once, or, while the notebook turns, when its back is to the reader.
+		repaint = function () {
+			ready.forEach((show) => show());
+			cardFace.image = face;
+			cardFace.needsUpdate = true;
+			live = moving;
+		};
 		changed = true;
 	}
 
@@ -831,6 +886,20 @@ async function start(renderer, canvas) {
 		});
 	}
 	stack.addEventListener('manual:open', (event) => open(event.detail.index));
+	// A tab under the pointer swings its page out a little, to show more of itself; turning to a
+	// page puts every page straight again.
+	let hoveredTab = -1;
+	tabLabels.forEach(function (label, index) {
+		label.addEventListener('pointerenter', function () {
+			hoveredTab = index;
+			changed = true;
+		});
+		label.addEventListener('pointerleave', function () {
+			hoveredTab = hoveredTab === index ? -1 : hoveredTab;
+			changed = true;
+		});
+		label.addEventListener('click', () => (hoveredTab = -1));
+	});
 	// A page held by a swipe or the wheel follows the hand: no easing until it is let go.
 	stack.addEventListener('manual:pull', function (event) {
 		const sheet = sheets[event.detail.page];
@@ -854,7 +923,15 @@ async function start(renderer, canvas) {
 				moving = true;
 			}
 			// The open page's tab sticks out a little more than the others.
-			const out = index === current ? -TAB_OUT : 0;
+			const lifted = index === hoveredTab && !reducedMotion.matches;
+			const out = (index === current ? -TAB_OUT : 0) - (lifted ? 0.04 : 0);
+			const swing = lifted && sheet.turned === 0 ? sheet.swingOut : 0;
+			if (Math.abs(sheet.swing - swing) > 1e-5) {
+				sheet.swing += (swing - sheet.swing) * (1 - Math.exp(-10 * seconds));
+				sheet.pageStrip.userData.swing = sheet.tabStrip.userData.swing = sheet.swing;
+				sheet.placedAt = -1;
+				moving = true;
+			}
 			if (Math.abs(sheet.tab.position.x - out) > 1e-4) {
 				sheet.tab.position.x += (out - sheet.tab.position.x) * (reducedMotion.matches ? 1 : 1 - Math.exp(-12 * seconds));
 				moving = true;
@@ -863,12 +940,18 @@ async function start(renderer, canvas) {
 				return;
 			}
 			sheet.placedAt = sheet.turned;
-			const turned = ease(sheet.turned);
+			// Slow off the page, quick over the wire: most of the time goes to the half that shows.
+			const turned = Math.pow(sheet.turned * sheet.turned * (3 - 2 * sheet.turned), 1.3);
 			bendStrip(sheet.pageStrip, turned, sheet.restY, sheet.foldedY);
 			bendStrip(sheet.tabStrip, turned, sheet.restY - 0.004, sheet.foldedY - 0.004);
-			// Painted light: a page standing up turns its face from the sun and darkens a little.
-			const tone = 1 - 0.22 * Math.sin(turned * Math.PI);
-			sheet.materials.forEach((material, at) => material.color.setScalar(at === 2 && index !== current ? tone * 0.88 : tone));
+			// Its shadow lies with it, and goes as soon as it lifts.
+			const askew = sheet.pageStrip.userData.askew + sheet.swing;
+			sheet.shade.rotation.y = askew;
+			sheet.shade.position.set(sheet.swing * (PAGE_HEIGHT / 2) - 0.035, sheet.restY - 0.007, pageCentre + 0.045);
+			sheet.patch.material.opacity = Math.max(0, 1 - sheet.turned * 8);
+			sheet.shade.visible = sheet.turned < 0.125;
+			// The tabs of the pages that are not open are a little duller.
+			sheet.tab.material.color.setScalar(index === current ? 1 : 0.88);
 		});
 		return moving;
 	}
@@ -892,7 +975,7 @@ async function start(renderer, canvas) {
 	// Seconds since the notebook appeared.
 	let entrance = reducedMotion.matches ? ENTRANCE_END : -ENTRANCE_DELAY;
 	let slideBy = 0; // how far below its place the notebook still is
-	pivot.position.y = LIFT; // where it rests; the entrance starts it lower
+	let restLift = LIFT; // how high it floats; the entrance starts it lower
 	pivot.rotation.y = REST_TURN;
 
 	function enter(seconds) {
@@ -911,28 +994,38 @@ async function start(renderer, canvas) {
 		const done = entrance >= ENTRANCE_END;
 		slideBy = done ? 0 : slide * SLIDE_FROM;
 		pivot.rotation.y = REST_TURN + (done ? 0 : turn + TURN_SLIDING * slide);
-		pivot.position.y = LIFT * lifted;
+		restLift = LIFT * lifted;
 		ground.material.opacity = SHADOW * lifted;
 		return true;
 	}
 
 	// ---- A change of language: the notebook turns once around itself (language.js) ----
 
-	const SPIN_SECONDS = 0.75; // --animate-flip in theme.css
+	const SPIN_SECONDS = 0.95;
 	let spin = SPIN_SECONDS;
+	let spinTurn = 0; // the turn so far, in radians
+	let spinLift = 0; // it rises off the desk to turn, and lands again
+	let repaint = null; // new text, waiting for the notebook to show its back
 	new MutationObserver(function () {
 		if ('flipping' in body.dataset && spin >= SPIN_SECONDS && !reducedMotion.matches) {
 			spin = 0;
 		}
 	}).observe(body, { attributes: true, attributeFilter: ['data-flipping'] });
 	onLanguageChange(paint);
+	// Leans back a touch before it turns, and swings a little past the full turn before it settles.
+	const BACK = 1.1;
+	const wind = (t) => (t < 0.5 ? (4 * t * t * ((BACK + 1) * 2 * t - BACK)) / 2 : ((2 * t - 2) ** 2 * ((BACK + 1) * (2 * t - 2) + BACK) + 2) / 2);
 
 	function turnAround(seconds) {
 		if (spin >= SPIN_SECONDS) {
 			return false;
 		}
 		spin = Math.min(SPIN_SECONDS, spin + seconds);
-		pivot.rotation.z = spin >= SPIN_SECONDS ? 0 : ease(spin / SPIN_SECONDS) * Math.PI * 2;
+		const done = spin >= SPIN_SECONDS;
+		const along = spin / SPIN_SECONDS;
+		spinTurn = done ? 0 : wind(along) * Math.PI * 2;
+		spinLift = done ? 0 : Math.sin(along * Math.PI) ** 2 * 0.7;
+		pivot.rotation.z = spinTurn;
 		return true;
 	}
 
@@ -959,29 +1052,35 @@ async function start(renderer, canvas) {
 		const step = still ? 1 : seconds / CARD_SECONDS;
 		cardOut = open ? Math.min(1, cardOut + step) : Math.max(0, cardOut - step);
 		if (entrance >= CARD_AFTER) {
-			cardSlip = Math.min(1, cardSlip + seconds / 0.9);
+			cardSlip = Math.min(1, cardSlip + seconds / 0.7);
 		}
 		// It slips out a little past its place and settles back, turning as it comes.
-		const slip = 1 - Math.pow(1 - cardSlip, 3) * Math.cos(cardSlip * 4);
-		const out = ease(cardOut);
-		const awayZ = CARD_AWAY.z - (1 - slip) * 0.5 + CARD_PEEK * cardPeek;
-		const awayTurn = CARD_AWAY.turn + (1 - slip) * 0.22;
+		const back = cardSlip - 1;
+		const slip = 1 + back * back * (2.4 * back + 1.4); // out with a small overshoot
+		// Out in two moves that run into each other: first it slides down, clear of the notebook,
+		// which moves up to let it go; then it rises, turns over and comes to lie on top.
+		const smooth = (t) => t * t * (3 - 2 * t);
+		const clear = smooth(Math.min(1, cardOut / 0.4));
+		const out = ease(Math.max(0, (cardOut - 0.22) / 0.78));
+		const apart = clear * (1 - out);
+		const awayZ = CARD_AWAY.z - (1 - slip) * 0.7 + CARD_PEEK * cardPeek + CARD_CLEAR * apart;
+		const awayTurn = CARD_AWAY.turn + (1 - slip) * 0.07;
 		card.visible = cardSlip > 0;
 		card.position.set(
 			lookAt.x + CARD_AWAY.x + (CARD_OUT.x - CARD_AWAY.x) * out,
 			// Under the notebook when put away; in an arc high over it on the way to the front.
-			-0.19 + out * 0.75 + Math.sin(out * Math.PI) * 1.3,
+			-0.3 + out * 0.87 + Math.sin(out * Math.PI) * 1.3 + spinLift,
 			lookAt.z + awayZ + (CARD_OUT.z - awayZ) * out
 		);
-		card.rotation.set(out * Math.PI * 2, awayTurn + (CARD_OUT.turn - awayTurn) * out, 0, 'YXZ');
+		card.rotation.set(out * Math.PI * 2, awayTurn + (CARD_OUT.turn - awayTurn) * out, spinTurn, 'YXZ');
 		sheenTexture.offset.x = (eye.x - home.x) * 0.16 + (eye.z - home.z) * 0.08 + cardOut * 1.5;
-		cardShadow.visible = out > 0;
-		cardShadow.material.opacity = out * out * 0.6;
-		cardShadow.position.set(card.position.x - 0.1, 0.3, card.position.z + 0.14);
-		cardShadow.rotation.z = -card.rotation.y;
 		// The notebook draws back from a card that peeks, and lies back down under one that is out.
-		pivot.position.z -= BOOK_PEEK * cardPeek * (1 - out);
-		return before !== cardPeek + cardOut + cardSlip;
+		pivot.position.z -= BOOK_PEEK * cardPeek * (1 - out) + BOOK_CLEAR * apart;
+		// Under a card that is out, the notebook lies turned the other way.
+		if (entrance >= ENTRANCE_END) {
+			pivot.rotation.y = REST_TURN * (1 - 2 * out);
+		}
+		return before !== cardPeek + cardOut + cardSlip || spin < SPIN_SECONDS;
 	}
 
 	// ---- The moving blueprints ----
@@ -1033,7 +1132,13 @@ async function start(renderer, canvas) {
 		moving = enter(seconds) || moving;
 		moving = turnAround(seconds) || moving;
 		moving = turnPages(seconds) || moving;
+		if (repaint && (spin >= SPIN_SECONDS || spin / SPIN_SECONDS > 0.47)) {
+			repaint();
+			repaint = null;
+			moving = true;
+		}
 		pivot.position.z = pageCentre + slideBy;
+		pivot.position.y = restLift + spinLift;
 		moving = moveCard(seconds) || moving;
 		// The view leans toward the pointer, for depth (not for whoever asked for less motion).
 		const lean = reducedMotion.matches ? 0 : 1;
@@ -1067,7 +1172,7 @@ async function start(renderer, canvas) {
 		renderer.setSize(width, height, false);
 		camera.aspect = width / height;
 		const distance = height / unit / (2 * Math.tan((camera.fov * Math.PI) / 360));
-		home.set(lookAt.x, distance, lookAt.z);
+		home.set(lookAt.x, lookAt.y + distance * Math.cos(TILT), lookAt.z + distance * Math.sin(TILT));
 		eye.copy(home);
 		camera.updateProjectionMatrix();
 		changed = true;
@@ -1097,26 +1202,41 @@ async function start(renderer, canvas) {
 	renderer.setAnimationLoop(frame);
 }
 
-// The block of pages under the loose ones, on the two red hard covers: the back one, and the
-// front one folded back under it.
+// The block of pages under the loose ones, its sides lined with the sheets' edges, on the two
+// red hard covers: the back one, and the front one folded back under it.
 function buildBlock(book) {
 	const centre = HINGE + PAGE_HEIGHT / 2;
+	const lines = document.createElement('canvas');
+	lines.width = 1;
+	lines.height = 64;
+	const context = lines.getContext('2d');
+	for (let row = 0; row < 64; row++) {
+		context.fillStyle = row % 4 === 0 ? '#b9b19c' : row % 2 ? '#efeadb' : '#dfd8c6';
+		context.fillRect(0, row, 1, 1);
+	}
+	const edges = new MeshLambertMaterial({ map: textureOf(lines, 1) });
+	const top = new MeshLambertMaterial({ color: COLOUR.paperUnder });
 	const parts = [
-		[PAGE_WIDTH + 0.26, 0.06, PAGE_HEIGHT + 0.28, COLOUR.cover, -0.03],
-		[PAGE_WIDTH + 0.26, 0.06, PAGE_HEIGHT + 0.28, COLOUR.coverBack, -0.095],
-		[PAGE_WIDTH, STACK, PAGE_HEIGHT, COLOUR.paperUnder, STACK / 2],
+		[PAGE_WIDTH + 0.26, 0.1, PAGE_HEIGHT + 0.28, new MeshLambertMaterial({ color: COLOUR.cover }), -0.05],
+		[PAGE_WIDTH + 0.26, 0.1, PAGE_HEIGHT + 0.28, new MeshLambertMaterial({ color: COLOUR.coverBack }), -0.19],
+		[PAGE_WIDTH, STACK, PAGE_HEIGHT, [edges, edges, top, top, edges, edges], STACK / 2],
 	];
-	for (const [width, height, depth, colour, y] of parts) {
-		const mesh = new Mesh(new BoxGeometry(width, height, depth), new MeshLambertMaterial({ color: colour, flatShading: true }));
+	for (const [width, height, depth, material, y] of parts) {
+		const mesh = new Mesh(new BoxGeometry(width, height, depth), material);
 		mesh.position.set(0, y, centre);
 		mesh.castShadow = mesh.receiveShadow = true;
 		book.add(mesh);
 	}
+	// Under the row of holes it is dark: what shows through them.
+	const dark = new Mesh(new PlaneGeometry(PAGE_WIDTH - 0.3, 0.16), new MeshBasicMaterial({ color: COLOUR.punch }));
+	dark.rotation.x = -Math.PI / 2;
+	dark.position.set(0, STACK + 0.002, HINGE + 0.14);
+	book.add(dark);
 }
 
 // The binding: pairs of wire loops along the top.
 function buildWire(book) {
-	const geometry = new TorusGeometry(0.17, 0.014, 6, 24);
+	const geometry = new TorusGeometry(0.2, 0.014, 6, 24);
 	const material = new MeshLambertMaterial({ color: COLOUR.wire, flatShading: true });
 	for (let index = 0; index < RING_COUNT; index++) {
 		for (const side of [-0.035, 0.035]) {
@@ -1149,7 +1269,7 @@ function buildPencil(book) {
 		// The body, the metal band, the eraser, the sharpened wood and the lead.
 		[new CylinderGeometry(radius, radius, 2.1, 6, 1, true), new MeshLambertMaterial({ map: bandTexture, flatShading: true }), 0],
 		[new CylinderGeometry(radius * 1.02, radius * 1.02, 0.13, 24), new MeshLambertMaterial({ color: COLOUR.wire }), -1.115],
-		[new CylinderGeometry(radius * 0.94, radius * 0.94, 0.18, 24), new MeshLambertMaterial({ color: '#e58f86' }), -1.27],
+		[new CylinderGeometry(radius * 0.94, radius * 0.94, 0.09, 24), new MeshLambertMaterial({ color: '#e58f86' }), -1.225],
 		[new ConeGeometry(radius * 0.96, 0.24, 24, 1, true), new MeshBasicMaterial({ color: '#e3c9a0' }), 1.17],
 		[new ConeGeometry(radius * 0.37, 0.09, 24, 1, true), new MeshBasicMaterial({ color: COLOUR.sky }), 1.246],
 	];
@@ -1161,7 +1281,7 @@ function buildPencil(book) {
 	}
 	pencil.rotation.z = -Math.PI / 2; // lying along the wire, the eraser to the left
 	pencil.rotation.x = 0.5; // a yellow face and a black one toward the reader
-	pencil.position.set(-0.3, 0.2, -0.01);
+	pencil.position.set(-0.01, 0.2, -0.01); // centred on the wire, end to end
 	book.add(pencil);
 }
 
@@ -1194,14 +1314,16 @@ function stripGeometry(left, right, near, far) {
 	return geometry;
 }
 
-// turned: 0 = lying on the notebook, 1 = folded all the way over the wire and under it. The far
-// edge lags behind the wire, so the page bends while it turns.
+// turned: 0 = lying on the notebook, 1 = folded all the way over the wire and under it. The page
+// is soft: its free end lifts first, curling up off the notebook, then trails behind as the
+// page swings over the wire.
 function bendStrip(geometry, turned, restY, foldedY) {
-	const { left, right, near, far } = geometry.userData;
+	const { left, right, near, far, askew, swing = 0 } = geometry.userData;
 	const position = geometry.attributes.position;
 	const angle = turned * Math.PI * 2;
-	const curl = Math.sin(turned * Math.PI) * 0.8;
+	const curl = turned < 0.5 ? 0.85 * Math.sin(turned * Math.PI * 4) : -0.6 * Math.sin((turned - 0.5) * Math.PI * 2);
 	const step = PAGE_HEIGHT / 120;
+	const middle = HINGE + PAGE_HEIGHT / 2;
 	// Walk down the bent page from the wire, a short step at a time.
 	let z = Math.cos(angle) * HINGE;
 	let y = restY + (foldedY - restY) * turned + Math.sin(angle) * HINGE;
@@ -1210,15 +1332,19 @@ function bendStrip(geometry, turned, restY, foldedY) {
 		const distance = near + ((far - near) * column) / COLUMNS;
 		while (walked < distance - 1e-6) {
 			const next = Math.min(distance, walked + step);
-			const slope = angle - curl * Math.pow((walked - HINGE) / PAGE_HEIGHT, 1.6);
+			const slope = angle + curl * Math.pow((walked - HINGE) / PAGE_HEIGHT, 1.6);
 			z += Math.cos(slope) * (next - walked);
 			y += Math.sin(slope) * (next - walked);
 			walked = next;
 		}
-		position.setXYZ(column * 2, left, y, z);
-		position.setXYZ(column * 2 + 1, right, y, z);
+		// Askew: the sheet is turned a touch about the page's middle.
+		// And swung out about the wire while its tab is under the pointer.
+		const shift = askew * (distance - middle) + swing * (distance - HINGE);
+		position.setXYZ(column * 2, left + shift, y, z - (askew + swing) * left);
+		position.setXYZ(column * 2 + 1, right + shift, y, z - (askew + swing) * right);
 	}
 	position.needsUpdate = true;
+	geometry.computeVertexNormals();
 	geometry.computeBoundingSphere();
 }
 
@@ -1229,8 +1355,8 @@ function twoSided(geometry, front, back) {
 		[front, FrontSide],
 		[back, BackSide],
 	]) {
-		const mesh = new Mesh(geometry, new MeshBasicMaterial({ map, side, transparent: true, alphaTest: 0.5 }));
-		mesh.castShadow = true;
+		const mesh = new Mesh(geometry, new MeshLambertMaterial({ map, side, shadowSide: DoubleSide, transparent: true, alphaTest: 0.5 }));
+		mesh.castShadow = mesh.receiveShadow = true;
 		sides.add(mesh);
 	}
 	return sides;

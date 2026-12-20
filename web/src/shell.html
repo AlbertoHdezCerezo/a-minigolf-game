@@ -28,9 +28,9 @@
 			<div class="absolute top-0 left-0 size-px stars-fade-b animate-star-fade-b motion-reduce:animate-none"></div>
 			<div class="absolute top-0 left-0 size-px stars-fade-c animate-star-fade-c motion-reduce:animate-none"></div>
 			<div class="absolute top-0 left-0 size-px stars-fade-d animate-star-fade-d motion-reduce:animate-none"></div>
-			<div class="absolute top-0 left-0 size-px stars-pulse-a animate-star-pulse-a motion-reduce:animate-none"></div>
-			<div class="absolute top-0 left-0 size-px stars-pulse-b animate-star-pulse-b motion-reduce:animate-none"></div>
-			<div class="absolute top-0 left-0 size-px stars-pulse-c animate-star-pulse-c motion-reduce:animate-none"></div>
+			<div class="absolute top-0 left-0 size-0.5 rounded-round stars-pulse-a animate-star-pulse-a motion-reduce:animate-none"></div>
+			<div class="absolute top-0 left-0 size-0.5 rounded-round stars-pulse-b animate-star-pulse-b motion-reduce:animate-none"></div>
+			<div class="absolute top-0 left-0 size-0.5 rounded-round stars-pulse-c animate-star-pulse-c motion-reduce:animate-none"></div>
 		</div>
 
 		<main class="relative h-dvh overflow-hidden lg:flex">
@@ -57,11 +57,11 @@
 
 						<!-- Side by side on a phone, where Manual brings the notebook up; Play alone on a wide screen. -->
 						<div class="mt-4.5 flex animate-rise-3 gap-3 motion-reduce:animate-none">
-							<button id="play" type="button" disabled class="relative h-13 flex-1 cursor-pointer rounded-control border-rim border-on-sky text-button uppercase transition-colors duration-200 hover:bg-on-sky hover:text-ink focus-visible:bg-on-sky focus-visible:text-ink disabled:cursor-progress disabled:hover:bg-transparent disabled:hover:text-on-sky failed:hidden motion-reduce:transition-none">
+							<button id="play" type="button" disabled class="relative flex h-13 flex-1 cursor-pointer items-center justify-center rounded-control border-rim border-on-sky pt-[0.12em] text-button leading-none uppercase transition-colors duration-200 hover:bg-on-sky hover:text-ink focus-visible:bg-on-sky focus-visible:text-ink disabled:cursor-progress disabled:hover:bg-transparent disabled:hover:text-on-sky failed:hidden motion-reduce:transition-none">
 								<span id="play-label" data-i18n="play.loading">Loading</span>
-								<svg aria-hidden="true" viewBox="0 0 24 30" class="pointer-events-none absolute top-3 right-4 h-7 w-5.5 overflow-visible"><path d="M5 29V3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><g class="flag-wave fill-accent"><polygon points="6.20,3.50 8.33,4.19 8.33,13.81 6.20,14.50"/><polygon points="8.18,4.19 10.30,4.88 10.30,13.12 8.18,13.81"/><polygon points="10.15,4.88 12.28,5.56 12.28,12.44 10.15,13.12"/><polygon points="12.12,5.56 14.25,6.25 14.25,11.75 12.12,12.44"/><polygon points="14.10,6.25 16.22,6.94 16.22,11.06 14.10,11.75"/><polygon points="16.07,6.94 18.20,7.62 18.20,10.38 16.07,11.06"/><polygon points="18.05,7.62 20.18,8.31 20.18,9.69 18.05,10.38"/><polygon points="20.03,8.31 22.15,9.00 22.15,9.00 20.03,9.69"/></g></svg>
+								<svg aria-hidden="true" viewBox="0 0 24 30" class="pointer-events-none absolute top-1/2 right-4 h-7 w-5.5 -translate-y-1/2 overflow-visible"><path d="M5 29V3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><g class="flag-wave fill-accent"><polygon points="6.20,3.50 8.33,4.19 8.33,13.81 6.20,14.50"/><polygon points="8.18,4.19 10.30,4.88 10.30,13.12 8.18,13.81"/><polygon points="10.15,4.88 12.28,5.56 12.28,12.44 10.15,13.12"/><polygon points="12.12,5.56 14.25,6.25 14.25,11.75 12.12,12.44"/><polygon points="14.10,6.25 16.22,6.94 16.22,11.06 14.10,11.75"/><polygon points="16.07,6.94 18.20,7.62 18.20,10.38 16.07,11.06"/><polygon points="18.05,7.62 20.18,8.31 20.18,9.69 18.05,10.38"/><polygon points="20.03,8.31 22.15,9.00 22.15,9.00 20.03,9.69"/></g></svg>
 							</button>
-							<button id="open-manual" type="button" aria-expanded="false" aria-controls="manual" data-i18n="manual.open" class="h-13 flex-1 cursor-pointer rounded-control border-rim border-on-sky text-button uppercase lg:hidden">Manual</button>
+							<button id="open-manual" type="button" aria-expanded="false" aria-controls="manual" data-i18n="manual.open" class="flex h-13 flex-1 cursor-pointer items-center justify-center rounded-control border-rim border-on-sky pt-[0.12em] text-button leading-none uppercase lg:hidden">Manual</button>
 						</div>
 						<p id="notice" role="alert" class="mt-3 hidden rounded-control bg-paper p-4 font-typed text-body text-ink failed:block"></p>
 						<noscript>
@@ -79,18 +79,23 @@
 			     three parts are fixed to the screen (the language note, the card, the manual's sheet). -->
 			<div id="desk" class="started:max-lg:hidden lg:relative lg:h-full lg:w-1/2">
 				<!-- The languages: a sticky note tucked behind the notebook's edge. Under the pointer, or
-				     the keyboard's focus, or after a tap, the languages slide out one by one. -->
-				<div id="languages" class="group/languages fixed top-5.5 -right-2 z-10 flex flex-col items-end gap-2.5 lg:absolute lg:top-1/2 lg:right-auto lg:left-1/2 lg:z-0 lg:translate-x-47.5 lg:-translate-y-53 lg:items-start">
-					<button id="language-toggle" type="button" aria-expanded="false" aria-controls="language-list" data-i18n="languages.label" class="h-11.5 w-31 rotate-3 cursor-pointer bg-note pr-4 text-right font-hand text-hand text-ink shadow-note lg:pr-2.5">Languages</button>
-					<ul id="language-list" class="flex flex-col gap-2.5">
-						<li class="invisible -translate-x-3 opacity-0 transition-[opacity,translate,visibility] duration-300 delay-0 -rotate-3 group-focus-within/languages:visible group-focus-within/languages:translate-x-0 group-focus-within/languages:opacity-100 group-hover/languages:visible group-hover/languages:translate-x-0 group-hover/languages:opacity-100 group-data-open/languages:visible group-data-open/languages:translate-x-0 group-data-open/languages:opacity-100 motion-reduce:transition-none">
-							<button type="button" data-language="en" lang="en" aria-pressed="false" class="language-tick h-11.5 w-32 cursor-pointer bg-note-other pr-4 text-right font-hand text-hand text-ink shadow-note aria-pressed:bg-note-current">English</button>
-						</li>
-						<li class="invisible -translate-x-3 opacity-0 transition-[opacity,translate,visibility] duration-300 delay-100 rotate-2 group-focus-within/languages:visible group-focus-within/languages:translate-x-0 group-focus-within/languages:opacity-100 group-hover/languages:visible group-hover/languages:translate-x-0 group-hover/languages:opacity-100 group-data-open/languages:visible group-data-open/languages:translate-x-0 group-data-open/languages:opacity-100 motion-reduce:transition-none">
-							<button type="button" data-language="es" lang="es" aria-pressed="false" class="language-tick h-11.5 w-32 cursor-pointer bg-note-other pr-4 text-right font-hand text-hand text-ink shadow-note aria-pressed:bg-note-current">Español</button>
-						</li>
-						<li class="invisible -translate-x-3 opacity-0 transition-[opacity,translate,visibility] duration-300 delay-200 -rotate-2 group-focus-within/languages:visible group-focus-within/languages:translate-x-0 group-focus-within/languages:opacity-100 group-hover/languages:visible group-hover/languages:translate-x-0 group-hover/languages:opacity-100 group-data-open/languages:visible group-data-open/languages:translate-x-0 group-data-open/languages:opacity-100 motion-reduce:transition-none">
-							<button type="button" data-language="de" lang="de" aria-pressed="false" class="language-tick h-11.5 w-32 cursor-pointer bg-note-other pr-4 text-right font-hand text-hand text-ink shadow-note aria-pressed:bg-note-current">Deutsch</button>
+				     the keyboard's focus, or after a tap, the languages unfold one by one: one strip of paper, folded over itself behind the note. It slides out from under the notebook once that has come in. -->
+				<div id="languages" class="group/languages fixed top-5.5 -right-2 z-10 flex origin-top rotate-3 flex-col items-end perspective-[calc(var(--u)*700)] transform-3d lg:motion-safe:animate-note-slip lg:absolute lg:top-1/2 lg:right-auto lg:left-1/2 lg:z-0 lg:translate-x-47.5 lg:-translate-y-53 lg:items-start">
+					<button id="language-toggle" type="button" aria-expanded="false" aria-controls="language-list" data-i18n="languages.label" class="relative z-10 h-11.5 w-32 cursor-pointer bg-note pr-4 text-right font-hand text-hand text-ink shadow-note lg:pr-2.5">Languages</button>
+					<ul id="language-list" class="invisible transition-[visibility] duration-450 transform-3d group-focus-within/languages:visible group-hover/languages:visible group-data-open/languages:visible motion-reduce:transition-none">
+						<!-- One strip of paper folded like a fan behind the note: each panel hangs from the one above. -->
+						<li class="relative h-11.5 w-32 origin-top rotate-x-180 border-t border-ink/10 bg-note-other shadow-note transition-transform duration-450 ease-settle transform-3d group-focus-within/languages:rotate-x-0 group-hover/languages:rotate-x-0 group-data-open/languages:rotate-x-0 motion-reduce:transition-none">
+							<button type="button" data-language="en" lang="en" aria-pressed="false" class="language-tick size-full cursor-pointer bg-note-other pr-3 text-right font-hand text-hand text-ink backface-hidden aria-pressed:bg-note-current">English</button>
+							<ul class="absolute top-full left-0 transform-3d">
+								<li class="relative h-11.5 w-32 origin-top -rotate-x-180 border-t border-ink/10 bg-note-other shadow-note transition-transform duration-450 ease-settle transform-3d group-focus-within/languages:rotate-x-0 group-hover/languages:rotate-x-0 group-data-open/languages:rotate-x-0 motion-reduce:transition-none">
+									<button type="button" data-language="es" lang="es" aria-pressed="false" class="language-tick size-full cursor-pointer bg-note-other pr-3 text-right font-hand text-hand text-ink backface-hidden aria-pressed:bg-note-current">Español</button>
+									<ul class="absolute top-full left-0 transform-3d">
+										<li class="relative h-11.5 w-32 origin-top rotate-x-180 border-t border-ink/10 bg-note-other shadow-note transition-transform duration-450 ease-settle transform-3d group-focus-within/languages:rotate-x-0 group-hover/languages:rotate-x-0 group-data-open/languages:rotate-x-0 motion-reduce:transition-none">
+											<button type="button" data-language="de" lang="de" aria-pressed="false" class="language-tick size-full cursor-pointer bg-note-other pr-3 text-right font-hand text-hand text-ink backface-hidden aria-pressed:bg-note-current">Deutsch</button>
+										</li>
+									</ul>
+								</li>
+							</ul>
 						</li>
 					</ul>
 				</div>
@@ -282,8 +287,8 @@
 						<!-- The binding along the top: punched holes, a pencil slid through, the wire over both. -->
 						<div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 z-20">
 							<div class="absolute inset-x-4.5 top-3.5 h-2.25 binding-holes"></div>
-							<div class="absolute -top-1.5 left-10 flex h-3.5 w-52 drop-shadow-pencil lg:left-17 lg:w-62">
-								<div class="w-5 rounded-l-control bg-eraser"></div>
+							<div class="absolute -top-1.5 left-1/2 flex h-3.5 w-52 -translate-x-1/2 drop-shadow-pencil lg:w-62">
+								<div class="w-2.5 rounded-l-control bg-eraser"></div>
 								<div class="w-3.5 pencil-band"></div>
 								<div class="flex-1 pencil-barrel"></div>
 								<div class="w-6 bg-wood pencil-point"></div>
