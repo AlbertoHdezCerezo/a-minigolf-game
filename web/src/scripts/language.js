@@ -70,6 +70,7 @@ export function startLanguages() {
 	const flags = document.getElementById('languages');
 	const notebook = document.getElementById('notebook');
 	const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+	const wide = window.matchMedia('(min-width: 64rem)');
 
 	// The notebook turns once around itself and the text changes mid-turn, when the page is
 	// edge-on. With reduced motion, or the notebook put away, the text just changes.
@@ -83,7 +84,13 @@ export function startLanguages() {
 			return;
 		}
 		body.dataset.flipping = '';
-		window.setTimeout(() => apply(code), SWAP_AFTER_MS);
+		// The drawn notebook (notebook.js) takes the text at once: it redraws its pages first, then
+		// turns and shows them mid-turn. The page's own notebook swaps its text as it turns.
+		if ('notebook' in body.dataset && wide.matches) {
+			apply(code);
+		} else {
+			window.setTimeout(() => apply(code), SWAP_AFTER_MS);
+		}
 		const done = () => delete body.dataset.flipping;
 		notebook.addEventListener('animationend', done, { once: true });
 		window.setTimeout(done, FLIP_MS);
