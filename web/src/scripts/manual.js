@@ -71,6 +71,11 @@ function startNotebook(manual) {
 	// and how the leaf's --turn runs: 0 -> 1 when it leaves (forward), 1 -> 0 when it comes back.
 	let turn = null;
 
+	// Tells the drawn notebook (notebook.js), which mirrors this one.
+	function tell(type, detail) {
+		stack.dispatchEvent(new CustomEvent(`manual:${type}`, { detail }));
+	}
+
 	// Lays the stack out with one page on top.
 	function settle(top) {
 		index = top;
@@ -107,6 +112,11 @@ function startNotebook(manual) {
 		turn.leaf.style.setProperty('--turn', String(turn.forward ? amount : 1 - amount));
 	}
 
+	// Where the held page is: 0 = lying open, 1 = turned away.
+	function tellPull() {
+		tell('pull', { page: pages.indexOf(turn.leaf), turned: turn.forward ? turn.progress : 1 - turn.progress });
+	}
+
 	// Lets the page go: it completes the turn, or falls back to where it was.
 	function release(complete) {
 		if (!turn) {
@@ -115,6 +125,7 @@ function startNotebook(manual) {
 		const { leaf, target } = turn;
 		const top = complete ? target : index;
 		delete stack.dataset.held;
+		tell('open', { index: top });
 		if (still.matches) {
 			settle(top);
 			return;
@@ -174,6 +185,7 @@ function startNotebook(manual) {
 			stack.setPointerCapture(event.pointerId);
 		}
 		pull((turn.forward ? travelled : -travelled) / drag.height);
+		tellPull();
 	});
 	let swallowClick = false;
 	function drop() {
@@ -224,6 +236,7 @@ function startNotebook(manual) {
 		const step = (turn.forward ? event.deltaY : -event.deltaY) / stack.getBoundingClientRect().height;
 		wheelled = Math.min(Math.max(wheelled + step, 0), 1);
 		pull(wheelled);
+		tellPull();
 		window.clearTimeout(wheelRest);
 		wheelRest = window.setTimeout(() => release(turn.progress >= TURN_AT), WHEEL_REST_MS);
 	}, { passive: false });
