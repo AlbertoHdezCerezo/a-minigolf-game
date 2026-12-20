@@ -1130,9 +1130,7 @@ async function start(renderer, canvas) {
 	// ---- The card: it slips out once the notebook is in, peeks under the pointer, and flips to
 	// the front when its element in the page is opened (card.js) ----
 
-	// Seconds into the entrance: once the notebook has finished rising off the desk. Sooner, the
-	// card slid out while the notebook still rose and its shadow grew, which read as a pulse.
-	const CARD_AFTER = LIFT_AFTER + LIFT_SECONDS;
+	const CARD_AFTER = 2.2; // seconds into the entrance
 	let cardPeek = 0; // 0..1: how far the pointer has drawn it out
 	let cardOut = 0; // 0 = put away, 1 = out in front
 	let cardSlip = reducedMotion.matches ? 1 : 0; // 0 = still hidden under the notebook, 1 = in its place
@@ -1156,24 +1154,24 @@ async function start(renderer, canvas) {
 		}
 		// It slides out to its place and stops there, turning as it comes.
 		const slip = 1 - (1 - cardSlip) ** 3;
-		// Out in two moves that run into each other: first it slides down, clear of the notebook,
-		// which moves up to let it go; then it rises, turns over and comes to lie on top.
+		// Out in one unbroken move, all of it paced by one eased clock so nothing starts or stops
+		// by itself: the card dips down clear of the notebook (which moves up to let it go) as it
+		// begins to rise, turns over at the top of its arc, and comes to lie on top.
 		const smooth = (t) => t * t * (3 - 2 * t);
-		// Both start and stop without a jolt, and the second begins while the first still runs.
-		const gentle = (t) => t * t * t * (t * (6 * t - 15) + 10);
-		const clear = smooth(Math.min(1, cardOut / 0.5));
-		const out = gentle(Math.max(0, (cardOut - 0.14) / 0.86));
-		const apart = clear * (1 - out);
-		const awayZ = CARD_AWAY.z - (1 - slip) * 0.7 + CARD_PEEK * cardPeek + CARD_CLEAR * apart;
+		const pace = ease(cardOut);
+		const out = pace * pace; // how far it has travelled to its place on top
+		const apart = 6.75 * pace * (1 - pace) ** 2; // 0, up to 1 a third of the way, back to 0
+		const flip = smooth(Math.max(0, (pace - 0.15) / 0.85));
+		const awayZ = CARD_AWAY.z - (1 - slip) * 0.7 + CARD_PEEK * cardPeek;
 		const awayTurn = CARD_AWAY.turn + (1 - slip) * 0.07;
 		card.visible = cardSlip > 0;
 		card.position.set(
 			lookAt.x + CARD_AWAY.x + (CARD_OUT.x - CARD_AWAY.x) * out,
 			// Under the notebook when put away; in an arc high over it on the way to the front.
-			-0.3 + out * 0.87 + Math.sin(out * Math.PI) * 1.3 + spinLift,
-			lookAt.z + awayZ + (CARD_OUT.z - awayZ) * out
+			-0.3 + out * 0.87 + Math.sin(pace * Math.PI) ** 2 * 1.5 + spinLift,
+			lookAt.z + awayZ + (CARD_OUT.z - awayZ) * out + CARD_CLEAR * apart
 		);
-		card.rotation.set(out * Math.PI * 2, awayTurn + (CARD_OUT.turn - awayTurn) * out, spinTurn, 'YXZ');
+		card.rotation.set(flip * Math.PI * 2, awayTurn + (CARD_OUT.turn - awayTurn) * out, spinTurn, 'YXZ');
 		sheenTexture.offset.x = (eye.x - home.x) * 0.16 + (eye.z - home.z) * 0.08 + cardOut * 1.5;
 		// The notebook draws back from a card that peeks, and lies back down under one that is out.
 		pivot.position.z -= BOOK_PEEK * cardPeek * (1 - out) + BOOK_CLEAR * apart;
@@ -1247,7 +1245,8 @@ async function start(renderer, canvas) {
 		}
 		pivot.position.z = pageCentre + slideBy;
 		pivot.position.y = restLift + spinLift;
-		// The view leans toward the pointer, for depth (not for whoever asked for less motion).
+		// The view leans toward a pointer on the notebook or the card, for depth (not for whoever
+		// asked for less motion).
 		const lean = reducedMotion.matches ? 0 : 1;
 		eyeTarget.set(home.x + pointer.x * 3.4 * lean, home.y, home.z + pointer.y * 3 * lean);
 		if (eye.distanceToSquared(eyeTarget) > 1e-7) {
@@ -1295,7 +1294,12 @@ async function start(renderer, canvas) {
 		}
 		const box = desk.getBoundingClientRect();
 		hovered = true;
-		pointer.set(((event.clientX - box.left) / box.width) * 2 - 1, ((event.clientY - box.top) / box.height) * 2 - 1);
+		// The view leans only while the pointer is on the notebook or the card: off them, it rests.
+		if (event.target.closest('#manual, #card')) {
+			pointer.set(((event.clientX - box.left) / box.width) * 2 - 1, ((event.clientY - box.top) / box.height) * 2 - 1);
+		} else {
+			pointer.set(0, 0);
+		}
 	});
 	desk.addEventListener('pointerleave', function () {
 		hovered = false;
