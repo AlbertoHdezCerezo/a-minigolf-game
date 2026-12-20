@@ -290,7 +290,7 @@ function loadFlags() {
 	const drawings = buttons.map(function (button, index) {
 		const drawing = button.querySelector('svg').cloneNode(true);
 		const pressed = button.getAttribute('aria-pressed') === 'true';
-		drawing.querySelector('[data-flag]').setAttribute('opacity', pressed ? 1 : 0.7);
+		drawing.querySelector('[data-flag]').setAttribute('opacity', pressed ? 1 : 0.85);
 		if (!pressed) {
 			drawing.querySelector('[data-mark]').remove();
 		}
