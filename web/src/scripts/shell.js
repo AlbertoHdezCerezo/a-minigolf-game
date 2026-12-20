@@ -4,6 +4,7 @@
 // Godot sets, and after the engine's own script, which defines Engine.
 /* global Engine, GODOT_CONFIG, GODOT_THREADS_ENABLED */
 import { startCard } from './card.js';
+import { startFocusRing } from './focus.js';
 import { onLanguageChange, startLanguages, translate } from './language.js';
 import { startManual } from './manual.js';
 import { startNotebook } from './notebook.js';
@@ -114,4 +115,5 @@ startLanguages();
 startManual();
 startCard();
 startNotebook();
+startFocusRing();
 startGame();

@@ -150,13 +150,24 @@ export function startNotebook() {
 			return;
 		}
 		// Anything that stops the notebook from drawing brings the page's own back.
+		let stopped = false;
 		function giveUp(error) {
+			if (stopped) {
+				return;
+			}
+			stopped = true;
 			console.error(error);
 			renderer.setAnimationLoop(null);
 			renderer.dispose();
 			delete body.dataset.notebook;
 		}
-		start(renderer, canvas).then(() => (body.dataset.notebook = ''), giveUp);
+		start(renderer, canvas).then(function () {
+			if (stopped) {
+				renderer.setAnimationLoop(null); // given up while it was still being built
+			} else {
+				body.dataset.notebook = '';
+			}
+		}, giveUp);
 		// The browser can take the drawing context away (the game has its own on the same page). If
 		// it does not hand it back shortly, the page's own notebook returns.
 		let lost = 0;
@@ -1177,6 +1188,9 @@ async function start(renderer, canvas) {
 		spinTurn = done ? 0 : ease(along) * Math.PI * 2;
 		spinLift = done ? 0 : Math.sin(along * Math.PI) ** 2 * 0.7;
 		pivot.rotation.z = spinTurn;
+		if (done) {
+			delete body.dataset.flipping; // language.js takes the next choice from here on
+		}
 		return true;
 	}
 
