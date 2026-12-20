@@ -196,10 +196,13 @@ A ball that reaches the cup slowly enough drops in. A ball that arrives too fast
 
 The ball makes simple sounds close to a real ball:
 
-- a rolling sound that follows its speed;
+- the putter's hit when it is shot: a duller one for a soft shot, a brighter one for a hard shot;
+- a rolling sound that follows its speed, and dies away as the ball stops;
 - a knock when it hits a wall, louder for a harder hit;
 - a thud when it lands after a jump;
 - a drop when it falls into the cup.
+
+The roll, the knock and the thud are the sounds of the surface the ball touches, so a new kind of surface can bring its own. Today every surface sounds the same.
 
 #### BALL-07 · Bounce particles
 
@@ -518,7 +521,7 @@ func get_display_name() -> String:
 | `BallConfig` | radius, mass, grip, gravity, rolling, bounce, rest rule, colour | `Ball` |
 | `BallTrailConfig` | width, opacity, spacing of the trail | `BallTrail` |
 | `BallBounceParticlesConfig` | speeds that start and fill a burst, sparks, shape, fan, timing | `BallBounceParticles` |
-| `BallAudioConfig` | volumes and pitch of the ball's sounds | `BallAudio` |
+| `BallAudioConfig` | the ball's sounds by surface, the putter's hits, their volumes, pitch and fades | `BallAudio` |
 | `ShotConfig` | cancel and max-power distances, power curve, maximum speed | `ShotController`, `ShotHud` |
 | `ShotHudConfig` | colour, widths, dashes, arrow, arc, opacities, fades | `ShotHud` |
 | `CameraConfig` | elevation, start angle, turning, settling, flick, margin, view depth | `CameraRig` |
@@ -725,7 +728,7 @@ Ball (RigidBody3D)                    ball.gd
 ├── Mesh (MeshInstance3D)             the white sphere, turned by the body as it rolls
 ├── Trail (BallTrail)                 the mark on the floor, with gaps over jumps (BALL-08)
 ├── BounceParticles (BallBounceParticles)   sparks on wall hits (BALL-07)
-├── Audio (BallAudio)                 roll, knock and thud (BALL-06)
+├── Audio (BallAudio)                 swing, roll, knock and thud (BALL-06)
 ├── OcclusionProbe                    tells when the ball is hidden from the camera (SCN-07)
 ├── OcclusionCutout                   keeps the ball visible (SCN-07)
 └── ShotDrag (Draggable3D)            grabbed on the ball, at least a fingertip wide
@@ -772,7 +775,7 @@ func shoot(velocity: Vector3) -> void:
 - **The parts listen.** `Ball` connects its own signals to its children in `_ready()`: wall hits make sparks, impacts make sounds; leaving the ground and landing make the gaps in the trail.
 - **Trail.** A ribbon laid on the floor in chunks, so only the last chunk is rebuilt as it grows. It is never cleared, so it keeps every attempt. Its colour comes from the biome palette.
 - **Particles.** A pool of three bursts of a few quads each; the impact speed sets how many sparks a burst has and how far they fly. A shader draws each spark flat to the screen and runs its whole animation from its age, which the node counts up while a burst shows: no particle system, so it looks the same on every renderer.
-- **Audio.** Non-positional players: with a far orthographic camera, 3D distance means nothing. The cup plays its own drop sound (ARC-05).
+- **Audio.** Non-positional players: with a far orthographic camera, 3D distance means nothing. The cup plays its own drop sound (ARC-05). A body names its surface with the metadata entry `surface`, which a `Collision3D` carries; `BallAudioConfig` holds one `BallSurfaceSounds` (roll, knocks, thuds) per surface name and a default one for the rest. The roll keeps playing through the few steps the ball hops off the ground after a wall hit, and its volume and pitch move towards the ball's speed instead of jumping.
 - **Ready pulse.** BALL-09 is left out until its look is defined in 3.2.
 
 #### ARC-10 · Level and hole referee

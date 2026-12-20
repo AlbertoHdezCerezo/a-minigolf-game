@@ -3,7 +3,7 @@ extends RigidBody3D
 ## The golf ball: a rigid body the physics engine moves. The engine does gravity, collisions
 ## and bounces, and turns the ball as it rolls; this script adds what makes it a minigolf
 ## ball: rolling resistance, the rest rule, the signals for what happened, and its look.
-## BALL-01, BALL-02, BALL-03, BALL-04, BALL-05, BALL-07, BALL-10, ARC-08, ARC-09.
+## BALL-01, BALL-02, BALL-03, BALL-04, BALL-05, BALL-06, BALL-07, BALL-10, ARC-08, ARC-09.
 
 ## A shot sent the ball off with `velocity`.
 signal shot_taken(velocity: Vector3)
@@ -23,6 +23,8 @@ signal left_ground
 var is_at_rest: bool = true
 ## True while the ball touches the ground.
 var is_grounded: bool = false
+## The kind of ground the ball last touched, as its body names it; empty when it names none.
+var ground_surface: StringName = &""
 
 var _still_point: Vector3 = Vector3.ZERO
 var _still_time: float = 0.0
@@ -32,6 +34,7 @@ var _was_touching_wall: bool = false
 @onready var _shape: CollisionShape3D = %CollisionShape3D
 @onready var _mesh: MeshInstance3D = %Mesh
 @onready var _bounce_particles: BallBounceParticles = %BounceParticles
+@onready var _audio: BallAudio = %Audio
 
 
 func _ready() -> void:
@@ -41,6 +44,9 @@ func _ready() -> void:
 	config.changed.connect(_apply_config)
 	sleeping_state_changed.connect(_on_sleeping_state_changed)
 	wall_hit.connect(_bounce_particles.burst)
+	wall_hit.connect(_audio.play_knock)
+	landed.connect(_audio.play_thud)
+	shot_taken.connect(_audio.play_swing)
 	_apply_config()
 	sleeping = true
 
@@ -68,6 +74,13 @@ func _integrate_forces(ball_physics_state: PhysicsDirectBodyState3D) -> void:
 		_resist_rolling(ball_physics_state, ground_normal)
 	_update_rest(ball_physics_state)
 	_velocity_before = ball_physics_state.linear_velocity
+
+
+func _physics_process(_delta: float) -> void:
+	# A ball at rest counts as standing still on the ground, so a reset mid-roll ends the roll
+	# at once instead of holding it like a hop.
+	var speed: float = 0.0 if is_at_rest else linear_velocity.length()
+	_audio.follow(speed, is_grounded or is_at_rest, ground_surface)
 
 
 ## Puts the ball at `point`, at rest. Used for the tee and for resets (FLOW-01, FLOW-03).
@@ -143,6 +156,7 @@ func _read_collisions(ball_physics_state: PhysicsDirectBodyState3D) -> Vector3:
 				_roll_off_the_wall(ball_physics_state)
 		else:
 			ground_normal = collision.normal
+			ground_surface = collision.surface
 			if not is_grounded and _is_impact(collision):
 				landed.emit(collision)
 	_was_touching_wall = is_touching_wall
