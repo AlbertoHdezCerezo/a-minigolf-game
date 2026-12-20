@@ -101,6 +101,8 @@ const COLOUR = {
 	paper: '#f8f4e9',
 	paperUnder: '#e9e3d3',
 	board: '#cfc7b2',
+	cover: '#c8475c',
+	coverBack: '#b23d51',
 	blueprint: '#2747a6',
 	blueprintPaper: '#edf2fb',
 	wire: '#c9ccd3',
@@ -676,7 +678,7 @@ async function start(renderer, canvas) {
 	scene.add(sun);
 	const ground = new Mesh(new PlaneGeometry(60, 60), new ShadowMaterial({ opacity: SHADOW }));
 	ground.rotation.x = -Math.PI / 2;
-	ground.position.y = -0.085; // just under the back board
+	ground.position.y = -0.125; // just under the covers
 	ground.receiveShadow = true;
 	scene.add(ground);
 
@@ -947,7 +949,7 @@ async function start(renderer, canvas) {
 		card.position.set(
 			lookAt.x + CARD_AWAY.x + (CARD_OUT.x - CARD_AWAY.x) * out,
 			// Under the notebook when put away; in an arc high over it on the way to the front.
-			-0.083 + out * 0.75 + Math.sin(out * Math.PI) * 1.3,
+			-0.12 + out * 0.75 + Math.sin(out * Math.PI) * 1.3,
 			lookAt.z + awayZ + (CARD_OUT.z - awayZ) * out
 		);
 		card.rotation.set(out * Math.PI * 2, awayTurn + (CARD_OUT.turn - awayTurn) * out, 0, 'YXZ');
@@ -1074,11 +1076,13 @@ async function start(renderer, canvas) {
 	renderer.setAnimationLoop(frame);
 }
 
-// The block of pages under the loose ones, on a back board.
+// The block of pages under the loose ones, on the two red hard covers: the back one, and the
+// front one folded back under it.
 function buildBlock(book) {
 	const centre = HINGE + PAGE_HEIGHT / 2;
 	const parts = [
-		[PAGE_WIDTH + 0.06, 0.03, PAGE_HEIGHT + 0.08, COLOUR.board, -0.015],
+		[PAGE_WIDTH + 0.1, 0.03, PAGE_HEIGHT + 0.12, COLOUR.cover, -0.015],
+		[PAGE_WIDTH + 0.1, 0.03, PAGE_HEIGHT + 0.12, COLOUR.coverBack, -0.05],
 		[PAGE_WIDTH, STACK, PAGE_HEIGHT, COLOUR.paperUnder, STACK / 2],
 	];
 	for (const [width, height, depth, colour, y] of parts) {
