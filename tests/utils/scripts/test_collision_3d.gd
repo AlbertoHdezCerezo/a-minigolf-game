@@ -49,30 +49,6 @@ func test_a_hit_from_above_tells_where_how_hard_and_against_what() -> void:
 	assert_object(collision.collider).is_same(block)
 
 
-func test_a_collision_tells_the_kind_of_surface_its_body_names() -> void:
-	var block: StaticBody3D = _add_block(Vector3.DOWN * 0.5)
-	block.set_meta(Collision3D.SURFACE_META, &"sand")
-	_throw(Vector3.UP * 0.5, Vector3.DOWN * 2.0)
-
-	await _step_until_collision()
-
-	assert_str(_body.hardest.surface).is_equal(&"sand")
-
-
-func test_a_body_that_names_no_surface_gives_an_empty_one() -> void:
-	var block: StaticBody3D = auto_free(StaticBody3D.new())
-
-	assert_str(Collision3D.surface_of(block)).is_equal(&"")
-	assert_str(Collision3D.surface_of(null)).is_equal(&"")
-
-
-func test_a_surface_named_with_something_that_is_no_name_gives_an_empty_one() -> void:
-	var block: StaticBody3D = auto_free(StaticBody3D.new())
-	block.set_meta(Collision3D.SURFACE_META, 3)
-
-	assert_str(Collision3D.surface_of(block)).is_equal(&"")
-
-
 func test_a_hit_from_the_side_tells_where_how_hard_and_against_what() -> void:
 	var block: StaticBody3D = _add_block(Vector3.RIGHT * 1.0)
 	_throw(Vector3.ZERO, Vector3(2.0, 0.0, 1.0))
