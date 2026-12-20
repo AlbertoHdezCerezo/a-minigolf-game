@@ -26,6 +26,8 @@
 	--mg-paper-50: #f8f4e9;
 	--mg-paper-200: #e9e3d3;
 	--mg-paper-400: #cfc7b2;
+	/* cover: the notebook's hard covers */
+	--mg-cover-500: #c8475c;
 	/* blueprint: the manual's drawings */
 	--mg-blueprint-600: #2747a6;
 	--mg-blueprint-50: #edf2fb;
@@ -268,6 +270,7 @@
 	--color-ink-soft: var(--mg-ink-500);
 	--color-paper: var(--mg-paper-50);
 	--color-paper-under: var(--mg-paper-200);
+	--color-cover: var(--mg-cover-500);
 	--color-blueprint: var(--mg-blueprint-600);
 	--color-blueprint-paper: var(--mg-blueprint-50);
 	--color-note: var(--mg-sun-300);
