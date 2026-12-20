@@ -84,10 +84,9 @@ const PENCIL_FACE = 0.5; // how the pencil lies: a yellow face and a black one t
 const PENCIL_DIP = 0.3; // how far an end dips, and how far it rolls, to the view's lean
 const PENCIL_ROLL = 5;
 const COUNTER = 2; // how hard a thing leans against the view: 2 mirrors the view's own lean
-const GROUND = -0.31; // where the shadows fall: just under the covers
 const CARD_PEEK = 0.14; // under the pointer the card comes this much further out
 const BOOK_PEEK = 0.1; // and the notebook draws back this much
-const CARD_SECONDS = 0.85;
+const CARD_SECONDS = 1.05;
 const CARD_CLEAR = 1.1; // how far the card slides down to come out from under the notebook
 const BOOK_CLEAR = 0.8; // and how far the notebook moves up to let it out // from put away to out, and back
 
@@ -281,6 +280,37 @@ function loadBlueprint(blueprint, seconds) {
 	});
 }
 
+// The languages' flags as one picture: the page's own drawings (#languages), with the pencil
+// set they share, the one in use at full strength and circled.
+const FLAGS = { x: 248, y: 18, width: 96, height: 40 }; // on a page, in design pixels
+
+function loadFlags() {
+	const buttons = Array.from(document.querySelectorAll('#languages [data-language]'));
+	const pitch = FLAGS.width / buttons.length;
+	const drawings = buttons.map(function (button, index) {
+		const drawing = button.querySelector('svg').cloneNode(true);
+		const pressed = button.getAttribute('aria-pressed') === 'true';
+		drawing.querySelector('[data-flag]').setAttribute('opacity', pressed ? 1 : 0.6);
+		if (!pressed) {
+			drawing.querySelector('[data-mark]').remove();
+		}
+		for (const [name, value] of Object.entries({ x: index * pitch, width: pitch, height: FLAGS.height, overflow: 'visible' })) {
+			drawing.setAttribute(name, value);
+		}
+		return drawing.outerHTML;
+	});
+	const set = document.getElementById('pencil-set').innerHTML;
+	const picture =
+		`<svg xmlns="http://www.w3.org/2000/svg" width="${FLAGS.width * PX}" height="${FLAGS.height * PX}" ` +
+		`viewBox="0 0 ${FLAGS.width} ${FLAGS.height}">${set}${drawings.join('')}</svg>`;
+	return new Promise(function (resolve) {
+		const image = new Image();
+		image.onload = () => resolve(image);
+		image.onerror = () => resolve(null);
+		image.src = `data:image/svg+xml,${encodeURIComponent(picture)}`;
+	});
+}
+
 // ---- Paper and ink, drawn on 2D canvases that become the pages' textures ----
 
 // Paper grain: fine dark and light speckles, and a few short fibres.
@@ -436,7 +466,7 @@ function drawFigure(context, picture, x, y) {
 
 // Draws one section on a sheet with its text at the given scale. Returns the sheet, where its
 // figures are, and how far down the text reaches.
-function drawPage(page, pictures, scale) {
+function drawPage(page, pictures, scale, flags) {
 	const { sheet, context } = sheetCanvas();
 	const right = TEXTURE_WIDTH - MARGIN;
 	const textWidth = right - MARGIN;
@@ -445,10 +475,14 @@ function drawPage(page, pictures, scale) {
 	context.textBaseline = 'alphabetic';
 	context.fillStyle = COLOUR.ink;
 	setType(context, 300, 19 * PX, DISPLAY, 0.2);
-	context.fillText(page.heading, MARGIN, 72 * PX);
-	drawRule(context, 82 * PX, COLOUR.ink);
+	context.fillText(page.heading, MARGIN, 84 * PX);
+	drawRule(context, 94 * PX, COLOUR.ink);
+	// The languages' flags, in the top corner: where shell.html puts #languages.
+	if (flags) {
+		context.drawImage(flags, FLAGS.x * PX, FLAGS.y * PX, FLAGS.width * PX, FLAGS.height * PX);
+	}
 
-	let y = 104 * PX;
+	let y = 116 * PX;
 	let bottom = y;
 	for (const lead of page.lead) {
 		setType(context, 400, size(13), DISPLAY, 0.02);
@@ -491,10 +525,10 @@ function drawPage(page, pictures, scale) {
 }
 
 // The section drawn at the largest text size that fits its page.
-function fitPage(page, pictures) {
+function fitPage(page, pictures, flags) {
 	let drawn = null;
 	for (const scale of TEXT_SCALES) {
-		drawn = drawPage(page, pictures, scale);
+		drawn = drawPage(page, pictures, scale, flags);
 		if (drawn.bottom <= TEXT_BOTTOM) {
 			return drawn;
 		}
@@ -740,8 +774,8 @@ function drawSheetShadow() {
 	patch.width = 412;
 	patch.height = 564;
 	const context = patch.getContext('2d');
-	context.filter = 'blur(11px)';
-	context.fillStyle = 'rgba(38,35,46,.26)';
+	context.filter = 'blur(7px)';
+	context.fillStyle = 'rgba(38,35,46,.24)';
 	context.fillRect(18, 18, 376, 528);
 	return patch;
 }
@@ -795,7 +829,7 @@ async function start(renderer, canvas) {
 	scene.add(sun);
 	const ground = new Mesh(new PlaneGeometry(60, 60), new ShadowMaterial({ opacity: SHADOW, depthWrite: false }));
 	ground.rotation.x = -Math.PI / 2;
-	ground.position.y = GROUND;
+	ground.position.y = -0.31; // just under the covers
 	ground.receiveShadow = true;
 	scene.add(ground);
 
@@ -893,6 +927,7 @@ async function start(renderer, canvas) {
 	async function paint() {
 		const round = ++painting;
 		const pages = readManual(manual);
+		const flags = await loadFlags();
 		let moving = null;
 		const ready = [];
 		live = null;
@@ -904,7 +939,7 @@ async function start(renderer, canvas) {
 			if (round !== painting) {
 				return; // the language changed again meanwhile: that round paints
 			}
-			const drawn = fitPage(page, pictures);
+			const drawn = fitPage(page, pictures, flags);
 			if (blueprints.length > 0 && !reducedMotion.matches) {
 				moving = { index, blueprints, drawn, texture: sheet.pageTexture, busy: false };
 			}
@@ -1010,7 +1045,7 @@ async function start(renderer, canvas) {
 			// Its shadow lies with it, and goes as soon as it lifts.
 			const askew = sheet.pageStrip.userData.askew + sheet.swing;
 			sheet.shade.rotation.y = askew;
-			sheet.shade.position.set(sheet.swing * (PAGE_HEIGHT / 2) - 0.035, sheet.restY - 0.007, pageCentre + 0.045);
+			sheet.shade.position.set(sheet.swing * (PAGE_HEIGHT / 2) - 0.015, sheet.restY - 0.007, pageCentre + 0.02);
 			sheet.patch.material.opacity = Math.max(0, 1 - sheet.turned * 8);
 			sheet.shade.visible = sheet.turned < 0.125;
 			// The tabs of the pages that are not open are a little duller.
@@ -1024,7 +1059,7 @@ async function start(renderer, canvas) {
 	// turning, and glides to a stop; then it straightens about its own centre, swinging a little
 	// past straight before it settles. Last, it lifts a little off the desk and its shadow comes in
 	// under it. The author's card waits for all that: --animate-card-slip's delay in theme.css.
-	const ENTRANCE_DELAY = 0.5;
+	const ENTRANCE_DELAY = 2.3; // once the game's side of the page has risen into place
 	const ENTRANCE_END = 3.6;
 	const SLIDE_FROM = 11;
 	const SLIDE_RATE = 6.5; // a critically damped spring: in place after about a second
@@ -1117,14 +1152,15 @@ async function start(renderer, canvas) {
 		if (entrance >= CARD_AFTER) {
 			cardSlip = Math.min(1, cardSlip + seconds / 0.7);
 		}
-		// It slips out a little past its place and settles back, turning as it comes.
-		const back = cardSlip - 1;
-		const slip = 1 + back * back * (2.4 * back + 1.4); // out with a small overshoot
+		// It slides out to its place and stops there, turning as it comes.
+		const slip = 1 - (1 - cardSlip) ** 3;
 		// Out in two moves that run into each other: first it slides down, clear of the notebook,
 		// which moves up to let it go; then it rises, turns over and comes to lie on top.
 		const smooth = (t) => t * t * (3 - 2 * t);
-		const clear = smooth(Math.min(1, cardOut / 0.4));
-		const out = ease(Math.max(0, (cardOut - 0.22) / 0.78));
+		// Both start and stop without a jolt, and the second begins while the first still runs.
+		const gentle = (t) => t * t * t * (t * (6 * t - 15) + 10);
+		const clear = smooth(Math.min(1, cardOut / 0.5));
+		const out = gentle(Math.max(0, (cardOut - 0.14) / 0.86));
 		const apart = clear * (1 - out);
 		const awayZ = CARD_AWAY.z - (1 - slip) * 0.7 + CARD_PEEK * cardPeek + CARD_CLEAR * apart;
 		const awayTurn = CARD_AWAY.turn + (1 - slip) * 0.07;
@@ -1139,21 +1175,14 @@ async function start(renderer, canvas) {
 		sheenTexture.offset.x = (eye.x - home.x) * 0.16 + (eye.z - home.z) * 0.08 + cardOut * 1.5;
 		// The notebook draws back from a card that peeks, and lies back down under one that is out.
 		pivot.position.z -= BOOK_PEEK * cardPeek * (1 - out) + BOOK_CLEAR * apart;
-		// The view leans toward the pointer, and all it shows leans with it. The card leans the other
-		// way from the notebook: put away it is the card that goes against the view, and out it is
-		// the notebook. Whichever does sinks by as much as its corners rise, so the two never meet.
+		// The view leans toward the pointer, and all it shows leans with it. A card that is out leans
+		// the other way, against the notebook under it, and rises by as much as its corners dip so
+		// the two never meet. Put away, it lies still under the notebook.
 		const leanX = (COUNTER * (eye.z - home.z)) / reach;
 		const leanZ = (-COUNTER * (eye.x - home.x)) / reach;
-		const rise = (width, height) => (Math.abs(Math.sin(leanZ)) * width + Math.abs(Math.sin(leanX)) * height) / 2;
-		const cardSink = rise(CARD_WIDTH, CARD_HEIGHT) * (1 - out);
-		const bookSink = rise(PAGE_WIDTH + 0.26, PAGE_HEIGHT) * out;
-		counter.set(leanX * (1 - out), 0, leanZ * (1 - out));
+		counter.set(leanX * out, 0, leanZ * out);
 		card.quaternion.premultiply(counterTurn.setFromEuler(counter));
-		card.position.y -= cardSink;
-		pivot.rotation.x = leanX * out;
-		pivot.rotation.z = spinTurn + leanZ * out;
-		pivot.position.y -= bookSink;
-		ground.position.y = GROUND - Math.max(cardSink, bookSink);
+		card.position.y += ((Math.abs(Math.sin(leanZ)) * CARD_WIDTH + Math.abs(Math.sin(leanX)) * CARD_HEIGHT) / 2) * out;
 		// The pencil is loose in the wire: as the view leans one end dips, and it rolls a little.
 		pencil.rotation.y = (PENCIL_DIP * (eye.x - home.x)) / reach;
 		pencil.rotation.x = PENCIL_FACE + (PENCIL_ROLL * (eye.z - home.z)) / reach;

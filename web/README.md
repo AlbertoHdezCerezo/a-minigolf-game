@@ -18,7 +18,7 @@ tools/build-web-shell.sh --check  # fail if it is out of date
 | `src/scripts/shell.js` | The entry script: loads the game, starts it on Play, sizes the canvas |
 | `src/scripts/manual.js` | The manual: the phone's sheet, the notebook's page turns |
 | `src/scripts/notebook.js` | Draws the notebook and the card in 3D on a wide screen (three.js) |
-| `src/scripts/language.js` | Fills the page's text from a locale and runs the language notes |
+| `src/scripts/language.js` | Fills the page's text from a locale and runs the language flags |
 | `src/scripts/card.js` | The author's card |
 | `src/locales/*.json` | The page's text, one file per language |
 | `src/cover.jpg` | The hole in the dusk palette, rendered from the game |
