@@ -3,8 +3,11 @@
 [ext_resource type="Script" path="res://utils/nodes/input_router.gd" id="1_router"]
 [ext_resource type="Resource" path="res://resources/core/input/input_config.tres" id="2_config"]
 [ext_resource type="Script" path="res://utils/nodes/tap_detector.gd" id="3_taps"]
+[ext_resource type="Script" path="res://scenes/core/level_game_loop/level_game_loop.gd" id="4_loop"]
+[ext_resource type="PackedScene" path="res://scenes/core/level/level.tscn" id="5_level"]
 
-[node name="GameLoop" type="Node"]
+[node name="LevelGameLoop" type="Node"]
+script = ExtResource("4_loop")
 
 [node name="InputRouter" type="Node" parent="."]
 unique_name_in_owner = true
@@ -16,3 +19,6 @@ tap_detector = NodePath("../TapDetector")
 unique_name_in_owner = true
 script = ExtResource("3_taps")
 config = ExtResource("2_config")
+
+[node name="Level" parent="." instance=ExtResource("5_level")]
+unique_name_in_owner = true
