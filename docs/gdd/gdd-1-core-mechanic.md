@@ -472,6 +472,7 @@ The architecture rests on a few ideas:
 - **Rules without the game.** The shot maths and the hole rules are plain classes that run without the scene tree, so tests can check them directly (QA-02).
 - **The engine's physics, tuned.** The ball is a rigid body that Godot's physics engine moves, with the engine's settings sized for a small ball and a little code of ours for rolling resistance and the rest rule (ARC-08). Tests fire real shots at it without a screen (QA-02).
 - **Shared building blocks.** Code that knows nothing about minigolf lives in `utils/`, so later prototypes and other games can reuse it.
+- **A game of loops.** Each part of the game is a loop that knows how it starts and how it ends, and one main loop moves between them (ARC-17). The pattern lives in `lib/`.
 
 ![Diagram · Folders, libraries and how they depend on each other](assets/diagrams/arc-packages.svg)
 
@@ -498,8 +499,8 @@ The architecture rests on a few ideas:
 
 ```
 scenes/                 one folder per scene, holding its scripts, shaders and materials
-  core/                 the game: level_game_loop, level, biome, course, tee, cup, flag,
-                        ball, camera_rig, shot_controller, shot_hud
+  core/                 the game: game, level_game_loop, level, biome, course, tee, cup,
+                        flag, ball, camera_rig, shot_controller, shot_hud
   debug/                development tools, left out of release builds: debug_game,
                         config_panel, biome_lab, keyboard_aim, trajectory_preview,
                         performance_overlay
@@ -508,17 +509,20 @@ utils/                  shared building blocks that know nothing about minigolf
   resources/            resource classes: editable_config, input_config, occlusion_cutout_config
   shaders/              shaders: occlusion_cutout, occlusion_cutout_ring, dashes
   scripts/              plain code: camera_frame_settings, device_screen, screen_projection, drag_data, occlusion_cutout_parameters, collision_3d
+lib/                    libraries: one folder per pattern the game is built on
+  loop/                 loop, game_loop (ARC-17)
 resources/core/         the .tres files: biomes/, levels/ and the configs in play
 assets/                 sounds, fonts and other files made outside Godot
 addons/                 third-party Godot add-ons, such as gdUnit4
-tests/                  mirrors scenes/ and utils/
+tests/                  mirrors scenes/, utils/ and lib/
 tools/  docs/           scripts and documents, hidden from Godot with .gdignore
 ```
 
 - **Scenes.** A scene, its root node and its script share one name, and every script of the game lives in the folder of the scene that owns it. A feature without nodes of its own becomes a small scene. Baked course scenes are the one exception: they are data made by the baker (ARC-05), named after their level, and all use `course.gd`.
 - **Configs.** The script of a config goes with the scene it configures (`BallConfig` in `ball/`). Generic configs go in `utils/resources/`. The `.tres` files go in `resources/core/`.
 - **Utils.** Files are sorted by what they extend, with no folder per item; a shared prefix keeps a feature together (`occlusion_cutout_*`).
-- **One-way dependencies.** Core uses utils; utils never uses core or `scenes/`. Core never refers to `scenes/debug/`; the debug tools wrap the game instead (ARC-15). Tests check both rules.
+- **Libraries.** A library is a pattern the game is built on, with a folder of its own under `lib/`. It knows nothing about minigolf, like `utils/`, but it shapes how the game's code is written instead of being a part to place in a scene.
+- **One-way dependencies.** Core uses utils and lib; utils and lib never use core or `scenes/`. Core never refers to `scenes/debug/`; the debug tools wrap the game instead (ARC-15). Tests check both rules.
 - **Type names.** `*Config` for values tuned live (extends `EditableConfig`), `*Data` for data that is authored or passed around, `*Controller` for nodes that turn input into actions. Pure logic is named after what it computes (`CameraFrameSettings`).
 
 #### ARC-03 · Configs
@@ -920,7 +924,7 @@ The aiming HUD (SHOT-04 to SHOT-07): cancel circle, drag dot and dashed line, di
 
 #### ARC-14 · Level game loop
 
-The game's flow while a level is played (FLOW-01 to FLOW-04): the main scene of release builds. `LevelGameLoop` holds the `Level`, tells a `LevelGameState` what the ball and the cup report, and acts when the status changes.
+The game's flow while a level is played (FLOW-01 to FLOW-04): a loop (ARC-17), and the one the game starts with. `LevelGameLoop` holds the `Level`, tells a `LevelGameState` what the ball and the cup report, and acts when the status changes.
 
 ```gdscript
 class_name LevelGameState
@@ -944,10 +948,11 @@ func reset() -> void              # READY
 
 ```gdscript
 class_name LevelGameLoop
-extends Node
-## Start straight into the hole, reset on request or when the ball is lost, finish when holed.
+extends Loop
+## Start straight into the hole, reset on request or when the ball is lost, end when holed.
 
-signal finished
+## How the loop ends: the ball was holed.
+const HOLED: StringName = &"holed"
 
 @onready var level: Level = %Level
 @onready var tap_detector: TapDetector = %TapDetector
@@ -961,6 +966,10 @@ func _ready() -> void:
 	level.ball_fell_out.connect(_state.ball_fell_out)
 	_state.changed.connect(_on_state_changed)
 	tap_detector.tapped.connect(_on_tap_detector_tapped)
+
+
+func _start(_data: Dictionary) -> void:
+	reset()
 ```
 
 - **The state holds the rules.** `LevelGameState` is plain code without nodes, so tests tell it what happened and read its status (CODE-04). It says `changed` only when the status really changes, so each thing is reported once.
@@ -968,16 +977,16 @@ func _ready() -> void:
 - **Holed out.** The ball comes to rest while it is in the cup. A ball that dips in and lips out leaves the cup again, and never rests there (BALL-05).
 - **Lost.** The level reports that the ball fell out (ARC-10). The loop resets the hole at once (FLOW-04).
 - **Reset.** The `reset` input action (R) or a two-finger tap puts the ball back on the tee, and the state back to `READY`.
-- **Holed.** After a short pause for the drop sound, the game quits on desktop. On the web and on phones it starts the hole again.
+- **Holed.** After a short pause for the drop sound, the loop ends with `HOLED`. What comes next is the main loop's word (ARC-17). A reset during the pause calls the end off.
 - **No autoloads.** Prototype I needs none: parents wire their children.
 
 #### ARC-15 · Debug tools
 
-Development tools (DBG-01 to DBG-04). Debug builds start `DebugGame`, which holds the real game and adds the tools around it; release builds start `LevelGameLoop` and leave `scenes/debug/` out entirely.
+Development tools (DBG-01 to DBG-04). Debug builds start `DebugGame`, which holds the real game and adds the tools around it; release builds start `Game` (ARC-17) and leave `scenes/debug/` out entirely.
 
 ```
 DebugGame (Node)                      debug_game.gd: wires the tools to the game
-├── LevelGameLoop
+├── Game
 ├── ConfigPanel                       every config in play, edited live (DBG-01)
 ├── KeyboardAim                       exact shots from the keyboard (DBG-04)
 └── PerformanceOverlay                frame rate, frame time, slowest frame (ARC-01)
@@ -1022,6 +1031,64 @@ The parameters and their owners:
 | `cutout` `cutout_min_height` | `OcclusionCutoutParameters` | course (floor, walls, cup, tee) |
 
 Before building on them, one small test scene checks four things in the Compatibility renderer: the painted light with the sun's shadows, global shader parameters, the fog fading into the sky, and `IN_SHADOW_PASS`.
+
+#### ARC-17 · Loops
+
+The game is made of loops: a level being played, and later the level selection and the options menu. A loop knows how it starts and how it ends, and nothing about the other loops. One main loop holds the loop being played, listens to it, and starts the next one when it ends. The pattern is a library, `lib/loop/`.
+
+```gdscript
+class_name Loop
+extends Node
+## One part of the game, with a start and an end.
+
+## The loop is over. `outcome` says how; `data` carries what the next loop needs.
+signal ended(outcome: StringName, data: Dictionary)
+
+var is_running: bool
+
+
+func start(data: Dictionary = {}) -> void                          # calls _start
+func end(outcome: StringName, data: Dictionary = {}) -> void       # calls _end, says ended
+func _start(_data: Dictionary) -> void                             # each loop: how it starts
+func _end() -> void                                                # each loop: how it tidies up
+```
+
+```gdscript
+class_name GameLoop
+extends Node
+## The main loop: it plays one loop at a time and moves between loops.
+
+signal loop_changed(loop: Loop)
+## A loop ended with an outcome that leads nowhere: the game is over.
+signal finished
+
+
+func add_loop(loop_name: StringName, scene: PackedScene) -> void
+func add_transition(from: StringName, outcome: StringName, to: StringName) -> void
+func start(loop_name: StringName, data: Dictionary = {}) -> void
+func get_active() -> Loop
+```
+
+```gdscript
+class_name Game
+extends GameLoop
+## The main scene of release builds: the game's loops and how one leads to the next.
+
+func _ready() -> void:
+	add_loop(LEVEL, LEVEL_GAME_LOOP)
+	if not can_close:
+		add_transition(LEVEL, LevelGameLoop.HOLED, LEVEL)
+	finished.connect(get_tree().quit)
+	start(LEVEL)
+```
+
+- **The main loop is called `GameLoop`.** Godot already has a class named `MainLoop`.
+- **Loops end with an outcome.** A loop calls `end()` with a name for how it ended (`HOLED`) and the data the next loop needs. Ending a loop that is not running does nothing.
+- **Transitions.** `add_transition(from, outcome, to)`: when `from` ends with `outcome`, `to` starts with the data `from` ended with. The loop that ended is freed. A loop that leads to itself is started again without being rebuilt.
+- **The end of the game.** An outcome without a transition finishes the main loop. `Game` then closes the window (FLOW-02).
+- **The one platform branch.** A browser tab and a phone app cannot close themselves, so there `Game` leads the holed level back to itself, and the hole starts again (FLOW-02). `Game.can_close` holds that answer.
+- **No nesting.** The main loop is not a loop itself, and a loop does not hold loops. A loop shown over another one, as an options menu over a level, is left for the milestone that needs it.
+- **Inside a loop.** What happens while a loop runs is the loop's own business: a reset starts the hole again without ending the level loop.
 
 ### 4.3 · Conventions and quality
 
