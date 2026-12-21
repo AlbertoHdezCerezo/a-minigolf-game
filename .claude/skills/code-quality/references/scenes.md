@@ -42,19 +42,19 @@ Prototype I's tree, from ARC-10, ARC-14 and ARC-15:
 ```
 DebugGame (Node)             # debug builds only: wraps the game and adds the tools
 ├── ConfigPanel, KeyboardAim, PerformanceOverlay
-└── GameLoop (Node)          # main scene of release builds: start, reset, finish
+└── LevelGameLoop (Node)     # main scene of release builds: start, reset, finish
     ├── InputRouter
     └── Level (Node3D)       # composition root: places its children, wires their signals
         ├── Biome
         ├── (Course)         # made from course_scene at start
         ├── Ball
         ├── CameraRig
-        ├── HoleReferee      # decides holed and lost, with the pure HoleRules
+        ├── OutOfBounds      # a sensor below the course: the ball fell out
         ├── ShotController
         └── ShotHud
 ```
 
-`Level` holds no gameplay rules of its own: it passes `holed_out` and `ball_lost` up to `GameLoop`, which decides what happens next. It gets its course as a scene and its biome as a config, so the same scene plays any hole.
+`Level` holds no gameplay rules of its own: `LevelGameLoop` tells a `LevelGameState` what the ball, the cup and the level report, and decides what happens next when the status changes. It gets its course as a scene and its biome as a config, so the same scene plays any hole.
 
 ## Not everything is a node
 
@@ -62,7 +62,7 @@ Every node costs memory and a place in the tree's processing. For data or logic 
 
 | Type | Freed | Use for |
 |---|---|---|
-| `RefCounted` | automatically, when unreferenced | rule classes: `ShotMath`, `HoleRules` |
+| `RefCounted` | automatically, when unreferenced | rule classes: `ShotMath`, `LevelGameState` |
 | `Resource` | like `RefCounted`, plus saved to `.tres` and edited in the inspector | configs, level data and biomes |
 | `Object` | by hand with `free()` | almost never |
 
@@ -111,7 +111,7 @@ Names are lowercase `snake_case`: Windows and macOS ignore case, but Linux and e
 - A child doesn't know its parent: it announces what happened with a signal (`came_to_rest`), and whoever cares connects.
 - Siblings don't know each other: their common parent connects one's signal to the other's method.
 
-Never climb the tree: no `get_parent().get_parent()`, no `$"../../Level"`, no `get_node("/root/GameLoop/Level")`.
+Never climb the tree: no `get_parent().get_parent()`, no `$"../../Level"`, no `get_node("/root/LevelGameLoop/Level")`.
 
 ### Reaching nodes
 

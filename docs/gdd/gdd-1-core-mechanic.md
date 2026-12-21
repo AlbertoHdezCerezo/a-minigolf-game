@@ -202,7 +202,7 @@ The ball makes simple sounds close to a real ball:
 - a thud when it lands after a jump;
 - a drop when it falls into the cup.
 
-The roll, the knock and the thud depend on what the ball and the surface it touches are made of, so a new kind of surface can bring its own. Today every surface sounds the same.
+The roll, the knock and the thud depend on what the ball and the surface it touches are made of, so a new kind of surface can bring its own. Today the floor and the walls sound the same, and the cup has its own sounds.
 
 #### BALL-07 · Bounce particles
 
@@ -473,7 +473,7 @@ The architecture rests on a few ideas:
 
 ```
 scenes/                 one folder per scene, holding its scripts, shaders and materials
-  core/                 the game: game_loop, level, biome, course, tee, cup, flag,
+  core/                 the game: level_game_loop, level, biome, course, tee, cup, flag,
                         ball, camera_rig, shot_controller, shot_hud
   debug/                development tools, left out of release builds: debug_game,
                         config_panel, biome_lab, keyboard_aim, trajectory_preview,
@@ -596,8 +596,10 @@ prototype_level.tscn (baked)
     ├── Floor (MeshInstance3D)       + StaticBody3D on the "ground" layer
     ├── Walls (MeshInstance3D)       + StaticBody3D on the "walls" layer
     ├── Tee (tee.tscn)
-    └── Cup (cup.tscn)
-        └── Flag (flag.tscn)         waves in the wind: flag.gdshader
+    └── Cup (cup.tscn)               cup.gd: ball_entered, ball_left
+        ├── Flag (flag.tscn)         waves in the wind: flag.gdshader
+        ├── Sensor (Area3D)          the lower half of the pocket
+        └── Liner (StaticBody3D)     the same half, on the "cup" layer, made of the cup's sound material
 ```
 
 ```gdscript
@@ -616,7 +618,8 @@ extends Node3D
 - **The baker.** `CourseBaker` reads a `LevelLayoutData` resource with the tee and cup positions. It cuts the cup hole, bakes one mesh and one collision shape per surface type, places a `Tee` and a `Cup`, measures the playing bounds and the out-of-bounds height, and saves the scene. One shape per surface type means no seams for the ball to catch on inside a surface: a step of a fraction of a millimetre between two shapes is enough to make a fast ball hop (ARC-08).
 - **Walls bounce more.** The walls are a body of their own, with a physics material that gives them more bounce and less grip than the floor (BALL-03).
 - **A fixed interface.** The rest of the game only uses `Course`, never the nodes inside it. A later tile system can build the same scene from tiles, merging them into as few shapes as possible, without changing anything else.
-- **The cup is real geometry.** A slow ball loses its support over the hole and falls in; a fast one crosses it and catches the far rim (BALL-05). `Cup.holds(point)` says whether a point is inside the cup, and `Cup.catch_ball()` plays the drop sound.
+- **The cup is real geometry.** A slow ball loses its support over the hole and falls in; a fast one crosses it and catches the far rim (BALL-05). `Cup.holds(point)` says whether a point is inside the cup. A sensor in the lower half of the pocket sees the ball: the cup sends `ball_entered` and `ball_left`. A ball that only dips over the rim never reaches the sensor.
+- **The cup sounds like a cup.** A thin liner lines the lower half of the pocket, where the sensor is, on a physics layer of its own, `cup`, and carries the cup's sound material. A ball that has fallen in touches the liner, not the floor, so its landing is the drop, and its knocks and its roll down there sound hollow (BALL-06, ARC-09). A ball that lips out only reaches the upper half, so it never meets the liner: it bounces and sounds as on the floor.
 - **The flag waves.** Its shader reads the global parameters `wind_direction` and `wind_strength`. Their defaults come from the project settings for now; a biome part can drive them later.
 
 #### ARC-06 · Camera rig
@@ -781,12 +784,12 @@ func shoot(velocity: Vector3) -> void:
   - A `ContactSound` is one recording with its volume, pitch and pace. A `MaterialContactSoundTones` holds the tones of one kind of contact, from softest to hardest, and the contact speeds that pick among them. A `MaterialContactSounds` holds the roll, knock and thud of one pair of materials, and a `SoundMaterial` holds its pairs and a default.
   - A `ContactSoundSource`, a child of a physics body, says what the body is made of and how it moves. The ball has one; a floor or wall without one gets the ball's default sounds. A `SoundContact` pairs the moving source with the one it moves against, and tells how fast they move against each other and what that sounds like.
   - A `ContactSoundPlayer` plays one sound at a time as a small state machine: `SILENT`, `FOLLOWING` (a continuous sound moves to the volume and pitch of the contact's strength), `CONTACT_LOST` (it plays on over the few steps the ball hops off the ground after a wall hit, then dies away) and `BURST`. The ball has one per kind of contact, so the roll and a knock sound together.
-  - `BallAudio` only routes: it finds the other body's source, asks for the pair's sounds and tells a player. The players are not positional: with a far orthographic camera, 3D distance means nothing. The cup plays its own drop sound (ARC-05).
+  - `BallAudio` only routes: it finds the other body's source, asks for the pair's sounds and tells a player. The players are not positional: with a far orthographic camera, 3D distance means nothing. The drop into the cup is the ball's thud on the cup's material (ARC-05).
 - **Ready pulse.** BALL-09 is left out until its look is defined in 3.2.
 
-#### ARC-10 · Level and hole referee
+#### ARC-10 · Level
 
-One hole in play: a course and a biome, with the ball, the camera, the shot and the HUD (LVL-01, FLOW-02, FLOW-04). `Level` only places and wires its children; the rules of the hole live in `HoleReferee` and the pure `HoleRules`.
+One hole in play: a course and a biome, with the ball, the camera, the shot and the HUD (LVL-01, FLOW-04). `Level` only places and wires its children. It has no rules: what the hole's status is and what happens next belong to the level game loop (ARC-14).
 
 ```
 Level (Node3D)                        level.gd: course_scene and biome as exports
@@ -794,27 +797,32 @@ Level (Node3D)                        level.gd: course_scene and biome as export
 ├── (Course)                          made from course_scene at start
 ├── Ball
 ├── CameraRig
-├── HoleReferee                       hole_referee.gd, with the pure hole_rules.gd
+├── OutOfBounds (Area3D)              a wide sensor below the course
 ├── ShotController
 └── ShotHud
 ```
 
 ```gdscript
-class_name HoleReferee
-extends Node
-## Decides when the ball is holed or lost, using HoleRules. FLOW-02, FLOW-04, BALL-05.
+class_name Level
+extends Node3D
+## One hole in play: places the course, its biome, the ball, the camera, the shot and the HUD.
 
-signal holed_out
-signal ball_lost
-signal ball_dropped_in_cup
+## The ball dropped below the course's out-of-bounds height (FLOW-04).
+signal ball_fell_out
 
-@export var ball: Ball
-@export var course: Course
+@export var course_scene: PackedScene
+@export var biome: BiomeConfig
+
+var course: Course
+var ball: Ball
+
+
+## Puts the ball back on the tee, at rest (FLOW-01, FLOW-03).
+func reset() -> void
 ```
 
-- **Holed out.** The ball comes to rest inside the cup. A ball that dips in and lips out never rests there.
-- **Lost.** While the ball moves, its centre drops below the course's out-of-bounds height: off the sides of the kicker, or short of the island green.
-- **Signals up.** `Level` passes `holed_out` and `ball_lost` up to `GameLoop`, which decides what happens next, and connects `ball_dropped_in_cup` to the cup's drop sound.
+- **Out of bounds.** A wide sensor lies below the course, its top at the course's out-of-bounds height. A ball that falls off the sides of the kicker, or short of the island green, drops into it, and `Level` sends `ball_fell_out`. Nothing is checked every frame.
+- **Sensors see the ball.** The ball is on a physics layer of its own, `ball`, which only sensors look at: the cup's (ARC-05) and the level's.
 - **Any hole.** `Level` gets its course as a scene and its biome as a config, so the same scene plays any hole, and the Biome Lab uses it too.
 
 #### ARC-11 · Input: router and draggables
@@ -877,12 +885,32 @@ The aiming HUD (SHOT-04 to SHOT-07): cancel circle, drag dot and dashed line, di
 - **`ShotHudLayout`** works out what the shader needs from an `AimData`: whether the shot is armed, the start of the line, the arrow's length and the arc's angle. It is plain code, so tests can check it.
 - **Appears on movement.** A press shows nothing until the pointer moves, so a tap never flashes the HUD. It fades in on the first move and fades out where the shot was taken.
 
-#### ARC-14 · Game loop
+#### ARC-14 · Level game loop
 
-Prototype I's game flow (FLOW-01 to FLOW-04): the main scene of release builds.
+The game's flow while a level is played (FLOW-01 to FLOW-04): the main scene of release builds. `LevelGameLoop` holds the `Level`, tells a `LevelGameState` what the ball and the cup report, and acts when the status changes.
 
 ```gdscript
-class_name GameLoop
+class_name LevelGameState
+extends RefCounted
+## What is going on in the hole, from what the ball, the cup and the level report.
+
+signal changed(status: Status)
+
+enum Status { READY, ROLLING, HOLED, LOST }
+
+var status: Status = Status.READY
+
+
+func ball_shot() -> void          # ROLLING
+func ball_entered_cup() -> void   # remembered
+func ball_left_cup() -> void      # forgotten: the ball lipped out
+func ball_stopped() -> void       # HOLED when it is in the cup, READY otherwise
+func ball_fell_out() -> void      # LOST
+func reset() -> void              # READY
+```
+
+```gdscript
+class_name LevelGameLoop
 extends Node
 ## Start straight into the hole, reset on request or when the ball is lost, finish when holed.
 
@@ -893,22 +921,29 @@ signal finished
 
 
 func _ready() -> void:
-	level.holed_out.connect(_on_level_holed_out)
-	level.ball_lost.connect(level.reset)
+	level.ball.shot_taken.connect(_state.ball_shot.unbind(1))
+	level.ball.came_to_rest.connect(_state.ball_stopped)
+	level.course.cup.ball_entered.connect(_state.ball_entered_cup.unbind(1))
+	level.course.cup.ball_left.connect(_state.ball_left_cup.unbind(1))
+	level.ball_fell_out.connect(_state.ball_fell_out)
+	_state.changed.connect(_on_state_changed)
 	tap_detector.tapped.connect(_on_tap_detector_tapped)
 ```
 
-- **Reset.** The `reset` input action (R) or a two-finger tap puts the ball back on the tee.
+- **The state holds the rules.** `LevelGameState` is plain code without nodes, so tests tell it what happened and read its status (CODE-04). It says `changed` only when the status really changes, so each thing is reported once.
+- **Holed out.** The ball comes to rest while it is in the cup. A ball that dips in and lips out leaves the cup again, and never rests there (BALL-05).
+- **Lost.** The level reports that the ball fell out (ARC-10). The loop resets the hole at once (FLOW-04).
+- **Reset.** The `reset` input action (R) or a two-finger tap puts the ball back on the tee, and the state back to `READY`.
 - **Holed.** After a short pause for the drop sound, the game quits on desktop. On the web and on phones it starts the hole again.
 - **No autoloads.** Prototype I needs none: parents wire their children.
 
 #### ARC-15 · Debug tools
 
-Development tools (DBG-01 to DBG-04). Debug builds start `DebugGame`, which holds the real game and adds the tools around it; release builds start `GameLoop` and leave `scenes/debug/` out entirely.
+Development tools (DBG-01 to DBG-04). Debug builds start `DebugGame`, which holds the real game and adds the tools around it; release builds start `LevelGameLoop` and leave `scenes/debug/` out entirely.
 
 ```
 DebugGame (Node)                      debug_game.gd: wires the tools to the game
-├── GameLoop
+├── LevelGameLoop
 ├── ConfigPanel                       every config in play, edited live (DBG-01)
 ├── KeyboardAim                       exact shots from the keyboard (DBG-04)
 └── PerformanceOverlay                frame rate, frame time, slowest frame (ARC-01)
