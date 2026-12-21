@@ -37,7 +37,7 @@ The spec is the GDD (`docs/gdd/`). A rule that comes from it names the requireme
 
 ## 2. Tests
 
-- Rules the game depends on (shot maths, holed and lost) live in classes that run without the scene tree, such as `ShotMath` and `HoleRules`; the ball's physics and rest rule live in the `Ball` scene and are tested by firing shots at it without a screen (CODE-04, ARC-08). 🟡 Stroke counting, the stroke limit, the last lie and unlock order arrive with later prototypes, under the same rule.
+- Rules the game depends on (shot maths, holed and lost) live in classes that run without the scene tree, such as `ShotMath` and `LevelGameState`; the ball's physics and rest rule live in the `Ball` scene and are tested by firing shots at it without a screen (CODE-04, ARC-08). 🟡 Stroke counting, the stroke limit, the last lie and unlock order arrive with later prototypes, under the same rule.
 - Tests come at three levels (QA-02): unit tests for logic, simulation tests that fire shots without a screen, and scene tests that drive a drag with simulated input. 🟡
 - New or changed behaviour in such code gets tests (gdUnit4, run by `tools/test.sh`). 🔴 Feel and visuals are checked by playing, and the PR body says how and where (editor, phone, web build). A behaviour change with neither: 🔴. When it can't be played yet (no web build) and the body says Alberto plays it in the editor at review, naming what to try: 🔵
 - A test can fail: it asserts on results, not on the double it set up, and goes red if the code under test is removed. Doubles stand in for dependencies, never for the unit under test. 🔴
@@ -73,7 +73,7 @@ The spec is the GDD (`docs/gdd/`). A rule that comes from it names the requireme
 - Every scene runs on its own with F6 and sensible defaults: it does not reach outside itself for what it needs. 🟡 A scene that needs something from its parent receives it (see §5) and, as a `@tool` script, reports a missing dependency through `_get_configuration_warnings()`. ⚪
 - Composition over inheritance: behaviour comes from small child nodes or child scenes (a surface, a bumper response, a trail). Scene inheritance only when variants share the same node layout and differ in exported values. Script inheritance more than two levels deep: 🔵 asking whether a component would do.
 - A child is a child only when it is part of its parent (freeing the parent should free it). Otherwise it is a sibling, kept in place with `top_level`, a plain `Node` in between, or `RemoteTransform3D`. 🟡
-- Positioned things are grouped under `Node3D` containers, never with a plain `Node` between two of them (which breaks the transform chain); a plain `Node` root with nothing to inherit, such as `GameLoop`, is fine; a `CollisionShape3D` is a direct child of its body. 🔴
+- Positioned things are grouped under `Node3D` containers, never with a plain `Node` between two of them (which breaks the transform chain); a plain `Node` root with nothing to inherit, such as `LevelGameLoop`, is fine; a `CollisionShape3D` is a direct child of its body. 🔴
 - The root of a level or hole is a composition root: it places scenes and wires their signals, with no gameplay logic of its own. 🟡
 - Data that needs no tree, no processing and no signals is a `RefCounted` or a `Resource`, not a `Node`. 🟡
 - Prototype I has no autoloads: parents wire their children (CODE-03, ARC-14). Adding one: 🔴. From later prototypes on: autoloads only for systems that manage their own data, are needed by the whole game and stand alone (`Events`, `Settings`, `Save`, `Audio`). No gameplay state in them, and no autoload that reaches into scenes. A new autoload: 🔵 asking why a node, a `static func`, a `static var` or a Resource won't do.
@@ -83,10 +83,10 @@ The spec is the GDD (`docs/gdd/`). A rule that comes from it names the requireme
 ## 5. Communication
 
 - **Call down, signal up.** A node calls methods on its own children; it tells its parent and anyone else what happened through signals. Siblings never reach each other directly: a common ancestor wires them. 🔴 for `get_parent()` chains, `../` paths or absolute `/root/...` paths in gameplay code (CODE-03).
-- When a child needs something from outside, the parent injects it, by connecting to the child's signal when it only needs to hear what happened, or by assigning a typed reference through an `@export` or a property when the child must read or call the other node, as `HoleReferee` gets its `ball` and `course` (CODE-03); a `Callable` when neither fits. 🟡
+- When a child needs something from outside, the parent injects it, by connecting to the child's signal when it only needs to hear what happened, or by assigning a typed reference through an `@export` or a property when the child must read or call the other node, as `BallAudio` gets its `source` (CODE-03); a `Callable` when neither fits. 🟡
 - Nodes a script owns are reached through typed `@onready` variables (`@onready var _trail: BallTrail = %Trail`) with unique names or short child paths, never through `get_node()` or `$` inside methods. A node another scene provides is an `@export` typed reference. 🟡 (🔴 inside `_process` or `_physics_process`)
 - Signals are connected in `_ready()` (or in the editor when the scene owns both ends), never inside `_process` or repeated callbacks. 🔴 A node whose source can be swapped at runtime connects where it is swapped, disconnecting the old one first, as `BiomePart.apply()` does (ARC-04); a node built in code is connected where it is created.
-- No autoloads in Prototype I, so no event bus yet: a parent connects its children's signals, or gives one a typed reference through an export (CODE-03). 🔴 From later prototypes on, events between unrelated systems (gameplay to audio, haptics, camera) go through the `Events` autoload: typed signals, emitted by the system that knows, with a Resource or typed values as payload, never a loose `Dictionary`. A parent talking to its own child through the bus: 🟡 (use a direct call or signal). A bus handler that re-emits what it handles, or a chain of bus handlers that call each other: 🔴 Passing a child's signal up to the parent's own listeners, as `Level` does with `holed_out`, is fine (ARC-10).
+- No autoloads in Prototype I, so no event bus yet: a parent connects its children's signals, or gives one a typed reference through an export (CODE-03). 🔴 From later prototypes on, events between unrelated systems (gameplay to audio, haptics, camera) go through the `Events` autoload: typed signals, emitted by the system that knows, with a Resource or typed values as payload, never a loose `Dictionary`. A parent talking to its own child through the bus: 🟡 (use a direct call or signal). A bus handler that re-emits what it handles, or a chain of bus handlers that call each other: 🔴 Passing a child's signal up to the parent's own listeners, as `Level` does with `ball_fell_out`, is fine (ARC-10).
 - Groups are an informal interface: a group a script relies on is a `StringName` constant, named in its doc comment. 🟡
 - No circular dependencies between scenes or scripts (A preloads B, B preloads A; A listens to B, B calls A). 🔴
 
@@ -121,7 +121,7 @@ The spec is the GDD (`docs/gdd/`). A rule that comes from it names the requireme
 - The ball's tuning (radius, mass, grip, gravity, rolling, bounce, rest rule) lives in `BallConfig`, which `Ball` applies to its body, shape and physics material; values set by hand on the body or in the scene instead: 🟡
 - Collision shapes are primitives (sphere, box, capsule, convex) on anything that moves; `ConcavePolygonShape3D` (trimesh) only on static geometry. 🔴 on a moving body.
 - Collision layers and masks are named in the project settings and as narrow as the interaction needs. 🟡
-- The cup and out-of-bounds checks are pure functions in `HoleRules`, fed by `Cup.holds(point)` and the course's out-of-bounds height and called by `HoleReferee` (ARC-05, ARC-10). Other detection uses `Area3D` signals (`body_entered`, `body_exited`) rather than per-frame distance checks. 🟡
+- The cup and out-of-bounds checks are sensors: the cup's `Area3D` and the level's report the ball, and the pure `LevelGameState` turns the reports into holed and lost (ARC-05, ARC-10, ARC-14). Other detection uses `Area3D` signals (`body_entered`, `body_exited`) too, rather than per-frame distance checks. 🟡
 - The physics tick stays at 60 steps per second with physics interpolation on, and the frame rate is capped at 60, or at a steady 30 where a platform can't hold it (ARC-01). A change to any of them: 🔵
 - Bodies that can rest have `can_sleep` on; nodes with nothing to do stop processing (`set_process(false)`). ⚪
 - Behaviour that depends on randomness uses a seeded `RandomNumberGenerator` the code owns. 🟡
@@ -166,7 +166,7 @@ Smells to look for first: 🟡
 - booleans that can contradict each other (`is_rolling`, `can_hit`, `is_transitioning`): a state machine;
 - input code moving the ball directly: `ShotController` turns the drag into an `AimData` and calls `Ball.shoot(velocity)` (ARC-12);
 - the ball calling audio, camera or UI: signals (and the event bus, from later prototypes on);
-- `if OS.has_feature("mobile")` branches in input or gameplay code: a strategy behind the input layer (the one platform branch the GDD asks for, quitting or restarting when holed, stays in `GameLoop`: FLOW-02);
+- `if OS.has_feature("mobile")` branches in input or gameplay code: a strategy behind the input layer (the one platform branch the GDD asks for, quitting or restarting when holed, stays in `LevelGameLoop`: FLOW-02);
 - `instantiate()` and `queue_free()` for things that come and go every shot: a pool.
 
 ## 13. Assets, secrets and project rules

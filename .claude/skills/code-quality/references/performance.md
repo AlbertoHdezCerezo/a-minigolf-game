@@ -30,7 +30,7 @@ The reasoning and examples behind §8, §9 and §10 of the checklist. Based on G
 - The ball is small and fast: `continuous_cd` is on, so it never passes through a wall.
 - Shape cost, cheapest first: sphere, capsule and box, convex polygon, concave (trimesh). Trimesh only on static bodies.
 - Name collision layers in Project Settings → Layer Names → 3D Physics, and keep masks to what each body must touch.
-- Holed and lost are pure checks in `HoleRules`, with `Cup.holds(point)` and the course's out-of-bounds height, called by `HoleReferee` and covered by tests (ARC-10). For anything else that needs detecting, `Area3D` signals (`body_entered`, `body_exited`) instead of checking distances every frame.
+- Holed and lost come from sensors, never from a check every frame: the cup's sensor and the level's out-of-bounds sensor report the ball, and the pure `LevelGameState` turns those reports into a status, covered by tests (ARC-05, ARC-10, ARC-14). Anything else that needs detecting uses `Area3D` signals (`body_entered`, `body_exited`) too, instead of checking distances every frame.
 - Bodies that can rest keep `can_sleep` on, so the engine stops simulating them.
 - The ball's tuning (radius, mass, grip, gravity, rolling, bounce, rest rule) in `BallConfig`; `Ball` applies it to its body and physics material, so nothing is set by hand on either.
 - Randomness through a seeded `RandomNumberGenerator`, so a shot can be replayed.

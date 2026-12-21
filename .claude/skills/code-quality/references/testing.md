@@ -14,7 +14,7 @@ Scene tests also cover the input gestures (QA-02): a press and drag, a double pr
 
 Later prototypes add theirs under the same rule: stroke counting and the stroke limit, the last lie, unlock order, save and load.
 
-Make them testable by keeping each rule in code that runs without the whole game: a `RefCounted` class (`ShotMath`, `HoleRules`) or a Resource method, called by the node that uses it. A rule buried in `_physics_process` of a big scene can only be tested by playing.
+Make them testable by keeping each rule in code that runs without the whole game: a `RefCounted` class (`ShotMath`, `LevelGameState`) or a Resource method, called by the node that uses it. A rule buried in `_physics_process` of a big scene can only be tested by playing.
 
 The ball is the exception: the engine moves it, so its tests fire shots at the `Ball` scene on a small hole built in code and wait for physics frames. To run fast and still step at 1/60 s, they raise `Engine.time_scale` and `Engine.physics_ticks_per_second` by the same factor, and put both back after each test.
 

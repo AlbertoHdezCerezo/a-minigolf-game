@@ -8,7 +8,7 @@ Further reading: Robert Nystrom, *Game Programming Patterns* (free at gameprogra
 
 **Idea:** an object is in exactly one state at a time; each state decides what input it accepts, what it does each tick, and which states it can move to.
 
-**Here:** the aim gesture (idle, dragging, armed, cancelled) and the camera rig (resting, dragged, settling). The ball needs none: it is at rest or not (`Ball.is_at_rest`), and holed and lost belong to `HoleReferee` (ARC-10). Later prototypes add the game flow (course select, playing, between holes).
+**Here:** the aim gesture (idle, dragging, armed, cancelled) and the camera rig (resting, dragged, settling). The ball needs none: it is at rest or not (`Ball.is_at_rest`), and holed and lost are statuses of `LevelGameState` (ARC-14). Later prototypes add the game flow (course select, playing, between holes).
 
 **Smell it fixes:** booleans that can contradict each other (`is_rolling`, `can_hit`, `is_transitioning`); input handled at the wrong moment; `if` ladders in `_physics_process`.
 
@@ -115,7 +115,7 @@ func velocity(config: ShotConfig) -> Vector3:
 
 **Godot shape:** a small base class or a `Callable` the owner is given.
 
-**Smell it fixes:** `if OS.has_feature("mobile")` branches spread through input and gameplay code. One branch in one place, as `GameLoop` quitting on desktop and restarting elsewhere (FLOW-02), needs no strategy.
+**Smell it fixes:** `if OS.has_feature("mobile")` branches spread through input and gameplay code. One branch in one place, as `LevelGameLoop` quitting on desktop and restarting elsewhere (FLOW-02), needs no strategy.
 
 **Don't use** for a single implementation "in case".
 
