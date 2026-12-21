@@ -23,7 +23,7 @@ var state: State = State.SILENT
 ## The sound it plays, or played last.
 var sound: ContactSound
 
-var _player: AudioStreamPlayer = AudioStreamPlayer.new()
+var _player: AudioStreamPlayer
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 ## How strong the followed contact is, from 0 to 1, and whether it sounds at all.
 var _strength: float = 0.0
@@ -35,6 +35,8 @@ var _lost_for: float = 0.0
 
 
 func _ready() -> void:
+	# Made here, not with the player: one freed before it enters the tree would leave it behind.
+	_player = AudioStreamPlayer.new()
 	add_child(_player)
 
 
