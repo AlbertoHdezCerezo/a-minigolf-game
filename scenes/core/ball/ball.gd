@@ -3,7 +3,8 @@ extends RigidBody3D
 ## The golf ball: a rigid body the physics engine moves. The engine does gravity, collisions
 ## and bounces, and turns the ball as it rolls; this script adds what makes it a minigolf
 ## ball: rolling resistance, the rest rule, the signals for what happened, and its look.
-## BALL-01, BALL-02, BALL-03, BALL-04, BALL-05, BALL-06, BALL-07, BALL-10, ARC-08, ARC-09.
+## It carries the drag that shoots it. BALL-01, BALL-02, BALL-03, BALL-04, BALL-05, BALL-06,
+## BALL-07, BALL-10, SHOT-01, ARC-08, ARC-09.
 
 ## A shot sent the ball off with `velocity`.
 signal shot_taken(velocity: Vector3)
@@ -35,6 +36,7 @@ var _ground_body: Object
 @onready var _mesh: MeshInstance3D = %Mesh
 @onready var _bounce_particles: BallBounceParticles = %BounceParticles
 @onready var _audio: BallAudio = %Audio
+@onready var _shot_drag: Draggable3D = %ShotDrag
 
 
 func _ready() -> void:
@@ -142,6 +144,7 @@ func _apply_config() -> void:
 	gravity_scale = config.gravity / _engine_gravity()
 	physics_material_override.bounce = config.bounce
 	physics_material_override.friction = config.friction
+	_shot_drag.radius = config.radius
 
 
 ## Reads this step's collisions: signals the impacts, and returns the normal of the ground

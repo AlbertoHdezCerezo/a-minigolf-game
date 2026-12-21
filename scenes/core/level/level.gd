@@ -1,9 +1,9 @@
 class_name Level
 extends Node3D
-## One hole in play: places the course, its biome, the ball and the camera, and wires them. A
-## wide sensor below the course says when the ball has fallen out. No rules of its own: what
-## the hole's status is and what happens next belong to LevelGameLoop. LVL-01, FLOW-01, FLOW-03,
-## FLOW-04, ARC-10.
+## One hole in play: places the course, its biome, the ball, the camera and the shot, and wires
+## them. A wide sensor below the course says when the ball has fallen out. No rules of its own:
+## what the hole's status is and what happens next belong to LevelGameLoop. LVL-01, FLOW-01,
+## FLOW-03, FLOW-04, ARC-10.
 
 ## The ball dropped below the course's out-of-bounds height (FLOW-04).
 signal ball_fell_out
@@ -27,6 +27,7 @@ var _course: Course
 @onready var _biome: Biome = %Biome
 @onready var _ball: Ball = %Ball
 @onready var _camera_rig: CameraRig = %CameraRig
+@onready var _shot_controller: ShotController = %ShotController
 @onready var _out_of_bounds: Area3D = %OutOfBounds
 @onready var _out_of_bounds_shape: CollisionShape3D = %OutOfBoundsShape
 
@@ -44,8 +45,9 @@ func _ready() -> void:
 	reset()
 
 
-## Puts the ball back on the tee, at rest (FLOW-01, FLOW-03).
+## Puts the ball back on the tee, at rest, and drops any shot being aimed (FLOW-01, FLOW-03).
 func reset() -> void:
+	_shot_controller.cancel()
 	_ball.place_at(_course.tee.ball_position(_ball.config.radius))
 
 

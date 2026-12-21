@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/shot_controller/shot_controller.gd" id="1_controller"]
+[ext_resource type="Resource" path="res://resources/core/shot.tres" id="2_config"]
+
+[node name="ShotController" type="Node"]
+script = ExtResource("1_controller")
+config = ExtResource("2_config")
