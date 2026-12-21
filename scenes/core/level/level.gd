@@ -1,0 +1,69 @@
+class_name Level
+extends Node3D
+## One hole in play: places the course, its biome, the ball and the camera, and wires them. A
+## wide sensor below the course says when the ball has fallen out. No rules of its own: what
+## the hole's status is and what happens next belong to LevelGameLoop. LVL-01, FLOW-01, FLOW-03,
+## FLOW-04, ARC-10.
+
+## The ball dropped below the course's out-of-bounds height (FLOW-04).
+signal ball_fell_out
+
+## The hole to play.
+@export var course_scene: PackedScene
+## The place around the hole.
+@export var biome: BiomeConfig
+
+## The hole in play, made from `course_scene` at start.
+var course: Course:
+	get:
+		return _course
+## The ball in play.
+var ball: Ball:
+	get:
+		return _ball
+
+var _course: Course
+
+@onready var _biome: Biome = %Biome
+@onready var _ball: Ball = %Ball
+@onready var _camera_rig: CameraRig = %CameraRig
+@onready var _out_of_bounds: Area3D = %OutOfBounds
+@onready var _out_of_bounds_shape: CollisionShape3D = %OutOfBoundsShape
+
+
+func _ready() -> void:
+	_course = course_scene.instantiate() as Course if course_scene != null else null
+	if _course == null:
+		push_error("Level: course_scene is not a Course: %s" % get_path())
+		return
+	add_child(_course)
+	apply_biome(biome)
+	_camera_rig.frame(_course.playing_bounds)
+	_place_out_of_bounds()
+	_out_of_bounds.body_entered.connect(_on_out_of_bounds_body_entered)
+	reset()
+
+
+## Puts the ball back on the tee, at rest (FLOW-01, FLOW-03).
+func reset() -> void:
+	_ball.place_at(_course.tee.ball_position(_ball.config.radius))
+
+
+## Shows `config` as the place around the hole.
+func apply_biome(config: BiomeConfig) -> void:
+	biome = config
+	_biome.apply(config)
+
+
+## Lays the sensor under the hole, its top at the course's out-of-bounds height. Its box is far
+## wider than any hole and deep enough that the fastest fall never crosses it in one step.
+func _place_out_of_bounds() -> void:
+	var box: BoxShape3D = _out_of_bounds_shape.shape
+	var center: Vector3 = _course.to_global(_course.playing_bounds.get_center())
+	center.y = _course.global_position.y + _course.out_of_bounds_height - box.size.y * 0.5
+	_out_of_bounds.global_position = center
+
+
+func _on_out_of_bounds_body_entered(body: Node3D) -> void:
+	if body == _ball:
+		ball_fell_out.emit()
