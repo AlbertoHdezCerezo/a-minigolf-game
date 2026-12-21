@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="MaterialContactSoundTones" format=3]
+
+[ext_resource type="Script" path="res://utils/resources/material_contact_sound_tones.gd" id="1_xdxg4"]
+[ext_resource type="Script" path="res://utils/resources/contact_sound.gd" id="2_ev6op"]
+[ext_resource type="Resource" path="res://resources/core/sound/sounds/cup_knock.tres" id="3_i46oe"]
+
+[resource]
+script = ExtResource("1_xdxg4")
+sounds = Array[ExtResource("2_ev6op")]([ExtResource("3_i46oe")])
+full_contact_speed = 1.5

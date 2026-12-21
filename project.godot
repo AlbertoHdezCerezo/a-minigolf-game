@@ -40,6 +40,8 @@ pointing/emulate_mouse_from_touch=false
 
 3d_physics/layer_1="ground"
 3d_physics/layer_2="walls"
+3d_physics/layer_3="ball"
+3d_physics/layer_4="cup"
 
 [physics]
 

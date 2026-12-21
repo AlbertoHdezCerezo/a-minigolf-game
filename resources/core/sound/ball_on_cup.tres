@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="MaterialContactSounds" format=3]
+
+[ext_resource type="Resource" path="res://resources/core/sound/tones/cup_knock.tres" id="1_5pyad"]
+[ext_resource type="Resource" path="res://resources/core/sound/tones/cup_roll.tres" id="2_6ggpm"]
+[ext_resource type="Script" path="res://utils/resources/material_contact_sounds.gd" id="3_dsamk"]
+[ext_resource type="Resource" path="res://resources/core/sound/tones/cup_thud.tres" id="4_5n6an"]
+
+[resource]
+script = ExtResource("3_dsamk")
+roll = ExtResource("2_6ggpm")
+knock = ExtResource("1_5pyad")
+thud = ExtResource("4_5n6an")
