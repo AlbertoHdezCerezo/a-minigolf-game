@@ -27,8 +27,8 @@ rings = 12
 shader = ExtResource("5_shader")
 
 [node name="Ball" type="RigidBody3D"]
-collision_layer = 0
-collision_mask = 3
+collision_layer = 4
+collision_mask = 11
 continuous_cd = true
 contact_monitor = true
 max_contacts_reported = 4

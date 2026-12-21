@@ -1,8 +1,14 @@
 [gd_resource type="Resource" script_class="SoundMaterial" format=3]
 
 [ext_resource type="Script" path="res://utils/resources/sound_material.gd" id="1_script"]
+[ext_resource type="Script" path="res://utils/resources/material_contact_sounds.gd" id="1_tipap"]
+[ext_resource type="Resource" path="res://resources/core/sound/materials/cup.tres" id="2_ck7ad"]
 [ext_resource type="Resource" path="res://resources/core/sound/ball_on_default.tres" id="2_default"]
+[ext_resource type="Resource" path="res://resources/core/sound/ball_on_cup.tres" id="3_x63ks"]
 
 [resource]
 script = ExtResource("1_script")
+contacts = Dictionary[Resource, ExtResource("1_tipap")]({
+ExtResource("2_ck7ad"): ExtResource("3_x63ks")
+})
 default_contacts = ExtResource("2_default")

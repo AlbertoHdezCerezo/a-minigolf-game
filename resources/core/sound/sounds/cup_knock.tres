@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ContactSound" format=3]
+
+[ext_resource type="Script" path="res://utils/resources/contact_sound.gd" id="1_ox57o"]
+[ext_resource type="AudioStream" path="res://assets/audio/cup/knock.wav" id="2_il18o"]
+
+[resource]
+script = ExtResource("1_ox57o")
+track = ExtResource("2_il18o")
+volume_min_db = -14.0
+pitch_variation = 0.12
