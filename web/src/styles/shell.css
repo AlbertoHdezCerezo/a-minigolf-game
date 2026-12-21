@@ -199,11 +199,12 @@
 	border-width: calc(var(--u) * 1.5);
 }
 
-/* On a phone the notebook brings its own design pixel: 372 of them span the screen (its width
-   with its tabs), fewer on a short screen, so it always fits. */
+/* On a phone the notebook brings its own design pixel, small enough for the whole notebook to
+   fit the screen: 472 of them across (the page, its tabs and its cover, placed as on the desk)
+   and 652 down (the page, the wire over it and the cover under it). */
 @utility manual-unit {
 	@media (width < 64rem) {
-		--u: calc(min(100vw, 100dvh * 372 / 700) / 372);
+		--u: min(100vw / 472, 100dvh / 652);
 	}
 }
 

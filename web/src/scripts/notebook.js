@@ -1,11 +1,12 @@
-// The manual drawn as a real notebook with three.js (wide screens): a wire-bound pad lying on the
-// desk, whose pages bend as they turn over the wire, and which leans toward the pointer.
+// The manual drawn as a real notebook with three.js: a wire-bound pad lying on the desk, whose
+// pages bend as they turn over the wire, and which leans toward the pointer. On a phone it is
+// the same notebook, smaller, drawn over the whole screen while the manual is up.
 // The notebook in the page (#notebook, built from HTML) stays where it is, unseen: it still takes
 // the clicks, the swipes and the keyboard, and screen readers read it. This file only draws what
 // it says: the text and the blueprints are read from it, and manual.js reports every page turn.
 // The author's card is drawn the same way: a stiff card under the notebook that slips out, and
 // flips to the front when its own element (#card) is opened.
-// Where WebGL is missing, and on phones, the page's own notebook and card show instead.
+// Where WebGL is missing, the page's own notebook and card show instead.
 import {
 	AdditiveBlending,
 	AmbientLight,
@@ -132,56 +133,46 @@ const body = document.body;
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const wideLayout = window.matchMedia('(min-width: 64rem)');
 
-// The notebook belongs to the wide layout: it starts with it, or when the window first grows into it.
 export function startNotebook() {
 	const canvas = document.getElementById('notebook-canvas');
-	let begun = false;
-	function begin() {
-		if (begun || !wideLayout.matches) {
-			return;
-		}
-		begun = true;
-		let renderer = null;
-		try {
-			renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
-		} catch (error) {
-			// No WebGL: the page's own notebook stays.
-			console.warn('The 3D notebook needs WebGL; showing the page\'s own.', error);
-			return;
-		}
-		// Anything that stops the notebook from drawing brings the page's own back.
-		let stopped = false;
-		function giveUp(error) {
-			if (stopped) {
-				return;
-			}
-			stopped = true;
-			console.error(error);
-			renderer.setAnimationLoop(null);
-			renderer.dispose();
-			delete body.dataset.notebook;
-		}
-		start(renderer, canvas).then(function () {
-			if (stopped) {
-				renderer.setAnimationLoop(null); // given up while it was still being built
-			} else {
-				body.dataset.notebook = '';
-			}
-		}, giveUp);
-		// The browser can take the drawing context away (the game has its own on the same page). If
-		// it does not hand it back shortly, the page's own notebook returns.
-		let lost = 0;
-		canvas.addEventListener('webglcontextlost', function (event) {
-			event.preventDefault(); // asks the browser to restore it
-			lost = window.setTimeout(() => giveUp(new Error('The notebook lost its WebGL context.')), 3000);
-		});
-		canvas.addEventListener('webglcontextrestored', function () {
-			window.clearTimeout(lost);
-			canvas.dispatchEvent(new Event('redraw'));
-		});
+	let renderer = null;
+	try {
+		renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
+	} catch (error) {
+		// No WebGL: the page's own notebook stays.
+		console.warn('The 3D notebook needs WebGL; showing the page\'s own.', error);
+		return;
 	}
-	wideLayout.addEventListener('change', begin);
-	begin();
+	// Anything that stops the notebook from drawing brings the page's own back.
+	let stopped = false;
+	function giveUp(error) {
+		if (stopped) {
+			return;
+		}
+		stopped = true;
+		console.error(error);
+		renderer.setAnimationLoop(null);
+		renderer.dispose();
+		delete body.dataset.notebook;
+	}
+	start(renderer, canvas).then(function () {
+		if (stopped) {
+			renderer.setAnimationLoop(null); // given up while it was still being built
+		} else {
+			body.dataset.notebook = '';
+		}
+	}, giveUp);
+	// The browser can take the drawing context away (the game has its own on the same page). If
+	// it does not hand it back shortly, the page's own notebook returns.
+	let lost = 0;
+	canvas.addEventListener('webglcontextlost', function (event) {
+		event.preventDefault(); // asks the browser to restore it
+		lost = window.setTimeout(() => giveUp(new Error('The notebook lost its WebGL context.')), 3000);
+	});
+	canvas.addEventListener('webglcontextrestored', function () {
+		window.clearTimeout(lost);
+		canvas.dispatchEvent(new Event('redraw'));
+	});
 }
 
 // ---- The manual's text ----
@@ -322,10 +313,26 @@ function loadFlags() {
 		}
 		return drawing.outerHTML;
 	});
+	return loadStickers(FLAGS, drawings.join(''));
+}
+
+// The sticker that puts the notebook away (#close-manual), which only a phone has.
+const CLOSE = { x: 32, y: 18, width: 32, height: 40 }; // on a page, in design pixels
+
+function loadClose() {
+	const drawing = document.querySelector('#close-manual svg').cloneNode(true);
+	for (const [name, value] of Object.entries({ width: CLOSE.width, height: CLOSE.height, overflow: 'visible' })) {
+		drawing.setAttribute(name, value);
+	}
+	return loadStickers(CLOSE, drawing.outerHTML);
+}
+
+// The page's sticker drawings as one picture the size of `box`, with the pencil set they share.
+function loadStickers(box, drawings) {
 	const set = document.getElementById('pencil-set').innerHTML;
 	const picture =
-		`<svg xmlns="http://www.w3.org/2000/svg" width="${FLAGS.width * PX}" height="${FLAGS.height * PX}" ` +
-		`viewBox="0 0 ${FLAGS.width} ${FLAGS.height}">${set}${drawings.join('')}</svg>`;
+		`<svg xmlns="http://www.w3.org/2000/svg" width="${box.width * PX}" height="${box.height * PX}" ` +
+		`viewBox="0 0 ${box.width} ${box.height}">${set}${drawings}</svg>`;
 	return new Promise(function (resolve) {
 		const image = new Image();
 		image.onload = () => resolve(image);
@@ -501,7 +508,7 @@ function drawFigure(context, picture, x, y) {
 
 // Draws one section on a sheet with its text at the given scale. Returns the sheet, where its
 // figures are, and how far down the text reaches.
-function drawPage(page, pictures, scale, flags) {
+function drawPage(page, pictures, scale, flags, close) {
 	const { sheet, context } = sheetCanvas();
 	const right = TEXTURE_WIDTH - MARGIN;
 	const textWidth = right - MARGIN;
@@ -515,6 +522,9 @@ function drawPage(page, pictures, scale, flags) {
 	// The languages' flags, in the top corner: where shell.html puts #languages.
 	if (flags) {
 		context.drawImage(flags, FLAGS.x * PX, FLAGS.y * PX, FLAGS.width * PX, FLAGS.height * PX);
+	}
+	if (close) {
+		context.drawImage(close, CLOSE.x * PX, CLOSE.y * PX, CLOSE.width * PX, CLOSE.height * PX);
 	}
 
 	let y = 116 * PX;
@@ -560,10 +570,10 @@ function drawPage(page, pictures, scale, flags) {
 }
 
 // The section drawn at the largest text size that fits its page.
-function fitPage(page, pictures, flags) {
+function fitPage(page, pictures, flags, close) {
 	let drawn = null;
 	for (const scale of TEXT_SCALES) {
-		drawn = drawPage(page, pictures, scale, flags);
+		drawn = drawPage(page, pictures, scale, flags, close);
 		if (drawn.bottom <= TEXT_BOTTOM) {
 			return drawn;
 		}
@@ -966,6 +976,7 @@ async function start(renderer, canvas) {
 		const round = ++painting;
 		const pages = readManual(manual);
 		const flags = await loadFlags();
+		const close = wideLayout.matches ? null : await loadClose();
 		let moving = null;
 		const ready = [];
 		const fresh = [];
@@ -979,7 +990,7 @@ async function start(renderer, canvas) {
 			const blueprints = page.entries.filter((entry) => entry.drawing).map((entry) => readBlueprint(entry.drawing));
 			// The page opens on each blueprint a little way into its loop, so none starts out empty.
 			const pictures = await Promise.all(blueprints.map((blueprint) => loadBlueprint(blueprint, blueprint.seconds * 0.4)));
-			const drawn = round === painting ? fitPage(page, pictures, flags) : null;
+			const drawn = round === painting ? fitPage(page, pictures, flags, close) : null;
 			if (drawn) {
 				const pageTexture = send(drawn.sheet);
 				const tabCanvas = document.createElement('canvas');
@@ -1177,6 +1188,17 @@ async function start(renderer, canvas) {
 		}
 	}).observe(body, { attributes: true, attributeFilter: ['data-flipping'] });
 	onLanguageChange(() => paint().catch(console.error));
+	// Only a phone's pages carry the sticker that puts the notebook away.
+	wideLayout.addEventListener('change', () => paint().catch(console.error));
+	// On a phone the notebook is away until "?" brings it up (manual.js): it comes as it first
+	// came, sliding up from under the screen, and the card slips out after it.
+	new MutationObserver(function () {
+		if ('manual' in body.dataset && !wideLayout.matches) {
+			entrance = reducedMotion.matches ? ENTRANCE_END : 0;
+			cardSlip = reducedMotion.matches ? 1 : 0;
+			changed = true;
+		}
+	}).observe(body, { attributes: true, attributeFilter: ['data-manual'] });
 
 	function turnAround(seconds) {
 		if (spin >= SPIN_SECONDS) {
@@ -1307,7 +1329,8 @@ async function start(renderer, canvas) {
 	function frame(time) {
 		const seconds = Math.min(0.05, (time - last) / 1000);
 		last = time;
-		if (document.hidden || !wideLayout.matches) {
+		// A phone's notebook is in view only while the manual is up.
+		if (document.hidden || !(wideLayout.matches || 'manual' in body.dataset)) {
 			changed = true; // draw as soon as it is back
 			return;
 		}
@@ -1345,11 +1368,12 @@ async function start(renderer, canvas) {
 		renderer.render(scene, camera);
 	}
 
-	// The canvas covers the desk. The camera stands just far enough for a scene unit to be 100
-	// design pixels on screen, so the drawn page covers the page's own notebook exactly.
+	// The canvas covers the desk (the screen, on a phone). The camera stands just far enough for a
+	// scene unit to be 100 design pixels on screen, so the drawn page covers the page's own
+	// notebook exactly.
 	function resize() {
-		const width = desk.clientWidth;
-		const height = desk.clientHeight;
+		const width = canvas.clientWidth;
+		const height = canvas.clientHeight;
 		const unit = manual.offsetWidth / PAGE_WIDTH; // screen pixels to a scene unit
 		if (width === 0 || height === 0 || unit === 0) {
 			return;
@@ -1367,10 +1391,7 @@ async function start(renderer, canvas) {
 	// ---- The pointer: only where it is. Clicks, swipes and keys go to the page's own notebook ----
 
 	desk.addEventListener('pointermove', function (event) {
-		if (event.pointerType !== 'mouse') {
-			return;
-		}
-		const box = desk.getBoundingClientRect();
+		const box = canvas.getBoundingClientRect();
 		hovered = true;
 		// The view leans only while the pointer is on the notebook or the card: off them, it rests.
 		if (event.target.closest('#manual, #card')) {
@@ -1383,10 +1404,19 @@ async function start(renderer, canvas) {
 		hovered = false;
 		pointer.set(0, 0);
 	});
+	// A finger has nowhere to rest: the view leans to it while it is down, and straightens after.
+	function lift(event) {
+		if (event.pointerType !== 'mouse') {
+			hovered = false;
+			pointer.set(0, 0);
+		}
+	}
+	desk.addEventListener('pointerup', lift);
+	desk.addEventListener('pointercancel', lift);
 
 	// Sent when the drawing context comes back: everything must be drawn again.
 	canvas.addEventListener('redraw', () => (changed = true));
-	new ResizeObserver(resize).observe(desk);
+	new ResizeObserver(resize).observe(canvas);
 	resize();
 	await paint();
 	open(Array.from(manual.querySelectorAll('[data-page]')).findIndex((page) => page.dataset.page === 'current'));
