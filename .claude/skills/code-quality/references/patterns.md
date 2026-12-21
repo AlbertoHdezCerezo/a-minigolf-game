@@ -38,6 +38,43 @@ Further reading: Robert Nystrom, *Game Programming Patterns* (free at gameprogra
 
 **Don't use** for two states that a single boolean describes without contradiction.
 
+## Loops
+
+**Idea:** the game is made of parts with a start and an end. Each part is a loop that knows how it starts and how it ends, and one main loop decides which loop follows which.
+
+**Here:** `lib/loop/` (ARC-17). `LevelGameLoop` is a `Loop`: it starts with the ball on the tee and ends with `HOLED`. `Game`, the main scene, is the `GameLoop`: it declares the loops and their transitions, and listens to the loop being played. Later: the level selection and the options menu.
+
+**Smell it fixes:** a part of the game that loads the next scene itself, quits the game, or reaches into another part to start it.
+
+**Godot shape:**
+
+```gdscript
+class_name LevelSelectionLoop
+extends Loop
+
+const PICKED: StringName = &"picked"
+
+
+func _start(_data: Dictionary) -> void:
+	_show_levels()
+
+
+func _on_level_pressed(level: LevelData) -> void:
+	end(PICKED, {"level": level})
+```
+
+```gdscript
+# game.gd
+add_loop(LEVEL_SELECTION, LEVEL_SELECTION_LOOP)
+add_transition(LEVEL_SELECTION, LevelSelectionLoop.PICKED, LEVEL)
+```
+
+- Outcomes are `StringName` constants on the loop that ends with them.
+- What happens while a loop runs stays inside it: a reset is not an end.
+- An outcome without a transition finishes the game.
+
+**Don't use** for a step inside a part of the game (the shot, the camera settling): that is a state machine. Don't nest loops; the library has no nesting yet.
+
 ## Observer: signals and the event bus
 
 **Idea:** something announces "this happened"; whoever cares listens. The announcer doesn't know who listens.
@@ -115,7 +152,7 @@ func velocity(config: ShotConfig) -> Vector3:
 
 **Godot shape:** a small base class or a `Callable` the owner is given.
 
-**Smell it fixes:** `if OS.has_feature("mobile")` branches spread through input and gameplay code. One branch in one place, as `LevelGameLoop` quitting on desktop and restarting elsewhere (FLOW-02), needs no strategy.
+**Smell it fixes:** `if OS.has_feature("mobile")` branches spread through input and gameplay code. One branch in one place, as `Game` closing on desktop and starting the hole again elsewhere (FLOW-02), needs no strategy.
 
 **Don't use** for a single implementation "in case".
 
