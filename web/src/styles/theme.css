@@ -173,7 +173,6 @@
 	--animate-notebook-enter: notebook-enter 1.9s 4.3s backwards;
 	--animate-notebook-open: notebook-enter 1.5s backwards;
 	--animate-card-slip: card-slip 0.7s var(--ease-spring) 6.3s backwards;
-	--animate-card-rise: card-rise 0.7s var(--ease-spring) 1.6s backwards;
 	/* Stars: some fade in and out, some only pulse. Each group runs on its own clock. */
 	--animate-star-fade-a: star-fade 7s ease-in-out infinite;
 	--animate-star-fade-b: star-fade 9s ease-in-out -5s infinite;
@@ -234,12 +233,6 @@
 		1% {
 			transform: translateY(calc(var(--u) * -46)) rotate(9deg);
 			opacity: 1;
-		}
-	}
-
-	@keyframes card-rise {
-		from {
-			transform: translateY(calc(var(--u) * 60)) rotate(8deg);
 		}
 	}
 
