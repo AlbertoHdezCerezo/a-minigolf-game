@@ -33,8 +33,7 @@ function startSheet(manual) {
 			return;
 		}
 		if (open) {
-			// Two frames later: the button cannot take the focus until its fade-in has begun.
-			requestAnimationFrame(() => requestAnimationFrame(() => closeButton.focus()));
+			closeButton.focus();
 		} else {
 			openButton.focus();
 		}
