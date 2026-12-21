@@ -37,21 +37,22 @@ Positioned nodes are grouped under `Node3D` containers (`Visuals`, `Colliders`);
 
 ## The game's tree
 
-Prototype I's tree, from ARC-10, ARC-14 and ARC-15:
+Prototype I's tree, from ARC-10, ARC-14, ARC-15 and ARC-17:
 
 ```
 DebugGame (Node)             # debug builds only: wraps the game and adds the tools
 ├── ConfigPanel, KeyboardAim, PerformanceOverlay
-└── LevelGameLoop (Node)     # main scene of release builds: start, reset, finish
-    ├── InputRouter
-    └── Level (Node3D)       # composition root: places its children, wires their signals
-        ├── Biome
-        ├── (Course)         # made from course_scene at start
-        ├── Ball
-        ├── CameraRig
-        ├── OutOfBounds      # a sensor below the course: the ball fell out
-        ├── ShotController
-        └── ShotHud
+└── Game (GameLoop)              # main scene of release builds: the loops and their transitions
+    └── (LevelGameLoop) (Loop)   # the loop being played: start, reset, end when holed
+        ├── InputRouter
+        └── Level (Node3D)       # composition root: places its children, wires their signals
+            ├── Biome
+            ├── (Course)         # made from course_scene at start
+            ├── Ball
+            ├── CameraRig
+            ├── OutOfBounds      # a sensor below the course: the ball fell out
+            ├── ShotController
+            └── ShotHud
 ```
 
 `Level` holds no gameplay rules of its own: `LevelGameLoop` tells a `LevelGameState` what the ball, the cup and the level report, and decides what happens next when the status changes. It gets its course as a scene and its biome as a config, so the same scene plays any hole.
@@ -91,15 +92,16 @@ scenes/
   debug/       development tools, left out of release builds
 utils/         building blocks that know nothing about minigolf
   nodes/  resources/  shaders/  scripts/
+lib/           the patterns the game is built on, one folder each: loop/
 resources/core/  the .tres files: biomes/, levels/ and the configs in play
 assets/        sounds, fonts and other files made outside Godot
 addons/        third-party code only
-tests/         mirrors scenes/ and utils/
+tests/         mirrors scenes/, utils/ and lib/
 ```
 
 - Every script of the game lives in the folder of the scene that owns it; a feature without nodes of its own becomes a small scene. A config's script goes with the scene it configures (`BallConfig` in `ball/`); generic configs go in `utils/resources/`.
 - In `utils/`, files are sorted by what they extend, and a shared prefix keeps a feature together (`occlusion_cutout_*`).
-- Dependencies go one way: core uses utils; utils never uses core or `scenes/`; core never refers to `scenes/debug/`, because the debug tools wrap the game. Tests check both rules.
+- Dependencies go one way: core uses utils and lib; utils and lib never use core or `scenes/`; core never refers to `scenes/debug/`, because the debug tools wrap the game. Tests check both rules.
 
 Names are lowercase `snake_case`: Windows and macOS ignore case, but Linux and exported builds don't, so `Ball.tscn` and `ball.tscn` can work in the editor and break on the phone. A scene, its root node and its script share one name; baked course scenes are the one exception, named after their level and all using `course.gd` (ARC-05). A folder with an empty `.gdignore` file is not imported.
 

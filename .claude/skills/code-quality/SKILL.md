@@ -77,8 +77,8 @@ The spec is the GDD (`docs/gdd/`). A rule that comes from it names the requireme
 - The root of a level or hole is a composition root: it places scenes and wires their signals, with no gameplay logic of its own. 🟡
 - Data that needs no tree, no processing and no signals is a `RefCounted` or a `Resource`, not a `Node`. 🟡
 - Prototype I has no autoloads: parents wire their children (CODE-03, ARC-14). Adding one: 🔴. From later prototypes on: autoloads only for systems that manage their own data, are needed by the whole game and stand alone (`Events`, `Settings`, `Save`, `Audio`). No gameplay state in them, and no autoload that reaches into scenes. A new autoload: 🔵 asking why a node, a `static func`, a `static var` or a Resource won't do.
-- Folders follow ARC-02: one folder per scene under `scenes/core/`, holding its scripts, shaders and materials (`scenes/core/ball/ball.tscn`, `ball.gd`, `ball_config.gd`); development tools in `scenes/debug/`; building blocks that know nothing about minigolf in `utils/` (`nodes/`, `resources/`, `shaders/`, `scripts/`); `.tres` files in `resources/core/`; files made outside Godot in `assets/`; third-party code in `addons/`; `tests/` mirrors `scenes/` and `utils/`. A scene, its root node and its script share one name (baked course scenes are named after their level and share `course.gd`). Everything is lowercase `snake_case`, because exported builds are case-sensitive. 🟡
-- Dependencies go one way (ARC-02): core uses `utils/`; `utils/` never uses core or anything in `scenes/`; core never refers to `scenes/debug/`, which wraps the game instead. 🔴
+- Folders follow ARC-02: one folder per scene under `scenes/core/`, holding its scripts, shaders and materials (`scenes/core/ball/ball.tscn`, `ball.gd`, `ball_config.gd`); development tools in `scenes/debug/`; building blocks that know nothing about minigolf in `utils/` (`nodes/`, `resources/`, `shaders/`, `scripts/`); the patterns the game is built on in `lib/`, one folder each (`lib/loop/`); `.tres` files in `resources/core/`; files made outside Godot in `assets/`; third-party code in `addons/`; `tests/` mirrors `scenes/`, `utils/` and `lib/`. A scene, its root node and its script share one name (baked course scenes are named after their level and share `course.gd`). Everything is lowercase `snake_case`, because exported builds are case-sensitive. 🟡
+- Dependencies go one way (ARC-02): core uses `utils/` and `lib/`; `utils/` and `lib/` never use core or anything in `scenes/`; core never refers to `scenes/debug/`, which wraps the game instead. 🔴
 
 ## 5. Communication
 
@@ -163,10 +163,11 @@ The spec is the GDD (`docs/gdd/`). A rule that comes from it names the requireme
 Suggest a pattern only when it removes a real bug risk, duplication or coupling in the change, never for its own sake, and explain it in plain words first. 🟡 [`references/patterns.md`](references/patterns.md) covers each with what it fixes, how it looks in Godot, and when not to use it: state machine (enum, node-based, pushdown, hierarchical), observer and event bus, command, type object and data-driven Resources, component, object pool, strategy, dependency injection and services, sequencer, dirty flag.
 
 Smells to look for first: 🟡
+- a new part of the game (a level being played, a level selection, a menu) wired into another part, or deciding itself what comes next: a `Loop` that ends with an outcome, with its transition declared in `Game` (ARC-17, [`references/patterns.md`](references/patterns.md) §Loops);
 - booleans that can contradict each other (`is_rolling`, `can_hit`, `is_transitioning`): a state machine;
 - input code moving the ball directly: `ShotController` turns the drag into an `AimData` and calls `Ball.shoot(velocity)` (ARC-12);
 - the ball calling audio, camera or UI: signals (and the event bus, from later prototypes on);
-- `if OS.has_feature("mobile")` branches in input or gameplay code: a strategy behind the input layer (the one platform branch the GDD asks for, quitting or restarting when holed, stays in `LevelGameLoop`: FLOW-02);
+- `if OS.has_feature("mobile")` branches in input or gameplay code: a strategy behind the input layer (the one platform branch the GDD asks for, quitting or restarting when holed, stays in `Game`: FLOW-02);
 - `instantiate()` and `queue_free()` for things that come and go every shot: a pool.
 
 ## 13. Assets, secrets and project rules

@@ -79,7 +79,7 @@ Each test suite names the requirement IDs it checks, such as BALL-05, in its `##
 
 ## Layout
 
-`tests/` mirrors `scenes/` and `utils/` (ARC-02), with one test file per script or scene under test: `scenes/core/ball/ball.gd` → `tests/scenes/core/ball/test_ball.gd`. A suite is never split over several files. Fixtures sit beside the test that uses them, named after it (`test_editable_config_fixture.gd`), without a `class_name`. Two tests there check the one-way dependencies: `utils/` never uses core, and core never refers to `scenes/debug/`.
+`tests/` mirrors `scenes/`, `utils/` and `lib/` (ARC-02), with one test file per script or scene under test: `scenes/core/ball/ball.gd` → `tests/scenes/core/ball/test_ball.gd`. A suite is never split over several files. Fixtures sit beside the test that uses them, named after it (`test_editable_config_fixture.gd`), without a `class_name`. Tests there check the one-way dependencies: `utils/` and `lib/` never use core, and core never refers to `scenes/debug/`.
 
 ## The framework
 
