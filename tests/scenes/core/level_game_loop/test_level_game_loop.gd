@@ -1,14 +1,18 @@
 extends GdUnitTestSuite
-## LevelGameLoop: shots fired without a screen at the real main scene, on the Tower Stair. The
-## game opens ready on the tee; a slow shot into the cup is holed once, with the cup's thud; a
-## fast one rides over the cup and one that lips out plays on, touching nothing of the cup's
-## own; a ball off the kicker's side is lost once and is back on the tee. A ball
-## that stops on the course shows its ready pulse; one that is holed, lost or put back on the
-## tee shows none. LVL-01, FLOW-01, FLOW-02, FLOW-04, BALL-05, BALL-06, BALL-09, ARC-14.
+## LevelGameLoop: shots fired without a screen at the real level loop, on the Tower Stair. The
+## loop starts ready on the tee; a slow shot into the cup is holed once, with the cup's thud,
+## and ends the loop after the pause for the drop; a fast one rides over the cup and one that
+## lips out plays on, touching nothing of the cup's own; a ball off the kicker's side is lost
+## once and is back on the tee; R or a two-finger tap resets the hole, and calls the end off.
+## A ball that stops on the course shows its ready pulse; one that is holed, lost or put back
+## on the tee shows none. LVL-01, FLOW-01, FLOW-02, FLOW-03, FLOW-04, BALL-05, BALL-06,
+## BALL-09, ARC-14.
 
 const Fairway := preload("res://tests/scenes/core/course/test_prototype_level_fixture.gd")
 const CUP_THUD: ContactSound = preload("res://resources/core/sound/sounds/cup_thud.tres")
-const MAIN_SCENE: PackedScene = preload("res://scenes/core/level_game_loop/level_game_loop.tscn")
+const LEVEL_GAME_LOOP: PackedScene = preload(
+	"res://scenes/core/level_game_loop/level_game_loop.tscn"
+)
 ## How much faster than real time the shots run; the steps per second go up with it, so a
 ## step stays 1/60 s (#21).
 const TIME_SCALE: int = 20
@@ -25,6 +29,11 @@ const LIP_OUT: float = 1.0
 const LIP_OUT_OFF_CENTRE: float = 0.015
 ## How far before the kicker's lip the shot off its side starts.
 const BEFORE_THE_LIP: float = 0.03
+## Where the fingers of a tap go down: away from the ball.
+const TAP_AT: Vector2 = Vector2(40.0, 40.0)
+const FINGER_GAP: Vector2 = Vector2(60.0, 0.0)
+## How long the tests wait for the loop to end, in real milliseconds.
+const END_TIMEOUT: int = 2000
 
 var _loop: LevelGameLoop
 var _level: Level
@@ -33,6 +42,7 @@ var _cup: Cup
 var _changes: Array[LevelGameState.Status] = []
 var _entries: Array[Ball] = []
 var _falls: Array[bool] = []
+var _ends: Array[StringName] = []
 ## Every body the ball hit or landed on.
 var _touched: Array[Object] = []
 
@@ -40,7 +50,7 @@ var _touched: Array[Object] = []
 func before_test() -> void:
 	Engine.time_scale = TIME_SCALE
 	Engine.physics_ticks_per_second = STEPS_PER_SECOND * TIME_SCALE
-	_loop = MAIN_SCENE.instantiate()
+	_loop = LEVEL_GAME_LOOP.instantiate()
 	add_child(_loop)
 	auto_free(_loop)
 	_level = _loop.get_node("%Level")
@@ -49,6 +59,7 @@ func before_test() -> void:
 	_changes = []
 	_entries = []
 	_falls = []
+	_ends = []
 	_touched = []
 	_ball.landed.connect(func(hit: Collision3D) -> void: _touched.append(hit.collider))
 	_ball.wall_hit.connect(func(hit: Collision3D) -> void: _touched.append(hit.collider))
@@ -57,6 +68,8 @@ func before_test() -> void:
 	)
 	_cup.ball_entered.connect(func(ball: Ball) -> void: _entries.append(ball))
 	_level.ball_fell_out.connect(func() -> void: _falls.append(true))
+	_loop.ended.connect(func(outcome: StringName, _data: Dictionary) -> void: _ends.append(outcome))
+	_loop.start()
 	# Shapes added to the tree answer queries after a physics frame (#21).
 	await get_tree().physics_frame
 
@@ -66,7 +79,7 @@ func after_test() -> void:
 	Engine.physics_ticks_per_second = STEPS_PER_SECOND
 
 
-func test_the_game_opens_ready_with_the_ball_at_rest_on_the_tee() -> void:
+func test_the_loop_starts_ready_with_the_ball_at_rest_on_the_tee() -> void:
 	assert_int(_loop.get_status()).is_equal(LevelGameState.Status.READY)
 	assert_vector(_ball.global_position).is_equal_approx(_on_the_tee(), _within())
 	assert_bool(_ball.is_at_rest).is_true()
@@ -174,6 +187,93 @@ func test_a_reset_mid_roll_puts_the_ball_on_the_tee_ready() -> void:
 	assert_bool(_ready_pulse().is_playing()).is_false()
 	assert_vector(_ball.global_position).is_equal_approx(_on_the_tee(), _within())
 	assert_bool(_ball.is_at_rest).is_true()
+
+
+func test_r_mid_roll_puts_the_ball_on_the_tee_ready() -> void:
+	_ball.shoot(Vector3.LEFT * FAST)
+	await _step(5)
+
+	_press_reset()
+
+	assert_int(_loop.get_status()).is_equal(LevelGameState.Status.READY)
+	assert_vector(_ball.global_position).is_equal_approx(_on_the_tee(), _within())
+	assert_bool(_ball.is_at_rest).is_true()
+
+
+func test_a_two_finger_tap_mid_roll_puts_the_ball_on_the_tee_ready() -> void:
+	_ball.shoot(Vector3.LEFT * FAST)
+	await _step(5)
+
+	_tap(LevelGameLoop.RESET_FINGERS)
+
+	assert_int(_loop.get_status()).is_equal(LevelGameState.Status.READY)
+	assert_vector(_ball.global_position).is_equal_approx(_on_the_tee(), _within())
+	assert_bool(_ball.is_at_rest).is_true()
+
+
+func test_a_three_finger_tap_resets_nothing() -> void:
+	_ball.shoot(Vector3.LEFT * FAST)
+	await _step(5)
+
+	_tap(3)
+
+	assert_int(_loop.get_status()).is_equal(LevelGameState.Status.ROLLING)
+	assert_bool(_ball.is_at_rest).is_false()
+
+
+func test_holing_out_ends_the_loop_after_the_pause_for_the_drop() -> void:
+	_ball.place_at(_beside_the_cup())
+	_ball.shoot(Vector3.LEFT * SLOW)
+	await _step_until_rest()
+
+	assert_array(_ends).is_empty()
+	await await_signal_on(_loop, "ended", [LevelGameLoop.HOLED, {}], END_TIMEOUT)
+
+	assert_array(_ends).is_equal([LevelGameLoop.HOLED])
+	assert_bool(_loop.is_running).is_false()
+
+
+func test_a_reset_during_the_pause_calls_the_end_off() -> void:
+	_ball.place_at(_beside_the_cup())
+	_ball.shoot(Vector3.LEFT * SLOW)
+	await _step_until_rest()
+
+	_press_reset()
+	await get_tree().create_timer(_loop.hole_out_delay * 2.0).timeout
+
+	assert_array(_ends).is_empty()
+	assert_bool(_loop.is_running).is_true()
+	assert_int(_loop.get_status()).is_equal(LevelGameState.Status.READY)
+
+
+func test_starting_the_loop_again_puts_the_ball_on_the_tee_ready() -> void:
+	_ball.shoot(Vector3.LEFT * FAST)
+	await _step(5)
+
+	_loop.start()
+
+	assert_int(_loop.get_status()).is_equal(LevelGameState.Status.READY)
+	assert_vector(_ball.global_position).is_equal_approx(_on_the_tee(), _within())
+	assert_bool(_ball.is_at_rest).is_true()
+
+
+## Presses the key of the reset action, as the keyboard would.
+func _press_reset() -> void:
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_R
+	key.pressed = true
+	get_viewport().push_input(key)
+
+
+## A quick tap of `finger_count` fingers, as the touch screen would send it.
+func _tap(finger_count: int) -> void:
+	for is_down: bool in [true, false]:
+		for finger: int in finger_count:
+			var touch := InputEventScreenTouch.new()
+			touch.index = finger
+			touch.position = TAP_AT + FINGER_GAP * finger
+			touch.pressed = is_down
+			get_viewport().push_input(touch)
 
 
 func _ready_pulse() -> BallReadyPulse:
