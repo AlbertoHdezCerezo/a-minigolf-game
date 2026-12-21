@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/level/level.gd" id="1_level"]
+[ext_resource type="PackedScene" path="res://scenes/core/course/prototype_level.tscn" id="2_course"]
+[ext_resource type="Resource" path="res://resources/core/biomes/dusk_garden.tres" id="3_biome"]
+[ext_resource type="PackedScene" path="res://scenes/core/biome/biome.tscn" id="4_biome"]
+[ext_resource type="PackedScene" path="res://scenes/core/ball/ball.tscn" id="5_ball"]
+[ext_resource type="PackedScene" path="res://scenes/core/camera_rig/camera_rig.tscn" id="6_rig"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_out"]
+size = Vector3(200, 20, 200)
+
+[node name="Level" type="Node3D"]
+script = ExtResource("1_level")
+course_scene = ExtResource("2_course")
+biome = ExtResource("3_biome")
+
+[node name="Biome" parent="." instance=ExtResource("4_biome")]
+unique_name_in_owner = true
+
+[node name="Ball" parent="." instance=ExtResource("5_ball")]
+unique_name_in_owner = true
+
+[node name="CameraRig" parent="." instance=ExtResource("6_rig")]
+unique_name_in_owner = true
+
+[node name="OutOfBounds" type="Area3D" parent="."]
+unique_name_in_owner = true
+collision_layer = 0
+collision_mask = 4
+monitorable = false
+
+[node name="OutOfBoundsShape" type="CollisionShape3D" parent="OutOfBounds"]
+unique_name_in_owner = true
+shape = SubResource("BoxShape3D_out")
