@@ -208,6 +208,13 @@
 	}
 }
 
+/* Under the landing on a phone: room for the credit, clear of the phone's home bar. */
+@utility foot-room {
+	@media (width < 64rem) {
+		padding-bottom: max(--spacing(7), env(safe-area-inset-bottom));
+	}
+}
+
 /* The box the arch fits itself into, on a phone (see arch-fit). */
 @utility arch-box {
 	container-type: size;
