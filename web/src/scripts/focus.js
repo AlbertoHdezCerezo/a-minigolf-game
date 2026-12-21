@@ -1,4 +1,4 @@
-// On a wide screen the notebook and the card are drawn in 3D (notebook.js) over their own,
+// The notebook and the card are drawn in 3D (notebook.js) over their own,
 // invisible elements, whose focus outlines are then invisible too. This draws one outline, over
 // the drawing, around whichever of those elements the keyboard has reached.
 export function startFocusRing() {

@@ -169,7 +169,7 @@
 	/* The notebook turns once around itself while its language changes. */
 	--animate-flip: flip 0.75s var(--ease-flip);
 	/* Once the game's side has risen into place, the notebook arrives from below, askew, and straightens once it has landed; then the
-	   author's card slips out from under it (on a phone: comes up from under the screen). */
+	   author's card slips out from under it. */
 	--animate-notebook-enter: notebook-enter 1.9s 4.3s backwards;
 	--animate-notebook-open: notebook-enter 1.5s backwards;
 	--animate-card-slip: card-slip 0.7s var(--ease-spring) 6.3s backwards;
