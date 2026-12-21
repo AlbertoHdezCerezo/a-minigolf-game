@@ -1148,7 +1148,8 @@ async function start(renderer, canvas) {
 	const LIFT_AFTER = 1.9;
 	const LIFT_SECONDS = 1;
 	// Seconds since the notebook appeared.
-	let entrance = reducedMotion.matches ? ENTRANCE_END : -ENTRANCE_DELAY;
+	// A phone's notebook comes when it is asked for, with no wait.
+	let entrance = reducedMotion.matches ? ENTRANCE_END : wideLayout.matches ? -ENTRANCE_DELAY : 0;
 	let slideBy = 0; // how far below its place the notebook still is
 	let restLift = LIFT; // how high it floats; the entrance starts it lower
 	pivot.rotation.y = REST_TURN;
@@ -1192,13 +1193,14 @@ async function start(renderer, canvas) {
 	wideLayout.addEventListener('change', () => paint().catch(console.error));
 	// On a phone the notebook is away until "?" brings it up (manual.js): it comes as it first
 	// came, sliding up from under the screen, and the card slips out after it.
-	new MutationObserver(function () {
+	function arrive() {
 		if ('manual' in body.dataset && !wideLayout.matches) {
 			entrance = reducedMotion.matches ? ENTRANCE_END : 0;
 			cardSlip = reducedMotion.matches ? 1 : 0;
 			changed = true;
 		}
-	}).observe(body, { attributes: true, attributeFilter: ['data-manual'] });
+	}
+	new MutationObserver(arrive).observe(body, { attributes: true, attributeFilter: ['data-manual'] });
 
 	function turnAround(seconds) {
 		if (spin >= SPIN_SECONDS) {
@@ -1400,15 +1402,15 @@ async function start(renderer, canvas) {
 			pointer.set(0, 0);
 		}
 	});
-	desk.addEventListener('pointerleave', function () {
+	function rest() {
 		hovered = false;
 		pointer.set(0, 0);
-	});
+	}
+	desk.addEventListener('pointerleave', rest);
 	// A finger has nowhere to rest: the view leans to it while it is down, and straightens after.
 	function lift(event) {
 		if (event.pointerType !== 'mouse') {
-			hovered = false;
-			pointer.set(0, 0);
+			rest();
 		}
 	}
 	desk.addEventListener('pointerup', lift);
@@ -1419,6 +1421,7 @@ async function start(renderer, canvas) {
 	new ResizeObserver(resize).observe(canvas);
 	resize();
 	await paint();
+	arrive(); // "?" may have been pressed while the pages were still being drawn
 	open(Array.from(manual.querySelectorAll('[data-page]')).findIndex((page) => page.dataset.page === 'current'));
 	renderer.setAnimationLoop(frame);
 }
