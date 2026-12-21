@@ -1,6 +1,6 @@
 // The manual: a notebook, one section to a page, turned by a vertical swipe, the wheel, the
 // arrow keys or the tabs. On a wide screen it lies beside the game. On a phone it waits under
-// the screen: "Manual" brings it up, "Close" and Escape put it away.
+// the screen: "?" brings it up, the sticker in its corner and Escape put it away.
 
 // How far a page must be pulled (as a share of a full turn) for the turn to complete on release.
 const TURN_AT = 0.35;
