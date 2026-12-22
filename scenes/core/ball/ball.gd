@@ -40,6 +40,7 @@ var _ground_body: Object
 @onready var _bounce_particles: BallBounceParticles = %BounceParticles
 @onready var _audio: BallAudio = %Audio
 @onready var _ready_pulse: BallReadyPulse = %ReadyPulse
+@onready var _cutout: OcclusionCutout = %OcclusionCutout
 
 
 func _ready() -> void:
@@ -121,6 +122,11 @@ func show_ready() -> void:
 	if not is_at_rest:
 		return
 	_ready_pulse.play()
+
+
+## Lets what hides the ball be cut away, or not: off, the cutout closes with its fade (SCN-07).
+func set_cutout_enabled(is_enabled: bool) -> void:
+	_cutout.is_enabled = is_enabled
 
 
 ## Whether a ball at rest stays where it is: it stands on ground gentle enough for rolling

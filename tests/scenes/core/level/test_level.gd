@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
 ## Level: opens any hole with the ball resting on the tee, in its biome, framed by the camera;
-## reset() puts the ball back on the tee; and it says once when the ball has fallen out of the
-## hole. LVL-01, FLOW-01, FLOW-03, FLOW-04, ARC-10.
+## reset() puts the ball back on the tee; it says once when the ball has fallen out of the
+## hole; and the ball's occlusion cutout is off while the ball is in the cup. LVL-01, FLOW-01,
+## FLOW-03, FLOW-04, SCN-07, ARC-10.
 
 const LEVEL_SCENE: PackedScene = preload("res://scenes/core/level/level.tscn")
 const TEE_SCENE: PackedScene = preload("res://scenes/core/tee/tee.tscn")
@@ -92,6 +93,39 @@ func test_a_ball_just_above_the_out_of_bounds_height_has_not_fallen_out() -> voi
 	assert_array(_falls).is_empty()
 
 
+func test_the_cutout_is_on_with_the_ball_on_the_tee() -> void:
+	await _wait_for_the_sensors()
+
+	assert_bool(_cutout().is_enabled).is_true()
+
+
+func test_the_cutout_is_off_with_the_ball_in_the_cup() -> void:
+	_level.ball.place_at(_in_the_cup())
+	await _wait_for_the_sensors()
+
+	assert_bool(_cutout().is_enabled).is_false()
+
+
+func test_the_cutout_is_on_again_when_the_ball_leaves_the_cup() -> void:
+	_level.ball.place_at(_in_the_cup())
+	await _wait_for_the_sensors()
+
+	_level.ball.place_at(_level.course.cup.global_position + Vector3.UP)
+	await _wait_for_the_sensors()
+
+	assert_bool(_cutout().is_enabled).is_true()
+
+
+func test_the_cutout_is_on_again_after_a_reset_with_the_ball_in_the_cup() -> void:
+	_level.ball.place_at(_in_the_cup())
+	await _wait_for_the_sensors()
+
+	_level.reset()
+	await _wait_for_the_sensors()
+
+	assert_bool(_cutout().is_enabled).is_true()
+
+
 func test_another_course_plays_like_the_real_one() -> void:
 	var other: Level = LEVEL_SCENE.instantiate()
 	other.course_scene = _other_course_scene()
@@ -118,6 +152,17 @@ func _open(level: Level) -> Level:
 
 func _on_the_tee() -> Vector3:
 	return _level.course.tee.ball_position(_level.ball.config.radius)
+
+
+func _cutout() -> OcclusionCutout:
+	return _level.ball.get_node("%OcclusionCutout")
+
+
+## Where the centre of the ball is when it lies on the bottom of the cup.
+func _in_the_cup() -> Vector3:
+	var cup: Cup = _level.course.cup
+	var height: float = cup.depth - Cup.LINER_INSET - _level.ball.config.radius
+	return cup.global_position + Vector3.DOWN * height
 
 
 ## A point under the middle of `course`, below its out-of-bounds height.
