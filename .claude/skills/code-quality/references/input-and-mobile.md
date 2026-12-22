@@ -4,23 +4,30 @@ The reasoning and examples behind §11 of the checklist. Based on Godot's notifi
 
 ## One input layer
 
-Every gesture comes from one input layer that turns touch and mouse into the same events (ARC-11). It lives in `utils/` and knows nothing about golf. Gameplay code listens to it, never to raw events:
+Every gesture comes from one input layer that turns touch and mouse into the same events (ARC-11). It knows nothing about golf: the drags are the library `lib/drag_input/`, the tap detector is in `utils/`. Gameplay code listens to it, never to raw events:
 
-- **`InputRouter`** reads the touch events and recognises the gestures: a press and drag, a double press and drag (two presses close in time and place), and a tap with two or more fingers.
-- **`Draggable`** is a node added to whatever can be dragged. It says which gesture it answers to and where it can be grabbed; `Draggable3D` can only be grabbed within a circle around a 3D node on screen, at least `InputConfig.min_touch_size` across.
+- **`LoopController`** is where a loop's input comes in (ARC-17). It holds the loop's `DragInputRouter` and `TapDetector`, and turns what the player does into requests (`reset_requested`). The main loop turns it on only while its loop has the focus.
+- **`DragInputRouter`** reads the touch events and says what the finger does: a press and drag, or a double press and drag (two presses close in time and place). It knows no draggable.
+- **`TapDetector`** reports a tap with two or more fingers.
+- **`Draggable`** is a node added to whatever can be dragged. It is given its router and connects itself, says which gesture it answers to and where it can be grabbed, and bids for the drags it accepts; `Draggable3D` can only be grabbed within a circle around a 3D node on screen, at least `InputConfig.min_touch_size` across.
 
 ```gdscript
 class_name Draggable
 extends Node
-## Lets its owner be dragged. The InputRouter offers each new drag to every Draggable in GROUP,
-## and the highest-priority one that accepts it receives its updates.
+## Lets its owner be dragged. It connects to the router it is given, bids for the drags it
+## accepts, and passes on the one it takes.
 
 signal drag_started(drag: DragData)
 signal drag_moved(drag: DragData)
 signal drag_ended(drag: DragData)
 signal drag_cancelled(drag: DragData)
 
-const GROUP: StringName = &"draggables"
+var router: DragInputRouter
+```
+
+```gdscript
+# Whoever wires a part of the game hands its router to the draggables under it:
+Draggable.connect_all_in(_level, level_controller.drag_input_router)
 ```
 
 What the layer must handle:
@@ -28,7 +35,8 @@ What the layer must handle:
 - **Fingers.** One finger drags; a tap with two fingers resets (FLOW-03) and one with three opens the config panel (DBG-01). An extra finger during a drag is handled on purpose, not by accident.
 - **Lost fingers.** A finger lifted outside the window still ends its drag, so a long pull can be released there. Losing focus or going to the background mid-drag cancels it (`drag_cancelled`).
 - **Degenerate drags.** Zero length, very short (inside the cancel distance), very long (past the max-power distance).
-- **Which gesture wins.** On each press, the router offers the drag to the enabled draggables; the highest priority that accepts it gets the updates. The shot answers to a press on the ball, the camera to a double press anywhere, so the two never mix (SCN-04).
+- **Which gesture wins.** On each press, the router offers the drag; the connected, enabled draggables that accept it bid, and the highest priority takes it.
+- **Focus.** New input is read in a loop's controller or under it, never in the loop or the level, so it goes quiet when the loop loses the focus. The shot answers to a press on the ball, the camera to a double press anywhere, so the two never mix (SCN-04).
 - **UI first.** The router listens to unhandled input, so on-screen controls such as the config panel take their events first.
 
 ## Handling events

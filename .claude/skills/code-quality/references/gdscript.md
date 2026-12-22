@@ -82,7 +82,7 @@ gdformat owns formatting; don't fight it. What it and the style guide expect:
 
 Types make the editor and the compiler catch mistakes, give autocompletion, and let GDScript use faster typed instructions.
 
-- Annotate everything: `var power: float`, `func shoot(velocity: Vector3) -> void`, `const GROUP: StringName = &"draggables"`.
+- Annotate everything: `var power: float`, `func shoot(velocity: Vector3) -> void`, `const HOLED: StringName = &"holed"`.
 - `:=` infers from the right-hand side. Use it when the type is obvious there (`var impact := BallImpactData.new()`, `var offset := Vector3.UP * 2.0`). Write the type when it isn't, and always for `get_node()`, `$Path`, `%Name`, `Array.pop_back()`, `Dictionary.get()` and anything else that returns `Variant`: inference would give `Node` or `Variant`.
 - Typed collections: `Array[BallImpactData]`, `Dictionary[StringName, int]`. Nested typed arrays (`Array[Array[int]]`) aren't supported; use a small class. Assign a plain array into a typed one with `typed.assign(plain)`.
 - Typed loop variables: `for impact: BallImpactData in impacts:`.
