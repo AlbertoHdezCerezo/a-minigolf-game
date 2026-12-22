@@ -2,8 +2,9 @@ extends GdUnitTestSuite
 ## LevelGameLoop: shots fired without a screen at the real main scene, on the Tower Stair. The
 ## game opens ready on the tee; a slow shot into the cup is holed once, with the cup's thud; a
 ## fast one rides over the cup and one that lips out plays on, touching nothing of the cup's
-## own; a ball off the kicker's side is lost once and is back on the tee. LVL-01, FLOW-01,
-## FLOW-02, FLOW-04, BALL-05, BALL-06, ARC-14.
+## own; a ball off the kicker's side is lost once and is back on the tee. A ball
+## that stops on the course shows its ready pulse; one that is holed, lost or put back on the
+## tee shows none. LVL-01, FLOW-01, FLOW-02, FLOW-04, BALL-05, BALL-06, BALL-09, ARC-14.
 
 const Fairway := preload("res://tests/scenes/core/course/test_prototype_level_fixture.gd")
 const CUP_THUD: ContactSound = preload("res://resources/core/sound/sounds/cup_thud.tres")
@@ -81,6 +82,7 @@ func test_a_slow_shot_into_the_cup_is_holed_once_with_the_cups_thud() -> void:
 	assert_array(_changes).is_equal([LevelGameState.Status.ROLLING, LevelGameState.Status.HOLED])
 	assert_array(_entries).is_equal([_ball])
 	assert_object((_ball.get_node("%Thud") as ContactSoundPlayer).sound).is_same(CUP_THUD)
+	assert_bool(_ready_pulse().is_playing()).is_false()
 	assert_bool(_cup.holds(_ball.global_position)).is_true()
 
 
@@ -127,6 +129,26 @@ func test_a_shot_that_stops_on_the_course_is_ready_again() -> void:
 	assert_array(_falls).is_empty()
 
 
+func test_the_game_opens_without_a_ready_pulse() -> void:
+	assert_bool(_ready_pulse().is_playing()).is_false()
+
+
+func test_a_shot_that_stops_on_the_course_shows_the_ready_pulse() -> void:
+	_ball.shoot(Vector3.LEFT * SLOW)
+	await _step_until_rest()
+
+	assert_bool(_ready_pulse().is_playing()).is_true()
+
+
+func test_the_ready_pulse_ends_with_the_next_shot() -> void:
+	_ball.shoot(Vector3.LEFT * SLOW)
+	await _step_until_rest()
+
+	_ball.shoot(Vector3.LEFT * SLOW)
+
+	assert_bool(_ready_pulse().is_playing()).is_false()
+
+
 func test_a_ball_off_the_kickers_side_is_lost_once_and_back_on_the_tee() -> void:
 	_ball.place_at(_on_the_kicker())
 
@@ -137,6 +159,7 @@ func test_a_ball_off_the_kickers_side_is_lost_once_and_back_on_the_tee() -> void
 		[LevelGameState.Status.ROLLING, LevelGameState.Status.LOST, LevelGameState.Status.READY]
 	)
 	assert_int(_falls.size()).is_equal(1)
+	assert_bool(_ready_pulse().is_playing()).is_false()
 	assert_vector(_ball.global_position).is_equal_approx(_on_the_tee(), _within())
 	assert_bool(_ball.is_at_rest).is_true()
 
@@ -148,8 +171,13 @@ func test_a_reset_mid_roll_puts_the_ball_on_the_tee_ready() -> void:
 	_loop.reset()
 
 	assert_int(_loop.get_status()).is_equal(LevelGameState.Status.READY)
+	assert_bool(_ready_pulse().is_playing()).is_false()
 	assert_vector(_ball.global_position).is_equal_approx(_on_the_tee(), _within())
 	assert_bool(_ball.is_at_rest).is_true()
+
+
+func _ready_pulse() -> BallReadyPulse:
+	return _ball.get_node("%ReadyPulse")
 
 
 func _on_the_tee() -> Vector3:
