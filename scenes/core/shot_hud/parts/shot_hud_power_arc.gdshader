@@ -37,6 +37,6 @@ void fragment() {
 	}
 	ALBEDO = color.rgb;
 	ALPHA = drawn_alpha(
-			color.a * opacity * armed * shape * step(FULL_TURN_MARGIN, sweep),
+			color.a * opacity * armed, shape * step(FULL_TURN_MARGIN, sweep),
 			IN_SHADOW_PASS);
 }

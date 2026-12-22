@@ -29,6 +29,6 @@ void fragment() {
 	float to_head = max(across - head_half, head_start - along);
 	ALBEDO = color.rgb;
 	ALPHA = drawn_alpha(
-			color.a * opacity * armed * max(coverage(to_shaft), coverage(to_head)),
+			color.a * opacity * armed, max(coverage(to_shaft), coverage(to_head)),
 			IN_SHADOW_PASS);
 }

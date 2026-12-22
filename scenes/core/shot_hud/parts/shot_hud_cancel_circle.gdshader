@@ -35,6 +35,6 @@ void fragment() {
 	float to_ring = abs(length(at) - radius - wave) - width * 0.5;
 	ALBEDO = color.rgb;
 	ALPHA = drawn_alpha(
-			color.a * opacity * mix(opacity_idle, opacity_armed, armed) * coverage(to_ring),
+			color.a * opacity * mix(opacity_idle, opacity_armed, armed), coverage(to_ring),
 			IN_SHADOW_PASS);
 }

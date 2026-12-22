@@ -18,6 +18,6 @@ void fragment() {
 	float to_edge = length(plane_position(UV)) - radius;
 	ALBEDO = color.rgb;
 	ALPHA = drawn_alpha(
-			color.a * opacity * mix(opacity_idle, opacity_armed, armed) * coverage(to_edge),
+			color.a * opacity * mix(opacity_idle, opacity_armed, armed), coverage(to_edge),
 			IN_SHADOW_PASS);
 }
