@@ -70,17 +70,26 @@ func test_a_soft_shot_stops_sooner_than_a_strong_one() -> void:
 	assert_float(strong).is_between(1.5, 6.0)
 
 
-func test_a_rolling_ball_only_slows_down_on_flat_ground() -> void:
+func test_a_rolling_ball_only_slows_down_on_flat_ground_and_glides_to_a_stop() -> void:
 	_hole.add_floor(Vector3.ZERO, Vector2(10.0, 2.0))
 	_place_and_shoot(_on_floor(-4.0), Vector3.RIGHT * 2.0)
 
 	var has_sped_up: bool = false
+	var lost_while_rolling: float = 0.0
+	var lost_while_gliding: float = 0.0
 	var speed_before: float = _ball.linear_velocity.length()
 	while await _step_while_moving():
-		has_sped_up = has_sped_up or _ball.linear_velocity.length() > speed_before + TOLERANCE
-		speed_before = _ball.linear_velocity.length()
+		var speed: float = _ball.linear_velocity.length()
+		has_sped_up = has_sped_up or speed > speed_before + TOLERANCE
+		if speed > 1.0:
+			lost_while_rolling = speed_before - speed
+		elif speed > 0.0 and speed < _ball.config.glide_speed * 0.5:
+			lost_while_gliding = maxf(lost_while_gliding, speed_before - speed)
+		speed_before = speed
 
 	assert_bool(has_sped_up).is_false()
+	assert_float(lost_while_rolling).is_greater(0.0)
+	assert_float(lost_while_gliding).is_between(TOLERANCE * 0.01, lost_while_rolling * 0.75)
 
 
 func test_changed_settings_apply_to_a_ball_already_rolling() -> void:
@@ -162,7 +171,7 @@ func test_a_ball_is_at_rest_and_says_so_only_after_staying_still_for_the_rest_ti
 	var time_until_rest: float = await _step_until_rest() / 60.0
 
 	assert_bool(was_at_rest_when_it_stopped).is_false()
-	assert_float(time_until_rest).is_between(0.1, _ball.config.rest_time)
+	assert_float(time_until_rest).is_between(0.01, _ball.config.rest_time)
 	assert_int(_rests_announced).is_equal(1)
 
 

@@ -15,6 +15,12 @@ extends EditableConfig
 ## How much rolling slows the ball, as a share of gravity's pull into the ground. Never pushes
 ## the ball back.
 @export_range(0.0, 2.0, 0.005) var rolling_resistance: float = 0.06
+## Below this speed, on level ground, rolling slows the ball less and less, so it glides to a
+## stop instead of halting. 0 stops it at a steady rate to the end.
+@export_range(0.0, 1.0, 0.01, "suffix:m/s") var glide_speed: float = 0.15
+## The least the rolling resistance falls to while the ball glides, as a share of its full
+## strength: enough to bring the ball to a stop.
+@export_range(0.05, 1.0, 0.01) var glide_resistance_share: float = 0.25
 ## The ball's own bounce: how lively it lands. A wall adds its own on top.
 @export_range(0.0, 1.0, 0.01) var bounce: float = 0.4
 ## The softest hit that counts as an impact: below it, no wall hit or landing is signalled.
