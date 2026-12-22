@@ -16,6 +16,24 @@
 script = ExtResource("1_hud")
 config = ExtResource("2_config")
 
+[node name="Shadows" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="CancelCircle" parent="Shadows" instance=ExtResource("4_circle")]
+is_shadow = true
+
+[node name="PowerArc" parent="Shadows" instance=ExtResource("5_arc")]
+is_shadow = true
+
+[node name="DirectionArrow" parent="Shadows" instance=ExtResource("6_arrow")]
+is_shadow = true
+
+[node name="DragLine" parent="Shadows" instance=ExtResource("7_line")]
+is_shadow = true
+
+[node name="DragDot" parent="Shadows" instance=ExtResource("8_dot")]
+is_shadow = true
+
 [node name="CancelCircle" parent="." instance=ExtResource("4_circle")]
 
 [node name="PowerArc" parent="." instance=ExtResource("5_arc")]

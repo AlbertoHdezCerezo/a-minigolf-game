@@ -166,7 +166,7 @@ Past the cancel distance, an arc starts drawing along the circle from the base o
 
 #### SHOT-07 · HUD aligned with the ball
 
-The circle, arrow, line and dot are flat shapes in a horizontal plane through the ball's centre, centred on the ball. They cast shadows on the hole, so the player can see how they line up with the ball. They are drawn over everything: a wall in front of the ball never hides them.
+The circle, arrow, line and dot are flat shapes in a horizontal plane through the ball's centre, centred on the ball. They have a flat, crisp shadow on the ground where the sun would throw it, so the player can see how they line up with the ball. The shadow is drawn, not cast: it does not bend over a slope or an edge. They are drawn over everything: a wall in front of the ball never hides them.
 
 ### 2.5 · Ball
 
@@ -882,8 +882,8 @@ static func power_at(pull_distance: float, shot_config: ShotConfig) -> float:
 The aiming HUD (SHOT-04 to SHOT-07): cancel circle, drag dot and dashed line, direction arrow and power arc.
 
 - **One scene per shape.** `ShotHud` places five parts: `CancelCircle`, `PowerArc`, `DirectionArrow`, `DragLine` and `DragDot`. Each is a small scene that extends `ShotHudPart`: one flat quad whose shader draws the shape mathematically, crisp at any resolution. Every width, length and opacity is a shader value set from `ShotHudConfig`.
-- **Shadows.** Each part casts the shadow of its own shape, so the HUD's shadow lies on the hole (SHOT-07).
-- **Over everything.** The parts are drawn right in front of the camera's depth, so walls in front never hide the HUD (SHOT-07).
+- **Shadows.** The sun's shadow map is too coarse for lines a few millimetres wide, so the HUD casts none. Each part has a shadow copy instead: the same scene with `is_shadow` on, drawn dark and with the normal depth test, under a `Shadows` node that `ShotHud` shifts down to the ground and along the sun's rays (SHOT-07).
+- **Over everything.** The parts are drawn right in front of the camera's depth, so walls in front never hide the HUD (SHOT-07). The shadow copies are not.
 - **`ShotHudLayout`** works out where every part goes from an `AimData`: whether the shot is armed, the start of the line, the arrow's start and length (its tip mirrors the pointer), and where the arc starts and how far it runs. It is plain code, so tests can check it.
 - **Animated by the parts.** A part animates itself when the shot arms or disarms: the circle and the dot blend between faint and solid, the arrow pops, and the circle's shader runs the wave from the angle where the dot crossed. The dashes flow on the shader's own clock.
 - **Appears on movement.** A press shows nothing until the pointer moves, so a tap never flashes the HUD. It fades in on the first move and fades out where the shot was taken.

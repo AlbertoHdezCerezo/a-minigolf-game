@@ -7,8 +7,15 @@ extends EditableConfig
 @export_group("General")
 ## Colour of every part of the HUD: its own, not the biome's (ART-01).
 @export var color: Color = Color.WHITE
-## Whether the HUD casts shadows on the hole.
+## Whether the HUD has a shadow on the hole.
 @export var casts_shadows: bool = true
+## Colour of the HUD's shadow.
+@export var shadow_color: Color = Color(0.1, 0.12, 0.2)
+## Opacity of the shadow under a solid part; under a faint part it is fainter by as much.
+@export_range(0.0, 1.0, 0.01) var shadow_opacity: float = 0.4
+## How far below the HUD its shadow is drawn: down to just above the ground the ball stands
+## on. The shadow is flat, so it does not follow a slope or an edge.
+@export_range(0.0, 0.1, 0.0005, "suffix:m") var shadow_drop: float = 0.022
 ## Height of the HUD above the ball's centre.
 @export_range(0.0, 0.05, 0.0005, "suffix:m") var height_offset: float = 0.002
 ## Time the HUD takes to appear.

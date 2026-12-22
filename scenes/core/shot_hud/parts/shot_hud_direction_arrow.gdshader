@@ -2,7 +2,7 @@
 // A length shorter than the head shrinks the head with it, so the arrow can pop in from
 // nothing. ShotHudDirectionArrow sets the parameters (SHOT-05, ARC-13).
 shader_type spatial;
-render_mode unshaded, cull_disabled, depth_prepass_alpha;
+render_mode unshaded, cull_disabled, depth_draw_never;
 
 #include "res://scenes/core/shot_hud/shot_hud_part.gdshaderinc"
 
@@ -13,8 +13,7 @@ uniform float shaft_width = 0.008;
 uniform vec2 head_size = vec2(0.03, 0.03);
 
 void vertex() {
-	POSITION = in_front_of_everything(
-			PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0), IN_SHADOW_PASS);
+	POSITION = in_front_of_everything(PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0));
 }
 
 void fragment() {
@@ -28,7 +27,6 @@ void fragment() {
 	float head_half = head_width * 0.5 * (arrow_length - along) / max(head_length, 0.0001);
 	float to_head = max(across - head_half, head_start - along);
 	ALBEDO = color.rgb;
-	ALPHA = drawn_alpha(
-			color.a * opacity * armed, max(coverage(to_shaft), coverage(to_head)),
-			IN_SHADOW_PASS);
+	ALPHA = color.a * opacity * armed
+			* max(coverage(to_shaft), coverage(to_head));
 }

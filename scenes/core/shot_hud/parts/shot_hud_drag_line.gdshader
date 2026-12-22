@@ -2,7 +2,7 @@
 // ball. The quad's local X runs from the circle to the dot. ShotHudDragLine sets the
 // parameters (SHOT-04, ARC-13).
 shader_type spatial;
-render_mode unshaded, cull_disabled, depth_prepass_alpha;
+render_mode unshaded, cull_disabled, depth_draw_never;
 
 #include "res://scenes/core/shot_hud/shot_hud_part.gdshaderinc"
 #include "res://utils/shaders/dashes.gdshaderinc"
@@ -14,8 +14,7 @@ uniform float dash_gap = 0.01;
 uniform float flow_speed = 0.05;
 
 void vertex() {
-	POSITION = in_front_of_everything(
-			PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0), IN_SHADOW_PASS);
+	POSITION = in_front_of_everything(PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0));
 }
 
 void fragment() {
@@ -23,8 +22,6 @@ void fragment() {
 	// From the circle (0) to the dot. Adding time moves the dashes back toward the circle.
 	float from_circle = at.x + size.x * 0.5;
 	ALBEDO = color.rgb;
-	ALPHA = drawn_alpha(
-			color.a * opacity * armed * line_opacity,
-			dashes(from_circle + TIME * flow_speed, dash_length, dash_gap),
-			IN_SHADOW_PASS);
+	ALPHA = color.a * opacity * armed * line_opacity
+			* dashes(from_circle + TIME * flow_speed, dash_length, dash_gap);
 }

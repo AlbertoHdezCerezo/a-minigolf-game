@@ -79,6 +79,19 @@ func test_the_hud_turns_solid_past_the_cancel_circle() -> void:
 	assert_float(_read(_part(^"PowerArc"), &"sweep")).is_greater(0.0)
 
 
+func test_the_shadow_lies_below_the_hud_along_the_sun() -> void:
+	_hud.sun.global_rotation_degrees = Vector3(-45.0, 0.0, 0.0)
+	_hud.config.shadow_drop = 0.02
+
+	_pull_back(Vector3.RIGHT * 0.03)
+
+	var shadows: Node3D = _hud.get_node(^"Shadows")
+	assert_vector(shadows.position).is_equal_approx(Vector3(0.0, -0.02, -0.02), _within())
+	assert_vector((shadows.get_node(^"DragDot") as Node3D).position).is_equal_approx(
+		_part(^"DragDot").position, _within()
+	)
+
+
 func test_the_first_move_plays_the_show_sound_only() -> void:
 	_pull_back(Vector3.RIGHT * 0.03)
 

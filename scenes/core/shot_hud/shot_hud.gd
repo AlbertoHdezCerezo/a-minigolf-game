@@ -4,13 +4,17 @@ extends Node3D
 ## power arc, flat in a horizontal plane through the ball's centre. It places its parts and
 ## fades them; each part draws and animates itself. A press shows nothing until the pointer
 ## moves, and the HUD fades out where the shot was taken. It plays a sound when it shows and
-## each time the pull crosses the cancel circle. SHOT-04, SHOT-05, SHOT-06, SHOT-07, ARC-13.
+## each time the pull crosses the cancel circle. Its shadow is a dark copy of each part, drawn
+## flat on the ground where the sun would throw it. SHOT-04, SHOT-05, SHOT-06, SHOT-07, ARC-13.
 
 ## The look of every part, applied again whenever it changes (DBG-01).
 @export var config: ShotHudConfig
 ## The shot being aimed: its config gives the cancel distance the circle marks. Set by the
 ## level.
 @export var shot: ShotController
+## Where the sun shines from: the shadow is shifted along it. Without one the shadow lies
+## right under the HUD. Set by the level.
+@export var sun: Node3D
 
 var _layout := ShotHudLayout.new()
 var _parts: Array[ShotHudPart] = []
@@ -19,6 +23,7 @@ var _is_armed: bool = false
 var _opacity: float = 0.0
 var _fade: Tween
 
+@onready var _shadows: Node3D = %Shadows
 @onready var _show_sound: AudioStreamPlayer = %ShowSound
 @onready var _arm_sound: AudioStreamPlayer = %ArmSound
 @onready var _disarm_sound: AudioStreamPlayer = %DisarmSound
@@ -30,7 +35,7 @@ func _ready() -> void:
 		return
 	# Placed from input, not in the physics step: interpolation would trail the finger by a tick.
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	for child: Node in get_children():
+	for child: Node in get_children() + _shadows.get_children():
 		if child is ShotHudPart:
 			var part: ShotHudPart = child
 			_parts.append(part)
@@ -85,9 +90,21 @@ func _apply_look() -> void:
 
 func _draw_aim(aim: AimData) -> void:
 	global_position = aim.ball_position + Vector3.UP * config.height_offset
+	_shadows.position = _shadow_offset()
 	_layout.update(aim, shot.config, config)
 	for part: ShotHudPart in _parts:
 		part.show_aim(_layout)
+
+
+## From the HUD to its shadow: down to the ground, and along the sun's rays.
+func _shadow_offset() -> Vector3:
+	var down: Vector3 = Vector3.DOWN * config.shadow_drop
+	if sun == null:
+		return down
+	var ray: Vector3 = -sun.global_basis.z
+	if ray.y >= 0.0:
+		return down  # the sun is at or under the horizon: no shadow to throw
+	return ray * (config.shadow_drop / -ray.y)
 
 
 func _fade_to(opacity: float, time: float) -> void:
