@@ -214,7 +214,7 @@ While the ball rolls, it leaves a trail on the floor that shows the path it took
 
 #### BALL-09 · Ready pulse
 
-When the ball comes fully to rest, a soft pulse around it shows that it is ready to be hit again. Its exact look is defined in 3.2 · Design guidelines.
+When the ball comes fully to rest on the hole, it shows that it is ready to be hit again: it swells and settles back with a small bounce, and an echo of it grows out of the ball and fades, clear at the ball and brightening to white at its edge. It plays once. A ball that is holed, lost or put back on the tee shows none, and the cue ends at once when the ball moves again. Its exact look is defined in ART-03.
 
 #### BALL-10 · Fully stopped before the next shot
 
@@ -390,6 +390,14 @@ The hole is a square stairwell. The tee sits on a tower at the top. The fairway 
 </div>
 </div>
 
+#### ART-03 · Ready pulse
+
+The cue that the ball can be hit again (BALL-09). It comes from the ball itself and is white like the ball, with a crisp outer edge and no ring line, glow or blur. The whole cue takes 0.8 s.
+
+- **The pop.** The ball swells to a quarter over its size within the first tenth of a second, dips a little under it and settles: one small bounce. It grows from the ground up, so it never sinks into the floor, and its shadow grows with it.
+- **The echo.** As the pop peaks, a copy of the ball's outline leaves it at the swollen ball's size. It is clear at the ball and brightens evenly to white at its outer edge, which starts three quarters solid. It grows fast at first and then slows, to nearly three times the ball's size, and fades evenly to nothing as it grows.
+- **Always whole.** The echo is flat to the screen and drawn over whatever stands in front of the ball, like the shot HUD (SHOT-07).
+
 ## 4 · Implementation
 
 ### 4.1 · Platform and constraints
@@ -521,6 +529,7 @@ func get_display_name() -> String:
 | `BallConfig` | radius, mass, grip, gravity, rolling, bounce, rest rule, colour | `Ball` |
 | `BallTrailConfig` | width, opacity, spacing of the trail | `BallTrail` |
 | `BallBounceParticlesConfig` | speeds that start and fill a burst, sparks, shape, fan, timing | `BallBounceParticles` |
+| `BallReadyPulseConfig` | length of the cue, size and bounce of the pop, start, reach, opacity and gradient of the echo, colour | `BallReadyPulse` |
 | `ContactSound`, `MaterialContactSoundTones` | a recording with its volume, pitch and pace; the tones of a contact and the contact speeds that pick among them | `ContactSoundPlayer`, `BallAudio` |
 | `ShotConfig` | cancel and max-power distances, power curve, maximum speed | `ShotController`, `ShotHud` |
 | `ShotHudConfig` | colour, widths, dashes, arrow, arc, opacities, fades, arming blend, arrow pop, wave | `ShotHud` and its parts |
@@ -731,6 +740,7 @@ Ball (RigidBody3D)                    ball.gd
 ├── Mesh (MeshInstance3D)             the white sphere, turned by the body as it rolls
 ├── Trail (BallTrail)                 the mark on the floor, with gaps over jumps (BALL-08)
 ├── BounceParticles (BallBounceParticles)   sparks on wall hits (BALL-07)
+├── ReadyPulse (BallReadyPulse)       the pop and the echo of a ball ready to be hit (BALL-09)
 ├── ContactSoundSource                what the ball is made of, for its sounds (BALL-06)
 ├── Audio (BallAudio)                 swing, roll, knock and thud (BALL-06)
 │   └── Roll, Knock, Thud, Swing      one ContactSoundPlayer each
@@ -784,7 +794,7 @@ func shoot(velocity: Vector3) -> void:
   - A `ContactSoundSource`, a child of a physics body, says what the body is made of and how it moves. The ball has one; a floor or wall without one gets the ball's default sounds. A `SoundContact` pairs the moving source with the one it moves against, and tells how fast they move against each other and what that sounds like.
   - A `ContactSoundPlayer` plays one sound at a time as a small state machine: `SILENT`, `FOLLOWING` (a continuous sound moves to the volume and pitch of the contact's strength), `CONTACT_LOST` (it plays on over the few steps the ball hops off the ground after a wall hit, then dies away) and `BURST`. The ball has one per kind of contact, so the roll and a knock sound together.
   - `BallAudio` only routes: it finds the other body's source, asks for the pair's sounds and tells a player. The players are not positional: with a far orthographic camera, 3D distance means nothing. The drop into the cup is the ball's thud on the cup's material (ARC-05).
-- **Ready pulse.** BALL-09 is left out until its look is defined in 3.2.
+- **Ready pulse.** `BallReadyPulse` runs the cue of ART-03 from one number, how far through it is: it tells the ball's shader how big to draw the ball for the pop, so the mesh the body rolls is never moved, and sizes and fades a quad whose shader draws the echo flat to the screen, over everything. `BallReadyPulseConfig` says how big the pop and the echo are at any point of the cue, so the shape of the cue is tested without a scene. `Ball.show_ready()` plays it; it stops, and the mesh is put back, when the ball leaves rest or is placed. The ball does not play it by itself: only the level game loop knows whether a ball at rest is ready, holed or lost (ARC-14).
 
 #### ARC-10 · Level
 
@@ -924,7 +934,7 @@ signal finished
 
 func _ready() -> void:
 	level.ball.shot_taken.connect(_state.ball_shot.unbind(1))
-	level.ball.came_to_rest.connect(_state.ball_stopped)
+	level.ball.came_to_rest.connect(_on_ball_came_to_rest)
 	level.course.cup.ball_entered.connect(_state.ball_entered_cup.unbind(1))
 	level.course.cup.ball_left.connect(_state.ball_left_cup.unbind(1))
 	level.ball_fell_out.connect(_state.ball_fell_out)
@@ -933,6 +943,7 @@ func _ready() -> void:
 ```
 
 - **The state holds the rules.** `LevelGameState` is plain code without nodes, so tests tell it what happened and read its status (CODE-04). It says `changed` only when the status really changes, so each thing is reported once.
+- **Ready.** When the ball comes to rest and the status is `READY`, the loop tells the ball to show its ready pulse (BALL-09). A holed or lost ball gets none, and neither does a reset, which is no rest.
 - **Holed out.** The ball comes to rest while it is in the cup. A ball that dips in and lips out leaves the cup again, and never rests there (BALL-05).
 - **Lost.** The level reports that the ball fell out (ARC-10). The loop resets the hole at once (FLOW-04).
 - **Reset.** The `reset` input action (R) or a two-finger tap puts the ball back on the tee, and the state back to `READY`.
@@ -1091,7 +1102,7 @@ One command on the developer's Mac exports the iOS project and the Android packa
 | **Drag line** | The dashed line from the cancel circle to the drag dot, flowing toward the ball. |
 | **Direction arrow** | The arrow from the cancel circle that shows where the ball will go. It grows with power. |
 | **Power arc** | The arc drawn along the cancel circle that shows the power. It closes into a full circle at max power. |
-| **Ready pulse** | The soft pulse around the ball when it is fully stopped and ready to be hit again. |
+| **Ready pulse** | The cue a ball shows when it is fully stopped and ready to be hit again: it pops, and an echo of it grows out and fades (ART-03). |
 
 ### A.5 · Development
 
