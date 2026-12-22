@@ -66,3 +66,7 @@ extends EditableConfig
 @export_group("Power arc")
 ## Width of the power arc.
 @export_range(0.0, 0.05, 0.0005, "suffix:m") var arc_width: float = 0.008
+
+@export_group("Sound")
+## Volume of the HUD's sounds: when it shows and when the pull crosses the cancel circle.
+@export_range(-40.0, 6.0, 0.5, "suffix:dB") var sound_volume_db: float = -8.0

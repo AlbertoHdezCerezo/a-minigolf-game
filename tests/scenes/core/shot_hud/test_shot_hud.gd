@@ -79,6 +79,33 @@ func test_the_hud_turns_solid_past_the_cancel_circle() -> void:
 	assert_float(_read(_part(^"PowerArc"), &"sweep")).is_greater(0.0)
 
 
+func test_the_first_move_plays_the_show_sound_only() -> void:
+	_pull_back(Vector3.RIGHT * 0.03)
+
+	assert_bool(_sound(^"ShowSound").playing).is_true()
+	assert_bool(_sound(^"ArmSound").playing).is_false()
+	assert_bool(_sound(^"DisarmSound").playing).is_false()
+
+
+func test_crossing_the_cancel_circle_plays_a_sound_each_way() -> void:
+	_pull_back(Vector3.RIGHT * 0.03)
+
+	_touch.drag(FINGER, _on_screen(_level.ball.global_position + Vector3.RIGHT * 0.3))
+	var played_on_the_way_out: bool = _sound(^"ArmSound").playing
+	var played_too_early: bool = _sound(^"DisarmSound").playing
+	_touch.drag(FINGER, _on_screen(_level.ball.global_position + Vector3.RIGHT * 0.03))
+
+	assert_bool(played_on_the_way_out).is_true()
+	assert_bool(played_too_early).is_false()
+	assert_bool(_sound(^"DisarmSound").playing).is_true()
+
+
+func test_the_sounds_take_the_configs_volume() -> void:
+	_hud.config.set_value(&"sound_volume_db", -20.0)
+
+	assert_float(_sound(^"ArmSound").volume_db).is_equal(-20.0)
+
+
 func test_the_hud_hides_when_the_shot_is_cancelled() -> void:
 	_pull_back(Vector3.RIGHT * 0.03)
 
@@ -131,6 +158,10 @@ func _pull_back(pull: Vector3) -> void:
 
 func _on_screen(point: Vector3) -> Vector2:
 	return ScreenProjection.world_to_screen(_screen.get_camera_3d(), point)
+
+
+func _sound(path: NodePath) -> AudioStreamPlayer:
+	return _hud.get_node(path)
 
 
 func _part(path: NodePath) -> ShotHudPart:

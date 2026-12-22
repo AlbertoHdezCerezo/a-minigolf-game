@@ -3,8 +3,8 @@ extends Node3D
 ## The aiming HUD around the ball: cancel circle, drag dot and dashed line, direction arrow and
 ## power arc, flat in a horizontal plane through the ball's centre. It places its parts and
 ## fades them; each part draws and animates itself. A press shows nothing until the pointer
-## moves, and the HUD fades out where the shot was taken. SHOT-04, SHOT-05, SHOT-06, SHOT-07,
-## ARC-13.
+## moves, and the HUD fades out where the shot was taken. It plays a sound when it shows and
+## each time the pull crosses the cancel circle. SHOT-04, SHOT-05, SHOT-06, SHOT-07, ARC-13.
 
 ## The look of every part, applied again whenever it changes (DBG-01).
 @export var config: ShotHudConfig
@@ -15,8 +15,13 @@ extends Node3D
 var _layout := ShotHudLayout.new()
 var _parts: Array[ShotHudPart] = []
 var _is_shown: bool = false
+var _is_armed: bool = false
 var _opacity: float = 0.0
 var _fade: Tween
+
+@onready var _show_sound: AudioStreamPlayer = %ShowSound
+@onready var _arm_sound: AudioStreamPlayer = %ArmSound
+@onready var _disarm_sound: AudioStreamPlayer = %DisarmSound
 
 
 func _ready() -> void:
@@ -50,7 +55,15 @@ func _on_shot_aim_changed(aim: AimData) -> void:
 	_draw_aim(aim)
 	if not _is_shown:
 		_is_shown = true
+		_is_armed = _layout.is_armed
 		_fade_to(1.0, config.fade_in_time)
+		_show_sound.play()
+	elif _layout.is_armed != _is_armed:
+		_is_armed = _layout.is_armed
+		if _is_armed:
+			_arm_sound.play()
+		else:
+			_disarm_sound.play()
 
 
 func _on_shot_aim_cancelled() -> void:
@@ -62,6 +75,8 @@ func _on_shot_shot_fired(_aim: AimData) -> void:
 
 
 func _apply_look() -> void:
+	for sound: AudioStreamPlayer in [_show_sound, _arm_sound, _disarm_sound]:
+		sound.volume_db = config.sound_volume_db
 	for part: ShotHudPart in _parts:
 		part.apply(config)
 		if _is_shown:

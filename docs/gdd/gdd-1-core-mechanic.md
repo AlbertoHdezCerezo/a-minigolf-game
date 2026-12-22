@@ -150,7 +150,7 @@ The player can only shoot when the ball is at rest. A drag that starts while the
 
 #### SHOT-04 · Cancel circle and drag indicator
 
-From the moment a drag starts, a faint circle around the ball marks the cancel distance, and a dot follows the pointer. Past the circle, a dashed line joins the circle to the dot: its dashes are square and move toward the ball. Inside the circle everything stays faint; past it, it all turns solid. The change blends over a short moment, never at once, and each time the dot crosses the circle, in or out, a small wave starts where it crossed, runs round the circle and dies away.
+From the moment a drag starts, a faint circle around the ball marks the cancel distance, and a dot follows the pointer. Past the circle, a dashed line joins the circle to the dot: its dashes are square and move toward the ball. Inside the circle everything stays faint; past it, it all turns solid. The change blends over a short moment, never at once, and each time the dot crosses the circle, in or out, a small wave starts where it crossed, runs round the circle and dies away. A soft sound plays when the circle shows, a rising one when the dot leaves the circle and a falling one when it comes back in.
 
 ![Mockup · SHOT-04: the dashed line runs from the circle to the dot](assets/mockups/shot-04-drag-indicator.svg)
 
