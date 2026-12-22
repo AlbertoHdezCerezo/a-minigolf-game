@@ -885,7 +885,7 @@ The aiming HUD (SHOT-04 to SHOT-07): cancel circle, drag dot and dashed line, di
 - **Over everything.** The parts are drawn right in front of the camera's depth, so walls in front never hide the HUD (SHOT-07). The shadow copies are not.
 - **`ShotHudLayout`** works out where every part goes from an `AimData`: whether the shot is armed, the start of the line, the arrow's start and length (its tip mirrors the pointer), and where the arc starts and how far it runs. It is plain code, so tests can check it.
 - **Animated by the parts.** A part animates itself when the shot arms or disarms: the circle and the dot blend between faint and solid, the arrow pops, and the circle's shader runs the wave from the angle where the dot crossed. The dashes flow on the shader's own clock.
-- **Appears on movement.** A press shows nothing until the pointer moves, so a tap never flashes the HUD. It fades in on the first move and fades out where the shot was taken.
+- **Appears on a real pull.** A press shows nothing, and plays nothing, until the pull is longer than a small `show_distance`, so a tap, or the first press of the double press that turns the view, never flashes the HUD. It fades in on the first move and fades out where the shot was taken.
 
 #### ARC-14 · Level game loop
 

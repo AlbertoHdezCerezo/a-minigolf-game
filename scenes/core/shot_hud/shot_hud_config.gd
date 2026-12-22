@@ -17,6 +17,9 @@ extends EditableConfig
 ## How far below the HUD its shadow is drawn: down to just above the ground the ball stands
 ## on. The shadow is flat, so it does not follow a slope or an edge.
 @export_range(0.0, 0.1, 0.0005, "suffix:m") var shadow_drop: float = 0.022
+## The HUD shows, with its sound, only once the pull is this long: a click, or the first
+## press of a double press that turns the view, never flashes it.
+@export_range(0.0, 0.1, 0.001, "suffix:m") var show_distance: float = 0.02
 ## Height of the HUD above the ball's centre.
 @export_range(0.0, 0.05, 0.0005, "suffix:m") var height_offset: float = 0.002
 ## Time the HUD takes to appear.
