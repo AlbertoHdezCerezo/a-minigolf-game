@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
 ## OcclusionCutout's fade: its circle grows and shrinks over the config's fade time and
-## along its curve, and one that turns round half way takes only the time of the way left.
+## along its curve, also when it is switched off, and one that turns round half way takes only
+## the time of the way left.
 ## The probe of these specs is set by hand. SCN-07, ARC-07, DBG-01.
 
 const CUTOUT: PackedScene = preload("res://utils/nodes/occlusion_cutout.tscn")
@@ -22,6 +23,17 @@ func test_the_circle_takes_its_fade_time_to_close() -> void:
 	cutout.config.fade_time = 10.0
 
 	cutout.probe.is_hidden = false
+	await _settle()
+
+	assert_float(cutout.parameters.radius).is_between(0.0001, cutout.config.radius - 0.0001)
+
+
+func test_the_circle_takes_its_fade_time_to_close_when_switched_off() -> void:
+	var cutout: OcclusionCutout = _add_cutout()
+	await _settle()
+	cutout.config.fade_time = 10.0
+
+	cutout.is_enabled = false
 	await _settle()
 
 	assert_float(cutout.parameters.radius).is_between(0.0001, cutout.config.radius - 0.0001)

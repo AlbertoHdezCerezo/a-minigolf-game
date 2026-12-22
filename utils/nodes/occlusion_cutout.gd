@@ -13,7 +13,8 @@ extends Node3D
 ##
 ## One at a time: the cutout owns one set of global shader parameters (ARC-16). A second one
 ## in the tree is ignored, with a warning, unless the first is about to be freed: then it
-## takes over. A hidden cutout closes at once, and one without a probe never opens.
+## takes over. A hidden cutout closes at once, one switched off with [member is_enabled] closes
+## with its fade, and one without a probe never opens.
 ##
 ## The size and look come from [member config] and can be edited live (DBG-01). Set the
 ## config before the node enters the tree.
@@ -25,6 +26,16 @@ static var _active: OcclusionCutout = null
 @export var config: OcclusionCutoutConfig
 ## Tells this cutout when its target is hidden, and how big the target is.
 @export var probe: OcclusionProbe
+
+## Whether it may open. Switched off, it closes with its fade and stays closed, whatever its
+## probe says.
+var is_enabled: bool = true:
+	set(value):
+		if value == is_enabled:
+			return
+		is_enabled = value
+		if _active == self:
+			_resize_circle()
 
 ## What the shaders were last told to cut.
 var parameters := OcclusionCutoutParameters.new()
@@ -96,9 +107,11 @@ func _on_probe_tree_exiting() -> void:
 	_animate_circle(0.0)
 
 
-# Opens the circle while the target is hidden, and closes it when it is back in view.
+# Opens the circle while the target is hidden, and closes it when it is back in view or the
+# cutout is switched off.
 func _resize_circle() -> void:
-	var is_open: bool = is_instance_valid(probe) and probe.is_hidden and is_visible_in_tree()
+	var is_hidden: bool = is_instance_valid(probe) and probe.is_hidden
+	var is_open: bool = is_enabled and is_hidden and is_visible_in_tree()
 	_animate_circle(1.0 if is_open else 0.0)
 
 
