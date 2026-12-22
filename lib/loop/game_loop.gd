@@ -3,6 +3,8 @@ extends Node
 ## The main loop: it plays one Loop at a time, as its child, and moves between loops. It is
 ## told the loops of the game and which loop follows which outcome; when the loop being
 ## played ends, it starts the next one. An outcome that leads nowhere finishes the game.
+## Only the loop being played has the focus: its controller is on, and goes off when the
+## loop is replaced or the game finishes.
 ## Named GameLoop because Godot has a MainLoop of its own. ARC-17.
 
 ## The loop being played changed to [param loop].
@@ -39,6 +41,7 @@ func start(loop_name: StringName, data: Dictionary = {}) -> void:
 		push_error("GameLoop: no loop is named '%s'." % loop_name)
 		return
 	if _active and _active_name == loop_name:
+		_set_focus(_active, true)
 		_active.start(data)
 		return
 	var root: Node = _scenes[loop_name].instantiate()
@@ -51,6 +54,7 @@ func start(loop_name: StringName, data: Dictionary = {}) -> void:
 	_active_name = loop_name
 	_active.ended.connect(_on_active_ended)
 	add_child(_active)
+	_set_focus(_active, true)
 	_active.start(data)
 	loop_changed.emit(_active)
 
@@ -64,14 +68,21 @@ func _drop_active() -> void:
 	if not _active:
 		return
 	_active.ended.disconnect(_on_active_ended)
+	_set_focus(_active, false)
 	remove_child(_active)
 	_active.queue_free()
 	_active = null
 
 
+func _set_focus(loop: Loop, has_focus: bool) -> void:
+	if loop.controller:
+		loop.controller.enabled = has_focus
+
+
 func _on_active_ended(outcome: StringName, data: Dictionary) -> void:
 	var next: Dictionary = _transitions.get(_active_name, {})
 	if not next.has(outcome):
+		_set_focus(_active, false)
 		finished.emit()
 		return
 	var following: StringName = next[outcome]
