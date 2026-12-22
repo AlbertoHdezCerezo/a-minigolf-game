@@ -1181,7 +1181,7 @@ async function start(renderer, canvas) {
 	// settles back.
 	const SPIN_SECONDS = 1.05;
 	const SPIN_OVERSHOOT = 0.2; // how far past the full turn it swings, in radians
-	const SPIN_SETTLE_SECONDS = 1.4; // the swing back, after the turn
+	const SPIN_SETTLE_SECONDS = 1.1; // the swing back, after the turn
 	const SPIN_SWINGS = 3; // half swings in the settle: past the turn, short of it, a touch past again
 	const SPIN_END = SPIN_SECONDS + SPIN_SETTLE_SECONDS;
 	// The settle is a damped swing that starts at the full turn with the speed the turn ends at,
@@ -1222,8 +1222,11 @@ async function start(renderer, canvas) {
 		spin = Math.min(SPIN_END, spin + seconds);
 		const done = spin >= SPIN_END;
 		const along = Math.min(1, spin / SPIN_SECONDS);
-		// The eased turn, bent to end at arriveSpeed and not at rest; then the settle.
-		const arriving = ((arriveSpeed * SPIN_SECONDS) / (Math.PI * 2)) * along ** 3 * (along - 1);
+		// The eased turn, bent to end as the settle begins and not at rest: at arriveSpeed, and
+		// slowing as fast as the swing does, so the one runs into the other with no hitch.
+		const speed = (arriveSpeed * SPIN_SECONDS) / (Math.PI * 2);
+		const slowing = -2 * settleDamping * SPIN_SECONDS * speed;
+		const arriving = along ** 3 * (speed * (-4 + 7 * along - 3 * along ** 2) + (slowing / 2) * (1 - along) ** 2);
 		const settling = arriveSpeed * settleSwing(Math.max(0, spin - SPIN_SECONDS));
 		spinTurn = done ? 0 : (ease(along) + arriving) * Math.PI * 2 + settling;
 		spinLift = done ? 0 : Math.sin(along * Math.PI) ** 2 * 0.7;
