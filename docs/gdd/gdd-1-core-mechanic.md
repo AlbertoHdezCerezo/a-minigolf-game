@@ -505,12 +505,13 @@ scenes/                 one folder per scene, holding its scripts, shaders and m
                         config_panel, biome_lab, keyboard_aim, trajectory_preview,
                         performance_overlay
 utils/                  shared building blocks that know nothing about minigolf
-  nodes/                node components: draggable, draggable_3d, input_router, occlusion_probe, occlusion_cutout, occlusion_cutout_ring
+  nodes/                node components: tap_detector, occlusion_probe, occlusion_cutout, occlusion_cutout_ring
   resources/            resource classes: editable_config, input_config, occlusion_cutout_config
   shaders/              shaders: occlusion_cutout, occlusion_cutout_ring, dashes
-  scripts/              plain code: camera_frame_settings, device_screen, screen_projection, drag_data, occlusion_cutout_parameters, collision_3d
+  scripts/              plain code: camera_frame_settings, device_screen, screen_projection, occlusion_cutout_parameters, collision_3d
 lib/                    libraries: one folder per pattern the game is built on
-  loop/                 loop, game_loop (ARC-17)
+  loop/                 loop, game_loop, loop_controller (ARC-17)
+  drag_input/           drag_input_router, draggable, draggable_3d, drag_data (ARC-11)
 resources/core/         the .tres files: biomes/, levels/ and the configs in play
 assets/                 sounds, fonts and other files made outside Godot
 addons/                 third-party Godot add-ons, such as gdUnit4
@@ -522,7 +523,7 @@ tools/  docs/           scripts and documents, hidden from Godot with .gdignore
 - **Configs.** The script of a config goes with the scene it configures (`BallConfig` in `ball/`). Generic configs go in `utils/resources/`. The `.tres` files go in `resources/core/`.
 - **Utils.** Files are sorted by what they extend, with no folder per item; a shared prefix keeps a feature together (`occlusion_cutout_*`).
 - **Libraries.** A library is a pattern the game is built on, with a folder of its own under `lib/`. It knows nothing about minigolf, like `utils/`, but it shapes how the game's code is written instead of being a part to place in a scene.
-- **One-way dependencies.** Core uses utils and lib; utils and lib never use core or `scenes/`. Core never refers to `scenes/debug/`; the debug tools wrap the game instead (ARC-15). Tests check both rules.
+- **One-way dependencies.** Core uses utils and lib; utils and lib never use core or `scenes/`. A library may use utils. Core never refers to `scenes/debug/`; the debug tools wrap the game instead (ARC-15). Tests check both rules.
 - **Type names.** `*Config` for values tuned live (extends `EditableConfig`), `*Data` for data that is authored or passed around, `*Controller` for nodes that turn input into actions. Pure logic is named after what it computes (`CameraFrameSettings`).
 
 #### ARC-03 · Configs
@@ -556,7 +557,7 @@ func get_display_name() -> String:
 | `ShotHudConfig` | colour, widths, dashes, arrow, arc, opacities, fades, arming blend, arrow pop, wave, hit pop | `ShotHud` and its parts |
 | `CameraConfig` | elevation, start angle, turning, settling, flick, margin, view depth | `CameraRig` |
 | `BiomeConfig` | six small configs: `SkyConfig`, `AmbientConfig`, `DepthConfig`, `SunConfig`, `PaletteConfig`, `FogConfig` | `Biome` |
-| `InputConfig` | double-press time and distance, touch size, velocity window | `InputRouter`, `Draggable3D` |
+| `InputConfig` | double-press time and distance, touch size, velocity window | `DragInputRouter`, `Draggable3D` |
 | `OcclusionCutoutConfig` | radius, fade time and curve, ring and glow of the cutout | `OcclusionCutout` |
 | `TrajectoryPreviewConfig` | on or off, how much to show, the line's look | `TrajectoryPreview` |
 
@@ -858,32 +859,53 @@ func reset() -> void
 
 #### ARC-11 · Input: router and draggables
 
-One input layer turns mouse and touch into the same gestures (SHOT-01, SCN-04, FLOW-03). It lives in `utils/`: nothing in it knows about golf.
+One input layer turns mouse and touch into the same gestures (SHOT-01, SCN-04, FLOW-03). Nothing in it knows about golf: the drags are a library, `lib/drag_input/`, and the tap detector lives in `utils/`. A loop's controller holds its router and tap detector (ARC-17), so they take input only while that loop has the focus.
 
 - **One path.** Godot turns the mouse into touch events, so the router only handles touch, and the desktop runs the phone's code.
 - **Gestures.** A press and drag; a double press and drag (two presses close in time and place); a tap with two or more fingers, all lifted soon after the first went down and none moved (`InputConfig.tap_time` and `tap_distance`).
-- **Router and tap detector.** The `InputRouter` follows only the finger of the drag. A separate `TapDetector` counts fingers for taps and reports `tapped(finger_count)`. It watches touches without taking them, and the router turns it off while a draggable holds a drag, so a shot or a turn never ends in a reset. A second finger cancels the drag and turns it back on, so a two-finger tap that starts on the ball still resets.
+- **Router and tap detector.** The `DragInputRouter` follows only the finger of the drag. A separate `TapDetector` counts fingers for taps and reports `tapped(finger_count)`. It watches touches without taking them, and the router turns it off while a drag is taken, so a shot or a turn never ends in a reset. A second finger cancels the drag and turns it back on, so a two-finger tap that starts on the ball still resets.
 - **`Draggable`** is a node component added to whatever can be dragged. It says which gesture it answers to and where it can be grabbed. `Draggable3D` can only be grabbed within a circle around a 3D node on screen, at least `InputConfig.min_touch_size` across.
-- **Who gets a drag.** On each press, the router offers the drag to the enabled draggables in their group; the highest priority that accepts it gets the updates. The shot answers to a press on the ball; the camera to a double press anywhere.
+- **The router only reads.** It turns touches into events (`drag_offered`, `drag_started`, `drag_moved`, `drag_ended`, `drag_cancelled`) and knows no draggable.
+- **Draggables connect.** A draggable is given its router (`Draggable.router`) and connects itself; without one it is never dragged. Whoever wires a part of the game hands its router to the draggables under it (`Draggable.connect_all_in`). There is no global group, so two routers never feed each other's draggables.
+- **Who gets a drag.** On each press, the router offers the drag. Every connected, enabled draggable that accepts it bids on the drag itself (`DragData.bid`); the highest priority keeps it (`DragData.taker`). Every draggable hears the events that follow, and only the taker passes them on. The shot answers to a press on the ball; the camera to a double press anywhere.
 - **UI first.** The router listens to unhandled input, so on-screen controls such as the config panel take their events first.
-- **Cancel.** Losing focus or going to the background mid-drag cancels the drag. So does a second finger: the gesture is then a possible multi-finger tap, so a reset never starts a shot, and fingers pressed within `tap_time` after it start no drag. A Draggable disabled or taken out of the tree mid-drag is cancelled too. A lift can be lost (released outside the page): the finger pressed again starts afresh. A press with another finger counts as a second finger, so that one press is lost and the next one drags.
+- **Cancel.** Losing focus or going to the background mid-drag cancels the drag. So does a second finger: the gesture is then a possible multi-finger tap, so a reset never starts a shot, and fingers pressed within `tap_time` after it start no drag. A Draggable disabled or taken out of the tree mid-drag cancels its own drag and gives it up. A router turned off, as when its loop loses the focus, cancels the drag under way. A lift can be lost (released outside the page): the finger pressed again starts afresh. A press with another finger counts as a second finger, so that one press is lost and the next one drags.
+
+```gdscript
+class_name DragInputRouter
+extends Node
+## Reads one finger's touches and says what it does. It knows nothing about who listens.
+
+signal drag_offered(drag: DragData)    # a finger went down: listeners bid for the drag
+signal drag_started(drag: DragData)
+signal drag_moved(drag: DragData)
+signal drag_ended(drag: DragData)
+signal drag_cancelled(drag: DragData)
+```
 
 ```gdscript
 class_name Draggable
 extends Node
-## Lets its owner be dragged. The InputRouter offers each new drag to every Draggable in GROUP,
-## and the highest-priority one that accepts it receives its updates.
+## Lets its owner be dragged. It connects to the router it is given, bids for the drags it
+## accepts, and passes on the one it takes.
 
 signal drag_started(drag: DragData)
 signal drag_moved(drag: DragData)
 signal drag_ended(drag: DragData)
 signal drag_cancelled(drag: DragData)
 
-const GROUP: StringName = &"draggables"
-
 @export_range(1, 2) var press_count: int = 1  ## 1 for a press, 2 for a double press
 @export var priority: int = 0
 @export var enabled: bool = true
+
+var router: DragInputRouter                   ## connects on set
+```
+
+```gdscript
+# DragData: who took the drag
+var taker: Draggable
+func bid(draggable: Draggable) -> void   # the highest priority keeps it
+func release() -> void                   # the taker gives it up
 ```
 
 #### ARC-12 · Shot
@@ -955,7 +977,6 @@ extends Loop
 const HOLED: StringName = &"holed"
 
 @onready var level: Level = %Level
-@onready var tap_detector: TapDetector = %TapDetector
 
 
 func _ready() -> void:
@@ -965,18 +986,27 @@ func _ready() -> void:
 	level.course.cup.ball_left.connect(_state.ball_left_cup.unbind(1))
 	level.ball_fell_out.connect(_state.ball_fell_out)
 	_state.changed.connect(_on_state_changed)
-	tap_detector.tapped.connect(_on_tap_detector_tapped)
+	level_controller.reset_requested.connect(reset)
+	Draggable.connect_all_in(level, level_controller.drag_input_router)
 
 
 func _start(_data: Dictionary) -> void:
 	reset()
 ```
 
+```
+LevelGameLoop (Loop)
+├── LevelGameController (LoopController)   reset_requested
+│   ├── DragInputRouter                    feeds the shot and the turn of the view
+│   └── TapDetector
+└── Level
+```
+
 - **The state holds the rules.** `LevelGameState` is plain code without nodes, so tests tell it what happened and read its status (CODE-04). It says `changed` only when the status really changes, so each thing is reported once.
 - **Ready.** When the ball comes to rest and the status is `READY`, the loop tells the ball to show its ready pulse (BALL-09). A holed or lost ball gets none, and neither does a reset, which is no rest.
 - **Holed out.** The ball comes to rest while it is in the cup. A ball that dips in and lips out leaves the cup again, and never rests there (BALL-05).
 - **Lost.** The level reports that the ball fell out (ARC-10). The loop resets the hole at once (FLOW-04).
-- **Reset.** The `reset` input action (R) or a two-finger tap puts the ball back on the tee, and the state back to `READY`.
+- **Reset.** The loop's controller, `LevelGameController`, asks for a reset on the `reset` input action (R) or a two-finger tap. The loop puts the ball back on the tee, and the state back to `READY`.
 - **Holed.** After a short pause for the drop sound, the loop ends with `HOLED`. What comes next is the main loop's word (ARC-17). A reset during the pause calls the end off.
 - **No autoloads.** Prototype I needs none: parents wire their children.
 
@@ -1082,6 +1112,16 @@ func _ready() -> void:
 	start(LEVEL)
 ```
 
+```gdscript
+class_name LoopController
+extends Node
+## Where a loop's input comes in. Off until the main loop gives its loop the focus.
+
+var enabled: bool = false
+```
+
+- **Controllers.** A loop's controller is the one place where its input comes in. It turns keys and touches into what the player asks for (`reset_requested`), and the loop decides what to do. `Loop.controller` names it; a loop that takes no input has none.
+- **Focus.** Only the loop being played has the focus: the main loop turns its controller on, and off when the loop is replaced or the game finishes. Off, neither the controller nor the nodes under it (the router, the tap detector) receive input, and a drag under way is cancelled. This is how a pause will take the input away from a level that stays alive.
 - **The main loop is called `GameLoop`.** Godot already has a class named `MainLoop`.
 - **Loops end with an outcome.** A loop calls `end()` with a name for how it ended (`HOLED`) and the data the next loop needs. Ending a loop that is not running does nothing.
 - **Transitions.** `add_transition(from, outcome, to)`: when `from` ends with `outcome`, `to` starts with the data `from` ended with. The loop that ended is freed. A loop that leads to itself is started again without being rebuilt.
