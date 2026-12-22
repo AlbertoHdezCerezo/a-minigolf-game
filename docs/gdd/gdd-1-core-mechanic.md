@@ -168,6 +168,10 @@ Past the cancel distance, an arc starts drawing along the circle from the base o
 
 The circle, arrow, line and dot are flat shapes in a horizontal plane through the ball's centre, centred on the ball. They can have a flat, crisp shadow on the ground where the sun would throw it, so the player can see how they line up with the ball. The shadow is drawn, not cast: it does not bend over a slope or an edge. It is switched off for now, until its look is settled. They are drawn over everything: a wall in front of the ball never hides them.
 
+#### SHOT-08 · Release
+
+When the player lets go of a shot that is past the cancel distance, the dot dives along its line into the ball, slowly at first and then fast, and the line shortens with it. The ball leaves the moment the dot reaches it, not before, and a pop of particles marks the hit (ART-04). The circle, the arc and the arrow fade where they are meanwhile. The dive is short, so the shot never feels late. During it a new drag does nothing; a reset, or a ball that moved by itself, drops the shot. A shot released inside the cancel circle has no dive and no pop.
+
 ### 2.5 · Ball
 
 The ball should feel as close as possible to a real minigolf ball, in how it moves, how it sounds and how it marks the hole.
@@ -400,6 +404,15 @@ The cue that the ball can be hit again (BALL-09). It comes from the ball itself 
 
 ![The ready pulse in the game, from the ball coming to rest to the end of the cue](assets/screens/art-03-ready-pulse.png)
 
+#### ART-04 · Hit pop
+
+The burst on the ball when the dot hits it (SHOT-08). It is sharp where the wall-hit drops (BALL-07) are round, to show the strength of the hit, and white like the HUD.
+
+- **The particles.** Six flat trapezoids all round the ball, evenly spaced, the first one along the shot. Each points away from the ball: its side towards the ball is about a quarter as wide as its outer side, and all four sides are straight and crisp. Long and short ones alternate.
+- **The move.** They pop up just off the ball, stretched thin while they fly out fast, then slow to a drift, shorten and fade. The whole pop takes under half a second.
+- **The strength.** A full-power shot gives the biggest pop; the softest shot one a little over half as big and as far.
+- **Always whole.** The pop is flat to the screen and drawn over whatever stands in front of the ball, like the shot HUD (SHOT-07).
+
 ## 4 · Implementation
 
 ### 4.1 · Platform and constraints
@@ -533,8 +546,8 @@ func get_display_name() -> String:
 | `BallBounceParticlesConfig` | speeds that start and fill a burst, sparks, shape, fan, timing | `BallBounceParticles` |
 | `BallReadyPulseConfig` | length of the cue, size and bounce of the pop, start, reach, opacity and gradient of the echo, colour | `BallReadyPulse` |
 | `ContactSound`, `MaterialContactSoundTones` | a recording with its volume, pitch and pace; the tones of a contact and the contact speeds that pick among them | `ContactSoundPlayer`, `BallAudio` |
-| `ShotConfig` | cancel and max-power distances, power curve, maximum speed | `ShotController`, `ShotHud` |
-| `ShotHudConfig` | colour, widths, dashes, arrow, arc, opacities, fades, arming blend, arrow pop, wave | `ShotHud` and its parts |
+| `ShotConfig` | cancel and max-power distances, power curve, maximum speed, dive time | `ShotController`, `ShotHud` |
+| `ShotHudConfig` | colour, widths, dashes, arrow, arc, opacities, fades, arming blend, arrow pop, wave, hit pop | `ShotHud` and its parts |
 | `CameraConfig` | elevation, start angle, turning, settling, flick, margin, view depth | `CameraRig` |
 | `BiomeConfig` | six small configs: `SkyConfig`, `AmbientConfig`, `DepthConfig`, `SunConfig`, `PaletteConfig`, `FogConfig` | `Biome` |
 | `InputConfig` | double-press time and distance, touch size, velocity window | `InputRouter`, `Draggable3D` |
@@ -869,7 +882,7 @@ const GROUP: StringName = &"draggables"
 
 #### ARC-12 · Shot
 
-Turns a pull-back into a shot (SHOT-01 to SHOT-03). `ShotController` has its own `ShotDrag`, a `Draggable` taken anywhere on screen. It measures the pull, from where the finger went down to where it is, on the ball's horizontal plane, and shoots on release past the cancel distance.
+Turns a pull-back into a shot (SHOT-01 to SHOT-03). `ShotController` has its own `ShotDrag`, a `Draggable` taken anywhere on screen. It measures the pull, from where the finger went down to where it is, on the ball's horizontal plane, and on a release past the cancel distance shoots once the HUD's dot has dived into the ball (SHOT-08).
 
 ```gdscript
 class_name ShotController
@@ -885,7 +898,8 @@ static func power_at(pull_distance: float, shot_config: ShotConfig) -> float:
 
 - **The shot's maths** are static functions of `ShotController`: whether a pull is armed, its power, and the velocity it gives. They need no scene, so tests call them directly.
 - **`AimData`** is the shot being aimed. It holds only the ball's centre, the pull and the config; direction, power, whether a release would shoot and the velocity are worked out from them, so they always agree.
-- **Signals.** `aim_started`, `aim_changed`, `aim_cancelled` and `shot_fired`. The HUD listens to them.
+- **Signals.** `aim_started`, `aim_changed`, `aim_cancelled`, `shot_released` and `shot_fired`. The HUD listens to them.
+- **The dive.** A release past the cancel distance emits `shot_released`; the ball is shot, and `shot_fired` emitted, `ShotConfig.dive_time` later, counted in physics steps (SHOT-08). The delay changes when the ball leaves, so the controller owns it and the HUD only draws it. Until then a new drag is ignored, and `cancel()` or a ball that left rest drops the shot with `aim_cancelled`. With a dive time of zero the ball is shot on the release.
 - **Only at rest.** A drag that starts while the ball moves is ignored (SHOT-03).
 - **No predictor.** The path of a shot cannot be computed ahead (ARC-08), so the trajectory preview waits (DBG-03). The keyboard aim gives the controller exact shots instead (DBG-04).
 
@@ -899,6 +913,8 @@ The aiming HUD (SHOT-04 to SHOT-07): cancel circle, drag dot and dashed line, di
 - **`ShotHudLayout`** works out where every part goes from an `AimData`: whether the shot is armed, the start of the line, the arrow's start and length (its tip mirrors the pointer), and where the arc starts and how far it runs. It is plain code, so tests can check it.
 - **Animated by the parts.** A part animates itself when the shot arms or disarms: the circle and the dot blend between faint and solid, the arrow pops, and the circle's shader runs the wave from the angle where the dot crossed. The dashes flow on the shader's own clock.
 - **Appears on a real pull.** A press shows nothing, and plays nothing, until the pull is longer than a small `show_distance`, so a tap, or the first press of the double press that turns the view, never flashes the HUD. It fades in on the first move and fades out where the shot was taken.
+- **The dive.** On `shot_released` the HUD fades, but the dot and its line stay solid: `ShotHudLayout.dive_to()` moves the pointer towards the ball and the two parts follow it, over the shot's dive time (SHOT-08). On `shot_fired` they hide.
+- **The hit pop.** `ShotHudHitPop` is one more quad, flat to the screen and over everything, whose shader draws every particle of ART-04. It plays on `shot_fired` with the shot's direction and power, counts its own age, and works the particles' size and place out from `ShotHudConfig`.
 
 #### ARC-14 · Level game loop
 
@@ -1105,6 +1121,8 @@ One command on the developer's Mac exports the iOS project and the Android packa
 | **Drag line** | The dashed line from the cancel circle to the drag dot, flowing toward the ball. |
 | **Direction arrow** | The arrow from the cancel circle that shows where the ball will go. It grows with power. |
 | **Power arc** | The arc drawn along the cancel circle that shows the power. It closes into a full circle at max power. |
+| **Dive** | What the drag dot does on the release of a shot: it runs into the ball, which leaves when the dot reaches it (SHOT-08). |
+| **Hit pop** | The burst of sharp particles round the ball when the dot hits it (ART-04). |
 | **Ready pulse** | The cue a ball shows when it is fully stopped and ready to be hit again: it pops, and an echo of it grows out and fades (ART-03). |
 
 ### A.5 · Development
