@@ -1147,7 +1147,7 @@ Files and folders in `snake_case`, classes in `PascalCase`, private members with
 
 #### CODE-03 · Communication
 
-A node calls methods on its own children and signals up to whoever cares. Siblings never reach each other: their parent wires them, by connecting signals or by giving a typed reference through an export. No `get_parent()`, no paths up the tree, no autoloads in Prototype I. A group a script relies on is a named constant.
+A node calls methods on its own children and signals up to whoever cares. Siblings never reach each other: their parent wires them, by connecting signals or by giving a typed reference through an export. No `get_parent()`, no paths up the tree, no autoloads in Prototype I. A group a script relies on is a named constant. The parts of the game talk the same way one level up: a loop says how it ended and the main loop decides what follows, and a loop's input comes in through its controller (ARC-17).
 
 #### CODE-04 · Data and rules
 

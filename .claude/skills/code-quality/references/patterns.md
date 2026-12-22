@@ -72,6 +72,20 @@ add_transition(LEVEL_SELECTION, LevelSelectionLoop.PICKED, LEVEL)
 - Outcomes are `StringName` constants on the loop that ends with them.
 - What happens while a loop runs stays inside it: a reset is not an end.
 - An outcome without a transition finishes the game.
+- A loop that takes input has a `LoopController` under it, named in `Loop.controller`. The controller turns keys and touches into requests (signals such as `reset_requested`); the loop connects to them and decides. The main loop turns the controller on while the loop is the one being played and off otherwise, so a loop never checks whether it has the focus.
+
+```gdscript
+class_name LevelSelectionController
+extends LoopController
+
+signal back_requested
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(BACK_ACTION):
+		back_requested.emit()
+		get_viewport().set_input_as_handled()
+```
 
 **Don't use** for a step inside a part of the game (the shot, the camera settling): that is a state machine. Don't nest loops; the library has no nesting yet.
 
