@@ -499,7 +499,13 @@ function drawFigure(context, picture, x, y) {
 	}
 	context.stroke();
 	if (picture) {
-		context.drawImage(picture, x + PX, y + PX, FIGURE_WIDTH - 2 * PX, FIGURE_HEIGHT - 2 * PX);
+		// As large as fits, in the middle, and never stretched: a drawing taller than the frame
+		// keeps its shape, as it does in the page's own notebook.
+		const room = { width: FIGURE_WIDTH - 2 * PX, height: FIGURE_HEIGHT - 2 * PX };
+		const fit = Math.min(room.width / picture.width, room.height / picture.height);
+		const width = picture.width * fit;
+		const height = picture.height * fit;
+		context.drawImage(picture, x + PX + (room.width - width) / 2, y + PX + (room.height - height) / 2, width, height);
 	}
 	context.strokeStyle = COLOUR.blueprint;
 	context.lineWidth = 1.5 * PX;
