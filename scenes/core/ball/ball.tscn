@@ -13,6 +13,8 @@
 [ext_resource type="Script" path="res://utils/nodes/contact_sound_player.gd" id="10_player"]
 [ext_resource type="Script" path="res://utils/nodes/contact_sound_source.gd" id="11_source"]
 [ext_resource type="Resource" path="res://resources/core/sound/materials/ball.tres" id="12_material"]
+[ext_resource type="PackedScene" path="res://scenes/core/ball/ready_pulse/ball_ready_pulse.tscn" id="13_pulse"]
+[ext_resource type="Resource" path="res://resources/core/ball_ready_pulse.tres" id="14_pulse_config"]
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_ball"]
 radius = 0.021
@@ -43,12 +45,18 @@ shape = SubResource("SphereShape3D_ball")
 [node name="Mesh" type="MeshInstance3D" parent="."]
 unique_name_in_owner = true
 mesh = SubResource("SphereMesh_ball")
+extra_cull_margin = 0.02
 material_override = SubResource("ShaderMaterial_ball")
 
 [node name="BounceParticles" type="Node3D" parent="."]
 unique_name_in_owner = true
 script = ExtResource("6_particles")
 config = ExtResource("7_particles_config")
+
+[node name="ReadyPulse" parent="." node_paths=PackedStringArray("ball_mesh") instance=ExtResource("13_pulse")]
+unique_name_in_owner = true
+config = ExtResource("14_pulse_config")
+ball_mesh = NodePath("../Mesh")
 
 [node name="ContactSoundSource" type="Node" parent="."]
 unique_name_in_owner = true

@@ -1,0 +1,6 @@
+[gd_resource type="Resource" script_class="BallReadyPulseConfig" format=3]
+
+[ext_resource type="Script" path="res://scenes/core/ball/ready_pulse/ball_ready_pulse_config.gd" id="1_config"]
+
+[resource]
+script = ExtResource("1_config")
