@@ -4,8 +4,9 @@ extends GdUnitTestSuite
 ## moving ball does nothing, a drag anywhere on screen aims like one on the ball, config changes
 ## apply at once, and a cancelled drag, a reset or a ball that moves drop the aim. With a dive
 ## time, moved on by hand, the ball is shot that long after the release, and a reset or a ball
-## that moved meanwhile drops the shot. SHOT-01, SHOT-02, SHOT-03, SHOT-08, FLOW-03, DBG-01,
-## ARC-12.
+## that moved meanwhile drops the shot. With shooting off in the level, a pull-back does
+## nothing and the shot being aimed is dropped. SHOT-01, SHOT-02, SHOT-03, SHOT-08, FLOW-02,
+## FLOW-03, DBG-01, ARC-12.
 
 const RouterFixture := preload("res://tests/lib/drag_input/test_drag_input_router_fixture.gd")
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
@@ -172,6 +173,37 @@ func test_a_reset_while_aiming_cancels_the_shot() -> void:
 	assert_bool(_level.ball.is_at_rest).is_true()
 	assert_array(_fired).is_empty()
 	assert_int(_cancels.size()).is_equal(1)
+
+
+func test_with_shooting_off_a_pull_back_aims_and_shoots_nothing() -> void:
+	_level.set_shooting_enabled(false)
+
+	_pull_back(Vector3.RIGHT * 0.3)
+	_touch.release(FINGER)
+
+	assert_array(_started).is_empty()
+	assert_array(_fired).is_empty()
+	assert_bool(_level.ball.is_at_rest).is_true()
+
+
+func test_turning_shooting_off_while_aiming_drops_the_shot() -> void:
+	_pull_back(Vector3.RIGHT * 0.3)
+
+	_level.set_shooting_enabled(false)
+	_touch.release(FINGER)
+
+	assert_array(_fired).is_empty()
+	assert_int(_cancels.size()).is_equal(1)
+
+
+func test_with_shooting_back_on_a_pull_back_shoots_again() -> void:
+	_level.set_shooting_enabled(false)
+	_level.set_shooting_enabled(true)
+
+	_pull_back(Vector3.RIGHT * 0.3)
+	_touch.release(FINGER)
+
+	assert_int(_fired.size()).is_equal(1)
 
 
 func test_a_ball_that_moves_while_aiming_cancels_the_shot_on_release() -> void:

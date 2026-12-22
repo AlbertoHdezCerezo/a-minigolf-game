@@ -850,6 +850,7 @@ var ball: Ball
 
 ## Puts the ball back on the tee, at rest (FLOW-01, FLOW-03).
 func reset() -> void
+func set_shooting_enabled(is_enabled: bool) -> void   # off: no pull-back aims or shoots
 ```
 
 - **Out of bounds.** A wide sensor lies below the course, its top at the course's out-of-bounds height. A ball that falls off the sides of the kicker, or short of the island green, drops into it, and `Level` sends `ball_fell_out`. Nothing is checked every frame.
@@ -929,6 +930,7 @@ static func power_at(pull_distance: float, shot_config: ShotConfig) -> float:
 - **Signals.** `aim_started`, `aim_changed`, `aim_cancelled`, `shot_released` and `shot_fired`. The HUD listens to them.
 - **The dive.** A release past the cancel distance emits `shot_released`; the ball is shot, and `shot_fired` emitted, `ShotConfig.dive_time` later, counted in physics steps (SHOT-08). The delay changes when the ball leaves, so the controller owns it and the HUD only draws it. Until then a new drag is ignored, and `cancel()` or a ball that left rest drops the shot with `aim_cancelled`. With a dive time of zero the ball is shot on the release.
 - **Only at rest.** A drag that starts while the ball moves is ignored (SHOT-03).
+- **Switched off.** `ShotController.enabled` off, no pull-back aims or shoots, and the shot being aimed or on its way is dropped. The level passes it on as `Level.set_shooting_enabled`, for the level game loop to use while the ball is holed (ARC-14).
 - **No predictor.** The path of a shot cannot be computed ahead (ARC-08), so the trajectory preview waits (DBG-03). The keyboard aim gives the controller exact shots instead (DBG-04).
 
 #### ARC-13 · Shot HUD
@@ -1008,6 +1010,7 @@ LevelGameLoop (Loop)
 - **Lost.** The level reports that the ball fell out (ARC-10). The loop resets the hole at once (FLOW-04).
 - **Reset.** The loop's controller, `LevelGameController`, asks for a reset on the `reset` input action (R) or a two-finger tap. The loop puts the ball back on the tee, and the state back to `READY`.
 - **Holed.** After a short pause for the drop sound, the loop ends with `HOLED`. What comes next is the main loop's word (ARC-17). A reset during the pause calls the end off.
+- **No shot once holed.** Shooting follows the status: the loop turns it off in the level (`Level.set_shooting_enabled`) whenever the status is `HOLED`, so a pull-back during the pause cannot shoot the ball out of the cup, and on for every other status, so a reset turns it back on. The reset input and the turn of the view stay.
 - **No autoloads.** Prototype I needs none: parents wire their children.
 
 #### ARC-15 · Debug tools

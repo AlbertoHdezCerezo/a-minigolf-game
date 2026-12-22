@@ -12,7 +12,7 @@ signal aim_started(aim: AimData)
 ## The finger moved while aiming.
 signal aim_changed(aim: AimData)
 ## The shot was dropped: released inside the cancel distance, the drag was cancelled, the hole
-## was reset, or the ball moved while aiming or during the dive.
+## was reset, shooting was switched off, or the ball moved while aiming or during the dive.
 signal aim_cancelled
 ## The finger let go of an armed shot: the ball is shot after [member ShotConfig.dive_time].
 signal shot_released(aim: AimData)
@@ -23,6 +23,14 @@ signal shot_fired(aim: AimData)
 @export var config: ShotConfig
 ## The ball to shoot. Set by the level.
 @export var ball: Ball
+
+## Off, no pull-back aims or shoots, and the shot being aimed or on its way is dropped. The
+## level game loop turns it off while the ball is holed (FLOW-02).
+var enabled: bool = true:
+	set(value):
+		enabled = value
+		if not enabled:
+			cancel()
 
 var _aim := AimData.new()
 var _is_aiming: bool = false
@@ -88,8 +96,9 @@ func is_diving() -> bool:
 
 
 func _on_drag_drag_started(drag_data: DragData) -> void:
-	if not ball.is_at_rest or is_diving():
-		return  # a drag that starts while the ball moves or is about to does nothing (SHOT-03)
+	if not enabled or not ball.is_at_rest or is_diving():
+		# Switched off, or the ball moves or is about to: the drag does nothing (SHOT-03).
+		return
 	if not _update(drag_data):
 		return
 	_is_aiming = true

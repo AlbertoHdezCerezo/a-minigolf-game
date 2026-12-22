@@ -4,7 +4,8 @@ extends GdUnitTestSuite
 ## and ends the loop after the pause for the drop; a fast one rides over the cup and one that
 ## lips out plays on, touching nothing of the cup's own; a ball off the kicker's side is lost
 ## once and is back on the tee; a reset its controller asks for puts the ball back on the tee
-## and calls the end off; the level's draggables take their drags from its controller. A ball
+## and calls the end off; the level's draggables take their drags from its controller; a
+## pull-back on a holed ball shoots nothing, and shoots again after a reset. A ball
 ## that stops on the course shows its ready pulse; one that is holed, lost or put back on the
 ## tee shows none. LVL-01, FLOW-01, FLOW-02, FLOW-03, FLOW-04, BALL-05, BALL-06, BALL-09,
 ## ARC-14, ARC-17.
@@ -32,6 +33,11 @@ const LIP_OUT_OFF_CENTRE: float = 0.015
 const BEFORE_THE_LIP: float = 0.03
 ## How long the tests wait for the loop to end, in real milliseconds.
 const END_TIMEOUT: int = 2000
+## A pull-back on the screen, long enough to arm a shot.
+const PULL_FROM: Vector2 = Vector2(200.0, 300.0)
+const PULL_TO: Vector2 = Vector2(200.0, 700.0)
+## Steps enough for a released shot to be fired.
+const DIVE_STEPS: int = 60
 
 var _loop: LevelGameLoop
 var _level: Level
@@ -41,6 +47,7 @@ var _changes: Array[LevelGameState.Status] = []
 var _entries: Array[Ball] = []
 var _falls: Array[bool] = []
 var _ends: Array[StringName] = []
+var _shots: int = 0
 ## Every body the ball hit or landed on.
 var _touched: Array[Object] = []
 
@@ -58,6 +65,7 @@ func before_test() -> void:
 	_entries = []
 	_falls = []
 	_ends = []
+	_shots = 0
 	_touched = []
 	_ball.landed.connect(func(hit: Collision3D) -> void: _touched.append(hit.collider))
 	_ball.wall_hit.connect(func(hit: Collision3D) -> void: _touched.append(hit.collider))
@@ -66,6 +74,7 @@ func before_test() -> void:
 	)
 	_cup.ball_entered.connect(func(ball: Ball) -> void: _entries.append(ball))
 	_level.ball_fell_out.connect(func() -> void: _falls.append(true))
+	_ball.shot_taken.connect(func(_velocity: Vector3) -> void: _shots += 1)
 	_loop.ended.connect(func(outcome: StringName, _data: Dictionary) -> void: _ends.append(outcome))
 	# The focus, as the GameLoop gives it to the loop being played.
 	_loop.controller.enabled = true
@@ -234,6 +243,32 @@ func test_a_reset_during_the_pause_calls_the_end_off() -> void:
 	assert_int(_loop.get_status()).is_equal(LevelGameState.Status.READY)
 
 
+func test_a_pull_back_on_a_holed_ball_shoots_nothing() -> void:
+	_ball.place_at(_beside_the_cup())
+	_ball.shoot(Vector3.LEFT * SLOW)
+	await _step_until_rest()
+	_shots = 0
+
+	_pull_back_and_release()
+	await _step(DIVE_STEPS)
+
+	assert_int(_shots).is_equal(0)
+	assert_int(_loop.get_status()).is_equal(LevelGameState.Status.HOLED)
+
+
+func test_a_pull_back_shoots_again_after_a_holed_ball_is_reset() -> void:
+	_ball.place_at(_beside_the_cup())
+	_ball.shoot(Vector3.LEFT * SLOW)
+	await _step_until_rest()
+	_loop.reset()
+	_shots = 0
+
+	_pull_back_and_release()
+	await _step(DIVE_STEPS)
+
+	assert_int(_shots).is_equal(1)
+
+
 func test_starting_the_loop_again_puts_the_ball_on_the_tee_ready() -> void:
 	_ball.shoot(Vector3.LEFT * FAST)
 	await _step(5)
@@ -251,6 +286,21 @@ func _press_reset() -> void:
 	key.physical_keycode = KEY_R
 	key.pressed = true
 	get_viewport().push_input(key)
+
+
+## Drags one finger down the screen and lets go, as a pull-back that arms a shot.
+func _pull_back_and_release() -> void:
+	var press := InputEventScreenTouch.new()
+	press.position = PULL_FROM
+	press.pressed = true
+	get_viewport().push_input(press)
+	var drag := InputEventScreenDrag.new()
+	drag.position = PULL_TO
+	get_viewport().push_input(drag)
+	var lift := InputEventScreenTouch.new()
+	lift.position = PULL_TO
+	lift.pressed = false
+	get_viewport().push_input(lift)
 
 
 func _ready_pulse() -> BallReadyPulse:

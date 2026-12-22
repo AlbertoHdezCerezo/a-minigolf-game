@@ -53,6 +53,12 @@ func reset() -> void:
 	_ball.place_at(_course.tee.ball_position(_ball.config.radius))
 
 
+## Lets the player shoot, or not: off, no pull-back aims or shoots, and the shot being aimed
+## or on its way is dropped. On by default.
+func set_shooting_enabled(is_enabled: bool) -> void:
+	_shot_controller.enabled = is_enabled
+
+
 ## Shows `config` as the place around the hole.
 func apply_biome(config: BiomeConfig) -> void:
 	biome = config
