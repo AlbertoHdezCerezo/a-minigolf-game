@@ -398,6 +398,8 @@ The cue that the ball can be hit again (BALL-09). It comes from the ball itself 
 - **The echo.** As the pop peaks, a copy of the ball's outline leaves it at the swollen ball's size. It is clear at the ball and brightens evenly to white at its outer edge, which starts three quarters solid. It grows fast at first and then slows, to nearly three times the ball's size, and fades evenly to nothing as it grows.
 - **Always whole.** The echo is flat to the screen and drawn over whatever stands in front of the ball, like the shot HUD (SHOT-07).
 
+![The ready pulse in the game, from the ball coming to rest to the end of the cue](assets/screens/art-03-ready-pulse.png)
+
 ## 4 · Implementation
 
 ### 4.1 · Platform and constraints
