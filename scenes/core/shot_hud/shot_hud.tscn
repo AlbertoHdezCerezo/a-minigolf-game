@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://scenes/core/shot_hud/parts/shot_hud_direction_arrow.tscn" id="6_arrow"]
 [ext_resource type="PackedScene" path="res://scenes/core/shot_hud/parts/shot_hud_drag_line.tscn" id="7_line"]
 [ext_resource type="PackedScene" path="res://scenes/core/shot_hud/parts/shot_hud_drag_dot.tscn" id="8_dot"]
+[ext_resource type="PackedScene" path="res://scenes/core/shot_hud/hit_pop/shot_hud_hit_pop.tscn" id="12_pop"]
 
 [ext_resource type="AudioStream" path="res://assets/audio/shot_hud/show.ogg" id="9_show"]
 [ext_resource type="AudioStream" path="res://assets/audio/shot_hud/arm.ogg" id="10_arm"]
@@ -43,6 +44,9 @@ is_shadow = true
 [node name="DragLine" parent="." instance=ExtResource("7_line")]
 
 [node name="DragDot" parent="." instance=ExtResource("8_dot")]
+
+[node name="HitPop" parent="." instance=ExtResource("12_pop")]
+unique_name_in_owner = true
 
 [node name="ShowSound" type="AudioStreamPlayer" parent="."]
 unique_name_in_owner = true

@@ -2,7 +2,7 @@ class_name ShotHudLayout
 extends RefCounted
 ## Where every part of the shot HUD goes for one aim: plain numbers on the ball's horizontal
 ## plane, in metres from the ball's centre, x along the world's X and y along its Z. The
-## ShotHud fills one in and its parts read it. SHOT-04, SHOT-05, SHOT-06, ARC-13.
+## ShotHud fills one in and its parts read it. SHOT-04, SHOT-05, SHOT-06, SHOT-08, ARC-13.
 
 ## Past the cancel distance: a release would shoot.
 var is_armed: bool = false
@@ -55,3 +55,10 @@ func update(aim: AimData, shot_config: ShotConfig, config: ShotHudConfig) -> voi
 	arrow_max_length = maxf(shot_config.max_power_distance - arrow_start_distance, 0.0)
 	arrow_length = clampf(pull_distance - arrow_start_distance, 0.0, arrow_max_length)
 	arc_sweep = aim.power * TAU
+
+
+## Puts the pointer `share` of the way from [param released_at] to the ball, 0 to 1, and
+## shortens the line with it: the dot's dive on a release (SHOT-08).
+func dive_to(released_at: Vector2, share: float) -> void:
+	pointer = released_at * (1.0 - clampf(share, 0.0, 1.0))
+	line_length = maxf(pointer.length() - cancel_radius, 0.0)

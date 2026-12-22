@@ -1,8 +1,9 @@
 extends GdUnitTestSuite
 ## ShotHud in the level, driven by fingers on a pretend touch screen: a press shows nothing,
-## the first move shows the HUD at the ball's centre, it hides on a cancel and on a shot where
-## the shot was taken, a new aim starts faint, and a change of its config shows at once. Fade
-## times are zero, so every change lands at once. SHOT-04, SHOT-07, DBG-01, ARC-13.
+## the first move shows the HUD at the ball's centre, it hides on a cancel and its shapes hide
+## on a shot where the shot was taken, a new aim starts faint, and a change of its config
+## shows at once. Fade and dive times are zero, so every change lands at once. SHOT-04,
+## SHOT-07, DBG-01, ARC-13.
 
 const RouterFixture := preload("res://tests/utils/nodes/test_input_router_fixture.gd")
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
@@ -25,6 +26,7 @@ func before_test() -> void:
 	_level = auto_free(LEVEL_SCENE.instantiate())
 	_controller = _level.get_node(^"ShotController")
 	_controller.config = ShotConfig.new()
+	_controller.config.dive_time = 0.0
 	_hud = _level.get_node(^"ShotHud")
 	_hud.config = ShotHudConfig.new()
 	_hud.config.fade_in_time = 0.0
@@ -136,14 +138,15 @@ func test_the_hud_hides_when_the_shot_is_cancelled() -> void:
 	assert_bool(_hud.visible).is_false()
 
 
-func test_the_hud_hides_where_the_shot_was_taken() -> void:
+func test_the_huds_shapes_hide_where_the_shot_was_taken() -> void:
 	var taken_at: Vector3 = _level.ball.global_position
 	_pull_back(Vector3.RIGHT * 0.3)
 
 	_touch.release(FINGER)
 
 	assert_bool(_level.ball.is_at_rest).is_false()
-	assert_bool(_hud.visible).is_false()
+	assert_float(_read(_part(^"CancelCircle"), &"opacity")).is_equal(0.0)
+	assert_float(_read(_part(^"DragDot"), &"opacity")).is_equal(0.0)
 	assert_vector(_hud.global_position).is_equal_approx(
 		taken_at + Vector3.UP * _hud.config.height_offset, _within()
 	)

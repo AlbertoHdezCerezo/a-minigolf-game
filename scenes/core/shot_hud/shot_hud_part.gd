@@ -2,7 +2,7 @@ class_name ShotHudPart
 extends MeshInstance3D
 ## One shape of the shot HUD: a flat quad whose shader draws it. The ShotHud gives every part
 ## the look, the layout of the aim and its fade; a part places itself and animates as the
-## shot arms and disarms. SHOT-04, SHOT-05, SHOT-06, SHOT-07, ARC-13.
+## shot arms and disarms. SHOT-04, SHOT-05, SHOT-06, SHOT-07, SHOT-08, ARC-13.
 
 const COLOR: StringName = &"color"
 const OPACITY: StringName = &"opacity"
@@ -60,6 +60,12 @@ func reset() -> void:
 func set_opacity(opacity: float) -> void:
 	var share: float = _config.shadow_opacity if is_shadow and _config != null else 1.0
 	_material.set_shader_parameter(OPACITY, opacity * share)
+
+
+## Whether the part dives into the ball on a release, staying solid while the others fade
+## (SHOT-08). For the part to override.
+func dives() -> bool:
+	return false
 
 
 ## Sets what the part's shader reads from [param _config]. For the part to override.
