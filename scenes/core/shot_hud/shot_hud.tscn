@@ -8,6 +8,10 @@
 [ext_resource type="PackedScene" path="res://scenes/core/shot_hud/parts/shot_hud_drag_line.tscn" id="7_line"]
 [ext_resource type="PackedScene" path="res://scenes/core/shot_hud/parts/shot_hud_drag_dot.tscn" id="8_dot"]
 
+[ext_resource type="AudioStream" path="res://assets/audio/shot_hud/show.ogg" id="9_show"]
+[ext_resource type="AudioStream" path="res://assets/audio/shot_hud/arm.ogg" id="10_arm"]
+[ext_resource type="AudioStream" path="res://assets/audio/shot_hud/disarm.ogg" id="11_disarm"]
+
 [node name="ShotHud" type="Node3D"]
 script = ExtResource("1_hud")
 config = ExtResource("2_config")
@@ -21,3 +25,15 @@ config = ExtResource("2_config")
 [node name="DragLine" parent="." instance=ExtResource("7_line")]
 
 [node name="DragDot" parent="." instance=ExtResource("8_dot")]
+
+[node name="ShowSound" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+stream = ExtResource("9_show")
+
+[node name="ArmSound" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+stream = ExtResource("10_arm")
+
+[node name="DisarmSound" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+stream = ExtResource("11_disarm")
