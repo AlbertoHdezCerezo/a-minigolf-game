@@ -10,8 +10,8 @@ The drawings are isometric line art. Each animation is one loop, sampled into CS
 no script runs in the page. The shot HUD follows GDD SHOT-04 to SHOT-07: cancel circle, drag
 line and dot, an arrow whose tip mirrors the dot, and a power arc that starts at the arrow's
 base, runs clockwise seen from above and closes into a full circle at full power. They are placed
-as the game places them (ShotHudLayout), with the game's distances scaled up; only the strokes
-and the arrow's head are heavier than the game's, to stay readable when small.
+as the game's shot HUD places them (SHOT-05, SHOT-06), with its distances scaled up; only the
+strokes and the arrow's head are heavier than the game's, to stay readable when small.
 """
 
 import math
@@ -25,10 +25,10 @@ BALL_FILL = "#FFFFFF"
 FLAG = "#F2542D"
 BALL_RADIUS = 6.5  # screen pixels
 CANCEL_RADIUS = 0.45  # ground units
-# The game's max-power distance to its cancel distance (ShotConfig: 0.3 m to 0.08 m).
+# As far past the cancel distance as in the game: its max_power_distance to its cancel_distance.
 MAX_POWER_DRAG = CANCEL_RADIUS * 0.3 / 0.08
 SHAFT_STROKE = 2.6  # the arrow's shaft, in screen pixels
-# The power arc is as wide as the arrow's shaft, as in the game, so the two read as one shape.
+# The power arc is as wide as the arrow's shaft, so the two read as one shape (SHOT-06).
 ARC_WIDTH = SHAFT_STROKE / UNIT
 HEAD_LENGTH = 0.34  # the arrow's head, in ground units
 HEAD_WIDTH = 0.32
@@ -243,7 +243,7 @@ def add_shot(
     def dot(u):
         length = drag(u)
         if length is not None:
-            return length
+            return min(length, MAX_POWER_DRAG)  # pulling further adds no power (SHOT-04)
         if not cancelled and release <= u < contact:
             t = (u - release) / snap
             return last_drag * (1 - t * t)
