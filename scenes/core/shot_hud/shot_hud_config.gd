@@ -7,8 +7,9 @@ extends EditableConfig
 @export_group("General")
 ## Colour of every part of the HUD: its own, not the biome's (ART-01).
 @export var color: Color = Color.WHITE
-## Whether the HUD has a shadow on the hole.
-@export var casts_shadows: bool = true
+## Whether the HUD has a shadow on the hole. Off for now: the look of the shadow is not
+## settled.
+@export var casts_shadows: bool = false
 ## Colour of the HUD's shadow.
 @export var shadow_color: Color = Color(0.1, 0.12, 0.2)
 ## Opacity of the shadow under a solid part; under a faint part it is fainter by as much.

@@ -58,6 +58,7 @@ func test_a_shadow_copy_shows_only_when_the_config_says_so() -> void:
 	shadow.is_shadow = true
 	add_child(shadow)
 	auto_free(shadow)
+	_config.casts_shadows = true
 	shadow.apply(_config)
 	var with_shadows: bool = shadow.visible
 

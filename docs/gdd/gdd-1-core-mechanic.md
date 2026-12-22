@@ -166,7 +166,7 @@ Past the cancel distance, an arc starts drawing along the circle from the base o
 
 #### SHOT-07 · HUD aligned with the ball
 
-The circle, arrow, line and dot are flat shapes in a horizontal plane through the ball's centre, centred on the ball. They have a flat, crisp shadow on the ground where the sun would throw it, so the player can see how they line up with the ball. The shadow is drawn, not cast: it does not bend over a slope or an edge. They are drawn over everything: a wall in front of the ball never hides them.
+The circle, arrow, line and dot are flat shapes in a horizontal plane through the ball's centre, centred on the ball. They can have a flat, crisp shadow on the ground where the sun would throw it, so the player can see how they line up with the ball. The shadow is drawn, not cast: it does not bend over a slope or an edge. It is switched off for now, until its look is settled. They are drawn over everything: a wall in front of the ball never hides them.
 
 ### 2.5 · Ball
 
