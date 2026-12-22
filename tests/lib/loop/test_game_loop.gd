@@ -2,7 +2,8 @@ extends GdUnitTestSuite
 ## GameLoop: it plays the loop it is told to start, as its child; when that loop ends, the
 ## transition for its outcome starts the next loop with the data, and the old loop is freed;
 ## a loop that follows itself starts again without being rebuilt; an outcome that leads
-## nowhere finishes the game. ARC-17.
+## nowhere finishes the game; only the loop being played has the focus: its controller is on,
+## and off once it is replaced or the game finishes. ARC-17.
 
 const MENU: StringName = &"menu"
 const LEVEL: StringName = &"level"
@@ -15,10 +16,14 @@ var _changes: Array[Loop] = []
 var _finishes: Array[bool] = []
 
 
-## A loop that writes down the data it started with.
+## A loop with a controller, that writes down the data it started with.
 class RecordingLoop:
 	extends Loop
 	var starts: Array[Dictionary] = []
+
+	func _ready() -> void:
+		controller = LoopController.new()
+		add_child(controller)
 
 	func _start(data: Dictionary) -> void:
 		starts.append(data)
@@ -104,6 +109,58 @@ func test_a_loop_that_was_replaced_is_no_longer_listened_to() -> void:
 	menu.end(DONE)
 
 	assert_array(_finishes).is_empty()
+
+
+func test_the_loop_being_played_has_the_focus() -> void:
+	_game.start(MENU)
+
+	assert_bool(_game.get_active().controller.enabled).is_true()
+
+
+func test_a_loop_that_ended_loses_the_focus_to_the_next_one() -> void:
+	_game.start(MENU)
+	var menu: Loop = _game.get_active()
+
+	menu.end(PICKED)
+
+	assert_bool(menu.controller.enabled).is_false()
+	assert_bool(_game.get_active().controller.enabled).is_true()
+
+
+func test_a_loop_that_follows_itself_keeps_the_focus() -> void:
+	_game.start(LEVEL)
+
+	_game.get_active().end(AGAIN)
+
+	assert_bool(_game.get_active().controller.enabled).is_true()
+
+
+func test_when_the_game_finishes_no_loop_has_the_focus() -> void:
+	_game.start(LEVEL)
+
+	_game.get_active().end(DONE)
+
+	assert_bool(_game.get_active().controller.enabled).is_false()
+
+
+func test_a_loop_started_again_after_the_game_finished_has_the_focus_back() -> void:
+	_game.start(LEVEL)
+	_game.get_active().end(DONE)
+
+	_game.start(LEVEL)
+
+	assert_bool(_game.get_active().controller.enabled).is_true()
+
+
+func test_a_loop_without_a_controller_is_played_all_the_same() -> void:
+	var scene := PackedScene.new()
+	var plain_loop: Loop = auto_free(Loop.new())
+	scene.pack(plain_loop)
+	_game.add_loop(&"credits", scene)
+
+	_game.start(&"credits")
+
+	assert_bool(_game.get_active().is_running).is_true()
 
 
 func test_starting_a_loop_nobody_added_is_an_error() -> void:

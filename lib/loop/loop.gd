@@ -2,10 +2,15 @@ class_name Loop
 extends Node
 ## One part of the game, with a start and an end: a level being played, the level selection,
 ## the options menu. A loop knows how it starts and how it ends, and nothing about the other
-## loops: a GameLoop starts it, listens to it and decides what comes next. ARC-17.
+## loops: a GameLoop starts it, listens to it, gives its controller the focus and decides
+## what comes next. ARC-17.
 
 ## The loop is over. [param outcome] says how; [param data] carries what the next loop needs.
 signal ended(outcome: StringName, data: Dictionary)
+
+## Where the loop's input comes in, if it takes any. The GameLoop turns it on while this is
+## the loop being played.
+@export var controller: LoopController
 
 ## True from the start of the loop to its end.
 var is_running: bool = false
