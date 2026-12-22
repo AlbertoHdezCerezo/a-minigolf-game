@@ -59,6 +59,8 @@ func _on_ball_came_to_rest() -> void:
 
 func _on_state_changed(status: LevelGameState.Status) -> void:
 	status_changed.emit(status)
+	# A holed hole is over: a pull-back must not shoot the ball out of the cup (FLOW-02).
+	_level.set_shooting_enabled(status != LevelGameState.Status.HOLED)
 	match status:
 		LevelGameState.Status.LOST:
 			reset()
