@@ -44,7 +44,9 @@ DebugGame (Node)             # debug builds only: wraps the game and adds the to
 ├── ConfigPanel, KeyboardAim, PerformanceOverlay
 └── Game (GameLoop)              # main scene of release builds: the loops and their transitions
     └── (LevelGameLoop) (Loop)   # the loop being played: start, reset, end when holed
-        ├── InputRouter
+        ├── LevelGameController  # the loop's input: on only while the loop has the focus
+        │   ├── DragInputRouter
+        │   └── TapDetector
         └── Level (Node3D)       # composition root: places its children, wires their signals
             ├── Biome
             ├── (Course)         # made from course_scene at start
@@ -92,7 +94,7 @@ scenes/
   debug/       development tools, left out of release builds
 utils/         building blocks that know nothing about minigolf
   nodes/  resources/  shaders/  scripts/
-lib/           the patterns the game is built on, one folder each: loop/
+lib/           the patterns the game is built on, one folder each: loop/, drag_input/
 resources/core/  the .tres files: biomes/, levels/ and the configs in play
 assets/        sounds, fonts and other files made outside Godot
 addons/        third-party code only
@@ -163,4 +165,4 @@ A handler that re-emits what it handles makes a loop.
 
 ### Groups
 
-Groups (`add_to_group(Draggable.GROUP)`) are a light way to reach many nodes. They are an interface without a compiler: keep the group name in a `StringName` constant, document which scripts join it and what they must provide, and don't call `get_nodes_in_group()` per frame (it allocates).
+Groups (`add_to_group(GROUP)`) are a light way to reach many nodes. They are an interface without a compiler: keep the group name in a `StringName` constant, document which scripts join it and what they must provide, and don't call `get_nodes_in_group()` per frame (it allocates).
