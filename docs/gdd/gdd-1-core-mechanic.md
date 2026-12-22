@@ -408,10 +408,12 @@ The cue that the ball can be hit again (BALL-09). It comes from the ball itself 
 
 The burst on the ball when the dot hits it (SHOT-08). It is sharp where the wall-hit drops (BALL-07) are round, to show the strength of the hit, and white like the HUD.
 
-- **The particles.** Six flat trapezoids all round the ball, evenly spaced, the first one along the shot. Each points away from the ball: its side towards the ball is about a quarter as wide as its outer side, and all four sides are straight and crisp. Long and short ones alternate.
+- **The particles.** Six flat trapezoids all round the ball, evenly spaced, with the shot's direction running between two of them, so none is in the ball's way. Each points away from the ball: its side towards the ball is about a quarter as wide as its outer side, and all four sides are straight and crisp. Long and short ones alternate.
 - **The move.** They pop up just off the ball, stretched thin while they fly out fast, then slow to a drift, shorten and fade. The whole pop takes under half a second.
 - **The strength.** A full-power shot gives the biggest pop; the softest shot one a little over half as big and as far.
 - **Always whole.** The pop is flat to the screen and drawn over whatever stands in front of the ball, like the shot HUD (SHOT-07).
+
+![The release in the game: the dot dives into the ball, the ball leaves and the pop flies out and fades](assets/screens/art-04-hit-pop.png)
 
 ## 4 · Implementation
 
