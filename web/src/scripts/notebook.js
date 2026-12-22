@@ -1180,9 +1180,9 @@ async function start(renderer, canvas) {
 	// It does not stop flat: it arrives with a little speed left, swings past the full turn and
 	// settles back.
 	const SPIN_SECONDS = 1.05;
-	const SPIN_OVERSHOOT = 0.09; // how far past the full turn it swings, in radians
-	const SPIN_SETTLE_SECONDS = 0.6; // the swing back, after the turn
-	const SPIN_SWINGS = 2; // half swings in the settle: past the turn, then a little short of it
+	const SPIN_OVERSHOOT = 0.2; // how far past the full turn it swings, in radians
+	const SPIN_SETTLE_SECONDS = 1.4; // the swing back, after the turn
+	const SPIN_SWINGS = 3; // half swings in the settle: past the turn, short of it, a touch past again
 	const SPIN_END = SPIN_SECONDS + SPIN_SETTLE_SECONDS;
 	// The settle is a damped swing that starts at the full turn with the speed the turn ends at,
 	// and is back on it, all but still, when its time is up.
@@ -1301,8 +1301,7 @@ async function start(renderer, canvas) {
 
 	// ---- The moving blueprints ----
 
-	let hovered = false; // the pointer is on the desk
-	let leaning = false; // and on the notebook or the card
+	let hovered = false;
 	function blueprintsInView() {
 		if (!live || live.busy || sheets.some((sheet) => sheet.turned !== sheet.target)) {
 			return false;
@@ -1338,40 +1337,8 @@ async function start(renderer, canvas) {
 		}
 	}
 
-	// ---- At rest: with no pointer on it, the view sways a very little, one way and the other ----
-	// It is the pointer's own lean, by a pointer that is not there, so the view glides between the
-	// two with no jump.
-
-	const SWAY_LEAN = 0.08; // how far, as a share of the lean to a pointer at the notebook's edge
-	const SWAY_SECONDS = 10; // one way and back
-	const SWAY_FADE = 1.2; // how fast it comes in at rest and goes under the pointer, per second
-	const SWAY_STOP = 6; // and how fast it goes once the game starts, which needs the frames
-	let swayClock = 0;
-	let swayStrength = 0; // 0..1
-
-	// How far the view sways now. While the notebook is busy (it comes in, turns around or turns a
-	// page) the sway holds where it is, and goes on after.
-	function swayBy(seconds, busy) {
-		if (reducedMotion.matches) {
-			swayStrength = 0;
-			return 0;
-		}
-		if (!busy) {
-			// Not under the pointer, not with the card out, and not once the game runs.
-			const started = 'started' in body.dataset;
-			const wanted = leaning || cardOut > 0 || started ? 0 : 1;
-			swayStrength += (wanted - swayStrength) * (1 - Math.exp(-(started ? SWAY_STOP : SWAY_FADE) * seconds));
-			if (Math.abs(wanted - swayStrength) < 0.01) {
-				swayStrength = wanted;
-			}
-			swayClock = (swayClock + seconds) % SWAY_SECONDS;
-		}
-		return SWAY_LEAN * swayStrength * Math.sin((swayClock / SWAY_SECONDS) * Math.PI * 2);
-	}
-
 	// ---- Frames ----
-	// Drawn only when something moved. Once the game runs the sway stops, so a resting notebook
-	// costs the game nothing.
+	// Drawn only when something moved, so a resting notebook costs the game nothing.
 
 	const pointer = new Vector2();
 	let changed = true;
@@ -1389,8 +1356,7 @@ async function start(renderer, canvas) {
 		changed = false;
 		moving = enter(seconds) || moving;
 		moving = turnAround(seconds) || moving;
-		const turning = turnPages(seconds);
-		moving = turning || moving;
+		moving = turnPages(seconds) || moving;
 		if (repaint && spin / SPIN_SECONDS > 0.47) {
 			repaint();
 			repaint = null;
@@ -1401,9 +1367,7 @@ async function start(renderer, canvas) {
 		// The view leans toward a pointer on the notebook or the card, for depth (not for whoever
 		// asked for less motion).
 		const lean = reducedMotion.matches ? 0 : 1;
-		const sway = swayBy(seconds, entrance < ENTRANCE_END || spin < SPIN_END || turning);
-		eyeTarget.set(home.x + (pointer.x + sway) * 3.4 * lean, home.y, home.z + pointer.y * 3 * lean);
-		moving = sway !== 0 || moving;
+		eyeTarget.set(home.x + pointer.x * 3.4 * lean, home.y, home.z + pointer.y * 3 * lean);
 		if (eye.distanceToSquared(eyeTarget) > 1e-7) {
 			eye.lerp(eyeTarget, 1 - Math.exp(-3.7 * seconds));
 			moving = true;
@@ -1448,8 +1412,7 @@ async function start(renderer, canvas) {
 		const box = canvas.getBoundingClientRect();
 		hovered = true;
 		// The view leans only while the pointer is on the notebook or the card: off them, it rests.
-		leaning = Boolean(event.target.closest('#manual, #card'));
-		if (leaning) {
+		if (event.target.closest('#manual, #card')) {
 			pointer.set(((event.clientX - box.left) / box.width) * 2 - 1, ((event.clientY - box.top) / box.height) * 2 - 1);
 		} else {
 			pointer.set(0, 0);
@@ -1457,7 +1420,6 @@ async function start(renderer, canvas) {
 	});
 	function rest() {
 		hovered = false;
-		leaning = false;
 		pointer.set(0, 0);
 	}
 	desk.addEventListener('pointerleave', rest);

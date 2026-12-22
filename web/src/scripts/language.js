@@ -11,7 +11,7 @@ const STORAGE_KEY = 'a-minigolf-game.language';
 const SWAP_AFTER_MS = 340;
 // Longer than the turn (--animate-flip): the fallback when no animationend comes.
 const FLIP_MS = 1200;
-const DRAWN_FLIP_MS = 4000;
+const DRAWN_FLIP_MS = 5000;
 
 const listeners = [];
 let current = FALLBACK;
