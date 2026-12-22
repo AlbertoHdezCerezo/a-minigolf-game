@@ -71,7 +71,6 @@ export function startLanguages() {
 	const flags = document.getElementById('languages');
 	const notebook = document.getElementById('notebook');
 	const still = window.matchMedia('(prefers-reduced-motion: reduce)');
-	const wide = window.matchMedia('(min-width: 64rem)');
 	let turning = 0;
 
 	// The notebook turns once around itself and the text changes mid-turn, when the page is
@@ -91,7 +90,7 @@ export function startLanguages() {
 		// One turn at a time: an earlier turn's timer must not end this one early.
 		window.clearTimeout(turning);
 		const done = () => delete body.dataset.flipping;
-		if ('notebook' in body.dataset && wide.matches) {
+		if ('notebook' in body.dataset) {
 			apply(code);
 			// The drawn notebook says when its own, longer turn is over; the timer is a net under it.
 			turning = window.setTimeout(done, DRAWN_FLIP_MS);
