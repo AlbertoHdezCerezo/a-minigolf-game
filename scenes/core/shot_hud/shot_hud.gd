@@ -3,10 +3,11 @@ extends Node3D
 ## The aiming HUD around the ball: cancel circle, drag dot and dashed line, direction arrow and
 ## power arc, flat in a horizontal plane through the ball's centre. It places its parts and
 ## fades them; each part draws and animates itself. A press shows nothing until the pull is
-## long enough to be one, and the HUD fades out where the shot was taken. It plays a sound when
-## it shows and each time the pull crosses the cancel circle. A shadow copy of each part can be
-## drawn flat on the ground where the sun would throw it. SHOT-04, SHOT-05, SHOT-06, SHOT-07,
-## ARC-13.
+## long enough to be one, and the HUD fades out where the shot was taken. On a release the dot
+## and its line stay solid and dive into the ball, and a pop marks the hit when the ball is
+## shot. It plays a sound when it shows and each time the pull crosses the cancel circle. A
+## shadow copy of each part can be drawn flat on the ground where the sun would throw it.
+## SHOT-04, SHOT-05, SHOT-06, SHOT-07, SHOT-08, ARC-13.
 
 ## The look of every part, applied again whenever it changes (DBG-01).
 @export var config: ShotHudConfig
@@ -23,8 +24,15 @@ var _is_shown: bool = false
 var _is_armed: bool = false
 var _opacity: float = 0.0
 var _fade: Tween
+## Where the pointer was when the shot was released: the dive starts there.
+var _released_at: Vector2 = Vector2.ZERO
+## Seconds since the release; below zero while no dot is diving.
+var _dive_age: float = -1.0
+## Whether the diving parts are put away: from the hit until the next aim.
+var _is_dive_over: bool = false
 
 @onready var _shadows: Node3D = %Shadows
+@onready var _hit_pop: ShotHudHitPop = %HitPop
 @onready var _show_sound: AudioStreamPlayer = %ShowSound
 @onready var _arm_sound: AudioStreamPlayer = %ArmSound
 @onready var _disarm_sound: AudioStreamPlayer = %DisarmSound
@@ -43,15 +51,32 @@ func _ready() -> void:
 	shot.aim_started.connect(_on_shot_aim_started)
 	shot.aim_changed.connect(_on_shot_aim_changed)
 	shot.aim_cancelled.connect(_on_shot_aim_cancelled)
+	shot.shot_released.connect(_on_shot_shot_released)
 	shot.shot_fired.connect(_on_shot_shot_fired)
+	_hit_pop.finished.connect(_show_what_is_left)
 	config.changed.connect(_apply_look)
 	_apply_look()
 	_set_opacity(0.0)
+	set_process(false)
+
+
+func _process(delta: float) -> void:
+	_dive_age += delta
+	var dive_time: float = shot.config.dive_time
+	var share: float = clampf(_dive_age / dive_time, 0.0, 1.0) if dive_time > 0.0 else 1.0
+	# Slow at first, then fast: the dot falls into the ball.
+	_layout.dive_to(_released_at, share * share)
+	for part: ShotHudPart in _parts:
+		if part.dives():
+			part.show_aim(_layout)
 
 
 func _on_shot_aim_started(_aim: AimData) -> void:
 	# Nothing shows until the pull is long enough: a tap never flashes the HUD.
 	_is_shown = false
+	_end_dive()
+	_is_dive_over = false
+	_hit_pop.stop()  # the last shot's pop would follow the HUD to the new aim
 	_fade_to(0.0, 0.0)
 	for part: ShotHudPart in _parts:
 		part.reset()
@@ -75,16 +100,34 @@ func _on_shot_aim_changed(aim: AimData) -> void:
 
 
 func _on_shot_aim_cancelled() -> void:
+	_end_dive()
+	_set_opacity(_opacity)  # a dot that was diving fades with the rest from now
 	_fade_to(0.0, config.fade_out_time)
 
 
-func _on_shot_shot_fired(_aim: AimData) -> void:
+func _on_shot_shot_released(aim: AimData) -> void:
+	if _is_shown:
+		_draw_aim(aim)
+		_released_at = _layout.pointer
+		_dive_age = 0.0
+		set_process(true)
 	_fade_to(0.0, config.fade_out_time)
+
+
+func _on_shot_shot_fired(aim: AimData) -> void:
+	_end_dive()
+	_is_dive_over = true
+	_set_opacity(_opacity)  # the dot reached the ball: it and its line are gone
+	# A shot whose aim was never drawn still pops on its ball.
+	global_position = aim.ball_position + Vector3.UP * config.height_offset
+	_hit_pop.play(aim.direction, aim.power)
+	_show_what_is_left()
 
 
 func _apply_look() -> void:
 	for sound: AudioStreamPlayer in [_show_sound, _arm_sound, _disarm_sound]:
 		sound.volume_db = config.sound_volume_db
+	_hit_pop.config = config
 	for part: ShotHudPart in _parts:
 		part.apply(config)
 		if _is_shown:
@@ -122,6 +165,30 @@ func _fade_to(opacity: float, time: float) -> void:
 
 func _set_opacity(opacity: float) -> void:
 	_opacity = opacity
-	visible = opacity > 0.0
 	for part: ShotHudPart in _parts:
-		part.set_opacity(opacity)
+		part.set_opacity(_opacity_of(part))
+	_show_what_is_left()
+
+
+## A part that dives stays solid on its way to the ball and is gone once it gets there; the
+## others, and every part at any other time, follow the HUD's fade.
+func _opacity_of(part: ShotHudPart) -> float:
+	if not part.dives():
+		return _opacity
+	if _is_diving():
+		return 1.0
+	return 0.0 if _is_dive_over else _opacity
+
+
+func _is_diving() -> bool:
+	return _dive_age >= 0.0
+
+
+func _end_dive() -> void:
+	_dive_age = -1.0
+	set_process(false)
+
+
+## The HUD is drawn while any of it shows: its shapes, the diving dot or the hit pop.
+func _show_what_is_left() -> void:
+	visible = _opacity > 0.0 or _is_diving() or _hit_pop.is_playing()

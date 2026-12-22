@@ -2,7 +2,7 @@ class_name ShotHudConfig
 extends EditableConfig
 ## The look of the shot HUD: cancel circle, drag line and dot, direction arrow and power arc,
 ## read by ShotHud and its parts. Sizes are in metres on the ball's plane. SHOT-04, SHOT-05,
-## SHOT-06, SHOT-07.
+## SHOT-06, SHOT-07, and the pop on the ball when a shot is fired (ART-04).
 
 @export_group("General")
 ## Colour of every part of the HUD: its own, not the biome's (ART-01).
@@ -83,6 +83,37 @@ extends EditableConfig
 ## Width of the power arc.
 @export_range(0.0, 0.05, 0.0005, "suffix:m") var arc_width: float = 0.008
 
+@export_group("Hit pop")
+## How many particles pop out round the ball when it is shot: even, so long and short ones
+## alternate all the way round.
+@export_range(4, 12, 2) var pop_count: int = 6
+## Length of a particle of a full-power shot, before it stretches. Long and short ones
+## alternate round this.
+@export_range(0.0, 0.1, 0.001, "suffix:m") var pop_length: float = 0.02
+## Width of a particle's outer side.
+@export_range(0.0, 0.05, 0.0005, "suffix:m") var pop_width: float = 0.011
+## Width of the side that faces the ball, as a share of the outer side.
+@export_range(0.0, 1.0, 0.01) var pop_inner_share: float = 0.24
+## From the ball's centre to where a particle starts.
+@export_range(0.0, 0.2, 0.001, "suffix:m") var pop_start_distance: float = 0.029
+## How far a particle of a full-power shot flies.
+@export_range(0.0, 0.5, 0.001, "suffix:m") var pop_travel: float = 0.084
+## Size and flight of the softest shot's pop, as a share of a full-power one.
+@export_range(0.0, 1.0, 0.01) var pop_soft_share: float = 0.6
+## How much longer a particle is while it flies fastest: 0 keeps its length.
+@export_range(0.0, 3.0, 0.05) var pop_stretch: float = 1.3
+## Time the particles take to fly out.
+@export_range(0.01, 1.0, 0.01, "suffix:s") var pop_flight_time: float = 0.18
+## Time they stay whole after that.
+@export_range(0.0, 1.0, 0.01, "suffix:s") var pop_hold_time: float = 0.02
+## Time they take to shorten and fade away.
+@export_range(0.01, 1.0, 0.01, "suffix:s") var pop_fade_time: float = 0.22
+
 @export_group("Sound")
 ## Volume of the HUD's sounds: when it shows and when the pull crosses the cancel circle.
 @export_range(-40.0, 6.0, 0.5, "suffix:dB") var sound_volume_db: float = -8.0
+
+
+## Seconds the hit pop lasts.
+func get_pop_lifetime() -> float:
+	return pop_flight_time + pop_hold_time + pop_fade_time

@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
 ## ShotHudLayout: where the parts of the HUD go for an aim. Unarmed inside the circle; past it
 ## the line starts on the circle, the arrow's tip mirrors the pointer up to a cap, and the arc runs
-## from nothing to a full turn. SHOT-04, SHOT-05, SHOT-06, ARC-13.
+## from nothing to a full turn. A dive moves the pointer to the ball and shortens the line.
+## SHOT-04, SHOT-05, SHOT-06, SHOT-08, ARC-13.
 
 const TOLERANCE: float = 0.0001
 
@@ -110,6 +111,21 @@ func test_the_yaw_of_a_direction_turns_a_parts_local_x_along_it() -> void:
 	assert_vector(turned).is_equal_approx(
 		Vector3(-0.6, 0.0, 0.8), Vector3(TOLERANCE, TOLERANCE, TOLERANCE)
 	)
+
+
+func test_a_dive_moves_the_pointer_to_the_ball_and_shortens_the_line() -> void:
+	_layout.update(_aim(Vector3(0.3, 0.0, 0.0)), _shot_config, _config)
+	var released_at: Vector2 = _layout.pointer
+
+	_layout.dive_to(released_at, 0.5)
+
+	assert_vector(_layout.pointer).is_equal_approx(Vector2(0.15, 0.0), _within())
+	assert_float(_layout.line_length).is_equal_approx(0.05, TOLERANCE)
+
+	_layout.dive_to(released_at, 1.0)
+
+	assert_vector(_layout.pointer).is_equal_approx(Vector2.ZERO, _within())
+	assert_float(_layout.line_length).is_equal(0.0)
 
 
 ## The aim of a pull of `pull` metres from the ball, as the ShotController fills it in.

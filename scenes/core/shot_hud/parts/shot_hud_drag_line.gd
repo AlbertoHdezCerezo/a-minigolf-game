@@ -1,7 +1,12 @@
 class_name ShotHudDragLine
 extends ShotHudPart
 ## The dashed line from the cancel circle to the dot, shown once the shot is armed. Its
-## square dashes move toward the ball on the shader's own clock. SHOT-04, ARC-13.
+## square dashes move toward the ball on the shader's own clock. It shortens with the dot's
+## dive on a release. SHOT-04, SHOT-08, ARC-13.
+
+
+func dives() -> bool:
+	return true
 
 
 func _apply_look(config: ShotHudConfig) -> void:
