@@ -178,7 +178,7 @@ The ball behaves as close as possible to a real minigolf ball: its weight, speed
 
 #### BALL-02 · Rolling and slowing down
 
-The ball rolls on the surface, turning as it moves, and slows down by friction until it comes to rest. A soft shot dies quickly; a strong shot carries across the hole.
+The ball rolls on the surface, turning as it moves, and slows down by friction until it comes to rest. Just before it stops on level ground it slows more gently, so it glides to a halt instead of stopping dead. A soft shot dies quickly; a strong shot carries across the hole.
 
 #### BALL-03 · Bouncing off walls
 

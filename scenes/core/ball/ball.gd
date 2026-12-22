@@ -16,6 +16,9 @@ signal landed(collision: Collision3D)
 ## The ball lost the ground: off a ledge, a kicker or into the cup.
 signal left_ground
 
+## A ground normal at least this upright is level ground.
+const LEVEL_GROUND: float = 0.9995
+
 ## The ball's tuning, applied to the body at start and whenever it changes (DBG-01).
 @export var config: BallConfig
 
@@ -190,6 +193,9 @@ func _resist_rolling(ball_physics_state: PhysicsDirectBodyState3D, ground_normal
 	var slowdown: float = (
 		config.rolling_resistance * config.gravity * ground_normal.y * ball_physics_state.step
 	)
+	# Only on level ground: on a slope a weaker resistance would let the ball creep for ever.
+	if speed < config.glide_speed and ground_normal.y >= LEVEL_GROUND:
+		slowdown *= maxf(speed / config.glide_speed, config.glide_resistance_share)
 	var kept: float = maxf(1.0 - slowdown / speed, 0.0)
 	ball_physics_state.linear_velocity *= kept
 	ball_physics_state.angular_velocity *= kept
