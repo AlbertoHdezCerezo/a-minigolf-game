@@ -77,6 +77,13 @@ QA-02 asks for three levels of tests:
 
 Each test suite names the requirement IDs it checks, such as BALL-05, in its `##` doc comment (CODE-05).
 
+## Loops and controllers
+
+- A `Loop` is tested in its own scene: instantiate it, give it the focus by hand (`loop.controller.enabled = true`, as the main loop would) and call `start()`. Assert how it ends through `ended` and its outcome.
+- A `LoopController` is tested by pushing real input events through the viewport and asserting the requests it emits, with the focus and without it.
+- The main loop is tested with small fake loops for the transitions, and `Game` with the real ones. No test lets the game reach `get_tree().quit()`, which would end the test run: disconnect it and assert `finished`.
+- A scene built without its loop gets its input by hand: add a `DragInputRouter` and call `Draggable.connect_all_in(scene, router)`.
+
 ## Layout
 
 `tests/` mirrors `scenes/`, `utils/` and `lib/` (ARC-02), with one test file per script or scene under test: `scenes/core/ball/ball.gd` → `tests/scenes/core/ball/test_ball.gd`. A suite is never split over several files. Fixtures sit beside the test that uses them, named after it (`test_editable_config_fixture.gd`), without a `class_name`. Tests there check the one-way dependencies: `utils/` and `lib/` never use core, and core never refers to `scenes/debug/`.

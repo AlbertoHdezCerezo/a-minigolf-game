@@ -24,6 +24,7 @@ Write the ticket's **How** as the plan:
 - A few short paragraphs in plain words: what changes, how the pieces work together, what the player will see.
 - Short typed GDScript snippets for the detail: public methods and signals, the scene tree, a Resource's fields, a usage example.
 - Start from the sketch already in the How (agreed during the architecture review); keep what still fits, change what doesn't, and say what changed and why.
+- Name the libraries in `lib/` the plan builds on. A new part of the game is a `Loop` with its transitions in `Game`; its input comes in through a `LoopController`; anything dragged is a `Draggable` given its router (`code-quality` §4 and §11, ARC-11, ARC-17).
 - Say how each **Done when** item will be checked, and the tests by level (unit, simulation, scene).
 - If the GDD is missing something, contradicts itself or doesn't fit, ask Alberto: the GDD is fixed first, not worked around.
 
