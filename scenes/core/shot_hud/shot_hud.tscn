@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/shot_hud/shot_hud.gd" id="1_hud"]
+[ext_resource type="Resource" path="res://resources/core/shot_hud.tres" id="2_config"]
+[ext_resource type="PackedScene" path="res://scenes/core/shot_hud/parts/shot_hud_cancel_circle.tscn" id="4_circle"]
+[ext_resource type="PackedScene" path="res://scenes/core/shot_hud/parts/shot_hud_power_arc.tscn" id="5_arc"]
+[ext_resource type="PackedScene" path="res://scenes/core/shot_hud/parts/shot_hud_direction_arrow.tscn" id="6_arrow"]
+[ext_resource type="PackedScene" path="res://scenes/core/shot_hud/parts/shot_hud_drag_line.tscn" id="7_line"]
+[ext_resource type="PackedScene" path="res://scenes/core/shot_hud/parts/shot_hud_drag_dot.tscn" id="8_dot"]
+
+[node name="ShotHud" type="Node3D"]
+script = ExtResource("1_hud")
+config = ExtResource("2_config")
+
+[node name="CancelCircle" parent="." instance=ExtResource("4_circle")]
+
+[node name="PowerArc" parent="." instance=ExtResource("5_arc")]
+
+[node name="DirectionArrow" parent="." instance=ExtResource("6_arrow")]
+
+[node name="DragLine" parent="." instance=ExtResource("7_line")]
+
+[node name="DragDot" parent="." instance=ExtResource("8_dot")]

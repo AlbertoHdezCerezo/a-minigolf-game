@@ -1,9 +1,9 @@
 class_name Level
 extends Node3D
-## One hole in play: places the course, its biome, the ball, the camera and the shot, and wires
-## them. A wide sensor below the course says when the ball has fallen out. No rules of its own:
-## what the hole's status is and what happens next belong to LevelGameLoop. LVL-01, FLOW-01,
-## FLOW-03, FLOW-04, ARC-10.
+## One hole in play: places the course, its biome, the ball, the camera, the shot and its HUD,
+## and wires them. A wide sensor below the course says when the ball has fallen out. No rules
+## of its own: what the hole's status is and what happens next belong to LevelGameLoop. LVL-01,
+## FLOW-01, FLOW-03, FLOW-04, ARC-10.
 
 ## The ball dropped below the course's out-of-bounds height (FLOW-04).
 signal ball_fell_out
