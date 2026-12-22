@@ -1,11 +1,12 @@
 class_name ShotController
 extends Node
-## Turns a pull-back on the ball into a shot: aims while dragging, shoots on release past the
-## cancel distance, and cancels inside it. Only while the ball is at rest. The pull is measured
-## on the ball's horizontal plane, as the viewport's camera shows it. SHOT-01, SHOT-02, SHOT-03,
+## Turns a pull-back into a shot: aims while dragging, shoots on release past the cancel
+## distance, and cancels inside it. Only while the ball is at rest. The drag starts anywhere
+## on screen: the pull is how far the finger moved from where it went down, measured on the
+## ball's horizontal plane as the viewport's camera shows it. SHOT-01, SHOT-02, SHOT-03,
 ## ARC-12.
 
-## A pull-back started on the ball at rest.
+## A pull-back started with the ball at rest.
 signal aim_started(aim: AimData)
 ## The finger moved while aiming.
 signal aim_changed(aim: AimData)
@@ -19,21 +20,21 @@ signal shot_fired(aim: AimData)
 @export var config: ShotConfig
 ## The ball to shoot. Set by the level.
 @export var ball: Ball
-## The ball's ShotDrag. Set by the level.
-@export var drag: Draggable
 
 var _aim := AimData.new()
 var _is_aiming: bool = false
 
+@onready var _drag: Draggable = %ShotDrag
+
 
 func _ready() -> void:
-	if config == null or ball == null or drag == null:
-		push_error("%s needs a config, a ball and a drag." % get_path())
+	if config == null or ball == null:
+		push_error("%s needs a config and a ball." % get_path())
 		return
-	drag.drag_started.connect(_on_drag_drag_started)
-	drag.drag_moved.connect(_on_drag_drag_moved)
-	drag.drag_ended.connect(_on_drag_drag_ended)
-	drag.drag_cancelled.connect(_on_drag_drag_cancelled)
+	_drag.drag_started.connect(_on_drag_drag_started)
+	_drag.drag_moved.connect(_on_drag_drag_moved)
+	_drag.drag_ended.connect(_on_drag_drag_ended)
+	_drag.drag_cancelled.connect(_on_drag_drag_cancelled)
 
 
 ## Returns whether a release at [param pull_distance] metres shoots: past the cancel distance.
@@ -69,14 +70,14 @@ func cancel() -> void:
 func _on_drag_drag_started(drag_data: DragData) -> void:
 	if not ball.is_at_rest:
 		return  # a drag that starts while the ball moves does nothing (SHOT-03)
-	if not _update(drag_data.position):
+	if not _update(drag_data):
 		return
 	_is_aiming = true
 	aim_started.emit(_aim)
 
 
 func _on_drag_drag_moved(drag_data: DragData) -> void:
-	if _is_aiming and _update(drag_data.position):
+	if _is_aiming and _update(drag_data):
 		aim_changed.emit(_aim)
 
 
@@ -84,7 +85,7 @@ func _on_drag_drag_ended(drag_data: DragData) -> void:
 	if not _is_aiming:
 		return
 	# A ball that moved while aiming, by itself or shot another way, would ignore the shot.
-	if not _update(drag_data.position) or not _aim.is_armed or not ball.is_at_rest:
+	if not _update(drag_data) or not _aim.is_armed or not ball.is_at_rest:
 		cancel()
 		return
 	_is_aiming = false
@@ -96,14 +97,15 @@ func _on_drag_drag_cancelled(_drag_data: DragData) -> void:
 	cancel()
 
 
-## Works out the aim for a finger at [param screen_position]. False without a camera to see
-## the finger through.
-func _update(screen_position: Vector2) -> bool:
+## Works out the aim for [param drag_data]. False without a camera to see the finger through.
+func _update(drag_data: DragData) -> bool:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera == null:
 		return false
 	var centre: Vector3 = ball.global_position
 	_aim.config = config
 	_aim.ball_position = centre
-	_aim.pull = ScreenProjection.screen_to_world(camera, screen_position, centre.y) - centre
+	var from: Vector3 = ScreenProjection.screen_to_world(camera, drag_data.start_position, centre.y)
+	var to: Vector3 = ScreenProjection.screen_to_world(camera, drag_data.position, centre.y)
+	_aim.pull = to - from
 	return true

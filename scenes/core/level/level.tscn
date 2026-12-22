@@ -36,10 +36,9 @@ monitorable = false
 unique_name_in_owner = true
 shape = SubResource("BoxShape3D_out")
 
-[node name="ShotController" parent="." node_paths=PackedStringArray("ball", "drag") instance=ExtResource("7_shot")]
+[node name="ShotController" parent="." node_paths=PackedStringArray("ball") instance=ExtResource("7_shot")]
 unique_name_in_owner = true
 ball = NodePath("../Ball")
-drag = NodePath("../Ball/ShotDrag")
 
 [node name="ShotHud" parent="." node_paths=PackedStringArray("shot", "sun") instance=ExtResource("8_hud")]
 shot = NodePath("../ShotController")

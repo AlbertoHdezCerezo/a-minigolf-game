@@ -7,12 +7,12 @@ extends RefCounted
 
 ## The ball's centre.
 var ball_position: Vector3
-## From the ball's centre to the pointer, on the ball's horizontal plane.
+## How far the finger moved from where it went down, on the ball's horizontal plane.
 var pull: Vector3
 ## Distances, power curve and speed of the shot.
 var config: ShotConfig
 
-## The pointer on the ball's horizontal plane.
+## The ball's centre moved by the pull: where the HUD draws the finger.
 var pointer_position: Vector3:
 	get:
 		return ball_position + pull

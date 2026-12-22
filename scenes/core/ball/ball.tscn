@@ -13,8 +13,6 @@
 [ext_resource type="Script" path="res://utils/nodes/contact_sound_player.gd" id="10_player"]
 [ext_resource type="Script" path="res://utils/nodes/contact_sound_source.gd" id="11_source"]
 [ext_resource type="Resource" path="res://resources/core/sound/materials/ball.tres" id="12_material"]
-[ext_resource type="Script" path="res://utils/nodes/draggable_3d.gd" id="13_drag"]
-[ext_resource type="Resource" path="res://resources/core/input/input_config.tres" id="14_input"]
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_ball"]
 radius = 0.021
@@ -87,10 +85,3 @@ occluder_mask = 3
 [node name="OcclusionCutout" parent="." node_paths=PackedStringArray("probe") instance=ExtResource("2_cutout")]
 config = ExtResource("3_cutout_config")
 probe = NodePath("../OcclusionProbe")
-
-[node name="ShotDrag" type="Node" parent="." node_paths=PackedStringArray("anchor")]
-unique_name_in_owner = true
-script = ExtResource("13_drag")
-anchor = NodePath("..")
-input_config = ExtResource("14_input")
-radius = 0.021

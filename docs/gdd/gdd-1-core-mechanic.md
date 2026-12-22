@@ -130,11 +130,11 @@ The player shoots the ball like a slingshot: press on the ball, pull back, and l
 
 #### SHOT-01 · Pull back and release
 
-The player presses on the ball, drags away from it and releases. The ball travels in the opposite direction to the drag.
+The player presses anywhere on the screen, drags and releases. The ball travels in the opposite direction to the drag. The press does not have to be on the ball: the pull is how far the finger moved from where it went down, and the HUD shows it around the ball.
 
 #### SHOT-02 · Drag thresholds
 
-Two distances from the ball's centre control the shot:
+Two lengths of the pull control the shot:
 
 - **Inside the cancel distance**, releasing cancels the shot and the ball does not move. This is how the player changes their mind.
 - **Past the cancel distance**, releasing shoots. Power grows from zero at the cancel distance to full at the max-power distance.
@@ -150,7 +150,7 @@ The player can only shoot when the ball is at rest. A drag that starts while the
 
 #### SHOT-04 · Cancel circle and drag indicator
 
-From the moment a drag starts, a faint circle around the ball marks the cancel distance, and a dot follows the pointer, but goes no further from the ball than the max-power distance: pulling further adds no power. Past the circle, a dashed line joins the circle to the dot: its dashes are square and move toward the ball. Inside the circle everything stays faint; past it, it all turns solid. The change blends over a short moment, never at once, and each time the dot crosses the circle, in or out, a small wave starts where it crossed, runs round the circle and dies away. A soft sound plays when the circle shows, a rising one when the dot leaves the circle and a falling one when it comes back in.
+From the moment a drag starts, a faint circle around the ball marks the cancel distance, and a dot shows the pull from the ball's centre, moving as the finger moves, but goes no further from the ball than the max-power distance: pulling further adds no power. Past the circle, a dashed line joins the circle to the dot: its dashes are square and move toward the ball. Inside the circle everything stays faint; past it, it all turns solid. The change blends over a short moment, never at once, and each time the dot crosses the circle, in or out, a small wave starts where it crossed, runs round the circle and dies away. A soft sound plays when the circle shows, a rising one when the dot leaves the circle and a falling one when it comes back in.
 
 ![Mockup · SHOT-04: the dashed line runs from the circle to the dot](assets/mockups/shot-04-drag-indicator.svg)
 
@@ -723,7 +723,7 @@ func _integrate_forces(ball_physics_state: PhysicsDirectBodyState3D) -> void:
 
 #### ARC-09 · Ball
 
-The golf ball scene (BALL-01 to BALL-10, SHOT-01). The root is the body the physics engine moves (ARC-08), and signals what happened; each part of the ball is a child node with its own config.
+The golf ball scene (BALL-01 to BALL-10). The root is the body the physics engine moves (ARC-08), and signals what happened; each part of the ball is a child node with its own config.
 
 ```
 Ball (RigidBody3D)                    ball.gd
@@ -735,8 +735,7 @@ Ball (RigidBody3D)                    ball.gd
 ├── Audio (BallAudio)                 swing, roll, knock and thud (BALL-06)
 │   └── Roll, Knock, Thud, Swing      one ContactSoundPlayer each
 ├── OcclusionProbe                    tells when the ball is hidden from the camera (SCN-07)
-├── OcclusionCutout                   keeps the ball visible (SCN-07)
-└── ShotDrag (Draggable3D)            grabbed on the ball, at least a fingertip wide
+└── OcclusionCutout                   keeps the ball visible (SCN-07)
 ```
 
 ```gdscript
@@ -857,7 +856,7 @@ const GROUP: StringName = &"draggables"
 
 #### ARC-12 · Shot
 
-Turns a pull-back on the ball into a shot (SHOT-01 to SHOT-03). `ShotController` listens to the ball's drag, measures the pull on the ball's horizontal plane, and shoots on release past the cancel distance.
+Turns a pull-back into a shot (SHOT-01 to SHOT-03). `ShotController` has its own `ShotDrag`, a `Draggable` taken anywhere on screen. It measures the pull, from where the finger went down to where it is, on the ball's horizontal plane, and shoots on release past the cancel distance.
 
 ```gdscript
 class_name ShotController
