@@ -29,10 +29,11 @@ extends EditableConfig
 @export_group("Cancel circle")
 ## Width of the circle's line.
 @export_range(0.0, 0.05, 0.0005, "suffix:m") var circle_width: float = 0.006
-## Opacity of the circle and the dot while a release would cancel the shot.
-@export_range(0.0, 1.0, 0.01) var circle_opacity_idle: float = 0.8
-## Opacity of the circle and the dot once a release would shoot.
-@export_range(0.0, 1.0, 0.01) var circle_opacity_armed: float = 1.0
+## Opacity of the circle while a release would cancel the shot.
+@export_range(0.0, 1.0, 0.01) var circle_opacity_idle: float = 0.3
+## Opacity of the circle once a release would shoot: kept low, so the power arc stands out
+## on it.
+@export_range(0.0, 1.0, 0.01) var circle_opacity_armed: float = 0.4
 ## Height of the wave that runs round the circle when the pull crosses it.
 @export_range(0.0, 0.05, 0.0005, "suffix:m") var wave_height: float = 0.005
 ## Time the wave takes to die away.
@@ -55,6 +56,10 @@ extends EditableConfig
 @export_range(-1.0, 1.0, 0.005, "suffix:m/s") var dash_flow_speed: float = 0.05
 ## Opacity of the line.
 @export_range(0.0, 1.0, 0.01) var line_opacity: float = 1.0
+## Opacity of the dot while a release would cancel the shot.
+@export_range(0.0, 1.0, 0.01) var dot_opacity_idle: float = 0.6
+## Opacity of the dot once a release would shoot.
+@export_range(0.0, 1.0, 0.01) var dot_opacity_armed: float = 1.0
 ## Radius of the dot under the finger.
 @export_range(0.0, 0.05, 0.0005, "suffix:m") var dot_radius: float = 0.008
 

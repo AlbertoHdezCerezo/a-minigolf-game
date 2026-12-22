@@ -5,8 +5,8 @@ extends ShotHudPart
 
 func _apply_look(config: ShotHudConfig) -> void:
 	_material.set_shader_parameter(&"radius", config.dot_radius)
-	_material.set_shader_parameter(&"opacity_idle", config.circle_opacity_idle)
-	_material.set_shader_parameter(&"opacity_armed", config.circle_opacity_armed)
+	_material.set_shader_parameter(&"opacity_idle", config.dot_opacity_idle)
+	_material.set_shader_parameter(&"opacity_armed", config.dot_opacity_armed)
 
 
 func _place(layout: ShotHudLayout) -> void:

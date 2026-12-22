@@ -31,7 +31,8 @@ func _ready() -> void:
 ## Applies the look: colour, whether a shadow copy shows, and what the part reads from [param config] (DBG-01).
 func apply(config: ShotHudConfig) -> void:
 	_config = config
-	_material.set_shader_parameter(COLOR, config.shadow_color if is_shadow else config.color)
+	var part_color: Color = config.shadow_color if is_shadow else config.color
+	_material.set_shader_parameter(COLOR, part_color)
 	_material.set_shader_parameter(IS_OVER_EVERYTHING, not is_shadow)
 	visible = config.casts_shadows or not is_shadow
 	_apply_look(config)
