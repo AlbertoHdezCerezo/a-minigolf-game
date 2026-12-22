@@ -41,5 +41,6 @@ unique_name_in_owner = true
 ball = NodePath("../Ball")
 drag = NodePath("../Ball/ShotDrag")
 
-[node name="ShotHud" parent="." node_paths=PackedStringArray("shot") instance=ExtResource("8_hud")]
+[node name="ShotHud" parent="." node_paths=PackedStringArray("shot", "sun") instance=ExtResource("8_hud")]
 shot = NodePath("../ShotController")
+sun = NodePath("../Biome/Sun")

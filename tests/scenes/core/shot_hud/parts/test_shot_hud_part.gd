@@ -1,7 +1,7 @@
 extends "res://tests/scenes/core/shot_hud/parts/shot_hud_part_suite.gd"
 ## ShotHudPart, what every part of the shot HUD does: resets to the unarmed look, takes the
-## colour and the fade it is given, and casts a shadow only when the config says so. SHOT-04,
-## SHOT-07, DBG-01, ARC-13.
+## colour and the fade it is given and, as a shadow copy, is drawn dark on the ground when the
+## config says so. SHOT-04, SHOT-07, DBG-01, ARC-13.
 
 const CIRCLE_SCENE: PackedScene = preload(
 	"res://scenes/core/shot_hud/parts/shot_hud_cancel_circle.tscn"
@@ -36,12 +36,33 @@ func test_a_part_takes_the_colour_and_the_fade_it_is_given() -> void:
 	assert_float(_read(dot, &"opacity")).is_equal(0.25)
 
 
-func test_a_part_casts_a_shadow_only_when_the_config_says_so() -> void:
-	var dot: ShotHudPart = _add(DOT_SCENE)
-	var with_shadows: int = dot.cast_shadow
+func test_a_shadow_copy_is_dark_fainter_and_not_drawn_over_everything() -> void:
+	_config.shadow_color = Color.BLACK
+	_config.shadow_opacity = 0.25
+	var shadow: ShotHudPart = DOT_SCENE.instantiate()
+	shadow.is_shadow = true
+	add_child(shadow)
+	auto_free(shadow)
+
+	shadow.apply(_config)
+	shadow.set_opacity(1.0)
+
+	var material: ShaderMaterial = shadow.material_override
+	assert_that(material.get_shader_parameter(&"color")).is_equal(Color.BLACK)
+	assert_float(material.get_shader_parameter(&"opacity")).is_equal(0.25)
+	assert_bool(material.get_shader_parameter(&"is_over_everything")).is_false()
+
+
+func test_a_shadow_copy_shows_only_when_the_config_says_so() -> void:
+	var shadow: ShotHudPart = DOT_SCENE.instantiate()
+	shadow.is_shadow = true
+	add_child(shadow)
+	auto_free(shadow)
+	shadow.apply(_config)
+	var with_shadows: bool = shadow.visible
+
 	_config.casts_shadows = false
+	shadow.apply(_config)
 
-	dot.apply(_config)
-
-	assert_int(with_shadows).is_equal(GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
-	assert_int(dot.cast_shadow).is_equal(GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	assert_bool(with_shadows).is_true()
+	assert_bool(shadow.visible).is_false()

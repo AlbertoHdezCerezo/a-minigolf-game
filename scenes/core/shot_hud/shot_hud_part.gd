@@ -8,8 +8,12 @@ const COLOR: StringName = &"color"
 const OPACITY: StringName = &"opacity"
 const ARMED: StringName = &"armed"
 const SIZE: StringName = &"size"
+const IS_OVER_EVERYTHING: StringName = &"is_over_everything"
 ## A quad is never thinner than this: a scale of zero has no inverse.
 const MIN_SIZE: float = 0.0001
+
+## A shadow copy: the same shape drawn dark on the ground, in place of a cast shadow.
+@export var is_shadow: bool = false
 
 var _config: ShotHudConfig
 var _is_armed: bool = false
@@ -24,15 +28,12 @@ func _ready() -> void:
 	_set_armed(0.0)
 
 
-## Applies the look: colour, shadow, and what the part reads from [param config] (DBG-01).
+## Applies the look: colour, whether a shadow copy shows, and what the part reads from [param config] (DBG-01).
 func apply(config: ShotHudConfig) -> void:
 	_config = config
-	_material.set_shader_parameter(COLOR, config.color)
-	cast_shadow = (
-		GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		if config.casts_shadows
-		else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	)
+	_material.set_shader_parameter(COLOR, config.shadow_color if is_shadow else config.color)
+	_material.set_shader_parameter(IS_OVER_EVERYTHING, not is_shadow)
+	visible = config.casts_shadows or not is_shadow
 	_apply_look(config)
 
 
@@ -55,7 +56,8 @@ func reset() -> void:
 
 ## The HUD's fade: 0 hides the part, 1 shows it.
 func set_opacity(opacity: float) -> void:
-	_material.set_shader_parameter(OPACITY, opacity)
+	var share: float = _config.shadow_opacity if is_shadow and _config != null else 1.0
+	_material.set_shader_parameter(OPACITY, opacity * share)
 
 
 ## Sets what the part's shader reads from [param _config]. For the part to override.

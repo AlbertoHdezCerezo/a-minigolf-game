@@ -3,7 +3,7 @@
 // arrow's far side, so arrow and arc read as one shape; its growing tip is round.
 // ShotHudPowerArc sets the parameters (SHOT-06, ARC-13).
 shader_type spatial;
-render_mode unshaded, cull_disabled, depth_prepass_alpha;
+render_mode unshaded, cull_disabled, depth_draw_never;
 
 #include "res://scenes/core/shot_hud/shot_hud_part.gdshaderinc"
 
@@ -18,8 +18,7 @@ uniform float sweep = 0.0;
 uniform float start_inset = 0.004;
 
 void vertex() {
-	POSITION = in_front_of_everything(
-			PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0), IN_SHADOW_PASS);
+	POSITION = in_front_of_everything(PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0));
 }
 
 void fragment() {
@@ -36,7 +35,6 @@ void fragment() {
 		shape = in_band;
 	}
 	ALBEDO = color.rgb;
-	ALPHA = drawn_alpha(
-			color.a * opacity * armed, shape * step(FULL_TURN_MARGIN, sweep),
-			IN_SHADOW_PASS);
+	ALPHA = color.a * opacity * armed
+			* shape * step(FULL_TURN_MARGIN, sweep);
 }
