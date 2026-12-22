@@ -7,8 +7,8 @@
 script = ExtResource("1_script")
 track = ExtResource("2_track")
 is_continuous = true
-volume_min_db = -30.0
+volume_min_db = -38.0
 volume_max_db = -8.0
 pitch_min = 0.8
 pitch_max = 1.2
-fade_out_time = 0.06
+fade_out_time = 0.1
