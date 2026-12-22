@@ -10,4 +10,4 @@ extends EditableConfig
 ## Shape of the power curve: 1 is linear, above 1 gives finer control of soft shots.
 @export_range(0.25, 4.0, 0.05) var power_exponent: float = 1.0
 ## The ball's speed at full power.
-@export_range(0.0, 10.0, 0.1, "suffix:m/s") var max_speed: float = 4.0
+@export_range(0.0, 10.0, 0.1, "suffix:m/s") var max_speed: float = 3.0
