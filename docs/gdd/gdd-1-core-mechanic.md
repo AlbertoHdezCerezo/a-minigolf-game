@@ -150,23 +150,23 @@ The player can only shoot when the ball is at rest. A drag that starts while the
 
 #### SHOT-04 · Cancel circle and drag indicator
 
-From the moment a drag starts, a faint circle around the ball marks the cancel distance, and a dot follows the pointer. Past the circle, a dashed line joins the circle to the dot and flows toward the ball. Inside the circle everything stays faint; past it, it all turns solid.
+From the moment a drag starts, a faint circle around the ball marks the cancel distance, and a dot follows the pointer. Past the circle, a dashed line joins the circle to the dot: its dashes are square and move toward the ball. Inside the circle everything stays faint; past it, it all turns solid. The change blends over a short moment, never at once, and each time the dot crosses the circle, in or out, a small wave starts where it crossed, runs round the circle and dies away.
 
 ![Mockup · SHOT-04: the dashed line runs from the circle to the dot](assets/mockups/shot-04-drag-indicator.svg)
 
 #### SHOT-05 · Direction arrow
 
-Past the cancel distance, an arrow starts on the circle and points where the ball will go. It grows with power and stops growing at max power.
+Past the cancel distance, an arrow starts on the circle and points where the ball will go. It pops in with a small bounce and shrinks away the same way when the dot goes back inside. Its tip mirrors the dot: as far from the ball as the pointer, on the other side. It stops growing at the max-power distance.
 
 #### SHOT-06 · Power arc
 
-Past the cancel distance, an arc starts drawing along the circle from the base of the arrow. Its length shows the power. At max power it closes into a full circle.
+Past the cancel distance, an arc starts drawing along the circle from the base of the arrow, clockwise seen from above, one way only. Its length shows the power. At max power it closes into a full circle, back at the base of the arrow. Its start is cut flat, flush with the arrow's side, so arrow and arc read as one shape; its growing tip is rounded.
 
 ![Mockup · SHOT-06: at max power the arc is a full circle](assets/mockups/shot-06-power-arc.svg)
 
 #### SHOT-07 · HUD aligned with the ball
 
-The circle, arrow, line and dot are flat shapes in a horizontal plane through the ball's centre, centred on the ball. They cast shadows on the hole, so the player can see how they line up with the ball.
+The circle, arrow, line and dot are flat shapes in a horizontal plane through the ball's centre, centred on the ball. They cast shadows on the hole, so the player can see how they line up with the ball. They are drawn over everything: a wall in front of the ball never hides them.
 
 ### 2.5 · Ball
 
@@ -523,7 +523,7 @@ func get_display_name() -> String:
 | `BallBounceParticlesConfig` | speeds that start and fill a burst, sparks, shape, fan, timing | `BallBounceParticles` |
 | `ContactSound`, `MaterialContactSoundTones` | a recording with its volume, pitch and pace; the tones of a contact and the contact speeds that pick among them | `ContactSoundPlayer`, `BallAudio` |
 | `ShotConfig` | cancel and max-power distances, power curve, maximum speed | `ShotController`, `ShotHud` |
-| `ShotHudConfig` | colour, widths, dashes, arrow, arc, opacities, fades | `ShotHud` |
+| `ShotHudConfig` | colour, widths, dashes, arrow, arc, opacities, fades, arming blend, arrow pop, wave | `ShotHud` and its parts |
 | `CameraConfig` | elevation, start angle, turning, settling, flick, margin, view depth | `CameraRig` |
 | `BiomeConfig` | six small configs: `SkyConfig`, `AmbientConfig`, `DepthConfig`, `SunConfig`, `PaletteConfig`, `FogConfig` | `Biome` |
 | `InputConfig` | double-press time and distance, touch size, velocity window | `InputRouter`, `Draggable3D` |
@@ -881,9 +881,11 @@ static func power_at(pull_distance: float, shot_config: ShotConfig) -> float:
 
 The aiming HUD (SHOT-04 to SHOT-07): cancel circle, drag dot and dashed line, direction arrow and power arc.
 
-- **One flat quad.** Its shader draws every element mathematically, crisp at any resolution, in one draw call. Every width, length and opacity is a shader value set from `ShotHudConfig`.
-- **Shadows.** A second copy of the quad casts shadows only, cut to the shapes' outline, so the HUD's shadow lies on the hole (SHOT-07).
-- **`ShotHudLayout`** works out what the shader needs from an `AimData`: whether the shot is armed, the start of the line, the arrow's length and the arc's angle. It is plain code, so tests can check it.
+- **One scene per shape.** `ShotHud` places five parts: `CancelCircle`, `PowerArc`, `DirectionArrow`, `DragLine` and `DragDot`. Each is a small scene that extends `ShotHudPart`: one flat quad whose shader draws the shape mathematically, crisp at any resolution. Every width, length and opacity is a shader value set from `ShotHudConfig`.
+- **Shadows.** Each part casts the shadow of its own shape, so the HUD's shadow lies on the hole (SHOT-07).
+- **Over everything.** The parts are drawn right in front of the camera's depth, so walls in front never hide the HUD (SHOT-07).
+- **`ShotHudLayout`** works out where every part goes from an `AimData`: whether the shot is armed, the start of the line, the arrow's start and length (its tip mirrors the pointer), and where the arc starts and how far it runs. It is plain code, so tests can check it.
+- **Animated by the parts.** A part animates itself when the shot arms or disarms: the circle and the dot blend between faint and solid, the arrow pops, and the circle's shader runs the wave from the angle where the dot crossed. The dashes flow on the shader's own clock.
 - **Appears on movement.** A press shows nothing until the pointer moves, so a tap never flashes the HUD. It fades in on the first move and fades out where the shot was taken.
 
 #### ARC-14 · Level game loop
