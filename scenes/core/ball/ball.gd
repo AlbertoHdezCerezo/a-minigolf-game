@@ -3,7 +3,8 @@ extends RigidBody3D
 ## The golf ball: a rigid body the physics engine moves. The engine does gravity, collisions
 ## and bounces, and turns the ball as it rolls; this script adds what makes it a minigolf
 ## ball: rolling resistance, the rest rule, the signals for what happened, and its look.
-## BALL-01, BALL-02, BALL-03, BALL-04, BALL-05, BALL-06, BALL-07, BALL-10, ARC-08, ARC-09.
+## BALL-01, BALL-02, BALL-03, BALL-04, BALL-05, BALL-06, BALL-07, BALL-09, BALL-10, ARC-08,
+## ARC-09.
 
 ## A shot sent the ball off with `velocity`.
 signal shot_taken(velocity: Vector3)
@@ -38,6 +39,7 @@ var _ground_body: Object
 @onready var _mesh: MeshInstance3D = %Mesh
 @onready var _bounce_particles: BallBounceParticles = %BounceParticles
 @onready var _audio: BallAudio = %Audio
+@onready var _ready_pulse: BallReadyPulse = %ReadyPulse
 
 
 func _ready() -> void:
@@ -98,6 +100,7 @@ func place_at(point: Vector3) -> void:
 	global_position = point
 	sleeping = true
 	reset_physics_interpolation()  # no smear from the old position
+	_ready_pulse.stop()  # put down, not come to rest: no cue
 
 
 ## Sends the ball off. Ignored unless the ball is at rest (SHOT-03).
@@ -110,6 +113,14 @@ func shoot(velocity: Vector3) -> void:
 	# The putter sends the ball rolling, not sliding.
 	angular_velocity = Vector3.UP.cross(velocity) / config.radius
 	shot_taken.emit(velocity)
+
+
+## Shows that the ball can be hit again: plays its ready pulse once (BALL-09). Ignored unless
+## the ball is at rest. Whoever knows the ball is neither holed nor lost calls it.
+func show_ready() -> void:
+	if not is_at_rest:
+		return
+	_ready_pulse.play()
 
 
 ## Whether a ball at rest stays where it is: it stands on ground gentle enough for rolling
@@ -128,6 +139,7 @@ func _is_held_by_the_ground(ball_physics_state: PhysicsDirectBodyState3D) -> boo
 
 func _start_moving(velocity: Vector3) -> void:
 	is_at_rest = false
+	_ready_pulse.stop()  # shot or rolling off by itself: no longer ready
 	_still_point = global_position
 	_still_time = 0.0
 	_velocity_before = velocity
@@ -140,6 +152,7 @@ func _apply_config() -> void:
 	var sphere_mesh: SphereMesh = _mesh.mesh
 	sphere_mesh.radius = config.radius
 	sphere_mesh.height = config.radius * 2.0
+	_ready_pulse.ball_radius = config.radius
 	_mesh.set_instance_shader_parameter(&"color", config.color)
 	mass = config.mass
 	gravity_scale = config.gravity / _engine_gravity()
