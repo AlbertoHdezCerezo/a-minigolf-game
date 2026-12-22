@@ -24,7 +24,7 @@ void fragment() {
 	float from_circle = at.x + size.x * 0.5;
 	ALBEDO = color.rgb;
 	ALPHA = drawn_alpha(
-			color.a * opacity * armed * line_opacity
-			* dashes(from_circle + TIME * flow_speed, dash_length, dash_gap),
+			color.a * opacity * armed * line_opacity,
+			dashes(from_circle + TIME * flow_speed, dash_length, dash_gap),
 			IN_SHADOW_PASS);
 }
