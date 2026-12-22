@@ -2,8 +2,10 @@ extends GdUnitTestSuite
 ## ShotController in the level, driven by fingers on a pretend touch screen: a pull-back past
 ## the cancel distance shoots the ball the other way, a release inside it cancels, a drag on a
 ## moving ball does nothing, a drag anywhere on screen aims like one on the ball, config changes
-## apply at once, and a cancelled drag, a reset or a ball that moves drop the aim. SHOT-01,
-## SHOT-02, SHOT-03, FLOW-03, DBG-01, ARC-12.
+## apply at once, and a cancelled drag, a reset or a ball that moves drop the aim. With a dive
+## time, moved on by hand, the ball is shot that long after the release, and a reset or a ball
+## that moved meanwhile drops the shot. SHOT-01, SHOT-02, SHOT-03, SHOT-08, FLOW-03, DBG-01,
+## ARC-12.
 
 const RouterFixture := preload("res://tests/utils/nodes/test_input_router_fixture.gd")
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
@@ -13,6 +15,7 @@ const TOLERANCE: float = 0.001
 ## A pixel of the screen is a few millimetres of the hole.
 const PIXEL: float = 0.01
 const FINGER: int = 0
+const DIVE_TIME: float = 0.1
 
 var _screen: SubViewport
 var _level: Level
@@ -24,6 +27,7 @@ var _changed: Array[float] = []
 var _pulls: Array[Vector3] = []
 var _fired: Array[Vector3] = []
 var _cancels: Array[bool] = []
+var _released: Array[Vector3] = []
 
 
 func before_test() -> void:
@@ -42,11 +46,14 @@ func before_test() -> void:
 	_controller.config.max_power_distance = 0.5
 	_controller.config.power_exponent = 1.0
 	_controller.config.max_speed = 4.0
+	_controller.config.dive_time = 0.0
 	_started = []
 	_changed = []
 	_pulls = []
 	_fired = []
 	_cancels = []
+	_released = []
+	_controller.shot_released.connect(func(aim: AimData) -> void: _released.append(aim.velocity))
 	_controller.aim_started.connect(func(aim: AimData) -> void: _started.append(aim.pull))
 	_controller.aim_changed.connect(func(aim: AimData) -> void: _changed.append(aim.power))
 	_controller.aim_changed.connect(func(aim: AimData) -> void: _pulls.append(aim.pull))
@@ -171,6 +178,71 @@ func test_a_ball_that_moves_while_aiming_cancels_the_shot_on_release() -> void:
 
 	_level.ball.shoot(Vector3.FORWARD * 0.5)
 	_touch.release(FINGER)
+
+	assert_vector(_level.ball.linear_velocity).is_equal_approx(
+		Vector3.FORWARD * 0.5, _within(TOLERANCE)
+	)
+	assert_array(_fired).is_empty()
+	assert_int(_cancels.size()).is_equal(1)
+
+
+func test_a_released_shot_is_fired_when_the_dive_is_over_not_before() -> void:
+	_controller.config.dive_time = DIVE_TIME
+	_pull_back(Vector3.RIGHT * 0.29)
+
+	_touch.release(FINGER)
+	_controller._physics_process(DIVE_TIME * 0.5)
+
+	assert_int(_released.size()).is_equal(1)
+	assert_bool(_controller.is_diving()).is_true()
+	assert_bool(_level.ball.is_at_rest).is_true()
+	assert_array(_fired).is_empty()
+
+	_controller._physics_process(DIVE_TIME * 0.6)
+
+	assert_bool(_controller.is_diving()).is_false()
+	assert_bool(_level.ball.is_at_rest).is_false()
+	assert_int(_fired.size()).is_equal(1)
+	assert_vector(_fired[0]).is_equal_approx(_released[0], _within(TOLERANCE))
+	assert_array(_cancels).is_empty()
+
+
+func test_a_drag_during_the_dive_does_nothing() -> void:
+	_controller.config.dive_time = DIVE_TIME
+	_pull_back(Vector3.RIGHT * 0.29)
+	_touch.release(FINGER)
+	_router.time += 1.0  # not a double press: that would turn the view
+
+	_pull_back(Vector3.BACK * 0.4)
+	_touch.release(FINGER)
+	_controller._physics_process(DIVE_TIME)
+
+	assert_int(_started.size()).is_equal(1)
+	assert_int(_fired.size()).is_equal(1)
+	assert_vector(_fired[0]).is_equal_approx(Vector3.LEFT * 2.0, _within(0.05))
+
+
+func test_a_reset_during_the_dive_drops_the_shot() -> void:
+	_controller.config.dive_time = DIVE_TIME
+	_pull_back(Vector3.RIGHT * 0.3)
+	_touch.release(FINGER)
+
+	_level.reset()
+	_controller._physics_process(DIVE_TIME)
+
+	assert_bool(_controller.is_diving()).is_false()
+	assert_bool(_level.ball.is_at_rest).is_true()
+	assert_array(_fired).is_empty()
+	assert_int(_cancels.size()).is_equal(1)
+
+
+func test_a_ball_that_moves_during_the_dive_is_not_shot() -> void:
+	_controller.config.dive_time = DIVE_TIME
+	_pull_back(Vector3.RIGHT * 0.3)
+	_touch.release(FINGER)
+
+	_level.ball.shoot(Vector3.FORWARD * 0.5)
+	_controller._physics_process(DIVE_TIME)
 
 	assert_vector(_level.ball.linear_velocity).is_equal_approx(
 		Vector3.FORWARD * 0.5, _within(TOLERANCE)

@@ -3,16 +3,19 @@ extends Node
 ## Turns a pull-back into a shot: aims while dragging, shoots on release past the cancel
 ## distance, and cancels inside it. Only while the ball is at rest. The drag starts anywhere
 ## on screen: the pull is how far the finger moved from where it went down, measured on the
-## ball's horizontal plane as the viewport's camera shows it. SHOT-01, SHOT-02, SHOT-03,
-## ARC-12.
+## ball's horizontal plane as the viewport's camera shows it. A released shot is fired a
+## short dive later, the time the HUD's dot takes to reach the ball. SHOT-01, SHOT-02,
+## SHOT-03, SHOT-08, ARC-12.
 
 ## A pull-back started with the ball at rest.
 signal aim_started(aim: AimData)
 ## The finger moved while aiming.
 signal aim_changed(aim: AimData)
 ## The shot was dropped: released inside the cancel distance, the drag was cancelled, the hole
-## was reset, or the ball moved while aiming.
+## was reset, or the ball moved while aiming or during the dive.
 signal aim_cancelled
+## The finger let go of an armed shot: the ball is shot after [member ShotConfig.dive_time].
+signal shot_released(aim: AimData)
 ## The ball was shot with [member AimData.velocity].
 signal shot_fired(aim: AimData)
 
@@ -23,6 +26,8 @@ signal shot_fired(aim: AimData)
 
 var _aim := AimData.new()
 var _is_aiming: bool = false
+## Seconds until the released shot is fired; below zero while none is on its way.
+var _dive_left: float = -1.0
 
 @onready var _drag: Draggable = %ShotDrag
 
@@ -35,6 +40,15 @@ func _ready() -> void:
 	_drag.drag_moved.connect(_on_drag_drag_moved)
 	_drag.drag_ended.connect(_on_drag_drag_ended)
 	_drag.drag_cancelled.connect(_on_drag_drag_cancelled)
+	set_physics_process(false)
+
+
+func _physics_process(delta: float) -> void:
+	if not is_diving():
+		return
+	_dive_left = maxf(_dive_left - delta, 0.0)
+	if _dive_left <= 0.0:
+		_fire()
 
 
 ## Returns whether a release at [param pull_distance] metres shoots: past the cancel distance.
@@ -59,17 +73,23 @@ static func launch_velocity(direction: Vector3, power: float, shot_config: ShotC
 	return direction * power * shot_config.max_speed
 
 
-## Drops the shot being aimed, if any (FLOW-03).
+## Drops the shot being aimed or on its way, if any (FLOW-03).
 func cancel() -> void:
-	if not _is_aiming:
+	if not _is_aiming and not is_diving():
 		return
 	_is_aiming = false
+	_end_dive()
 	aim_cancelled.emit()
 
 
+## Whether a shot was released and is not fired yet (SHOT-08).
+func is_diving() -> bool:
+	return _dive_left >= 0.0
+
+
 func _on_drag_drag_started(drag_data: DragData) -> void:
-	if not ball.is_at_rest:
-		return  # a drag that starts while the ball moves does nothing (SHOT-03)
+	if not ball.is_at_rest or is_diving():
+		return  # a drag that starts while the ball moves or is about to does nothing (SHOT-03)
 	if not _update(drag_data):
 		return
 	_is_aiming = true
@@ -89,12 +109,34 @@ func _on_drag_drag_ended(drag_data: DragData) -> void:
 		cancel()
 		return
 	_is_aiming = false
+	_dive_left = maxf(config.dive_time, 0.0)
+	shot_released.emit(_aim)
+	if _dive_left <= 0.0:
+		_fire()
+	else:
+		set_physics_process(true)
+
+
+func _on_drag_drag_cancelled(_drag_data: DragData) -> void:
+	if _is_aiming:
+		cancel()  # a released shot is no longer the drag's to drop
+
+
+## The dive is over: shoots the ball, unless it left rest by itself meanwhile.
+func _fire() -> void:
+	if not is_diving():
+		return
+	if not ball.is_at_rest:
+		cancel()
+		return
+	_end_dive()
 	ball.shoot(_aim.velocity)
 	shot_fired.emit(_aim)
 
 
-func _on_drag_drag_cancelled(_drag_data: DragData) -> void:
-	cancel()
+func _end_dive() -> void:
+	_dive_left = -1.0
+	set_physics_process(false)
 
 
 ## Works out the aim for [param drag_data]. False without a camera to see the finger through.
