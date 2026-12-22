@@ -1,7 +1,7 @@
 class_name InputConfig
 extends EditableConfig
 ## How touches and clicks are read: double presses, taps, the size of a touch and drag speeds,
-## read by InputRouter, TapDetector and Draggable3D. Distances are shares of the screen width.
+## read by DragInputRouter, TapDetector and Draggable3D. Distances are shares of the screen width.
 ## SCN-04, SHOT-01, FLOW-03.
 
 ## Longest time between two presses of a double press.

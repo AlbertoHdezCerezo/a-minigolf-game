@@ -1,11 +1,25 @@
-class_name InputRouter
+class_name DragInputRouter
 extends Node
-## Turns one finger's touches into drags and hands each to the Draggable that takes it: a press
-## and drag, or a double press and drag (two presses close in time and place). Follows only the
-## finger of the drag: taps of several fingers are the TapDetector's. Reads touch only: with
-## "emulate touch from mouse" on and "emulate mouse from touch" off, the mouse arrives as touch
-## and the desktop runs the phone's controls. Listens to unhandled input, so UI controls get
-## their events first. One per game. SHOT-01, SCN-04, PLAT-01, ARC-11.
+## Reads one finger's touches and says what it does: a press and drag, or a double press and
+## drag (two presses close in time and place). It knows nothing about who listens: Draggables
+## connect to it, bid for the drag it offers, and the one that takes it follows it. Follows
+## only the finger of the drag: taps of several fingers are the TapDetector's. Reads touch
+## only: with "emulate touch from mouse" on and "emulate mouse from touch" off, the mouse
+## arrives as touch and the desktop runs the phone's controls. Listens to unhandled input, so
+## UI controls get their events first. Turned off (by its LoopController), it cancels the
+## drag under way. SHOT-01, SCN-04, PLAT-01, ARC-11.
+
+## A finger went down: listeners that want [param drag] bid for it ([method DragData.bid]).
+signal drag_offered(drag: DragData)
+## The drag began. [member DragData.taker] holds who took it, or null.
+signal drag_started(drag: DragData)
+## The finger moved.
+signal drag_moved(drag: DragData)
+## The finger lifted: [member DragData.velocity] holds its speed.
+signal drag_ended(drag: DragData)
+## The drag stopped before the finger lifted: focus lost, the app paused, a second finger or
+## this router turned off.
+signal drag_cancelled(drag: DragData)
 
 ## How many recent positions are kept to measure a drag's speed: about half a second of
 ## 120 Hz touch, the longest velocity window.
@@ -15,11 +29,10 @@ const NO_FINGER: int = -1
 
 ## Double presses, taps and drag speeds.
 @export var config: InputConfig
-## Turned off while a Draggable holds a drag, so a shot or a turn never ends in a tap. Optional.
+## Turned off while a drag is taken, so a shot or a turn never ends in a tap. Optional.
 @export var tap_detector: TapDetector
 
 var _drag := DragData.new()
-var _owner: Draggable
 ## The finger of the drag, or NO_FINGER.
 var _finger: int = NO_FINGER
 var _start_time: float = 0.0
@@ -40,18 +53,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif touch.index == _finger and touch.canceled:
 			_cancel_drag()
 		elif touch.index == _finger:
-			_on_finger_up(touch.position)
+			_end(touch.position)
 		get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag:
 		var motion := event as InputEventScreenDrag
 		if motion.index == _finger:
-			_on_finger_moved(motion.position)
+			_move(motion.position)
 		get_viewport().set_input_as_handled()
 
 
 func _notification(what: int) -> void:
 	match what:
-		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED:
+		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_DISABLED:
 			_cancel_drag()
 		_:
 			pass
@@ -77,20 +90,6 @@ func _on_finger_down(finger: int, at: Vector2) -> void:
 	_begin(finger, at)
 
 
-func _on_finger_moved(at: Vector2) -> void:
-	if _is_owner_listening():
-		_move(at)
-	else:
-		_cancel_drag()
-
-
-func _on_finger_up(at: Vector2) -> void:
-	if _is_owner_listening():
-		_end(at)
-	else:
-		_cancel_drag()
-
-
 func _begin(finger: int, at: Vector2) -> void:
 	_finger = finger
 	_start_time = _now()
@@ -103,10 +102,11 @@ func _begin(finger: int, at: Vector2) -> void:
 	_sample_positions.clear()
 	_sample_times.clear()
 	_add_sample(at, 0.0)
-	_owner = _first_taker(_drag)
-	if _owner:
+	_drag.taker = null
+	drag_offered.emit(_drag)
+	if _drag.taker:
 		_set_taps_on(false)
-		_owner.begin(_drag)
+	drag_started.emit(_drag)
 
 
 func _move(at: Vector2) -> void:
@@ -114,8 +114,7 @@ func _move(at: Vector2) -> void:
 	_drag.position = at
 	_drag.duration = _now() - _start_time
 	_add_sample(at, _drag.duration)
-	if _owner:
-		_owner.move(_drag)
+	drag_moved.emit(_drag)
 
 
 func _end(at: Vector2) -> void:
@@ -125,22 +124,21 @@ func _end(at: Vector2) -> void:
 	_drag.duration = _now() - _start_time
 	_add_sample(at, _drag.duration)
 	_drag.velocity = _recent_velocity()
-	if _owner:
-		_owner.end(_drag)
+	drag_ended.emit(_drag)
 	# Recorded even when nobody took the drag: that is what makes a double press work.
 	_last_release_time = _now()
 	_last_release_position = at
 	_finger = NO_FINGER
-	_owner = null
+	_drag.taker = null
 	_set_taps_on(true)
 
 
 ## Stops the drag under way, if any, before its finger lifts.
 func _cancel_drag() -> void:
-	if is_instance_valid(_owner):
-		_owner.cancel(_drag)
+	if _finger != NO_FINGER:
+		drag_cancelled.emit(_drag)
 	_finger = NO_FINGER
-	_owner = null
+	_drag.taker = null
 	_set_taps_on(true)
 
 
@@ -149,33 +147,12 @@ func _set_taps_on(is_on: bool) -> void:
 		tap_detector.enabled = is_on
 
 
-## Whether the Draggable that took the drag still wants it: it was not freed, disabled or
-## taken out of the tree since. A drag nobody took has no one to lose.
-func _is_owner_listening() -> bool:
-	if _owner == null:
-		return true
-	return is_instance_valid(_owner) and _owner.enabled and _owner.is_inside_tree()
-
-
 func _is_double_press(at: Vector2) -> bool:
 	var is_quick: bool = _now() - _last_release_time <= config.double_press_time
 	var is_close: bool = (
 		at.distance_to(_last_release_position) <= config.double_press_distance * _screen_width()
 	)
 	return is_quick and is_close
-
-
-## Returns the enabled Draggable with the highest priority that takes [param drag], or null.
-## Looked up on each press, not each frame.
-func _first_taker(drag: DragData) -> Draggable:
-	var best: Draggable = null
-	for node: Node in get_tree().get_nodes_in_group(Draggable.GROUP):
-		var draggable := node as Draggable
-		if draggable == null or not draggable.enabled or not draggable.accepts(drag):
-			continue
-		if best == null or draggable.priority > best.priority:
-			best = draggable
-	return best
 
 
 func _add_sample(at: Vector2, time: float) -> void:

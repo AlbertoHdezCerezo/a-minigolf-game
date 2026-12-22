@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scenes/core/shot_controller/shot_controller.gd" id="1_controller"]
 [ext_resource type="Resource" path="res://resources/core/shot.tres" id="2_config"]
 
-[ext_resource type="Script" path="res://utils/nodes/draggable.gd" id="3_drag"]
+[ext_resource type="Script" path="res://lib/drag_input/draggable.gd" id="3_drag"]
 
 [node name="ShotController" type="Node"]
 script = ExtResource("1_controller")

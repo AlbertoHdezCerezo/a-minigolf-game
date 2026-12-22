@@ -3,10 +3,11 @@ extends GdUnitTestSuite
 ## loop starts ready on the tee; a slow shot into the cup is holed once, with the cup's thud,
 ## and ends the loop after the pause for the drop; a fast one rides over the cup and one that
 ## lips out plays on, touching nothing of the cup's own; a ball off the kicker's side is lost
-## once and is back on the tee; R or a two-finger tap resets the hole, and calls the end off.
-## A ball that stops on the course shows its ready pulse; one that is holed, lost or put back
-## on the tee shows none. LVL-01, FLOW-01, FLOW-02, FLOW-03, FLOW-04, BALL-05, BALL-06,
-## BALL-09, ARC-14.
+## once and is back on the tee; a reset its controller asks for puts the ball back on the tee
+## and calls the end off; the level's draggables take their drags from its controller. A ball
+## that stops on the course shows its ready pulse; one that is holed, lost or put back on the
+## tee shows none. LVL-01, FLOW-01, FLOW-02, FLOW-03, FLOW-04, BALL-05, BALL-06, BALL-09,
+## ARC-14, ARC-17.
 
 const Fairway := preload("res://tests/scenes/core/course/test_prototype_level_fixture.gd")
 const CUP_THUD: ContactSound = preload("res://resources/core/sound/sounds/cup_thud.tres")
@@ -29,9 +30,6 @@ const LIP_OUT: float = 1.0
 const LIP_OUT_OFF_CENTRE: float = 0.015
 ## How far before the kicker's lip the shot off its side starts.
 const BEFORE_THE_LIP: float = 0.03
-## Where the fingers of a tap go down: away from the ball.
-const TAP_AT: Vector2 = Vector2(40.0, 40.0)
-const FINGER_GAP: Vector2 = Vector2(60.0, 0.0)
 ## How long the tests wait for the loop to end, in real milliseconds.
 const END_TIMEOUT: int = 2000
 
@@ -69,6 +67,8 @@ func before_test() -> void:
 	_cup.ball_entered.connect(func(ball: Ball) -> void: _entries.append(ball))
 	_level.ball_fell_out.connect(func() -> void: _falls.append(true))
 	_loop.ended.connect(func(outcome: StringName, _data: Dictionary) -> void: _ends.append(outcome))
+	# The focus, as the GameLoop gives it to the loop being played.
+	_loop.controller.enabled = true
 	_loop.start()
 	# Shapes added to the tree answer queries after a physics frame (#21).
 	await get_tree().physics_frame
@@ -200,25 +200,13 @@ func test_r_mid_roll_puts_the_ball_on_the_tee_ready() -> void:
 	assert_bool(_ball.is_at_rest).is_true()
 
 
-func test_a_two_finger_tap_mid_roll_puts_the_ball_on_the_tee_ready() -> void:
-	_ball.shoot(Vector3.LEFT * FAST)
-	await _step(5)
+func test_the_levels_draggables_take_their_drags_from_the_loops_controller() -> void:
+	var router: DragInputRouter = (_loop.controller as LevelGameController).drag_input_router
+	var draggables: Array[Node] = _level.find_children("*", "Draggable", true, false)
 
-	_tap(LevelGameLoop.RESET_FINGERS)
-
-	assert_int(_loop.get_status()).is_equal(LevelGameState.Status.READY)
-	assert_vector(_ball.global_position).is_equal_approx(_on_the_tee(), _within())
-	assert_bool(_ball.is_at_rest).is_true()
-
-
-func test_a_three_finger_tap_resets_nothing() -> void:
-	_ball.shoot(Vector3.LEFT * FAST)
-	await _step(5)
-
-	_tap(3)
-
-	assert_int(_loop.get_status()).is_equal(LevelGameState.Status.ROLLING)
-	assert_bool(_ball.is_at_rest).is_false()
+	assert_array(draggables).is_not_empty()
+	for node: Node in draggables:
+		assert_object((node as Draggable).router).is_same(router)
 
 
 func test_holing_out_ends_the_loop_after_the_pause_for_the_drop() -> void:
@@ -263,17 +251,6 @@ func _press_reset() -> void:
 	key.physical_keycode = KEY_R
 	key.pressed = true
 	get_viewport().push_input(key)
-
-
-## A quick tap of `finger_count` fingers, as the touch screen would send it.
-func _tap(finger_count: int) -> void:
-	for is_down: bool in [true, false]:
-		for finger: int in finger_count:
-			var touch := InputEventScreenTouch.new()
-			touch.index = finger
-			touch.position = TAP_AT + FINGER_GAP * finger
-			touch.pressed = is_down
-			get_viewport().push_input(touch)
 
 
 func _ready_pulse() -> BallReadyPulse:

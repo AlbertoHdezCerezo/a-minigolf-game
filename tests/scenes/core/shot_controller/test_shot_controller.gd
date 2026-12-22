@@ -7,7 +7,7 @@ extends GdUnitTestSuite
 ## that moved meanwhile drops the shot. SHOT-01, SHOT-02, SHOT-03, SHOT-08, FLOW-03, DBG-01,
 ## ARC-12.
 
-const RouterFixture := preload("res://tests/utils/nodes/test_input_router_fixture.gd")
+const RouterFixture := preload("res://tests/lib/drag_input/test_drag_input_router_fixture.gd")
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
 const LEVEL_SCENE: PackedScene = preload("res://scenes/core/level/level.tscn")
 const PHONE: Vector2i = Vector2i(402, 874)
@@ -39,6 +39,7 @@ func before_test() -> void:
 	_router = auto_free(RouterFixture.new())
 	_router.config = InputConfig.new()
 	_screen.add_child(_router)
+	Draggable.connect_all_in(_level, _router)
 	_touch = FakeTouchScreen.new(_screen)
 	_controller = _level.get_node(^"%ShotController")
 	_controller.config = ShotConfig.new()

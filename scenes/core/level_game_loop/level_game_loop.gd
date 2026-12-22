@@ -1,7 +1,8 @@
 class_name LevelGameLoop
 extends Loop
 ## The game's flow while a level is played: it starts with the ball on the tee, puts it back
-## there on request or when it is lost, and ends when the ball is holed. It tells a
+## there when its controller asks or when it is lost, and ends when the ball is holed. Its
+## controller's router feeds the drags of the level. It tells a
 ## LevelGameState what the ball, the cup and the level report, and acts when the status
 ## changes. A ball that comes to rest ready for a shot shows its ready pulse. FLOW-01,
 ## FLOW-02, FLOW-03, FLOW-04, BALL-09, ARC-14.
@@ -11,10 +12,6 @@ signal status_changed(status: LevelGameState.Status)
 
 ## How the loop ends: the ball was holed (FLOW-02).
 const HOLED: StringName = &"holed"
-## The input action that resets the hole (FLOW-03).
-const RESET_ACTION: StringName = &"reset"
-## How many fingers tap to reset the hole on a touch screen (FLOW-03).
-const RESET_FINGERS: int = 2
 
 ## A short wait after holing out, so the cup's drop sound can play (BALL-06).
 @export_range(0.0, 3.0, 0.1, "suffix:s") var hole_out_delay: float = 1.0
@@ -24,7 +21,7 @@ var _state: LevelGameState = LevelGameState.new()
 var _drops: int = 0
 
 @onready var _level: Level = %Level
-@onready var _tap_detector: TapDetector = %TapDetector
+@onready var _controller: LevelGameController = %LevelGameController
 
 
 func _ready() -> void:
@@ -34,13 +31,8 @@ func _ready() -> void:
 	_level.course.cup.ball_left.connect(_state.ball_left_cup.unbind(1))
 	_level.ball_fell_out.connect(_state.ball_fell_out)
 	_state.changed.connect(_on_state_changed)
-	_tap_detector.tapped.connect(_on_tap_detector_tapped)
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(RESET_ACTION):
-		reset()
-		get_viewport().set_input_as_handled()
+	_controller.reset_requested.connect(reset)
+	Draggable.connect_all_in(_level, _controller.drag_input_router)
 
 
 func _start(_data: Dictionary) -> void:
@@ -74,11 +66,6 @@ func _on_state_changed(status: LevelGameState.Status) -> void:
 			_end_after_the_drop()
 		_:
 			pass
-
-
-func _on_tap_detector_tapped(finger_count: int) -> void:
-	if finger_count == RESET_FINGERS:
-		reset()
 
 
 ## Ends the loop once the drop has sounded. A reset in the meantime calls the end off.
