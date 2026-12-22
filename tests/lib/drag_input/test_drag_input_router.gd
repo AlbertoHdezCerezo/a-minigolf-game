@@ -1,15 +1,18 @@
 extends GdUnitTestSuite
-## InputRouter, driven with simulated touches on a clock the test sets: it hands each drag to
-## the Draggable that answers to it, cancels a drag that can't go on, turns taps off while a
-## drag is held, and measures the speed of a drag on release. SHOT-01, SCN-04, PLAT-01, ARC-11.
+## DragInputRouter, driven with simulated touches on a clock the test sets: it offers each
+## drag to the Draggables connected to it and the one that takes it follows it; it says what
+## the finger does even when nobody listens; it cancels a drag that can't go on, also when it
+## is turned off; it turns taps off while a drag is taken, and measures the speed of a drag
+## on release. SHOT-01, SCN-04, PLAT-01, ARC-11.
 
-const Fixture := preload("res://tests/utils/nodes/test_input_router_fixture.gd")
+const Fixture := preload("res://tests/lib/drag_input/test_drag_input_router_fixture.gd")
 const TapFixture := preload("res://tests/utils/nodes/test_tap_detector_fixture.gd")
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
 const TOLERANCE: float = 0.001
 ## Comfortably inside the double-press time, the tap time and the velocity window.
 const QUICK: float = 0.05
 const CENTRE: Vector2 = Vector2(200.0, 400.0)
+const OFFERED: StringName = &"offered"
 const STARTED: StringName = &"started"
 const MOVED: StringName = &"moved"
 const ENDED: StringName = &"ended"
@@ -78,6 +81,37 @@ func test_the_highest_priority_enabled_draggable_takes_the_drag() -> void:
 	assert_array(off).is_empty()
 
 
+func test_a_draggable_without_this_router_gets_no_drag() -> void:
+	var stranger := Draggable.new()
+	_game.add_child(stranger)
+	var events: Array[StringName] = _record(stranger)
+
+	_screen.press(0, CENTRE)
+	_screen.release(0)
+
+	assert_array(events).is_empty()
+
+
+func test_the_router_says_what_the_finger_does_when_nobody_takes_the_drag() -> void:
+	var events: Array[StringName] = []
+	var takers: Array[Draggable] = []
+	_router.drag_offered.connect(func(_drag: DragData) -> void: events.append(OFFERED))
+	_router.drag_started.connect(
+		func(drag: DragData) -> void:
+			events.append(STARTED)
+			takers.append(drag.taker)
+	)
+	_router.drag_moved.connect(func(_drag: DragData) -> void: events.append(MOVED))
+	_router.drag_ended.connect(func(_drag: DragData) -> void: events.append(ENDED))
+
+	_screen.press(0, CENTRE)
+	_screen.drag(0, CENTRE + Vector2(30.0, 0.0))
+	_screen.release(0)
+
+	assert_array(events).contains_exactly([OFFERED, STARTED, MOVED, ENDED])
+	assert_array(takers).contains_exactly([null])
+
+
 func test_a_drag_reports_how_far_it_moved() -> void:
 	var draggable: Draggable = _add_draggable(1)
 	var moves: Array[Vector2] = []
@@ -135,14 +169,14 @@ func test_a_touch_cancelled_by_the_system_cancels_the_drag() -> void:
 	assert_array(events).contains_exactly([STARTED, CANCELLED])
 
 
-func test_a_draggable_disabled_mid_drag_is_cancelled() -> void:
-	var draggable: Draggable = _add_draggable(1)
-	var events: Array[StringName] = _record(draggable)
+func test_a_router_turned_off_cancels_the_drag_and_reads_no_touch() -> void:
+	var events: Array[StringName] = _record(_add_draggable(1))
 	_screen.press(0, CENTRE)
 
-	draggable.enabled = false
+	_router.process_mode = Node.PROCESS_MODE_DISABLED
 	_screen.drag(0, CENTRE + Vector2(30.0, 0.0))
 	_screen.release(0)
+	_screen.press(0, CENTRE)
 
 	assert_array(events).contains_exactly([STARTED, CANCELLED])
 
@@ -237,6 +271,7 @@ func _add_draggable(press_count: int, priority: int = 0) -> Draggable:
 	draggable.press_count = press_count
 	draggable.priority = priority
 	_game.add_child(draggable)
+	draggable.router = _router
 	return draggable
 
 

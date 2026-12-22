@@ -1,21 +1,27 @@
 [gd_scene format=3 uid="uid://cuo1b240dlihk"]
 
-[ext_resource type="Script" path="res://utils/nodes/input_router.gd" id="1_router"]
+[ext_resource type="Script" path="res://lib/drag_input/drag_input_router.gd" id="1_router"]
 [ext_resource type="Resource" path="res://resources/core/input/input_config.tres" id="2_config"]
 [ext_resource type="Script" path="res://utils/nodes/tap_detector.gd" id="3_taps"]
 [ext_resource type="Script" path="res://scenes/core/level_game_loop/level_game_loop.gd" id="4_loop"]
 [ext_resource type="PackedScene" path="res://scenes/core/level/level.tscn" id="5_level"]
+[ext_resource type="Script" path="res://scenes/core/level_game_loop/level_game_controller.gd" id="6_controller"]
 
-[node name="LevelGameLoop" type="Node"]
+[node name="LevelGameLoop" type="Node" node_paths=PackedStringArray("controller")]
 script = ExtResource("4_loop")
+controller = NodePath("LevelGameController")
 
-[node name="InputRouter" type="Node" parent="."]
+[node name="LevelGameController" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("6_controller")
+
+[node name="DragInputRouter" type="Node" parent="LevelGameController" node_paths=PackedStringArray("tap_detector")]
 unique_name_in_owner = true
 script = ExtResource("1_router")
 config = ExtResource("2_config")
 tap_detector = NodePath("../TapDetector")
 
-[node name="TapDetector" type="Node" parent="."]
+[node name="TapDetector" type="Node" parent="LevelGameController"]
 unique_name_in_owner = true
 script = ExtResource("3_taps")
 config = ExtResource("2_config")

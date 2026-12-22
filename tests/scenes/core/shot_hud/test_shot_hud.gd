@@ -5,7 +5,7 @@ extends GdUnitTestSuite
 ## shows at once. Fade and dive times are zero, so every change lands at once. SHOT-04,
 ## SHOT-07, DBG-01, ARC-13.
 
-const RouterFixture := preload("res://tests/utils/nodes/test_input_router_fixture.gd")
+const RouterFixture := preload("res://tests/lib/drag_input/test_drag_input_router_fixture.gd")
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
 const LEVEL_SCENE: PackedScene = preload("res://scenes/core/level/level.tscn")
 const PHONE: Vector2i = Vector2i(402, 874)
@@ -38,6 +38,7 @@ func before_test() -> void:
 	var router: RouterFixture = auto_free(RouterFixture.new())
 	router.config = InputConfig.new()
 	_screen.add_child(router)
+	Draggable.connect_all_in(_level, router)
 	_touch = FakeTouchScreen.new(_screen)
 
 

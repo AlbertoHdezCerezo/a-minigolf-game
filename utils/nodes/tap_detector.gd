@@ -3,7 +3,7 @@ extends Node
 ## Reports a quick tap of two or more fingers: every finger lifted within
 ## [member InputConfig.tap_time] of the first press, none moved past
 ## [member InputConfig.tap_distance]. Watches touches without taking them, so drags still reach
-## the InputRouter, which turns this off while a Draggable holds a drag. One per game.
+## the DragInputRouter, which turns this off while a drag is taken.
 ## FLOW-03, DBG-01, ARC-11.
 
 ## A tap with [param finger_count] fingers, two or more.
@@ -35,6 +35,13 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag:
 		var motion := event as InputEventScreenDrag
 		_on_finger_moved(motion.index, motion.position)
+
+
+func _notification(what: int) -> void:
+	# Turned off by a parent: the fingers it followed are forgotten.
+	if what == NOTIFICATION_DISABLED:
+		_starts.clear()
+		_can_be_tap = false
 
 
 ## Seconds on a steady clock. A test double replaces it to control time.

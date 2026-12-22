@@ -5,7 +5,7 @@ extends GdUnitTestSuite
 ## the HUD is put away when the pop is over or the shot is dropped. Fade times are zero, so
 ## every change lands at once. SHOT-08, ART-04, ARC-13.
 
-const RouterFixture := preload("res://tests/utils/nodes/test_input_router_fixture.gd")
+const RouterFixture := preload("res://tests/lib/drag_input/test_drag_input_router_fixture.gd")
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
 const LEVEL_SCENE: PackedScene = preload("res://scenes/core/level/level.tscn")
 const PHONE: Vector2i = Vector2i(402, 874)
@@ -41,6 +41,7 @@ func before_test() -> void:
 	_router = auto_free(RouterFixture.new())
 	_router.config = InputConfig.new()
 	_screen.add_child(_router)
+	Draggable.connect_all_in(_level, _router)
 	_touch = FakeTouchScreen.new(_screen)
 
 

@@ -5,7 +5,7 @@ extends GdUnitTestSuite
 ## ARC-11.
 
 const Fixture := preload("res://tests/scenes/core/camera_rig/test_camera_rig_fixture.gd")
-const RouterFixture := preload("res://tests/utils/nodes/test_input_router_fixture.gd")
+const RouterFixture := preload("res://tests/lib/drag_input/test_drag_input_router_fixture.gd")
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
 const RIG_SCENE: PackedScene = preload("res://scenes/core/camera_rig/camera_rig.tscn")
 const COURSE_SCENE: PackedScene = preload("res://scenes/core/course/prototype_level.tscn")
@@ -184,6 +184,7 @@ func _add_router() -> RouterFixture:
 	var router: RouterFixture = auto_free(RouterFixture.new())
 	router.config = InputConfig.new()
 	_screen.add_child(router)
+	Draggable.connect_all_in(_screen, router)
 	return router
 
 
