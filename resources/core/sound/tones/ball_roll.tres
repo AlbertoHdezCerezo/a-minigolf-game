@@ -7,4 +7,4 @@
 [resource]
 script = ExtResource("1_script")
 sounds = Array[ExtResource("2_sound")]([ExtResource("s0")])
-min_contact_speed = 0.05
+min_contact_speed = 0.03
