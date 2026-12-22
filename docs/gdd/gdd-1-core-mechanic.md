@@ -494,7 +494,7 @@ tools/  docs/           scripts and documents, hidden from Godot with .gdignore
 - **Configs.** The script of a config goes with the scene it configures (`BallConfig` in `ball/`). Generic configs go in `utils/resources/`. The `.tres` files go in `resources/core/`.
 - **Utils.** Files are sorted by what they extend, with no folder per item; a shared prefix keeps a feature together (`occlusion_cutout_*`).
 - **One-way dependencies.** Core uses utils; utils never uses core or `scenes/`. Core never refers to `scenes/debug/`; the debug tools wrap the game instead (ARC-15). Tests check both rules.
-- **Type names.** `*Config` for values tuned live (extends `EditableConfig`), `*Data` for data that is authored or passed around, `*Controller` for nodes that turn input into actions. Pure logic is named after what it computes (`ShotMath`, `CameraFrameSettings`).
+- **Type names.** `*Config` for values tuned live (extends `EditableConfig`), `*Data` for data that is authored or passed around, `*Controller` for nodes that turn input into actions. Pure logic is named after what it computes (`CameraFrameSettings`).
 
 #### ARC-03 · Configs
 
@@ -860,18 +860,19 @@ const GROUP: StringName = &"draggables"
 Turns a pull-back on the ball into a shot (SHOT-01 to SHOT-03). `ShotController` listens to the ball's drag, measures the pull on the ball's horizontal plane, and shoots on release past the cancel distance.
 
 ```gdscript
-class_name ShotMath
-extends RefCounted
-## Pure maths that turns a pull-back into a shot. SHOT-01, SHOT-02.
-
+class_name ShotController
+extends Node
 
 ## 0 up to the cancel distance, rising to 1 at the max-power distance, then staying at 1.
-static func power(pull_distance: float, config: ShotConfig) -> float:
-	var t: float = inverse_lerp(config.cancel_distance, config.max_power_distance, pull_distance)
-	return pow(clampf(t, 0.0, 1.0), config.power_exponent)
+static func power_at(pull_distance: float, shot_config: ShotConfig) -> float:
+	var share: float = inverse_lerp(
+		shot_config.cancel_distance, shot_config.max_power_distance, pull_distance
+	)
+	return pow(clampf(share, 0.0, 1.0), shot_config.power_exponent)
 ```
 
-- **`AimData`** is the shot being aimed: pull, direction, power, whether a release would shoot, and the velocity it would give.
+- **The shot's maths** are static functions of `ShotController`: whether a pull is armed, its power, and the velocity it gives. They need no scene, so tests call them directly.
+- **`AimData`** is the shot being aimed. It holds only the ball's centre, the pull and the config; direction, power, whether a release would shoot and the velocity are worked out from them, so they always agree.
 - **Signals.** `aim_started`, `aim_changed`, `aim_cancelled` and `shot_fired`. The HUD listens to them.
 - **Only at rest.** A drag that starts while the ball moves is ignored (SHOT-03).
 - **No predictor.** The path of a shot cannot be computed ahead (ARC-08), so the trajectory preview waits (DBG-03). The keyboard aim gives the controller exact shots instead (DBG-04).

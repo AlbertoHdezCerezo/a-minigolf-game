@@ -36,6 +36,28 @@ func _ready() -> void:
 	drag.drag_cancelled.connect(_on_drag_drag_cancelled)
 
 
+## Returns whether a release at [param pull_distance] metres shoots: past the cancel distance.
+static func is_armed_at(pull_distance: float, shot_config: ShotConfig) -> bool:
+	return pull_distance > shot_config.cancel_distance
+
+
+## Returns the power of a pull of [param pull_distance] metres: 0 up to the cancel distance,
+## rising to 1 at the max-power distance, then staying at 1. With a max-power distance tuned
+## down to the cancel distance or below it, every armed pull has full power.
+static func power_at(pull_distance: float, shot_config: ShotConfig) -> float:
+	if shot_config.max_power_distance <= shot_config.cancel_distance:
+		return 1.0 if is_armed_at(pull_distance, shot_config) else 0.0
+	var share: float = inverse_lerp(
+		shot_config.cancel_distance, shot_config.max_power_distance, pull_distance
+	)
+	return pow(clampf(share, 0.0, 1.0), shot_config.power_exponent)
+
+
+## Returns the velocity a shot along [param direction] gives the ball at [param power], 0 to 1.
+static func launch_velocity(direction: Vector3, power: float, shot_config: ShotConfig) -> Vector3:
+	return direction * power * shot_config.max_speed
+
+
 ## Drops the shot being aimed, if any (FLOW-03).
 func cancel() -> void:
 	if not _is_aiming:
@@ -81,12 +103,7 @@ func _update(screen_position: Vector2) -> bool:
 	if camera == null:
 		return false
 	var centre: Vector3 = ball.global_position
+	_aim.config = config
 	_aim.ball_position = centre
-	_aim.pointer_position = ScreenProjection.screen_to_world(camera, screen_position, centre.y)
-	_aim.pull = _aim.pointer_position - centre
-	var pull_distance: float = _aim.pull.length()
-	_aim.direction = -_aim.pull.normalized()
-	_aim.is_armed = ShotMath.is_armed(pull_distance, config)
-	_aim.power = ShotMath.power(pull_distance, config)
-	_aim.velocity = ShotMath.launch_velocity(_aim.direction, _aim.power, config)
+	_aim.pull = ScreenProjection.screen_to_world(camera, screen_position, centre.y) - centre
 	return true
