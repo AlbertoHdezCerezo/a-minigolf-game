@@ -65,6 +65,13 @@ func test_the_arrow_is_barely_there_at_the_cancel_distance() -> void:
 	assert_float(_layout.arrow_length).is_equal_approx(0.005, TOLERANCE)
 
 
+func test_the_dot_stops_at_the_max_power_distance() -> void:
+	_layout.update(_aim(Vector3(2.0, 0.0, 0.0)), _shot_config, _config)
+
+	assert_vector(_layout.pointer).is_equal_approx(Vector2(0.5, 0.0), _within())
+	assert_float(_layout.line_length).is_equal_approx(0.4, TOLERANCE)
+
+
 func test_the_arrow_stops_growing_at_the_max_power_distance() -> void:
 	_layout.update(_aim(Vector3(0.5, 0.0, 0.0)), _shot_config, _config)
 	var at_full_power: float = _layout.arrow_length

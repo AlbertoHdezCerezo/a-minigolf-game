@@ -8,7 +8,8 @@ extends RefCounted
 var is_armed: bool = false
 ## The radius of the cancel circle.
 var cancel_radius: float = 0.0
-## From the ball to the pointer.
+## From the ball to where the dot is drawn: at the pointer, and no further from the ball than
+## the max-power distance, however far the pointer goes.
 var pointer: Vector2 = Vector2.ZERO
 ## Unit vector from the ball to the pointer. Points right while the pointer is on the ball.
 var pull_direction: Vector2 = Vector2.RIGHT
@@ -43,6 +44,9 @@ func update(aim: AimData, shot_config: ShotConfig, config: ShotHudConfig) -> voi
 	pointer = Vector2(aim.pull.x, aim.pull.z)
 	var pull_distance: float = pointer.length()
 	pull_direction = pointer / pull_distance if pull_distance > 0.0 else Vector2.RIGHT
+	# Pulling further adds no power, so the dot stops where full power is reached.
+	pull_distance = minf(pull_distance, maxf(shot_config.max_power_distance, cancel_radius))
+	pointer = pull_direction * pull_distance
 	shot_direction = -pull_direction
 	line_start = pull_direction * cancel_radius
 	line_length = maxf(pull_distance - cancel_radius, 0.0)
