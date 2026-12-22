@@ -1177,14 +1177,27 @@ async function start(renderer, canvas) {
 
 	// ---- A change of language: the notebook turns once around itself (language.js) ----
 
+	// It does not stop flat: it arrives with a little speed left, swings past the full turn and
+	// settles back.
 	const SPIN_SECONDS = 1.05;
-	let spin = SPIN_SECONDS;
+	const SPIN_OVERSHOOT = 0.09; // how far past the full turn it swings, in radians
+	const SPIN_SETTLE_SECONDS = 0.6; // the swing back, after the turn
+	const SPIN_SWINGS = 2; // half swings in the settle: past the turn, then a little short of it
+	const SPIN_END = SPIN_SECONDS + SPIN_SETTLE_SECONDS;
+	// The settle is a damped swing that starts at the full turn with the speed the turn ends at,
+	// and is back on it, all but still, when its time is up.
+	const settleRate = (SPIN_SWINGS * Math.PI) / SPIN_SETTLE_SECONDS;
+	const settleDamping = 4 / SPIN_SETTLE_SECONDS;
+	const settleSwing = (since) => (Math.exp(-settleDamping * since) * Math.sin(settleRate * since)) / settleRate;
+	// The speed, in radians a second, that makes the swing's furthest point SPIN_OVERSHOOT.
+	const arriveSpeed = SPIN_OVERSHOOT / settleSwing(Math.atan2(settleRate, settleDamping) / settleRate);
+	let spin = SPIN_END;
 	let spinTurn = 0; // the turn so far, in radians
 	let spinLift = 0; // it rises off the desk to turn, and lands again
 	let repaint = null; // new text, waiting for the notebook to show its back
 	new MutationObserver(function () {
 		// The turn begins once the new pages are ready (paint): nothing heavy is left to do in it.
-		if ('flipping' in body.dataset && spin >= SPIN_SECONDS && !reducedMotion.matches) {
+		if ('flipping' in body.dataset && spin >= SPIN_END && !reducedMotion.matches) {
 			turnAfterPaint = true;
 		}
 	}).observe(body, { attributes: true, attributeFilter: ['data-flipping'] });
@@ -1203,13 +1216,16 @@ async function start(renderer, canvas) {
 	new MutationObserver(arrive).observe(body, { attributes: true, attributeFilter: ['data-manual'] });
 
 	function turnAround(seconds) {
-		if (spin >= SPIN_SECONDS) {
+		if (spin >= SPIN_END) {
 			return false;
 		}
-		spin = Math.min(SPIN_SECONDS, spin + seconds);
-		const done = spin >= SPIN_SECONDS;
-		const along = spin / SPIN_SECONDS;
-		spinTurn = done ? 0 : ease(along) * Math.PI * 2;
+		spin = Math.min(SPIN_END, spin + seconds);
+		const done = spin >= SPIN_END;
+		const along = Math.min(1, spin / SPIN_SECONDS);
+		// The eased turn, bent to end at arriveSpeed and not at rest; then the settle.
+		const arriving = ((arriveSpeed * SPIN_SECONDS) / (Math.PI * 2)) * along ** 3 * (along - 1);
+		const settling = arriveSpeed * settleSwing(Math.max(0, spin - SPIN_SECONDS));
+		spinTurn = done ? 0 : (ease(along) + arriving) * Math.PI * 2 + settling;
 		spinLift = done ? 0 : Math.sin(along * Math.PI) ** 2 * 0.7;
 		pivot.rotation.z = spinTurn;
 		if (done) {
@@ -1280,7 +1296,7 @@ async function start(renderer, canvas) {
 		// The pencil is loose in the wire: as the view leans one end dips, and it rolls a little.
 		pencil.rotation.y = (PENCIL_DIP * (eye.x - home.x)) / reach;
 		pencil.rotation.x = PENCIL_FACE + (PENCIL_ROLL * (eye.z - home.z)) / reach;
-		return before !== cardPeek + cardOut + cardSlip || spin < SPIN_SECONDS;
+		return before !== cardPeek + cardOut + cardSlip || spin < SPIN_END;
 	}
 
 	// ---- The moving blueprints ----
@@ -1292,7 +1308,7 @@ async function start(renderer, canvas) {
 		}
 		// Each redraw sends a whole page to the graphics card: not while the notebook or the card
 		// turns, which would stutter.
-		if (spin < SPIN_SECONDS || (cardOut > 0 && cardOut < 1)) {
+		if (spin < SPIN_END || (cardOut > 0 && cardOut < 1)) {
 			return false;
 		}
 		// Once the game runs it gets the frames: the blueprints only move under the pointer.
@@ -1321,10 +1337,41 @@ async function start(renderer, canvas) {
 		}
 	}
 
+	// ---- At rest: with no pointer on it, the view sways a very little, one way and the other ----
+	// It is the pointer's own lean, by a pointer that is not there, so the view glides between the
+	// two with no jump.
+
+	const SWAY_LEAN = 0.05; // how far, as a share of the lean to a pointer at the notebook's edge
+	const SWAY_SECONDS = 10; // one way and back
+	const SWAY_FADE = 1.2; // how fast it comes in at rest and goes under the pointer, per second
+	let swayClock = 0;
+	let swayStrength = 0; // 0..1
+
+	// How far the view sways now. While the notebook is busy (it comes in, turns around or turns a
+	// page) the sway holds where it is, and goes on after.
+	function swayBy(seconds, busy) {
+		if (reducedMotion.matches) {
+			swayStrength = 0;
+			return 0;
+		}
+		if (!busy) {
+			// Not under the pointer, not with the card out, and not once the game runs: it gets the frames.
+			const wanted = leaning || cardOut > 0 || 'started' in body.dataset ? 0 : 1;
+			swayStrength += (wanted - swayStrength) * (1 - Math.exp(-SWAY_FADE * seconds));
+			if (Math.abs(wanted - swayStrength) < 1e-3) {
+				swayStrength = wanted;
+			}
+			swayClock = (swayClock + seconds) % SWAY_SECONDS;
+		}
+		return SWAY_LEAN * swayStrength * Math.sin((swayClock / SWAY_SECONDS) * Math.PI * 2);
+	}
+
 	// ---- Frames ----
-	// Drawn only when something moved, so a resting notebook costs the game nothing.
+	// Drawn only when something moved. Once the game runs the sway stops, so a resting notebook
+	// costs the game nothing.
 
 	const pointer = new Vector2();
+	let leaning = false; // the pointer is on the notebook or the card
 	let changed = true;
 	let last = performance.now();
 
@@ -1340,8 +1387,9 @@ async function start(renderer, canvas) {
 		changed = false;
 		moving = enter(seconds) || moving;
 		moving = turnAround(seconds) || moving;
-		moving = turnPages(seconds) || moving;
-		if (repaint && (spin >= SPIN_SECONDS || spin / SPIN_SECONDS > 0.47)) {
+		const turning = turnPages(seconds);
+		moving = turning || moving;
+		if (repaint && spin / SPIN_SECONDS > 0.47) {
 			repaint();
 			repaint = null;
 			moving = true;
@@ -1351,7 +1399,9 @@ async function start(renderer, canvas) {
 		// The view leans toward a pointer on the notebook or the card, for depth (not for whoever
 		// asked for less motion).
 		const lean = reducedMotion.matches ? 0 : 1;
-		eyeTarget.set(home.x + pointer.x * 3.4 * lean, home.y, home.z + pointer.y * 3 * lean);
+		const sway = swayBy(seconds, entrance < ENTRANCE_END || spin < SPIN_END || turning);
+		eyeTarget.set(home.x + (pointer.x + sway) * 3.4 * lean, home.y, home.z + pointer.y * 3 * lean);
+		moving = sway !== 0 || moving;
 		if (eye.distanceToSquared(eyeTarget) > 1e-7) {
 			eye.lerp(eyeTarget, 1 - Math.exp(-3.7 * seconds));
 			moving = true;
@@ -1396,7 +1446,8 @@ async function start(renderer, canvas) {
 		const box = canvas.getBoundingClientRect();
 		hovered = true;
 		// The view leans only while the pointer is on the notebook or the card: off them, it rests.
-		if (event.target.closest('#manual, #card')) {
+		leaning = Boolean(event.target.closest('#manual, #card'));
+		if (leaning) {
 			pointer.set(((event.clientX - box.left) / box.width) * 2 - 1, ((event.clientY - box.top) / box.height) * 2 - 1);
 		} else {
 			pointer.set(0, 0);
@@ -1404,6 +1455,7 @@ async function start(renderer, canvas) {
 	});
 	function rest() {
 		hovered = false;
+		leaning = false;
 		pointer.set(0, 0);
 	}
 	desk.addEventListener('pointerleave', rest);
