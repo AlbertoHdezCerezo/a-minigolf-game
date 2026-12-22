@@ -49,6 +49,15 @@ func test_a_press_alone_shows_nothing() -> void:
 	assert_bool(_hud.visible).is_false()
 
 
+func test_a_move_too_short_to_be_a_pull_shows_and_plays_nothing() -> void:
+	_hud.config.show_distance = 0.02
+
+	_pull_back(Vector3.RIGHT * 0.01)
+
+	assert_bool(_hud.visible).is_false()
+	assert_bool(_sound(^"ShowSound").playing).is_false()
+
+
 func test_the_first_move_shows_the_hud_at_the_balls_centre() -> void:
 	_pull_back(Vector3.RIGHT * 0.03)
 

@@ -2,10 +2,11 @@ class_name ShotHud
 extends Node3D
 ## The aiming HUD around the ball: cancel circle, drag dot and dashed line, direction arrow and
 ## power arc, flat in a horizontal plane through the ball's centre. It places its parts and
-## fades them; each part draws and animates itself. A press shows nothing until the pointer
-## moves, and the HUD fades out where the shot was taken. It plays a sound when it shows and
-## each time the pull crosses the cancel circle. Its shadow is a dark copy of each part, drawn
-## flat on the ground where the sun would throw it. SHOT-04, SHOT-05, SHOT-06, SHOT-07, ARC-13.
+## fades them; each part draws and animates itself. A press shows nothing until the pull is
+## long enough to be one, and the HUD fades out where the shot was taken. It plays a sound when
+## it shows and each time the pull crosses the cancel circle. A shadow copy of each part can be
+## drawn flat on the ground where the sun would throw it. SHOT-04, SHOT-05, SHOT-06, SHOT-07,
+## ARC-13.
 
 ## The look of every part, applied again whenever it changes (DBG-01).
 @export var config: ShotHudConfig
@@ -49,7 +50,7 @@ func _ready() -> void:
 
 
 func _on_shot_aim_started(_aim: AimData) -> void:
-	# Nothing shows until the pointer moves: a tap never flashes the HUD.
+	# Nothing shows until the pull is long enough: a tap never flashes the HUD.
 	_is_shown = false
 	_fade_to(0.0, 0.0)
 	for part: ShotHudPart in _parts:
@@ -57,6 +58,8 @@ func _on_shot_aim_started(_aim: AimData) -> void:
 
 
 func _on_shot_aim_changed(aim: AimData) -> void:
+	if not _is_shown and aim.pull.length() < config.show_distance:
+		return  # too short to be a pull yet: a click shows and plays nothing
 	_draw_aim(aim)
 	if not _is_shown:
 		_is_shown = true
