@@ -1,39 +1,53 @@
 class_name ShotHudConfig
 extends EditableConfig
 ## The look of the shot HUD: cancel circle, drag line and dot, direction arrow and power arc,
-## read by ShotHud. Sizes are in metres on the ball's plane. SHOT-04, SHOT-05, SHOT-06, SHOT-07.
+## read by ShotHud and its parts. Sizes are in metres on the ball's plane. SHOT-04, SHOT-05,
+## SHOT-06, SHOT-07.
 
 @export_group("General")
 ## Colour of every part of the HUD: its own, not the biome's (ART-01).
 @export var color: Color = Color.WHITE
 ## Whether the HUD casts shadows on the hole.
-@export var casts_shadows: bool = false
-## Height of the HUD above the floor under the ball.
+@export var casts_shadows: bool = true
+## Height of the HUD above the ball's centre.
 @export_range(0.0, 0.05, 0.0005, "suffix:m") var height_offset: float = 0.002
 ## Time the HUD takes to appear.
 @export_range(0.0, 1.0, 0.01, "suffix:s") var fade_in_time: float = 0.12
 ## Time the HUD takes to disappear.
 @export_range(0.0, 1.0, 0.01, "suffix:s") var fade_out_time: float = 0.2
 
+## Time the HUD takes to turn from faint to solid, and back, as the pull crosses the circle.
+@export_range(0.0, 1.0, 0.01, "suffix:s") var arm_blend_time: float = 0.1
+
 @export_group("Cancel circle")
 ## Width of the circle's line.
-@export_range(0.0, 0.05, 0.0005, "suffix:m") var circle_width: float = 0.004
-## Opacity of the circle while a release would cancel the shot.
-@export_range(0.0, 1.0, 0.01) var circle_opacity_idle: float = 0.4
-## Opacity of the circle once a release would shoot.
+@export_range(0.0, 0.05, 0.0005, "suffix:m") var circle_width: float = 0.006
+## Opacity of the circle and the dot while a release would cancel the shot.
+@export_range(0.0, 1.0, 0.01) var circle_opacity_idle: float = 0.8
+## Opacity of the circle and the dot once a release would shoot.
 @export_range(0.0, 1.0, 0.01) var circle_opacity_armed: float = 1.0
+## Height of the wave that runs round the circle when the pull crosses it.
+@export_range(0.0, 0.05, 0.0005, "suffix:m") var wave_height: float = 0.005
+## Time the wave takes to die away.
+@export_range(0.0, 2.0, 0.01, "suffix:s") var wave_time: float = 0.5
+## How tightly the wave ripples: crests per radian round the circle.
+@export_range(0.0, 20.0, 0.5) var wave_ripples: float = 5.0
+## How many crests pass a point of the circle while the wave lasts.
+@export_range(0.0, 10.0, 0.25) var wave_travel: float = 1.75
+## How fast the wave weakens away from where the pull crossed: 0 shakes the whole circle alike.
+@export_range(0.0, 4.0, 0.05) var wave_falloff: float = 0.5
 
 @export_group("Drag line and dot")
-## Width of the dashed line from the ball to the finger.
+## Width of the dashed line from the circle to the finger.
 @export_range(0.0, 0.05, 0.0005, "suffix:m") var line_width: float = 0.004
 ## Length of one dash.
 @export_range(0.001, 0.1, 0.001, "suffix:m") var dash_length: float = 0.015
 ## Gap between two dashes.
 @export_range(0.0, 0.1, 0.001, "suffix:m") var dash_gap: float = 0.01
-## Speed at which the dashes flow along the line.
+## Speed at which the dashes flow along the line, toward the ball.
 @export_range(-1.0, 1.0, 0.005, "suffix:m/s") var dash_flow_speed: float = 0.05
 ## Opacity of the line.
-@export_range(0.0, 1.0, 0.01) var line_opacity: float = 0.8
+@export_range(0.0, 1.0, 0.01) var line_opacity: float = 1.0
 ## Radius of the dot under the finger.
 @export_range(0.0, 0.05, 0.0005, "suffix:m") var dot_radius: float = 0.008
 
@@ -44,13 +58,11 @@ extends EditableConfig
 @export_range(0.0, 0.2, 0.001, "suffix:m") var arrow_head_width: float = 0.03
 ## Length of the arrow's head.
 @export_range(0.0, 0.2, 0.001, "suffix:m") var arrow_head_length: float = 0.03
-## Length of the arrow at the lowest power.
-@export_range(0.0, 1.0, 0.005, "suffix:m") var arrow_min_length: float = 0.06
-## Length of the arrow at full power.
-@export_range(0.0, 2.0, 0.005, "suffix:m") var arrow_max_length: float = 0.4
+## Time the arrow takes to pop in and to shrink away.
+@export_range(0.0, 1.0, 0.01, "suffix:s") var arrow_pop_time: float = 0.18
+## How far the arrow bounces past its length as it pops: 0 is no bounce.
+@export_range(0.0, 4.0, 0.05) var arrow_pop_overshoot: float = 1.7
 
 @export_group("Power arc")
 ## Width of the power arc.
-@export_range(0.0, 0.05, 0.0005, "suffix:m") var arc_width: float = 0.006
-## Opacity of the arc's track, the part not yet filled by power.
-@export_range(0.0, 1.0, 0.01) var arc_track_opacity: float = 0.25
+@export_range(0.0, 0.05, 0.0005, "suffix:m") var arc_width: float = 0.008
