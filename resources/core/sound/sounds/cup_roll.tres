@@ -11,3 +11,4 @@ volume_min_db = -26.0
 volume_max_db = -8.0
 pitch_min = 0.85
 pitch_max = 1.25
+fade_out_time = 0.06
