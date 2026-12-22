@@ -35,15 +35,15 @@ extends EditableConfig
 ## on it.
 @export_range(0.0, 1.0, 0.01) var circle_opacity_armed: float = 0.4
 ## Height of the wave that runs round the circle when the pull crosses it.
-@export_range(0.0, 0.05, 0.0005, "suffix:m") var wave_height: float = 0.005
+@export_range(0.0, 0.05, 0.0005, "suffix:m") var wave_height: float = 0.012
 ## Time the wave takes to die away.
-@export_range(0.0, 2.0, 0.01, "suffix:s") var wave_time: float = 0.5
+@export_range(0.0, 2.0, 0.01, "suffix:s") var wave_time: float = 0.7
 ## How tightly the wave ripples: crests per radian round the circle.
 @export_range(0.0, 20.0, 0.5) var wave_ripples: float = 5.0
 ## How many crests pass a point of the circle while the wave lasts.
 @export_range(0.0, 10.0, 0.25) var wave_travel: float = 1.75
 ## How fast the wave weakens away from where the pull crossed: 0 shakes the whole circle alike.
-@export_range(0.0, 4.0, 0.05) var wave_falloff: float = 0.5
+@export_range(0.0, 4.0, 0.05) var wave_falloff: float = 0.3
 
 @export_group("Drag line and dot")
 ## Width of the dashed line from the circle to the finger.
