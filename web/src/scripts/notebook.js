@@ -1301,7 +1301,8 @@ async function start(renderer, canvas) {
 
 	// ---- The moving blueprints ----
 
-	let hovered = false;
+	let hovered = false; // the pointer is on the desk
+	let leaning = false; // and on the notebook or the card
 	function blueprintsInView() {
 		if (!live || live.busy || sheets.some((sheet) => sheet.turned !== sheet.target)) {
 			return false;
@@ -1341,9 +1342,10 @@ async function start(renderer, canvas) {
 	// It is the pointer's own lean, by a pointer that is not there, so the view glides between the
 	// two with no jump.
 
-	const SWAY_LEAN = 0.05; // how far, as a share of the lean to a pointer at the notebook's edge
+	const SWAY_LEAN = 0.08; // how far, as a share of the lean to a pointer at the notebook's edge
 	const SWAY_SECONDS = 10; // one way and back
 	const SWAY_FADE = 1.2; // how fast it comes in at rest and goes under the pointer, per second
+	const SWAY_STOP = 6; // and how fast it goes once the game starts, which needs the frames
 	let swayClock = 0;
 	let swayStrength = 0; // 0..1
 
@@ -1355,10 +1357,11 @@ async function start(renderer, canvas) {
 			return 0;
 		}
 		if (!busy) {
-			// Not under the pointer, not with the card out, and not once the game runs: it gets the frames.
-			const wanted = leaning || cardOut > 0 || 'started' in body.dataset ? 0 : 1;
-			swayStrength += (wanted - swayStrength) * (1 - Math.exp(-SWAY_FADE * seconds));
-			if (Math.abs(wanted - swayStrength) < 1e-3) {
+			// Not under the pointer, not with the card out, and not once the game runs.
+			const started = 'started' in body.dataset;
+			const wanted = leaning || cardOut > 0 || started ? 0 : 1;
+			swayStrength += (wanted - swayStrength) * (1 - Math.exp(-(started ? SWAY_STOP : SWAY_FADE) * seconds));
+			if (Math.abs(wanted - swayStrength) < 0.01) {
 				swayStrength = wanted;
 			}
 			swayClock = (swayClock + seconds) % SWAY_SECONDS;
@@ -1371,7 +1374,6 @@ async function start(renderer, canvas) {
 	// costs the game nothing.
 
 	const pointer = new Vector2();
-	let leaning = false; // the pointer is on the notebook or the card
 	let changed = true;
 	let last = performance.now();
 
