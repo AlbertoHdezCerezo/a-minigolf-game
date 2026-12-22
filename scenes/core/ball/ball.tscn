@@ -91,5 +91,6 @@ target = NodePath("../Mesh")
 occluder_mask = 3
 
 [node name="OcclusionCutout" parent="." node_paths=PackedStringArray("probe") instance=ExtResource("2_cutout")]
+unique_name_in_owner = true
 config = ExtResource("3_cutout_config")
 probe = NodePath("../OcclusionProbe")

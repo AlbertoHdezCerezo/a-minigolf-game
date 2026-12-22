@@ -122,7 +122,7 @@ Below the lowest deck, the blocks fade into the sky behind them, as in IsoPutt (
 
 #### SCN-07 · Ball always visible
 
-When part of the hole stands between the ball and the camera, a circle around the ball makes that part see-through, with a thin ring marking its edge: an occlusion cutout. The player always sees the ball: at rest, rolling, or while turning the view. Only surfaces in front of the ball are cut; their shadows stay whole.
+When part of the hole stands between the ball and the camera, a circle around the ball makes that part see-through, with a thin ring marking its edge: an occlusion cutout. The player always sees the ball: at rest, rolling, or while turning the view. Only surfaces in front of the ball are cut; their shadows stay whole. A ball in the cup is the exception: the circle closes, and works again when the ball leaves the cup.
 
 ### 2.4 · Player mechanics
 
@@ -676,7 +676,7 @@ Keeps the ball visible when part of the hole stands between it and the camera (S
 
 - **Two nodes, two jobs.** `OcclusionProbe` tells whether its parent is hidden from the camera. `OcclusionCutout` opens a circle round its parent while its probe says so. Both are children of what must stay visible; the probe works on its own, and each is tested on its own.
 - **`OcclusionProbe`** takes its size from the mesh it must keep visible, so its parent needs to know nothing about it. It casts rays each physics step from the camera to the target's centre and rim, against the physics bodies of the hole. The target is hidden when a ray meets something higher than the target's top, so the floor and the low kerbs beside it never count.
-- **`OcclusionCutout`** is a small scene (`occlusion_cutout.tscn`: the node and its ring). When the probe's answer changes, a tween grows or shrinks the circle, over the config's fade time and along its curve. Each frame the cutout follows the target, tells the shaders what to cut and draws the ring. There is one cutout at a time: a second one in the tree is ignored, with a warning. A hidden cutout closes at once.
+- **`OcclusionCutout`** is a small scene (`occlusion_cutout.tscn`: the node and its ring). When the probe's answer changes, a tween grows or shrinks the circle, over the config's fade time and along its curve. Each frame the cutout follows the target, tells the shaders what to cut and draws the ring. There is one cutout at a time: a second one in the tree is ignored, with a warning. A hidden cutout closes at once. It can be switched off (`is_enabled`): it then closes with its fade and stays closed, whatever its probe says.
 - **`OcclusionCutoutParameters`** is the cutout as the shaders see it: the circle's centre and radius, and the height above which surfaces are cut. It owns the cutout's two global shader parameters and is the only one to write them (ARC-16).
 - **`occlusion_cutout.gdshaderinc`** is included by every surface that can hide something. Today that is the course's surface shader: floor, walls, cup and tee. The flag is left whole.
 - **Measured on the ground.** A surface is cut where it hides the ground within the radius of the target, and only if it is in front of the target and higher than its top, so the floor, the low kerbs beside the ball and whatever stands behind it stay. The opening is a circle lying on the floor, which the tilted camera shows as an ellipse. A tall block in front loses only the part that covers the ball's surroundings, not everything above the ball.
@@ -833,6 +833,7 @@ func reset() -> void
 ```
 
 - **Out of bounds.** A wide sensor lies below the course, its top at the course's out-of-bounds height. A ball that falls off the sides of the kicker, or short of the island green, drops into it, and `Level` sends `ball_fell_out`. Nothing is checked every frame.
+- **No cutout in the cup.** The cup hides a ball inside it, but nobody has to follow that ball. `Level` switches the ball's occlusion cutout off when the cup says the ball entered, and on again when it says the ball left: by lipping out or by a reset, which moves the ball out of the cup's sensor (SCN-07, ARC-07).
 - **Sensors see the ball.** The ball is on a physics layer of its own, `ball`, which only sensors look at: the cup's (ARC-05) and the level's.
 - **Any hole.** `Level` gets its course as a scene and its biome as a config, so the same scene plays any hole, and the Biome Lab uses it too.
 

@@ -2,8 +2,8 @@ class_name Level
 extends Node3D
 ## One hole in play: places the course, its biome, the ball, the camera, the shot and its HUD,
 ## and wires them. A wide sensor below the course says when the ball has fallen out. No rules
-## of its own: what the hole's status is and what happens next belong to LevelGameLoop. LVL-01,
-## FLOW-01, FLOW-03, FLOW-04, ARC-10.
+## of its own: what the hole's status is and what happens next belong to LevelGameLoop. A ball
+## in the cup gets no occlusion cutout. LVL-01, FLOW-01, FLOW-03, FLOW-04, SCN-07, ARC-10.
 
 ## The ball dropped below the course's out-of-bounds height (FLOW-04).
 signal ball_fell_out
@@ -42,6 +42,8 @@ func _ready() -> void:
 	_camera_rig.frame(_course.playing_bounds)
 	_place_out_of_bounds()
 	_out_of_bounds.body_entered.connect(_on_out_of_bounds_body_entered)
+	_course.cup.ball_entered.connect(_on_cup_ball_entered.unbind(1))
+	_course.cup.ball_left.connect(_on_cup_ball_left.unbind(1))
 	reset()
 
 
@@ -69,3 +71,12 @@ func _place_out_of_bounds() -> void:
 func _on_out_of_bounds_body_entered(body: Node3D) -> void:
 	if body == _ball:
 		ball_fell_out.emit()
+
+
+## The cup hides a ball inside it, but nobody has to follow that ball: no cutout there (SCN-07).
+func _on_cup_ball_entered() -> void:
+	_ball.set_cutout_enabled(false)
+
+
+func _on_cup_ball_left() -> void:
+	_ball.set_cutout_enabled(true)
