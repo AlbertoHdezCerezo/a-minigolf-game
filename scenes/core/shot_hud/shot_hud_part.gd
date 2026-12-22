@@ -28,7 +28,8 @@ func _ready() -> void:
 	_set_armed(0.0)
 
 
-## Applies the look: colour, whether a shadow copy shows, and what the part reads from [param config] (DBG-01).
+## Applies the look: colour, whether a shadow copy shows, and what the part reads from
+## [param config] (DBG-01).
 func apply(config: ShotHudConfig) -> void:
 	_config = config
 	var part_color: Color = config.shadow_color if is_shadow else config.color

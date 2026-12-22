@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## ShotController in the level, driven by fingers on a pretend touch screen: a pull-back past
 ## the cancel distance shoots the ball the other way, a release inside it cancels, a drag on a
-## moving ball does nothing, the ball is grabbed at least a fingertip wide, config changes
+## moving ball does nothing, a drag anywhere on screen aims like one on the ball, config changes
 ## apply at once, and a cancelled drag, a reset or a ball that moves drop the aim. SHOT-01,
 ## SHOT-02, SHOT-03, FLOW-03, DBG-01, ARC-12.
 
@@ -21,6 +21,7 @@ var _router: RouterFixture
 var _touch: FakeTouchScreen
 var _started: Array[Vector3] = []
 var _changed: Array[float] = []
+var _pulls: Array[Vector3] = []
 var _fired: Array[Vector3] = []
 var _cancels: Array[bool] = []
 
@@ -35,8 +36,6 @@ func before_test() -> void:
 	_router.config = InputConfig.new()
 	_screen.add_child(_router)
 	_touch = FakeTouchScreen.new(_screen)
-	var shot_drag: Draggable3D = _level.ball.get_node(^"%ShotDrag")
-	shot_drag.input_config = _router.config
 	_controller = _level.get_node(^"%ShotController")
 	_controller.config = ShotConfig.new()
 	_controller.config.cancel_distance = 0.08
@@ -45,10 +44,12 @@ func before_test() -> void:
 	_controller.config.max_speed = 4.0
 	_started = []
 	_changed = []
+	_pulls = []
 	_fired = []
 	_cancels = []
 	_controller.aim_started.connect(func(aim: AimData) -> void: _started.append(aim.pull))
 	_controller.aim_changed.connect(func(aim: AimData) -> void: _changed.append(aim.power))
+	_controller.aim_changed.connect(func(aim: AimData) -> void: _pulls.append(aim.pull))
 	_controller.shot_fired.connect(func(aim: AimData) -> void: _fired.append(aim.velocity))
 	_controller.aim_cancelled.connect(func() -> void: _cancels.append(true))
 
@@ -115,39 +116,24 @@ func test_a_drag_that_starts_while_the_ball_moves_does_nothing() -> void:
 	assert_array(_cancels).is_empty()
 
 
-func test_a_press_next_to_the_ball_within_a_fingertip_still_grabs_it() -> void:
-	var ball: Vector2 = _on_screen(_level.ball.global_position)
-	var edge: Vector2 = _on_screen(
-		_level.ball.global_position + _camera().global_basis.x * _level.ball.config.radius
-	)
-	var fingertip: float = _router.config.min_touch_size * PHONE.x / 2.0
-	var beside: Vector2 = ball + Vector2(0.9 * fingertip, 0.0)
+func test_a_drag_anywhere_on_screen_aims_by_how_far_it_moved() -> void:
+	var away: Vector3 = _level.ball.global_position + Vector3(0.4, 0.0, 0.3)
 
-	assert_float(ball.distance_to(beside)).is_greater(ball.distance_to(edge))
-	_touch.press(FINGER, beside)
+	_touch.press(FINGER, _on_screen(away))
+	_touch.drag(FINGER, _on_screen(away + Vector3.RIGHT * 0.3))
 
 	assert_int(_started.size()).is_equal(1)
+	assert_vector(_pulls[-1]).is_equal_approx(Vector3.RIGHT * 0.3, _within(TOLERANCE))
 
 
-func test_a_ball_bigger_than_a_fingertip_is_grabbed_out_to_its_edge() -> void:
-	_level.ball.config.set_value(&"radius", 0.3)
-	var ball: Vector2 = _on_screen(_level.ball.global_position)
-	var inside: Vector2 = _on_screen(_level.ball.global_position + _camera().global_basis.x * 0.27)
-	var fingertip: float = _router.config.min_touch_size * PHONE.x / 2.0
+func test_a_drag_away_from_the_ball_shoots_like_one_on_it() -> void:
+	var away: Vector3 = _level.ball.global_position + Vector3(0.4, 0.0, 0.3)
 
-	assert_float(ball.distance_to(inside)).is_greater(fingertip)
-	_touch.press(FINGER, inside)
-
-	assert_int(_started.size()).is_equal(1)
-
-
-func test_a_press_away_from_the_ball_does_not_aim() -> void:
-	_touch.press(FINGER, _on_screen(_level.ball.global_position) + Vector2(0.0, 200.0))
-	_touch.drag(FINGER, _on_screen(_level.ball.global_position) + Vector2(0.0, 300.0))
+	_touch.press(FINGER, _on_screen(away))
+	_touch.drag(FINGER, _on_screen(away + Vector3.RIGHT * 0.5))
 	_touch.release(FINGER)
 
-	assert_array(_started).is_empty()
-	assert_bool(_level.ball.is_at_rest).is_true()
+	assert_vector(_fired[0]).is_equal_approx(Vector3.LEFT * 4.0, _within(TOLERANCE))
 
 
 func test_a_changed_config_value_changes_the_next_shot() -> void:
