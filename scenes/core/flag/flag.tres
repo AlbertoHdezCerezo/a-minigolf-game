@@ -7,4 +7,6 @@ render_priority = 0
 shader = ExtResource("1_shader")
 shader_parameter/wave_frequency = 12.0
 shader_parameter/wave_speed = 6.0
-shader_parameter/wave_amplitude = 0.006
+shader_parameter/wave_amplitude = 0.009
+shader_parameter/droop = 0.9
+shader_parameter/lift_strength = 1.0

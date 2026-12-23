@@ -14,7 +14,7 @@ rings = 1
 [sub_resource type="PlaneMesh" id="PlaneMesh_cloth"]
 material = ExtResource("2_cloth")
 size = Vector2(0.085, 0.06)
-subdivide_width = 12
+subdivide_width = 24
 center_offset = Vector3(0.0425, 0, 0)
 orientation = 2
 

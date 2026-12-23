@@ -1,6 +1,8 @@
-// The flag's cloth in the biome's flag colour, bright whichever way it faces, turned to the wind
-// and waving in it (ART-01, ARC-05). The mesh is a plane facing +z with its pole edge at x = 0:
-// UV.x is 0 at the pole and 1 at the free edge, where the cloth narrows to a point.
+// The flag's cloth in the biome's flag colour, bright whichever way it faces. It shows the wind
+// (ART-01, ARC-05): it points the way the wind blows, hangs down the pole in still air, lifts
+// as the wind picks up and waves more the harder it blows. The mesh is a plane facing +z
+// with its pole edge at x = 0: UV.x is 0 at the pole and 1 at the free edge, where the cloth
+// narrows to a point.
 shader_type spatial;
 render_mode unshaded, cull_disabled;
 
@@ -14,13 +16,22 @@ global uniform float wind_strength;
 // Waves along the cloth, how fast they travel, and how far the free edge swings, in metres.
 uniform float wave_frequency = 12.0;
 uniform float wave_speed = 6.0;
-uniform float wave_amplitude = 0.006;
+uniform float wave_amplitude = 0.009;
+// How far the cloth hangs in still air: 0 stays level, 1 would hang straight down the pole
+// and show no cloth at all, so it stops short. And the wind that lifts it level.
+uniform float droop : hint_range(0.0, 0.95) = 0.9;
+uniform float lift_strength = 1.0;
 
 void vertex() {
 	float from_pole = UV.x;
 	float phase = from_pole * wave_frequency - TIME * wave_speed;
 	// A pennant: full height at the pole, a point at the free edge.
 	VERTEX.y *= 1.0 - from_pole;
+	// The cloth swings down round its pole edge, which stays on the pole.
+	float lift = clamp(wind_strength / max(lift_strength, 0.001), 0.0, 1.0);
+	float hang = (1.0 - lift) * droop * PI * 0.5;
+	VERTEX.y -= VERTEX.x * sin(hang);
+	VERTEX.x *= cos(hang);
 	float swing = wave_amplitude * wind_strength * from_pole;
 	VERTEX.z += sin(phase) * swing;
 
