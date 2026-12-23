@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "name": "Ember canyon",
+  "palette": {
+    "ground_top_color": "#FF9A3D",
+    "ground_lit_color": "#F2622B",
+    "ground_shade_color": "#A8322E",
+    "floor_top_color": "#FFD27A",
+    "floor_lit_color": "#F2A24B",
+    "floor_shade_color": "#C06A3C",
+    "wall_top_color": "#FFE9C2",
+    "wall_lit_color": "#F7D8A8",
+    "wall_shade_color": "#E3BD92",
+    "tee_color": "#FFE9C2",
+    "cup_color": "#5A1E3C",
+    "flag_color": "#7EE0D0",
+    "trail_color": "#F2A24B"
+  },
+  "sky": {
+    "top_color": "#2A1A1E",
+    "center_color": "#5A2E2A",
+    "bottom_color": "#2A1A1E",
+    "center_height": 0.5
+  },
+  "ambient": {
+    "light_direction_degrees": -22.5
+  },
+  "depth": {
+    "strength": 0.16,
+    "color": "#5A1E3C",
+    "top_height": 0.5,
+    "distance": 0.8
+  },
+  "sun": {
+    "elevation_degrees": 45.0,
+    "direction_degrees": -22.5,
+    "shadow_tint": "#B07090",
+    "shadow_strength": 1.0,
+    "shadow_blur": 0.0
+  },
+  "fog": {
+    "strength": 1.0,
+    "top": -0.1,
+    "bottom": -0.85
+  }
+}

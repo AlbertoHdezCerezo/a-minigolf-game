@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "name": "Coral cliff",
+  "palette": {
+    "ground_top_color": "#F7A07E",
+    "ground_lit_color": "#EC6F5E",
+    "ground_shade_color": "#B8477A",
+    "floor_top_color": "#86D2B6",
+    "floor_lit_color": "#62B09F",
+    "floor_shade_color": "#4E8F90",
+    "wall_top_color": "#FFF3E0",
+    "wall_lit_color": "#F2E2D0",
+    "wall_shade_color": "#DFCDC6",
+    "tee_color": "#FFF3E0",
+    "cup_color": "#2F5560",
+    "flag_color": "#FFCB3D",
+    "trail_color": "#62B09F"
+  },
+  "sky": {
+    "top_color": "#F0BE9A",
+    "center_color": "#F8E0C2",
+    "bottom_color": "#F0BE9A",
+    "center_height": 0.5
+  },
+  "ambient": {
+    "light_direction_degrees": -22.5
+  },
+  "depth": {
+    "strength": 0.16,
+    "color": "#7A3F9C",
+    "top_height": 0.5,
+    "distance": 0.8
+  },
+  "sun": {
+    "elevation_degrees": 45.0,
+    "direction_degrees": -22.5,
+    "shadow_tint": "#8FA8CC",
+    "shadow_strength": 1.0,
+    "shadow_blur": 0.0
+  },
+  "fog": {
+    "strength": 1.0,
+    "top": -0.1,
+    "bottom": -0.85
+  }
+}

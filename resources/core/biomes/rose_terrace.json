@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "name": "Rose terrace",
+  "palette": {
+    "ground_top_color": "#FBD3C9",
+    "ground_lit_color": "#F59C93",
+    "ground_shade_color": "#C9708F",
+    "floor_top_color": "#9ED9A4",
+    "floor_lit_color": "#6FBF8F",
+    "floor_shade_color": "#4E9C8C",
+    "wall_top_color": "#FFF7EE",
+    "wall_lit_color": "#F3E6E0",
+    "wall_shade_color": "#E2D2D6",
+    "tee_color": "#FFF7EE",
+    "cup_color": "#3E6B66",
+    "flag_color": "#FFC93D",
+    "trail_color": "#6FBF8F"
+  },
+  "sky": {
+    "top_color": "#BFE3DC",
+    "center_color": "#E9F4E6",
+    "bottom_color": "#BFE3DC",
+    "center_height": 0.5
+  },
+  "ambient": {
+    "light_direction_degrees": -22.5
+  },
+  "depth": {
+    "strength": 0.16,
+    "color": "#7A5AA8",
+    "top_height": 0.5,
+    "distance": 0.8
+  },
+  "sun": {
+    "elevation_degrees": 45.0,
+    "direction_degrees": -22.5,
+    "shadow_tint": "#9A8FD0",
+    "shadow_strength": 1.0,
+    "shadow_blur": 0.0
+  },
+  "fog": {
+    "strength": 1.0,
+    "top": -0.1,
+    "bottom": -0.85
+  }
+}
