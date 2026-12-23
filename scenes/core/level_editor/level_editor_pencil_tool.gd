@@ -49,6 +49,11 @@ var _picker: LevelEditorTilePicker
 var _pictured_biome: String = ""
 
 
+func _init(editor_session: LevelEditorSession) -> void:
+	super(editor_session)
+	has_picker = true
+
+
 ## The tiles of [param tileset] the picker shows: those of [param tile_kind], or of any
 ## kind when it is EVERY_KIND, whose name, id or kind's name holds [param text], whatever
 ## its case.
@@ -179,10 +184,6 @@ func placed_tile() -> LevelTile:
 	var tile: CourseTile = session.tileset.find(tile_id)
 	var sides: int = tile.wall_variants.get(variant, 0) if tile != null else 0
 	return LevelTile.new(tile_id, turns, GridSide.rotated(sides, turns))
-
-
-func has_picker() -> bool:
-	return true
 
 
 ## The tiles the picker lists: those the search finds among every kind, or those of the

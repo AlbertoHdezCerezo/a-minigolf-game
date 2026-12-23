@@ -103,10 +103,9 @@ func test_the_slider_follows_an_undo_and_a_drag_of_it_is_called_off_with_the_too
 
 	slider.drag_started.emit()
 	slider.value = 9.0
-	assert_bool(_tool.is_busy()).is_true()
-	_tool.cancel()
+	assert_bool(_tool.back_out()).is_true()
 
-	assert_bool(_tool.is_busy()).is_false()
+	assert_bool(_tool.back_out()).is_false()
 	assert_int(_session.level.ground_depth).is_equal(16)
 	assert_float(slider.value).is_equal(16.0)
 	assert_bool(_session.history.can_undo()).is_false()

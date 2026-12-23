@@ -47,6 +47,9 @@ const KIND_OBSTACLES: StringName = &"kind_obstacles"
 const STAR: StringName = &"star"
 const STAR_OFF: StringName = &"star_off"
 const PEN: StringName = &"pen"
+const CURVE: StringName = &"curve"
+const SLOPE: StringName = &"slope"
+const WIDTH: StringName = &"width"
 
 ## The side of the grid the icons are drawn on.
 const GRID_SIZE: float = 24.0
@@ -170,6 +173,9 @@ const SHAPES: Dictionary[StringName, String] = {
 		'<path stroke-width="2.4" d="M4 20l1.2-4.8L16.5 3.9a1.7 1.7 0 0 1 2.4 0l1.2 1.2'
 		+ 'a1.7 1.7 0 0 1 0 2.4L8.8 18.8z"/>'
 	),
+	CURVE: '<path stroke-width="2.2" d="M4 19C4 10 10 5 20 5"/>',
+	SLOPE: '<path stroke-width="2.2" d="M3 19h18M3 19L21 8v11"/>',
+	WIDTH: '<path stroke-width="2.2" d="M3 12h18M3 12l4-4M3 12l4 4M21 12l-4-4M21 12l-4 4"/>',
 }
 
 const _OPENING: String = (

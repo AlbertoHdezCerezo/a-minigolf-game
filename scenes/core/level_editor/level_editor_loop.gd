@@ -12,6 +12,10 @@ const CLOSED: StringName = &"closed"
 const LEVEL: StringName = &"level"
 ## How much darker than the rim of the sky the screen is round the phone while playing.
 const PLAY_SHADE: float = 0.35
+## How far over what they float above a tool's floating controls stand, in pixels.
+const FLOAT_RISE: float = 12.0
+## The least room left between what floats over the level and the edges of the screen.
+const FLOAT_MARGIN: float = 8.0
 const TILESET: CourseTileset = preload("res://resources/core/tilesets/course_tiles.tres")
 
 ## The level file the editor opens when it is started without a level: the person's own
@@ -27,6 +31,7 @@ var session: LevelEditorSession = LevelEditorSession.new(TILESET)
 var tools: Array[LevelEditorTool] = [
 	LevelEditorAreaTool.new(session),
 	LevelEditorPencilTool.new(session),
+	LevelEditorRampTool.new(session),
 	LevelEditorMoveTool.new(session),
 	LevelEditorGroundTool.new(session),
 ]
@@ -76,6 +81,8 @@ func _ready() -> void:
 	_view.view_changed.connect(_refresh_view_controls)
 	get_viewport().size_changed.connect(_on_size_changed)
 	session.history.changed.connect(_refresh_history)
+	# A change that is kept may move what floats over the level: a slider let go.
+	session.history.changed.connect(_marks_changed)
 	session.level_changed.connect(_refresh_layers)
 	session.active_layer_changed.connect(_refresh_layers)
 	session.active_layer_changed.connect(_refresh_cursor)
@@ -272,7 +279,9 @@ func pick_issue(index: int) -> void:
 
 ## Works with the tool at [param index] of `tools`.
 func pick_tool(index: int) -> void:
-	active_tool.cancel()
+	active_tool.back_out()
+	# Its floating controls go with it.
+	active_tool.floating = null
 	_is_pressing = false
 	active_tool = tools[clampi(index, 0, tools.size() - 1)]
 	var labels := PackedStringArray()
@@ -280,9 +289,10 @@ func pick_tool(index: int) -> void:
 	for tool: LevelEditorTool in tools:
 		labels.append(tool.get_label())
 		hints.append(tool.get_hint())
-	_hud.show_tools(labels, hints, tools.find(active_tool), active_tool.has_picker())
+	_hud.show_tools(labels, hints, tools.find(active_tool), active_tool.has_picker)
 	_hud.clear_options()
 	active_tool.add_options(_hud.options)
+	_hud.show_floating(active_tool.floating)
 	_marks_changed()
 	if is_running:
 		_show_pointer()
@@ -355,12 +365,66 @@ func _refresh_marks() -> void:
 	for cell: Vector3i in cells:
 		outlines.append(_view.cell_outline(Vector2i(cell.x, cell.y), cell.z))
 	var place: LevelEditorOverlay.NotePlace = active_tool.get_mark_note_place()
-	if place == LevelEditorOverlay.NotePlace.CHIP:
-		color = _hud.ink
 	if _picked_issue >= 0 and _picked_issue < issues.size():
 		place = LevelEditorOverlay.NotePlace.BESIDE
 	_hud.overlay.show_marks(outlines, color, note, place)
 	_refresh_selection()
+	_refresh_guides()
+	_place_floating()
+
+
+## Draws the picked tool's guides where its points of the world show on the screen.
+func _refresh_guides() -> void:
+	var outlines: Array[PackedVector2Array] = []
+	for outline: PackedVector3Array in active_tool.guide_outlines:
+		outlines.append(_on_screen(outline))
+	_hud.overlay.show_guides(
+		_on_screen(active_tool.guide_edges),
+		_on_screen(active_tool.guide_strong_edges),
+		outlines,
+		_on_screen(active_tool.guide_remove_at)
+	)
+	var areas: Array[PackedVector2Array] = []
+	for area: PackedVector3Array in active_tool.guide_areas:
+		areas.append(_on_screen(area))
+	var faint_areas: Array[PackedVector2Array] = []
+	for area: PackedVector3Array in active_tool.guide_faint_areas:
+		faint_areas.append(_on_screen(area))
+	_hud.overlay.show_guide_areas(areas, faint_areas)
+	_view.preview_ramp = active_tool.preview
+
+
+## Keeps the picked tool's floating controls over the points it names: centred on the
+## first, above the highest of them on the screen. Where the top bar leaves no room above,
+## they go under the lowest, and they never leave the screen.
+func _place_floating() -> void:
+	var control: Control = active_tool.floating
+	if control == null:
+		return
+	var over: PackedVector2Array = _on_screen(active_tool.floating_over)
+	control.visible = not over.is_empty()
+	if over.is_empty():
+		return
+	var top: float = over[0].y
+	var bottom: float = over[0].y
+	for point: Vector2 in over:
+		top = minf(top, point.y)
+		bottom = maxf(bottom, point.y)
+	control.reset_size()
+	var room: Rect2 = _hud.floating.get_rect().grow(-FLOAT_MARGIN)
+	room = room.grow_side(SIDE_TOP, -(LevelEditorHud.TOP + LevelEditorWidgets.BAR_SIZE))
+	var place := Vector2(over[0].x - control.size.x * 0.5, top - FLOAT_RISE - control.size.y)
+	if place.y < room.position.y:
+		place.y = bottom + FLOAT_RISE
+	var last: Vector2 = (room.end - control.size).max(room.position)
+	control.position = place.clamp(room.position, last).round()
+
+
+func _on_screen(points: PackedVector3Array) -> PackedVector2Array:
+	var seen := PackedVector2Array()
+	for point: Vector3 in points:
+		seen.append(_view.screen_position(point))
+	return seen
 
 
 ## The pointer over the level is the picked tool's; while the level is played it is the
@@ -509,6 +573,8 @@ func _on_pointer_moved(at: Vector2, is_alternate: bool) -> void:
 	if _is_pressing:
 		active_tool.drag(_view.grid_point_at(at), is_alternate)
 		_marks_changed()
+	elif active_tool.hover(_view.grid_point_at(at), is_alternate):
+		_marks_changed()
 
 
 func _on_pointer_released() -> void:
@@ -551,8 +617,8 @@ func _shade_round_the_phone() -> Color:
 
 
 ## Esc calls off the question the levels window asks, or closes that window, or stops a
-## play-test, or calls off the gesture in progress, or leaves the editor when there is none
-## of them.
+## play-test, or steps back out of what the picked tool is in the middle of, or leaves the
+## editor when there is none of them.
 func _on_close_requested() -> void:
 	if _levels.visible:
 		_levels.go_back()
@@ -562,9 +628,9 @@ func _on_close_requested() -> void:
 		_hud.biome_picker.set_open(false)
 	elif _biome_panel.visible:
 		_biome_panel.close_panel()
-	elif active_tool.is_busy():
+	elif active_tool.back_out():
 		_is_pressing = false
-		active_tool.cancel()
+		_marks_changed()
 	else:
 		close()
 

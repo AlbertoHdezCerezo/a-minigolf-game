@@ -46,7 +46,7 @@ func test_the_draw_and_erase_pills_show_which_is_on_and_erase_is_red() -> void:
 	assert_bool(erase.button_pressed).is_true()
 	assert_str(erase.key_hint).is_equal("Shift")
 	assert_bool(erase.on_color.is_equal_approx(LevelEditorLook.REMOVE)).is_true()
-	assert_bool(_tool.has_picker()).is_false()
+	assert_bool(_tool.has_picker).is_false()
 
 
 func test_a_tool_shows_a_cross_where_a_press_draws() -> void:
@@ -59,16 +59,23 @@ func test_a_tool_without_a_piece_to_turn_or_edges_ignores_both() -> void:
 	assert_int(_tool.edge_under(Vector2(0.4, 0.0))).is_equal(0)
 	assert_array(_tool.marked_cells()).is_empty()
 	assert_str(_tool.get_mark_note(3)).is_empty()
+	# Nor does it show anything of its own under a pointer that only moves.
+	assert_bool(_tool.hover(Vector2(0.4, 0.0), false)).is_false()
+	assert_int(_tool.guide_edges.size() + _tool.guide_strong_edges.size()).is_equal(0)
+	assert_array(_tool.guide_outlines).is_empty()
+	assert_array(_tool.guide_areas + _tool.guide_faint_areas).is_empty()
+	assert_int(_tool.guide_remove_at.size()).is_equal(0)
+	assert_object(_tool.preview).is_null()
+	assert_object(_tool.floating).is_null()
 
 
 func test_a_gesture_is_kept_on_release_as_one_step_of_undo() -> void:
 	_tool.press(Vector2.ZERO, false)
 	_tool.drag(Vector2(2.0, 0.0), false)
-	assert_bool(_tool.is_busy()).is_true()
-
+	# Esc would call the drag off; the release keeps it, and then Esc is not for the tool.
 	_tool.release()
 
-	assert_bool(_tool.is_busy()).is_false()
+	assert_bool(_tool.back_out()).is_false()
 	assert_int(_session.level.layers[0].tiles.size()).is_equal(3)
 	_session.undo()
 	assert_int(_session.level.layers[0].tiles.size()).is_equal(0)

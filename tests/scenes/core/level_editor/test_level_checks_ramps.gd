@@ -93,6 +93,45 @@ func test_a_ramp_from_a_side_of_several_tiles_joins_them_all() -> void:
 	assert_array(LevelChecks.run(level, TILESET)).is_empty()
 
 
+func test_a_side_is_free_for_a_ramp_when_its_tiles_are_open_there_and_none_lies_beyond() -> void:
+	var level: LevelData = _two_decks()
+	var row := Rect2i(0, 0, 2, 1)
+
+	# The two tiles of layer 0 as one: all four sides. One of them: not towards the other.
+	assert_int(LevelChecks.ramp_sides(level, TILESET, 0, row)).is_equal(GridSide.EVERY_SIDE)
+	assert_int(LevelChecks.ramp_sides(level, TILESET, 0, Rect2i(1, 0, 1, 1))).is_equal(
+		GridSide.NORTH | GridSide.EAST | GridSide.SOUTH
+	)
+	# A cell with no tile in it, another layer, no cells at all: no side.
+	assert_int(LevelChecks.ramp_sides(level, TILESET, 0, Rect2i(0, 0, 3, 1))).is_equal(0)
+	assert_int(LevelChecks.ramp_sides(level, TILESET, 1, row)).is_equal(0)
+	assert_int(LevelChecks.ramp_sides(level, TILESET, 0, Rect2i())).is_equal(0)
+	# A higher tile just across a side takes it with the ground under it, and only so.
+	level.set_tile(1, Vector2i(2, 0), LevelTile.new(&"floor"))
+	assert_int(LevelChecks.ramp_sides(level, TILESET, 0, row)).is_equal(
+		GridSide.EVERY_SIDE & ~GridSide.EAST
+	)
+	level.set_ground(Vector2i(2, 0), false)
+	assert_int(LevelChecks.ramp_sides(level, TILESET, 0, row)).is_equal(GridSide.EVERY_SIDE)
+
+
+func test_the_tiles_within_an_area_are_the_smallest_rectangle_round_them() -> void:
+	var level: LevelData = _two_decks()
+	level.set_tile(0, Vector2i(1, 2), LevelTile.new(&"floor"))
+
+	assert_that(LevelChecks.tiles_within(level, TILESET, 0, Rect2i(-3, -3, 9, 9))).is_equal(
+		Rect2i(0, 0, 2, 3)
+	)
+	assert_that(LevelChecks.tiles_within(level, TILESET, 0, Rect2i(1, 0, 4, 1))).is_equal(
+		Rect2i(1, 0, 1, 1)
+	)
+	(
+		assert_bool(LevelChecks.tiles_within(level, TILESET, 3, Rect2i(0, 0, 2, 1)).has_area())
+		. is_false()
+	)
+	assert_bool(LevelChecks.tiles_within(level, TILESET, 0, Rect2i()).has_area()).is_false()
+
+
 ## A tee and a floor on layer 0, and a cup on layer 3 three tiles to the east.
 func _two_decks() -> LevelData:
 	var level := LevelData.new()

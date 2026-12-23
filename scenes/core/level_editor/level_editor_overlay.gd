@@ -1,9 +1,9 @@
 class_name LevelEditorOverlay
 extends Control
 ## What the editor draws flat over its 3D view: the outline of the cell under the pointer,
-## the block a drag covers with its size, and the outlines of cells that are marked, with a
-## few words about them. It draws only; the editor's loop says where things are on the
-## screen.
+## the block a drag covers with its size, the outlines of cells that are marked, with a
+## few words about them, and a tool's guides: edges and outlines. It draws only; the
+## editor's loop says where things are on the screen.
 
 ## Where the words about the marked cells are written.
 enum NotePlace {
@@ -18,6 +18,18 @@ enum NotePlace {
 const CURSOR_WIDTH: float = 2.0
 const EDGE_WIDTH: float = 5.0
 const MARK_WIDTH: float = 2.0
+const GUIDE_WIDTH: float = 4.0
+const GUIDE_OPACITY: float = 0.45
+const STRONG_GUIDE_WIDTH: float = 7.0
+const AREA_FILL: float = 0.38
+const FAINT_AREA_FILL: float = 0.22
+const FAINT_AREA_WIDTH: float = 1.5
+const FAINT_AREA_LINE: float = 0.7
+const REMOVE_FILL: float = 0.12
+## The badge on something a click removes, and where it stands from the point it marks.
+const GUIDE_BADGE: float = 22.0
+const GUIDE_BADGE_OFFSET: Vector2 = Vector2(21.0, -19.0)
+const GUIDE_BADGE_ICON: float = 13.0
 const DASH: float = 5.0
 const MARK_FILL: float = 0.2
 const SELECTION_FILL: float = 0.12
@@ -49,6 +61,12 @@ var _selection: PackedVector2Array = PackedVector2Array()
 var _selection_lines: PackedVector2Array = PackedVector2Array()
 var _selection_note: String = ""
 var _is_selection_removing: bool = false
+var _guides: PackedVector2Array = PackedVector2Array()
+var _strong_guides: PackedVector2Array = PackedVector2Array()
+var _guide_outlines: Array[PackedVector2Array] = []
+var _guide_removals: PackedVector2Array = PackedVector2Array()
+var _guide_areas: Array[PackedVector2Array] = []
+var _faint_guide_areas: Array[PackedVector2Array] = []
 
 
 func _init() -> void:
@@ -86,6 +104,57 @@ func show_selection(
 	queue_redraw()
 
 
+## Shows a tool's guides: [param edges] it could act on, faint, and [param strong_edges] it
+## acts on, both as pairs of points, and closed [param outlines]. With [param removals],
+## the outlines are of something a click removes: they are drawn in red, with a badge at
+## each of those points. Nothing given shows none.
+func show_guides(
+	edges: PackedVector2Array = PackedVector2Array(),
+	strong_edges: PackedVector2Array = PackedVector2Array(),
+	outlines: Array[PackedVector2Array] = [],
+	removals: PackedVector2Array = PackedVector2Array()
+) -> void:
+	_guides = edges
+	_strong_guides = strong_edges
+	_guide_outlines = outlines
+	_guide_removals = removals
+	queue_redraw()
+
+
+## Shows what a tool has picked: [param areas] filled, and [param faint_areas], picked
+## before, filled fainter. Nothing given shows none.
+func show_guide_areas(
+	areas: Array[PackedVector2Array] = [], faint_areas: Array[PackedVector2Array] = []
+) -> void:
+	_guide_areas = areas
+	_faint_guide_areas = faint_areas
+	queue_redraw()
+
+
+func get_guides() -> PackedVector2Array:
+	return _guides
+
+
+func get_strong_guides() -> PackedVector2Array:
+	return _strong_guides
+
+
+func get_guide_outlines() -> Array[PackedVector2Array]:
+	return _guide_outlines
+
+
+func get_guide_removals() -> PackedVector2Array:
+	return _guide_removals
+
+
+func get_guide_areas() -> Array[PackedVector2Array]:
+	return _guide_areas
+
+
+func get_faint_guide_areas() -> Array[PackedVector2Array]:
+	return _faint_guide_areas
+
+
 func get_marks() -> Array[PackedVector2Array]:
 	return _marks
 
@@ -110,6 +179,7 @@ func _draw() -> void:
 	var ink: Color = LevelEditorLook.ink_of(self)
 	_draw_marks(ink)
 	_draw_selection(ink)
+	_draw_guides(ink)
 	if cursor.size() == 2:
 		draw_line(cursor[0], cursor[1], ink, EDGE_WIDTH, true)
 	elif cursor.size() > 2:
@@ -138,6 +208,49 @@ func _draw_marks(ink: Color) -> void:
 		NotePlace.BAR:
 			var middle := Vector2(size.x * 0.5, size.y - BAR_FROM_BOTTOM + BAR_HEIGHT * 0.5)
 			_draw_tag(middle, BAR_HEIGHT, BAR_PADDING, _mark_color, Color.WHITE, false)
+
+
+func _draw_guides(ink: Color) -> void:
+	for area: PackedVector2Array in _faint_guide_areas:
+		_fill(area, Color(ink, FAINT_AREA_FILL))
+		draw_polyline(_closed(area), Color(ink, FAINT_AREA_LINE), FAINT_AREA_WIDTH, true)
+	for area: PackedVector2Array in _guide_areas:
+		_fill(area, Color(ink, AREA_FILL))
+		draw_polyline(_closed(area), ink, MARK_WIDTH, true)
+	for index: int in range(0, _guides.size() - 1, 2):
+		draw_line(_guides[index], _guides[index + 1], Color(ink, GUIDE_OPACITY), GUIDE_WIDTH, true)
+	for index: int in range(0, _strong_guides.size() - 1, 2):
+		draw_line(_strong_guides[index], _strong_guides[index + 1], ink, STRONG_GUIDE_WIDTH, true)
+	for outline: PackedVector2Array in _guide_outlines:
+		if outline.size() < 2:
+			continue
+		if _guide_removals.is_empty():
+			draw_polyline(_closed(outline), ink, MARK_WIDTH, true)
+		else:
+			_fill(outline, Color(LevelEditorLook.REMOVE, REMOVE_FILL))
+			_draw_dashed(outline, LevelEditorLook.REMOVE)
+	for point: Vector2 in _guide_removals:
+		var badge: Vector2 = point + GUIDE_BADGE_OFFSET
+		draw_circle(badge, GUIDE_BADGE * 0.5, LevelEditorLook.REMOVE, true, -1.0, true)
+		draw_texture_rect(
+			LevelEditorIcons.texture(LevelEditorIcons.DELETE),
+			Rect2(badge - Vector2.ONE * GUIDE_BADGE_ICON * 0.5, Vector2.ONE * GUIDE_BADGE_ICON),
+			false
+		)
+
+
+## Fills [param area] with [param color]. An area that crosses itself, as the outline of a
+## ramp bent tight can, is left empty: it has no inside to fill.
+func _fill(area: PackedVector2Array, color: Color) -> void:
+	if area.size() >= 3 and not Geometry2D.triangulate_polygon(area).is_empty():
+		draw_colored_polygon(area, color)
+
+
+func _closed(outline: PackedVector2Array) -> PackedVector2Array:
+	var closed: PackedVector2Array = outline.duplicate()
+	if not outline.is_empty():
+		closed.append(outline[0])
+	return closed
 
 
 func _draw_selection(ink: Color) -> void:

@@ -112,6 +112,39 @@ func test_the_level_is_built_again_when_it_changes_and_hidden_layers_are_left_ou
 	assert_object(_course().tee).is_null()
 
 
+func test_a_ramp_can_be_shown_with_the_level_before_it_is_in_it() -> void:
+	var edit: LevelEdit = _session.begin("Decks")
+	edit.add_layer(1)
+	edit.add_layer(2)
+	edit.set_tile(0, Vector2i(0, 0), LevelTile.new(&"floor"))
+	edit.set_tile(2, Vector2i(4, 0), LevelTile.new(&"floor"))
+	_session.commit(edit)
+	await get_tree().process_frame
+	var half_way := Vector3(2 * TILE, STEP, 0.0)
+	assert_bool(_course().occlusion_grid.hides(half_way, Vector3.UP, -1.0)).is_false()
+	var built: Course = _course()
+
+	_view.preview_ramp = LevelRamp.new(
+		LevelRampEnd.new(0, Rect2i(0, 0, 1, 1), GridSide.EAST),
+		LevelRampEnd.new(2, Rect2i(4, 0, 1, 1), GridSide.WEST)
+	)
+	await get_tree().process_frame
+
+	# The course is built again, with a floor half way between the two tiles.
+	assert_object(_course()).is_not_same(built)
+	assert_bool(_course().occlusion_grid.hides(half_way, Vector3.UP, -1.0)).is_true()
+	assert_int(_session.level.ramps.size()).is_equal(0)
+	built = _course()
+
+	# The same ramp given again builds nothing; none takes it away.
+	_view.preview_ramp = _view.preview_ramp.duplicate()
+	await get_tree().process_frame
+	assert_object(_course()).is_same(built)
+	_view.preview_ramp = null
+	await get_tree().process_frame
+	assert_bool(_course().occlusion_grid.hides(half_way, Vector3.UP, -1.0)).is_false()
+
+
 func test_the_grid_lies_on_the_active_layer_and_can_be_hidden() -> void:
 	var edit: LevelEdit = _session.begin("Add layer")
 	edit.add_layer(1)
