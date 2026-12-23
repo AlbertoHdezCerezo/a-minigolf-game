@@ -2,8 +2,9 @@ extends GdUnitTestSuite
 ## DragInputRouter, driven with simulated touches on a clock the test sets: it offers each
 ## drag to the Draggables connected to it and the one that takes it follows it; it says what
 ## the finger does even when nobody listens; it cancels a drag that can't go on, also when it
-## is turned off; it turns taps off while a drag is taken, and measures the speed of a drag
-## on release. SHOT-01, SCN-04, PLAT-01, ARC-11.
+## is turned off; it starts no drag while another finger is down; it turns taps off while a
+## drag is taken, and measures the speed of a drag on release. SHOT-01, SCN-04, SCN-08,
+## PLAT-01, ARC-11.
 
 const Fixture := preload("res://tests/lib/drag_input/test_drag_input_router_fixture.gd")
 const TapFixture := preload("res://tests/utils/nodes/test_tap_detector_fixture.gd")
@@ -148,6 +149,21 @@ func test_a_second_finger_cancels_the_drag() -> void:
 	_screen.release(0)
 
 	assert_array(events).contains_exactly([STARTED, CANCELLED])
+
+
+func test_a_finger_put_down_while_another_is_still_down_starts_no_drag() -> void:
+	var events: Array[StringName] = _record(_add_draggable(1))
+	_screen.press(0, CENTRE)
+	_screen.press(1, CENTRE + Vector2(80.0, 0.0))
+	_screen.release(1)
+	_router.time += _config.tap_time + QUICK
+	events.clear()
+
+	_screen.press(1, CENTRE + Vector2(80.0, 0.0))
+	_screen.drag(1, CENTRE + Vector2(80.0, 60.0))
+	_screen.release(1)
+
+	assert_array(events).is_empty()
 
 
 func test_losing_focus_cancels_the_drag() -> void:

@@ -3,11 +3,12 @@ extends Node
 ## Reads one finger's touches and says what it does: a press and drag, or a double press and
 ## drag (two presses close in time and place). It knows nothing about who listens: Draggables
 ## connect to it, bid for the drag it offers, and the one that takes it follows it. Follows
-## only the finger of the drag: taps of several fingers are the TapDetector's. Reads touch
-## only: with "emulate touch from mouse" on and "emulate mouse from touch" off, the mouse
-## arrives as touch and the desktop runs the phone's controls. Listens to unhandled input, so
-## UI controls get their events first. Turned off (by its LoopController), it cancels the
-## drag under way. SHOT-01, SCN-04, PLAT-01, ARC-11.
+## only the finger of the drag: taps of several fingers are the TapDetector's. A press starts
+## a drag only when no other finger is down, so a finger of a pinch put down again never aims
+## a shot. Reads touch only: with "emulate touch from mouse" on and "emulate mouse from
+## touch" off, the mouse arrives as touch and the desktop runs the phone's controls. Listens
+## to unhandled input, so UI controls get their events first. Turned off (by its
+## LoopController), it cancels the drag under way. SHOT-01, SCN-04, SCN-08, PLAT-01, ARC-11.
 
 ## A finger went down: listeners that want [param drag] bid for it ([method DragData.bid]).
 signal drag_offered(drag: DragData)
@@ -36,6 +37,8 @@ var _drag := DragData.new()
 ## The finger of the drag, or NO_FINGER.
 var _finger: int = NO_FINGER
 var _start_time: float = 0.0
+## The fingers now down, by index, whoever took their touches.
+var _fingers_down: Dictionary[int, bool] = {}
 ## When a second finger last cancelled a drag: presses soon after belong to that tap.
 var _second_finger_time: float = -INF
 var _last_release_time: float = -INF
@@ -43,6 +46,16 @@ var _last_release_position: Vector2
 ## Recent positions and times of the drag, oldest first.
 var _sample_positions: Array[Vector2] = []
 var _sample_times: Array[float] = []
+
+
+## Counts the fingers down, before anyone takes their touches.
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		if touch.pressed:
+			_fingers_down[touch.index] = true
+		else:
+			_fingers_down.erase(touch.index)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -65,6 +78,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_DISABLED:
+			_fingers_down.clear()
 			_cancel_drag()
 		_:
 			pass
@@ -84,6 +98,9 @@ func _on_finger_down(finger: int, at: Vector2) -> void:
 		# starts a shot.
 		_cancel_drag()
 		_second_finger_time = _now()
+		return
+	elif _fingers_down.size() > 1:
+		# Another finger is still down, as after a pinch: this one joins it, and drags nothing.
 		return
 	if _now() - _second_finger_time <= config.tap_time:
 		return
