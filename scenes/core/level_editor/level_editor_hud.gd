@@ -11,17 +11,28 @@ extends Control
 signal undo_requested
 signal redo_requested
 signal grid_toggled(is_shown: bool)
+## The tool at [param index] of the tools shown was picked.
+signal tool_picked(index: int)
 signal zoom_changed(zoom: float)
 
 ## How far the controls are from the sides of the screen, and the top bar from its top.
 const MARGIN: float = 24.0
 const TOP: float = 12.0
 const BAR_GAP: int = 10
+## How far the picked tool's options are from the tools, and below the top of its button.
+const OPTIONS_GAP: float = 12.0
+## How far a tool's whole picker is from the tools.
+const PICKER_GAP: float = 24.0
+const OPTIONS_DROP: float = 4.0
 
 ## The layers of the level: the editor's loop listens to what it asks.
 var layer_stack: LevelEditorLayerStack
 ## The outline of the phone over the view.
 var phone_frame: LevelEditorPhoneFrame
+## What is drawn flat over the view: the cursor and the marked cells.
+var overlay: LevelEditorOverlay
+## The column the picked tool's options go in, to the left of the tools.
+var options: BoxContainer
 ## The ink the controls are drawn in, and the colour of the sky behind them.
 var ink: Color = LevelEditorLook.INK
 var surface: Color = LevelEditorLook.GLASS_SURFACE
@@ -29,6 +40,9 @@ var surface: Color = LevelEditorLook.GLASS_SURFACE
 var _top_left: BoxContainer
 var _top_right: BoxContainer
 var _bottom_left: BoxContainer
+var _tools: BoxContainer
+var _picked_tool: int = -1
+var _are_options_centred: bool = false
 var _undo: LevelEditorButton
 var _redo: LevelEditorButton
 var _status: Label
@@ -44,9 +58,15 @@ func _ready() -> void:
 	phone_frame.name = &"PhoneFrame"
 	phone_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(phone_frame)
+	overlay = LevelEditorOverlay.new()
+	overlay.name = &"Overlay"
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(overlay)
 	_add_top_left()
 	_add_top_right()
 	_add_bottom_left()
+	_add_tools()
+	resized.connect(_place_options)
 
 
 ## Shows what undo and redo would do, and whether the level has changes not yet saved.
@@ -56,6 +76,50 @@ func show_history(history: LevelEditHistory) -> void:
 	_undo.tooltip_text = _shortcut_hint("Undo", history.undo_label(), "Ctrl + Z")
 	_redo.tooltip_text = _shortcut_hint("Redo", history.redo_label(), "Ctrl + Shift + Z")
 	_status.text = "" if history.is_saved() else "Unsaved changes"
+
+
+## Shows one round button per tool, by its label and its hint, with the one at
+## [param active] down. A tool shows the icon of its name. [param are_options_centred] puts
+## the tool's options halfway down the screen, for a tool with a whole picker, in place of
+## beside its button.
+func show_tools(
+	labels: PackedStringArray,
+	hints: PackedStringArray,
+	active: int,
+	are_options_centred: bool = false
+) -> void:
+	for child: Node in _tools.get_children():
+		_tools.remove_child(child)
+		child.queue_free()
+	var title: Label = LevelEditorWidgets.label("Tools", LevelEditorLook.HEADING)
+	title.name = &"Title"
+	title.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_tools.add_child(title)
+	for index: int in labels.size():
+		var icon := StringName(labels[index].to_lower())
+		var button: LevelEditorButton
+		if LevelEditorIcons.has(icon):
+			button = LevelEditorWidgets.round_button(
+				icon, hints[index], LevelEditorWidgets.TOOL_SIZE
+			)
+		else:
+			button = LevelEditorWidgets.pill(labels[index], hints[index])
+		button.name = labels[index]
+		button.toggle_mode = true
+		button.size_flags_horizontal = Control.SIZE_SHRINK_END
+		button.set_pressed_no_signal(index == active)
+		button.pressed.connect(func() -> void: tool_picked.emit(index))
+		_tools.add_child(button)
+	_picked_tool = active
+	_are_options_centred = are_options_centred
+	_place_options.call_deferred()
+
+
+## Empties the column of the picked tool's options, for another tool to fill.
+func clear_options() -> void:
+	for child: Node in options.get_children():
+		options.remove_child(child)
+		child.queue_free()
 
 
 ## Shows the zoom of the view on the slider, within the view's limits.
@@ -153,6 +217,19 @@ func _add_bottom_left() -> void:
 	zoom.add_child(closer)
 
 
+func _add_tools() -> void:
+	_tools = _corner(&"Tools", Control.PRESET_CENTER_RIGHT, true, BAR_GAP)
+	_tools.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_tools.alignment = BoxContainer.ALIGNMENT_CENTER
+	_tools.sort_children.connect(_place_options, CONNECT_DEFERRED)
+	options = LevelEditorWidgets.box(true, 6)
+	options.name = &"Options"
+	options.minimum_size_changed.connect(_place_options, CONNECT_DEFERRED)
+	options.child_order_changed.connect(_place_options, CONNECT_DEFERRED)
+	options.child_entered_tree.connect(_on_option_added)
+	add_child(options)
+
+
 func _corner(
 	corner_name: StringName, preset: Control.LayoutPreset, is_vertical: bool, gap: int
 ) -> BoxContainer:
@@ -186,6 +263,29 @@ func _bar_button(
 	button.pressed.connect(asked.emit)
 	_top_right.add_child(button)
 	return button
+
+
+## Puts the options to the left of the picked tool's button, their tops a little below
+## its top, or halfway down the screen for a tool with a whole picker.
+func _place_options() -> void:
+	if options == null or _tools == null:
+		return
+	options.reset_size()
+	var right: float = _tools.position.x - (PICKER_GAP if _are_options_centred else OPTIONS_GAP)
+	var top: float = (size.y - options.size.y) * 0.5
+	var button: Control = null
+	if _picked_tool >= 0 and _picked_tool + 1 < _tools.get_child_count():
+		button = _tools.get_child(_picked_tool + 1) as Control
+	if button != null and not _are_options_centred:
+		top = _tools.position.y + button.position.y + OPTIONS_DROP
+	options.position = Vector2(right - options.size.x, top).round()
+
+
+## Options stand against the tools: each is as wide as its words, its right side in line.
+func _on_option_added(option: Node) -> void:
+	var control: Control = option as Control
+	if control != null:
+		control.size_flags_horizontal = Control.SIZE_SHRINK_END
 
 
 func _shortcut_hint(verb: String, what: String, shortcut: String) -> String:

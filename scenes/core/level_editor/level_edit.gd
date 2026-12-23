@@ -170,6 +170,21 @@ func apply() -> void:
 	_restore(_tiles_after, _ground_after, _settings_after, _layers_after)
 
 
+## Takes the edit back and forgets what it changed: it is as new. For a gesture that changes
+## its mind while the pointer is still down.
+func reset() -> void:
+	revert()
+	_tiles_before.clear()
+	_tiles_after.clear()
+	_ground_before.clear()
+	_ground_after.clear()
+	_settings_before.clear()
+	_settings_after.clear()
+	_layers_before.clear()
+	_layers_after.clear()
+	_has_layer_change = false
+
+
 func _restore(
 	tiles: Dictionary[LevelLayer, Dictionary],
 	ground: Dictionary[Vector2i, bool],
