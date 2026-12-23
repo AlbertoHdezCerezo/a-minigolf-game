@@ -27,11 +27,11 @@ var is_at_rest: bool = true
 var _still_time: float = 0.0
 var _impact: BallImpactData = BallImpactData.new()
 
-@onready var _audio: BallAudio = %Audio
+@onready var _feedback: BallFeedback = %Feedback
 
 
 func _ready() -> void:
-	wall_hit.connect(_audio.play_knock)
+	wall_hit.connect(_feedback.hit_wall)
 
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
@@ -58,7 +58,7 @@ func _update_rest(state: PhysicsDirectBodyState3D) -> void:
 	came_to_rest.emit()
 ```
 
-The example shows the order of a script, not the final `Ball`: ARC-09 has its shape, and the names it doesn't give (`play_knock`, `_report`, `position`) are only illustrative.
+The example shows the order of a script, not the final `Ball`: ARC-09 has its shape, and the names it doesn't give (`hit_wall`, `_report`, `position`) are only illustrative.
 
 The full order: `@tool`, `@icon`, `@static_unload`; `class_name`; `extends`; `##` doc; signals; enums; constants; static variables; `@export` variables; other variables; `@onready` variables; `_static_init()`; static methods; built-in virtuals (`_init`, `_enter_tree`, `_ready`, `_process`, `_physics_process`, then the rest); overridden custom methods; other methods; inner classes. Public before private inside each group. gdlint's `class-definitions-order` check enforces most of it.
 

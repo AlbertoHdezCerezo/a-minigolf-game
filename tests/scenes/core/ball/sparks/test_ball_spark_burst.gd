@@ -29,7 +29,7 @@ func test_a_fired_burst_sits_on_the_hit_and_shows_a_drop_per_layout() -> void:
 	var hit: Collision3D = _hit()
 	hit.point = Vector3(1.0, 0.02, -2.0)
 
-	_burst.fire(hit, _layouts(3))
+	_burst.fire(hit.point, hit.normal, _layouts(3))
 
 	assert_bool(_burst.is_showing()).is_true()
 	assert_vector(_burst.global_position).is_equal_approx(hit.point, Vector3.ONE * 0.0001)
@@ -37,15 +37,15 @@ func test_a_fired_burst_sits_on_the_hit_and_shows_a_drop_per_layout() -> void:
 
 
 func test_a_burst_fired_again_shows_only_the_drops_of_the_new_layouts() -> void:
-	_burst.fire(_hit(), _layouts(5))
+	_burst.fire(_hit().point, _hit().normal, _layouts(5))
 
-	_burst.fire(_hit(), _layouts(2))
+	_burst.fire(_hit().point, _hit().normal, _layouts(2))
 
 	assert_int(_sparks_showing().size()).is_equal(2)
 
 
 func test_a_burst_ages_its_parts_and_is_gone_after_its_lifetime() -> void:
-	_burst.fire(_hit(), _layouts(3))
+	_burst.fire(_hit().point, _hit().normal, _layouts(3))
 
 	_burst._process(0.1)
 	for part: BallSpark in _sparks_showing():

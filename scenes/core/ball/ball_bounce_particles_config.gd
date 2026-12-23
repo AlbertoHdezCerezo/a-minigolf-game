@@ -1,17 +1,12 @@
 class_name BallBounceParticlesConfig
 extends EditableConfig
-## The burst of sparks on the ball's wall hits, read by BallBounceParticles. A few white water
-## drops pop out of the hit, fly out a short way, and fade as they keep drifting out. They lie
-## flat to the screen and fan out up, down, left or right: whichever is nearest the way the
-## wall faces on screen. A harder hit, up to full_impact_speed, throws more drops, further and
+## The burst of sparks on the ball's wall hits, read by BallBounceParticlesFeedbackChannel. A
+## few white water drops pop out of the hit, fly out a short way, and fade as they keep
+## drifting out. They lie flat to the screen and fan out up, down, left or right: whichever is
+## nearest the way the wall faces on screen. A stronger burst throws more drops, further and
 ## more stretched. BALL-07.
 
 @export_group("Impact")
-## Hits slower than this make no burst.
-@export_range(0.0, 5.0, 0.01, "suffix:m/s") var min_impact_speed: float = 0.8
-## Hits this fast or faster make the biggest burst.
-@export_range(0.0, 10.0, 0.01, "suffix:m/s") var full_impact_speed: float = 3.0
-
 ## How far the drops of the softest burst fly, as a share of the biggest burst's. They take
 ## the same time, so they are slower too.
 @export_range(0.1, 1.0, 0.05) var soft_distance_share: float = 0.6

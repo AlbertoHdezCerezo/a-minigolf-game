@@ -1,0 +1,58 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/ball/feedback/ball_feedback.gd" id="1_feedback"]
+[ext_resource type="Script" path="res://lib/feedback/core/feedback_event.gd" id="2_event"]
+[ext_resource type="Script" path="res://lib/feedback/sound/burst_sound_feedback_channel.gd" id="3_burst_sound"]
+[ext_resource type="Script" path="res://lib/feedback/sound/continuous_sound_feedback_channel.gd" id="4_continuous_sound"]
+[ext_resource type="Script" path="res://scenes/core/ball/ball_bounce_particles_feedback_channel.gd" id="5_particles"]
+[ext_resource type="Resource" path="res://resources/core/ball_bounce_particles.tres" id="6_particles_config"]
+[ext_resource type="Resource" path="res://resources/core/ball_bounce_particles_speeds.tres" id="7_particles_speeds"]
+[ext_resource type="Resource" path="res://resources/core/sound/tones/ball_swing.tres" id="8_swing"]
+[ext_resource type="PackedScene" path="res://scenes/core/ball/ready_pulse/ball_ready_pulse_feedback_channel.tscn" id="9_ready_pulse"]
+[ext_resource type="Resource" path="res://resources/core/ball_ready_pulse.tres" id="10_ready_pulse_config"]
+
+[node name="BallFeedback" type="Node3D"]
+script = ExtResource("1_feedback")
+
+[node name="Roll" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("2_event")
+
+[node name="Sound" type="Node3D" parent="Roll"]
+script = ExtResource("4_continuous_sound")
+
+[node name="WallHit" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("2_event")
+
+[node name="Sound" type="Node3D" parent="WallHit"]
+script = ExtResource("3_burst_sound")
+
+[node name="Particles" type="Node3D" parent="WallHit"]
+script = ExtResource("5_particles")
+speeds = ExtResource("7_particles_speeds")
+config = ExtResource("6_particles_config")
+
+[node name="Landing" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("2_event")
+
+[node name="Sound" type="Node3D" parent="Landing"]
+script = ExtResource("3_burst_sound")
+sound = 1
+
+[node name="Shot" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("2_event")
+
+[node name="Sound" type="Node3D" parent="Shot"]
+script = ExtResource("3_burst_sound")
+tones = ExtResource("8_swing")
+
+[node name="Ready" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("2_event")
+
+[node name="ReadyPulse" parent="Ready" instance=ExtResource("9_ready_pulse")]
+unique_name_in_owner = true
+config = ExtResource("10_ready_pulse_config")

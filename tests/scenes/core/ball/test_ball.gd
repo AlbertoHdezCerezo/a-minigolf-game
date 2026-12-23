@@ -300,8 +300,8 @@ func test_a_ball_bounces_back_off_a_wall_and_keeps_most_of_its_rebound() -> void
 func test_a_wall_hit_throws_sparks_only_from_the_minimum_speed() -> void:
 	_hole.add_floor(Vector3.ZERO, Vector2(4.0, 2.0))
 	_hole.add_wall(Vector3(1.0, 0.1, 0.0), Vector3(0.1, 0.2, 2.0))
-	var sparks: BallBounceParticles = _ball.get_node(^"BounceParticles")
-	var minimum: float = sparks.config.min_impact_speed
+	var sparks: BallBounceParticlesFeedbackChannel = _ball.get_node(^"Feedback/WallHit/Particles")
+	var minimum: float = sparks.speeds.min_speed
 
 	_place_and_shoot(_on_floor(0.8), Vector3.RIGHT * minimum * 0.6)
 	var soft: float = await _step_until_impact()

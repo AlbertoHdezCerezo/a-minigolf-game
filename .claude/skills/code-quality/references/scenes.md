@@ -25,7 +25,7 @@ Keep it inline when it's two or three nodes used once, or when splitting would n
 
 ## Composition and inheritance
 
-- **Composition** (the default): behaviour comes from child nodes or child scenes you can mix: `BallTrail`, `BallAudio`, `OcclusionCutout`, `Draggable3D`. A new kind of thing is a new combination, not a new subclass.
+- **Composition** (the default): behaviour comes from child nodes or child scenes you can mix: `BallTrail`, `BallFeedback`, `OcclusionCutout`, `Draggable3D`. A new kind of thing is a new combination, not a new subclass.
 - **Scene inheritance**: only when the variants have the same node layout and differ in exported values (three bumper sizes).
 - **Script inheritance**: shallow. Two levels (a base `Obstacle` and its kinds) is fine; more is a sign a component is missing.
 

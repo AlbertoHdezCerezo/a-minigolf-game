@@ -12,7 +12,7 @@ const MAX_STEPS: int = 1200
 const TOLERANCE: float = 0.0001
 
 var _ball: Ball
-var _pulse: BallReadyPulse
+var _pulse: BallReadyPulseFeedbackChannel
 var _mesh: MeshInstance3D
 
 
@@ -25,7 +25,7 @@ func before_test() -> void:
 	_ball = BALL_SCENE.instantiate()
 	_ball.config = BallConfig.new()
 	hole.add_child(_ball)
-	_pulse = _ball.get_node("%ReadyPulse")
+	_pulse = _ball.get_node("Feedback/Ready/ReadyPulse")
 	_mesh = _ball.get_node("%Mesh")
 	_ball.place_at(_on_floor(0.0))
 	# Shapes added to the tree answer queries after a physics frame (#21).

@@ -85,7 +85,7 @@ The spec is the GDD (`docs/gdd/`). A rule that comes from it names the requireme
 ## 5. Communication
 
 - **Call down, signal up.** A node calls methods on its own children; it tells its parent and anyone else what happened through signals. Siblings never reach each other directly: a common ancestor wires them. 🔴 for `get_parent()` chains, `../` paths or absolute `/root/...` paths in gameplay code (CODE-03).
-- When a child needs something from outside, the parent injects it, by connecting to the child's signal when it only needs to hear what happened, or by assigning a typed reference through an `@export` or a property when the child must read or call the other node, as `BallAudio` gets its `source` (CODE-03); a `Callable` when neither fits. 🟡
+- When a child needs something from outside, the parent injects it, by connecting to the child's signal when it only needs to hear what happened, or by assigning a typed reference through an `@export` or a property when the child must read or call the other node, as `BallFeedback` gets its `subject` (CODE-03); a `Callable` when neither fits. 🟡
 - Nodes a script owns are reached through typed `@onready` variables (`@onready var _trail: BallTrail = %Trail`) with unique names or short child paths, never through `get_node()` or `$` inside methods. A node another scene provides is an `@export` typed reference. 🟡 (🔴 inside `_process` or `_physics_process`)
 - Signals are connected in `_ready()` (or in the editor when the scene owns both ends), never inside `_process` or repeated callbacks. 🔴 A node whose source can be swapped at runtime connects where it is swapped, disconnecting the old one first, as `BiomePart.apply()` does (ARC-04); a node built in code is connected where it is created.
 - No autoloads in Prototype I, so no event bus yet: a parent connects its children's signals, or gives one a typed reference through an export (CODE-03). 🔴 From later prototypes on, events between unrelated systems (gameplay to audio, haptics, camera) go through the `Events` autoload: typed signals, emitted by the system that knows, with a Resource or typed values as payload, never a loose `Dictionary`. A parent talking to its own child through the bus: 🟡 (use a direct call or signal). A bus handler that re-emits what it handles, or a chain of bus handlers that call each other: 🔴 Passing a child's signal up to the parent's own listeners, as `Level` does with `ball_fell_out`, is fine (ARC-10).
@@ -163,13 +163,14 @@ The spec is the GDD (`docs/gdd/`). A rule that comes from it names the requireme
 
 ## 12. Game code patterns
 
-Suggest a pattern only when it removes a real bug risk, duplication or coupling in the change, never for its own sake, and explain it in plain words first. 🟡 [`references/patterns.md`](references/patterns.md) covers each with what it fixes, how it looks in Godot, and when not to use it: state machine (enum, node-based, pushdown, hierarchical), observer and event bus, command, type object and data-driven Resources, component, object pool, strategy, dependency injection and services, sequencer, dirty flag.
+Suggest a pattern only when it removes a real bug risk, duplication or coupling in the change, never for its own sake, and explain it in plain words first. 🟡 [`references/patterns.md`](references/patterns.md) covers each with what it fixes, how it looks in Godot, and when not to use it: loops, feedback, state machine (enum, node-based, pushdown, hierarchical), observer and event bus, command, type object and data-driven Resources, component, object pool, strategy, dependency injection and services, sequencer, dirty flag.
 
 Smells to look for first: 🟡
 - a new part of the game (a level being played, a level selection, a menu) wired into another part, or deciding itself what comes next: a `Loop` that ends with an outcome, with its transition declared in `Game` (ARC-17, [`references/patterns.md`](references/patterns.md) §Loops);
+- a thing that owns a sound player, a particle node or a pulse and plays it itself, or a new effect written outside the thing's `Feedback`: a `FeedbackChannel` under an event of its feedback (ARC-18, [`references/patterns.md`](references/patterns.md) §Feedback);
 - booleans that can contradict each other (`is_rolling`, `can_hit`, `is_transitioning`): a state machine;
 - input code moving the ball directly: `ShotController` turns the drag into an `AimData` and calls `Ball.shoot(velocity)` (ARC-12);
-- the ball calling audio, camera or UI: signals (and the event bus, from later prototypes on);
+- the ball calling audio, camera or UI: signals (and the event bus, from later prototypes on); what answers the ball itself goes through its feedback;
 - `if OS.has_feature("mobile")` branches in input or gameplay code: a strategy behind the input layer (the one platform branch the GDD asks for, quitting or restarting when holed, stays in `Game`: FLOW-02);
 - `instantiate()` and `queue_free()` for things that come and go every shot: a pool.
 

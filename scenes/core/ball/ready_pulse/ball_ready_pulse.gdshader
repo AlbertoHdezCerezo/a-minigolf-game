@@ -1,6 +1,6 @@
 // The echo of the ball's ready pulse: a disc, flat to the screen and centred on the ball,
 // clear at the ball and brightening to its colour at its edge, drawn over whatever stands in
-// front of it. BallReadyPulse sets its radius and how
+// front of it. Its feedback channel sets its radius and how
 // solid it is as the cue runs (BALL-09, ART-03).
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, skip_vertex_transform;
@@ -11,7 +11,7 @@ const float FRONT_DEPTH = 0.999;
 // The quad is this much wider than the disc, so its smooth edge is never cut.
 const float EDGE_ROOM = 1.1;
 
-// Set per ball by BallReadyPulse: one material serves every ball.
+// Set per ball by its feedback channel: one material serves every ball.
 instance uniform vec4 color : source_color = vec4(1.0);
 instance uniform float opacity : hint_range(0.0, 1.0) = 0.0;
 // The disc's radius in metres.

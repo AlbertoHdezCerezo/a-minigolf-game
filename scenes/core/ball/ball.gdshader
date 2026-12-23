@@ -9,7 +9,7 @@ render_mode unshaded, world_vertex_coords;
 instance uniform vec4 color : source_color = vec4(1.0);
 
 // The ball's size as a share of its own, and how far it is lifted so it still stands on the
-// ground, in metres. Set by BallReadyPulse while the ball pops.
+// ground, in metres. Set by the ball's ready pulse while the ball pops.
 instance uniform float pop_size = 1.0;
 instance uniform float pop_lift = 0.0;
 

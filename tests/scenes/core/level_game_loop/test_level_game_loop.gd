@@ -103,7 +103,8 @@ func test_a_slow_shot_into_the_cup_is_holed_once_with_the_cups_thud() -> void:
 	assert_int(_loop.get_status()).is_equal(LevelGameState.Status.HOLED)
 	assert_array(_changes).is_equal([LevelGameState.Status.ROLLING, LevelGameState.Status.HOLED])
 	assert_array(_entries).is_equal([_ball])
-	assert_object((_ball.get_node("%Thud") as ContactSoundPlayer).sound).is_same(CUP_THUD)
+	var thud: ContactSoundPlayer = _ball.get_node("Feedback/Landing/Sound/Player")
+	assert_object(thud.sound).is_same(CUP_THUD)
 	assert_bool(_ready_pulse().is_playing()).is_false()
 	assert_bool(_cup.holds(_ball.global_position)).is_true()
 
@@ -303,8 +304,8 @@ func _pull_back_and_release() -> void:
 	get_viewport().push_input(lift)
 
 
-func _ready_pulse() -> BallReadyPulse:
-	return _ball.get_node("%ReadyPulse")
+func _ready_pulse() -> BallReadyPulseFeedbackChannel:
+	return _ball.get_node("Feedback/Ready/ReadyPulse")
 
 
 func _on_the_tee() -> Vector3:

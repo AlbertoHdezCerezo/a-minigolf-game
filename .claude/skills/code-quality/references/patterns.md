@@ -89,6 +89,41 @@ func _unhandled_input(event: InputEvent) -> void:
 
 **Don't use** for a step inside a part of the game (the shot, the camera settling): that is a state machine. Don't nest loops; the library has no nesting yet.
 
+## Feedback
+
+**Idea:** what a thing shows or sounds in answer to what happens to it is built one way: the thing says what happened, and a tree of events and channels answers.
+
+**Here:** `lib/feedback/` (ARC-18). `BallFeedback` is the ball's: `Roll`, `WallHit`, `Landing`, `Shot` and `Ready` are its events, and their children the channels (a sound, the sparks, the ready pulse). The ball holds no effect nodes.
+
+**Smell it fixes:** a thing that owns a sound player, a particle node or a pulse and plays it itself; each effect working out by itself whether a hit was hard enough; a new effect that needs a change in the thing's script.
+
+**Godot shape:**
+
+```gdscript
+class_name CupFeedback
+extends Feedback
+
+
+func swallow(collision: Collision3D) -> void:
+	_swallowing.play(FeedbackCue.from_collision(subject, collision))
+```
+
+```
+Feedback (CupFeedback)
+└── Swallowing (FeedbackEvent)
+    ├── Sound      BurstSoundFeedbackChannel     sound = THUD
+    └── Ripple     CupRippleFeedbackChannel      speeds, config
+```
+
+- If it answers something that happened and changes nothing in the game, it is feedback: build it as a channel, whether it is a sound, particles, a pulse, a flash, a rumble or a shake.
+- One event per thing that happens, named in the game's words; one channel per answer, set up by its parameters in the scene.
+- A channel is played; `stop` ends an answer still playing, in the channel's own way (a sound dies away, a pulse is cut at once). It knows how to play, not when: which cues it answers and how strong come from its `speeds`.
+- Use the library's generic channels where one fits (`BurstSoundFeedbackChannel`, `ContinuousSoundFeedbackChannel`); write a channel of the game's own only for a look of its own.
+- Channel classes end in `FeedbackChannel`; code says `feedback_cue`, `feedback_channel` and `feedback_event` in full.
+- What a channel needs of its thing beyond the cue, its feedback hands it; the thing's script never reaches a channel.
+
+**Don't use** for what shows a state while it holds and takes part in play (the shot HUD while aiming, a score), or for anything that changes the game.
+
 ## Observer: signals and the event bus
 
 **Idea:** something announces "this happened"; whoever cares listens. The announcer doesn't know who listens.
@@ -140,7 +175,7 @@ func velocity(config: ShotConfig) -> Vector3:
 
 **Idea:** build behaviour by attaching small, focused parts instead of deep inheritance.
 
-**Here:** the ball's parts (`BallTrail`, `BallAudio`, `BallBounceParticles`) and the shared `OcclusionCutout` and `Draggable` are child nodes, most with a config of their own (ARC-07, ARC-09, ARC-11). Later, obstacles get components instead of a class tree of obstacle types.
+**Here:** the ball's parts (`BallTrail`, `BallFeedback`) and the shared `OcclusionCutout` and `Draggable` are child nodes, most with a config of their own (ARC-07, ARC-09, ARC-11). Later, obstacles get components instead of a class tree of obstacle types.
 
 **Smell it fixes:** `class SandRampBumper extends RampBumper extends Bumper`; copy-pasted behaviour between obstacles.
 

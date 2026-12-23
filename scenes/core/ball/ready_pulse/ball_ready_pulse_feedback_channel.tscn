@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scenes/core/ball/ready_pulse/ball_ready_pulse.gd" id="1_pulse"]
+[ext_resource type="Script" path="res://scenes/core/ball/ready_pulse/ball_ready_pulse_feedback_channel.gd" id="1_pulse"]
 [ext_resource type="Shader" path="res://scenes/core/ball/ready_pulse/ball_ready_pulse.gdshader" id="2_shader"]
 
 [sub_resource type="QuadMesh" id="QuadMesh_echo"]
@@ -8,8 +8,11 @@
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_echo"]
 shader = ExtResource("2_shader")
 
-[node name="BallReadyPulse" type="MeshInstance3D"]
+[node name="BallReadyPulseFeedbackChannel" type="Node3D"]
+script = ExtResource("1_pulse")
+
+[node name="Echo" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
 cast_shadow = 0
 mesh = SubResource("QuadMesh_echo")
 material_override = SubResource("ShaderMaterial_echo")
-script = ExtResource("1_pulse")

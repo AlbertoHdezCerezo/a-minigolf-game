@@ -32,14 +32,12 @@ var _still_point: Vector3 = Vector3.ZERO
 var _still_time: float = 0.0
 var _velocity_before: Vector3 = Vector3.ZERO
 var _was_touching_wall: bool = false
-## The body the ball last stood on: what it rolls against, for its sound.
+## The body the ball last stood on: what it rolls against, for its feedback.
 var _ground_body: Object
 
 @onready var _shape: CollisionShape3D = %CollisionShape3D
 @onready var _mesh: MeshInstance3D = %Mesh
-@onready var _bounce_particles: BallBounceParticles = %BounceParticles
-@onready var _audio: BallAudio = %Audio
-@onready var _ready_pulse: BallReadyPulse = %ReadyPulse
+@onready var _feedback: BallFeedback = %Feedback
 @onready var _cutout: OcclusionCutout = %OcclusionCutout
 
 
@@ -49,10 +47,9 @@ func _ready() -> void:
 	physics_material_override = PhysicsMaterial.new()
 	config.changed.connect(_apply_config)
 	sleeping_state_changed.connect(_on_sleeping_state_changed)
-	wall_hit.connect(_bounce_particles.burst)
-	wall_hit.connect(_audio.play_knock)
-	landed.connect(_audio.play_thud)
-	shot_taken.connect(_audio.play_swing)
+	wall_hit.connect(_feedback.hit_wall)
+	landed.connect(_feedback.land)
+	shot_taken.connect(_feedback.shoot)
 	_apply_config()
 	sleeping = true
 
@@ -86,9 +83,9 @@ func _physics_process(_delta: float) -> void:
 	# A ball at rest stands on the ground: its roll dies away at once, also after a reset
 	# mid-roll, instead of playing on as over a hop.
 	if is_grounded or is_at_rest:
-		_audio.roll_on(_ground_body if is_instance_valid(_ground_body) else null)
+		_feedback.roll_on(_ground_body if is_instance_valid(_ground_body) else null)
 	else:
-		_audio.leave_ground()
+		_feedback.leave_ground()
 
 
 ## Puts the ball at `point`, at rest. Used for the tee and for resets (FLOW-01, FLOW-03).
@@ -101,7 +98,7 @@ func place_at(point: Vector3) -> void:
 	global_position = point
 	sleeping = true
 	reset_physics_interpolation()  # no smear from the old position
-	_ready_pulse.stop()  # put down, not come to rest: no cue
+	_feedback.stop_being_ready()  # put down, not come to rest: no pulse
 
 
 ## Sends the ball off. Ignored unless the ball is at rest (SHOT-03).
@@ -116,12 +113,12 @@ func shoot(velocity: Vector3) -> void:
 	shot_taken.emit(velocity)
 
 
-## Shows that the ball can be hit again: plays its ready pulse once (BALL-09). Ignored unless
+## Shows that the ball can be hit again: its feedback answers once (BALL-09). Ignored unless
 ## the ball is at rest. Whoever knows the ball is neither holed nor lost calls it.
 func show_ready() -> void:
 	if not is_at_rest:
 		return
-	_ready_pulse.play()
+	_feedback.become_ready()
 
 
 ## Lets what hides the ball be cut away, or not: off, the cutout closes with its fade (SCN-07).
@@ -145,7 +142,7 @@ func _is_held_by_the_ground(ball_physics_state: PhysicsDirectBodyState3D) -> boo
 
 func _start_moving(velocity: Vector3) -> void:
 	is_at_rest = false
-	_ready_pulse.stop()  # shot or rolling off by itself: no longer ready
+	_feedback.stop_being_ready()  # shot or rolling off by itself
 	_still_point = global_position
 	_still_time = 0.0
 	_velocity_before = velocity
@@ -158,7 +155,7 @@ func _apply_config() -> void:
 	var sphere_mesh: SphereMesh = _mesh.mesh
 	sphere_mesh.radius = config.radius
 	sphere_mesh.height = config.radius * 2.0
-	_ready_pulse.ball_radius = config.radius
+	_feedback.ball_radius = config.radius
 	_mesh.set_instance_shader_parameter(&"color", config.color)
 	mass = config.mass
 	gravity_scale = config.gravity / _engine_gravity()
