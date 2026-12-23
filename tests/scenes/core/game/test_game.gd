@@ -112,6 +112,37 @@ func _play_through_the_first_hole() -> void:
 	await get_tree().physics_frame
 
 
+func test_a_key_opens_the_level_editor_and_leaving_it_starts_the_first_hole_again() -> void:
+	_game.can_edit = true
+	add_child(_game)
+
+	_press(Game.OPEN_EDITOR_ACTION)
+
+	assert_bool(_game.get_active() is LevelEditorLoop).is_true()
+	var editor: LevelEditorLoop = _game.get_active()
+	assert_bool(editor.controller.enabled).is_true()
+	editor.close()
+	assert_bool(_game.get_active() is LevelGameLoop).is_true()
+	assert_str(_level().level_path).is_equal("res://resources/core/levels/first_tiles.json")
+
+
+func test_the_level_editor_does_not_open_where_it_can_not_be_used() -> void:
+	_game.can_edit = false
+	add_child(_game)
+
+	_press(Game.OPEN_EDITOR_ACTION)
+
+	assert_bool(_game.get_active() is LevelGameLoop).is_true()
+
+
+## Presses the key of [param action], as the keyboard would.
+func _press(action: StringName) -> void:
+	var event := InputEventAction.new()
+	event.action = action
+	event.pressed = true
+	get_viewport().push_input(event)
+
+
 func _level() -> Level:
 	return _game.get_active().get_node("%Level")
 

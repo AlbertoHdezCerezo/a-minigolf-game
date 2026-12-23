@@ -82,6 +82,9 @@ const SKY_TOP_COLOR: StringName = &"sky_top_color"
 const SKY_CENTER_COLOR: StringName = &"sky_center_color"
 const SKY_BOTTOM_COLOR: StringName = &"sky_bottom_color"
 const SKY_CENTER_HEIGHT: StringName = &"sky_center_height"
+## 0 paints the sky in bands by height, as the game shows it; 1 as a glow round the middle
+## of the screen, as the level editor shows it.
+const SKY_ROUNDNESS: StringName = &"sky_roundness"
 
 # Wind: what the flag waves in. No part writes it yet: the values declared in the project
 # settings stand until a biome has a wind of its own.
@@ -119,6 +122,7 @@ const ALL: Array[StringName] = [
 	SKY_CENTER_COLOR,
 	SKY_BOTTOM_COLOR,
 	SKY_CENTER_HEIGHT,
+	SKY_ROUNDNESS,
 	WIND_DIRECTION,
 	WIND_STRENGTH,
 ]

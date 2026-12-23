@@ -1,0 +1,78 @@
+extends GdUnitTestSuite
+## LevelEditorHud: its controls ask for what they say, it shows what undo and redo would do
+## and whether the level is saved, and it picks an ink that reads on the sky.
+
+var _hud: LevelEditorHud
+var _asked: Array[String]
+
+
+func before_test() -> void:
+	_hud = auto_free(LevelEditorHud.new())
+	add_child(_hud)
+	_asked = []
+	_hud.undo_requested.connect(func() -> void: _asked.append("undo"))
+	_hud.redo_requested.connect(func() -> void: _asked.append("redo"))
+	_hud.grid_toggled.connect(func(is_shown: bool) -> void: _asked.append("grid %s" % is_shown))
+	_hud.zoom_changed.connect(func(zoom: float) -> void: _asked.append("zoom %.2f" % zoom))
+
+
+func test_the_controls_ask_for_what_they_say() -> void:
+	_button("TopRight/Undo").pressed.emit()
+	_button("TopRight/Redo").pressed.emit()
+	_button("BottomLeft/Grid").button_pressed = false
+	_button("BottomLeft/View/ZoomRow/ZoomIn").pressed.emit()
+	_button("BottomLeft/View/ZoomRow/ZoomOut").pressed.emit()
+
+	assert_array(_asked).is_equal(["undo", "redo", "grid false", "zoom 1.15", "zoom 0.87"])
+
+
+func test_the_phone_toggle_hides_the_phone_frame() -> void:
+	_button("BottomLeft/View/Phone").button_pressed = false
+
+	assert_bool(_hud.phone_frame.visible).is_false()
+
+
+func test_undo_and_redo_show_what_they_would_do_and_whether_the_level_is_saved() -> void:
+	var level := LevelData.new()
+	var history := LevelEditHistory.new()
+
+	_hud.show_history(history)
+	assert_bool(_button("TopRight/Undo").disabled).is_true()
+	assert_str(_status()).is_equal("")
+
+	var edit := LevelEdit.new(level, "Place tiles")
+	edit.set_tile(0, Vector2i.ZERO, LevelTile.new(&"floor"))
+	history.push(edit)
+	_hud.show_history(history)
+
+	assert_bool(_button("TopRight/Undo").disabled).is_false()
+	assert_bool(_button("TopRight/Redo").disabled).is_true()
+	assert_str(_button("TopRight/Undo").tooltip_text).is_equal("Undo: place tiles (Ctrl + Z)")
+	assert_str(_status()).is_equal("Unsaved changes")
+
+
+func test_the_zoom_slider_follows_the_view_without_asking_again() -> void:
+	_hud.show_zoom(2.0)
+
+	var slider: HSlider = _hud.get_node("BottomLeft/View/ZoomRow/Zoom")
+	assert_float(slider.value).is_equal(2.0)
+	assert_array(_asked).is_empty()
+
+
+func test_the_ink_is_dark_over_a_light_sky_and_white_over_a_dark_one() -> void:
+	_hud.show_over(Color("#F6E7C8"))
+	assert_bool(_hud.ink.is_equal_approx(LevelEditorLook.DARK_INK)).is_true()
+	assert_bool(_hud.surface.is_equal_approx(Color("#F6E7C8"))).is_true()
+	assert_bool(LevelEditorLook.ink_of(_hud).is_equal_approx(LevelEditorLook.DARK_INK)).is_true()
+
+	_hud.show_over(Color("#42405A"))
+	assert_bool(_hud.ink.is_equal_approx(LevelEditorLook.INK)).is_true()
+	assert_bool(_hud.phone_frame.ink.is_equal_approx(LevelEditorLook.INK)).is_true()
+
+
+func _button(path: String) -> LevelEditorButton:
+	return _hud.get_node(path)
+
+
+func _status() -> String:
+	return (_hud.get_node("TopRight/Status") as Label).text

@@ -112,3 +112,28 @@ func test_the_skys_colours_are_declared_as_plain_numbers() -> void:
 		var declared: Variant = ProjectSettings.get_setting("shader_globals/" + parameter)
 
 		assert_str(declared["type"]).is_equal("vec3")
+
+
+func test_the_sky_is_painted_in_bands_unless_it_is_made_round() -> void:
+	_sky.apply(_biome)
+
+	assert_float(Parameters.read(Parameters.SKY_ROUNDNESS)).is_equal(0.0)
+
+
+func test_a_round_sky_is_given_to_every_shader() -> void:
+	_sky.apply(_biome)
+
+	_sky.roundness = 1.0
+
+	assert_float(Parameters.read(Parameters.SKY_ROUNDNESS)).is_equal(1.0)
+	_sky.roundness = 0.0
+
+
+func test_a_sky_stays_round_when_its_settings_change() -> void:
+	_sky.roundness = 1.0
+	_sky.apply(_biome)
+
+	_biome.sky.center_height = 0.3
+
+	assert_float(Parameters.read(Parameters.SKY_ROUNDNESS)).is_equal(1.0)
+	_sky.roundness = 0.0
