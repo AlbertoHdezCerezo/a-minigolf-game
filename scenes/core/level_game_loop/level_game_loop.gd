@@ -12,6 +12,9 @@ signal status_changed(status: LevelGameState.Status)
 
 ## How the loop ends: the ball was holed (FLOW-02).
 const HOLED: StringName = &"holed"
+## The key of the level to play in the data the loop starts with: a LevelData. Without one
+## the loop plays the hole its Level was made with.
+const LEVEL: StringName = &"level"
 
 ## A short wait after holing out, so the cup's drop sound can play (BALL-06).
 @export_range(0.0, 3.0, 0.1, "suffix:s") var hole_out_delay: float = 1.0
@@ -27,15 +30,20 @@ var _drops: int = 0
 func _ready() -> void:
 	_level.ball.shot_taken.connect(_state.ball_shot.unbind(1))
 	_level.ball.came_to_rest.connect(_on_ball_came_to_rest)
-	_level.course.cup.ball_entered.connect(_state.ball_entered_cup.unbind(1))
-	_level.course.cup.ball_left.connect(_state.ball_left_cup.unbind(1))
+	_level.course_changed.connect(_on_level_course_changed)
+	_listen_to_the_cup()
 	_level.ball_fell_out.connect(_state.ball_fell_out)
 	_state.changed.connect(_on_state_changed)
 	_controller.reset_requested.connect(reset)
 	Draggable.connect_all_in(_level, _controller.drag_input_router)
 
 
-func _start(_data: Dictionary) -> void:
+## Starts the hole. With a level under [constant LEVEL] in `data`, that level is the hole.
+func _start(data: Dictionary) -> void:
+	var given: Variant = data.get(LEVEL)
+	if given is LevelData:
+		var level: LevelData = given
+		_level.open_level(level)
 	reset()
 
 
@@ -48,6 +56,19 @@ func reset() -> void:
 ## What is going on in the hole.
 func get_status() -> LevelGameState.Status:
 	return _state.status
+
+
+func _listen_to_the_cup() -> void:
+	var cup: Cup = _level.course.cup if _level.course != null else null
+	if cup != null:
+		cup.ball_entered.connect(_state.ball_entered_cup.unbind(1))
+		cup.ball_left.connect(_state.ball_left_cup.unbind(1))
+
+
+## Another hole is in place: its cup is the one to listen to, and the hole starts afresh.
+func _on_level_course_changed() -> void:
+	_listen_to_the_cup()
+	_state.reset()
 
 
 ## A ball at rest is ready, holed or still lost: only a ready one shows its cue (BALL-09).

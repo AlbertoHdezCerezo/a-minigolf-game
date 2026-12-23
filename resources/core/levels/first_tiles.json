@@ -1,0 +1,30 @@
+{
+	"version": 1,
+	"name": "First tiles",
+	"biome": "rose_terrace",
+	"ground_depth": 16,
+	"layers": [
+		{ "tiles": [
+			{ "x": 4, "y": -2, "tile": "ramp_1", "rot": 3, "walls": ["east", "west"] },
+			{ "x": 4, "y": -1, "tile": "floor", "rot": 0, "walls": ["east", "west"] },
+			{ "x": 0, "y": 0, "tile": "tee", "rot": 0, "walls": ["north", "south", "west"] },
+			{ "x": 1, "y": 0, "tile": "floor", "rot": 0, "walls": ["north", "south"] },
+			{ "x": 2, "y": 0, "tile": "floor", "rot": 0, "walls": ["north", "south"] },
+			{ "x": 3, "y": 0, "tile": "floor", "rot": 0, "walls": ["north", "south"] },
+			{ "x": 4, "y": 0, "tile": "bank_corner", "rot": 0, "walls": [] }
+		] },
+		{ "tiles": [
+			{ "x": 3, "y": -5, "tile": "floor", "rot": 0, "walls": ["north", "west"] },
+			{ "x": 4, "y": -5, "tile": "cup", "rot": 0, "walls": ["north"] },
+			{ "x": 5, "y": -5, "tile": "floor", "rot": 0, "walls": ["north", "east"] },
+			{ "x": 3, "y": -4, "tile": "floor", "rot": 0, "walls": ["west"] },
+			{ "x": 4, "y": -4, "tile": "bumper_post", "rot": 0, "walls": [] },
+			{ "x": 5, "y": -4, "tile": "floor", "rot": 0, "walls": ["east"] },
+			{ "x": 3, "y": -3, "tile": "floor", "rot": 0, "walls": ["south", "west"] },
+			{ "x": 4, "y": -3, "tile": "floor", "rot": 0, "walls": [] },
+			{ "x": 5, "y": -3, "tile": "floor", "rot": 0, "walls": ["east", "south"] }
+		] }
+	],
+	"ground": [
+	]
+}

@@ -7,6 +7,7 @@ extends GdUnitTestSuite
 const LEVEL_SCENE: PackedScene = preload("res://scenes/core/level/level.tscn")
 const TEE_SCENE: PackedScene = preload("res://scenes/core/tee/tee.tscn")
 const CUP_SCENE: PackedScene = preload("res://scenes/core/cup/cup.tscn")
+const FIRST_TILES: String = "res://resources/core/levels/first_tiles.json"
 const TOLERANCE: float = 0.0001
 ## Physics frames for a sensor to see a ball that was put somewhere.
 const SENSOR_FRAMES: int = 3
@@ -48,6 +49,35 @@ func test_a_biome_that_is_not_there_shows_the_default_one() -> void:
 	_level.show_biome(&"nowhere")
 
 	assert_str(_level.biome.resource_name).is_equal(default_biome.resource_name)
+
+
+func test_a_level_file_is_played_with_the_ball_on_its_tee_in_the_biome_it_names() -> void:
+	var level: Level = LEVEL_SCENE.instantiate()
+	level.level_path = FIRST_TILES
+
+	_open(level)
+
+	var tee: Vector3 = level.course.tee.ball_position(level.ball.config.radius)
+	assert_object(level.course.cup).is_not_null()
+	assert_vector(level.ball.global_position).is_equal_approx(tee, _within())
+	assert_str(level.biome.resource_name).is_equal("Rose terrace")
+
+
+func test_another_level_takes_the_place_of_the_hole_in_play() -> void:
+	var tower_stair: Course = _level.course
+	var changes: Array[bool] = []
+	_level.course_changed.connect(func() -> void: changes.append(true))
+	var other := LevelData.new()
+	other.set_tile(0, Vector2i(8, 0), LevelTile.new(&"tee"))
+	other.set_tile(0, Vector2i(9, 0), LevelTile.new(&"cup"))
+
+	_level.open_level(other)
+
+	assert_int(changes.size()).is_equal(1)
+	assert_object(_level.course).is_not_same(tower_stair)
+	assert_bool(tower_stair.is_inside_tree()).is_false()
+	assert_vector(_level.ball.global_position).is_equal_approx(_on_the_tee(), _within())
+	assert_float(_level.ball.global_position.x).is_equal_approx(2.0, TOLERANCE)
 
 
 func test_the_camera_frames_the_course() -> void:
