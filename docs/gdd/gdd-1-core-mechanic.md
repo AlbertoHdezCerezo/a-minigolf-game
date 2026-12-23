@@ -230,7 +230,7 @@ Tools for tuning and designing the game while we build it. They exist only in de
 
 #### DBG-01 · Config panel
 
-Every tunable value of the game (ball, shot, camera, HUD, biome) can be changed live while playing, from a panel opened with F1 on desktop or a three-finger tap on the phone. Changes apply at once and can be saved, so the values that make the game feel right are found by playing.
+Every tunable value of the game (ball, shot, camera, HUD, biome, the level's sun and wind) can be changed live while playing, from a panel opened with F1 on desktop or a three-finger tap on the phone. Changes apply at once and can be saved, so the values that make the game feel right are found by playing.
 
 #### DBG-02 · Biome Lab
 
@@ -352,16 +352,16 @@ Sources: Monument Valley screenshots © ustwo games, via [Monument Palettes](htt
 
 <div class="keep" markdown="1">
 
-The light is painted, as in Monument Valley (REF-01), not computed. Materials carry only the base colours above. Every face takes a tone from the way it points: one for the faces that point up, one for the walls that face the light and one for the walls that face away. Walls can also darken softly towards their base. The sun adds no light: it only casts shadows, and only the floors show them. The tones are set so the hole matches these targets:
+The light is painted, as in Monument Valley (REF-01), not computed. Materials carry only the base colours above. Every face takes a tone from the way it points: one for the faces that point up, one for the walls that face the sun and one for the walls that face away. A fourth tone colours the shadows. Walls can also darken softly towards their base. The sun adds no light: it only casts shadows, and only the floors show them. The tones are set so the hole matches these targets:
 
 | Target | Hex | Where |
 |---|---|---|
 | Top, in the sun | `#B9C76A` | Flat surfaces in full light |
-| Side, lit | `#8E9A66` | Walls that face the light |
-| Side, shade | `#6F7D61` | Walls that face away from the light |
+| Side, lit | `#8E9A66` | Walls that face the sun |
+| Side, shade | `#6F7D61` | Walls that face away from the sun |
 | Shadow | `#4E5A45` | Shadows cast on the floors |
 
-The light comes from the right of the screen at the starting view, and the sun stands 45° above the horizon on the same side. Both are fixed in the world: when the view turns, the tones and the shadows stay where they are on the hole. A tone multiplies the surface's colour: for the targets above the lit side is `#C4C5F5`, the shade side `#99A0E9` and the shadow `#6C73A6`. The darkening of the walls is subtle, and a biome can leave it out: in the references most walls are flat, and only tall walls, or walls that meet the ground, darken towards their base.
+The four tones are the biome's. The sun is the level's: where it stands depends on the shape of the hole, so its cup and its heights read well, and it stays the same under any biome (ARC-10). The sun's direction sets both the lit side of the walls and the way the shadows fall, so the two always agree; how strong and how soft the shadows are is the sun's too. On the Tower Stair the sun stands to the right of the screen at the starting view, 45° above the horizon. It is fixed in the world: when the view turns, the tones and the shadows stay where they are on the hole. The shadows are cast, not painted as tones, so the ball, the flag and anything added later throw theirs the same way. When a level's sun turns, the walls slide between the biome's lit and shade tones while the shadows turn with it. The sun has no colour or intensity of its own yet; when it gets them they will multiply the tones, never add light. A tone multiplies the surface's colour: for the targets above the lit side is `#C4C5F5`, the shade side `#99A0E9` and the shadow `#6C73A6`. The darkening of the walls is subtle, and a biome can leave it out: in the references most walls are flat, and only tall walls, or walls that meet the ground, darken towards their base.
 
 </div>
 
@@ -500,8 +500,8 @@ The architecture rests on a few ideas:
 
 ```
 scenes/                 one folder per scene, holding its scripts, shaders and materials
-  core/                 the game: game, level_game_loop, level, biome, course, tee, cup,
-                        flag, ball, camera_rig, shot_controller, shot_hud
+  core/                 the game: game, level_game_loop, level, level_environment, biome,
+                        course, tee, cup, flag, ball, camera_rig, shot_controller, shot_hud
   debug/                development tools, left out of release builds: debug_game,
                         config_panel, biome_lab, keyboard_aim, trajectory_preview,
                         performance_overlay
@@ -560,7 +560,8 @@ func get_display_name() -> String:
 | `ShotConfig` | cancel and max-power distances, power curve, maximum speed, dive time | `ShotController`, `ShotHud` |
 | `ShotHudConfig` | colour, widths, dashes, arrow, arc, opacities, fades, arming blend, arrow pop, wave, hit pop | `ShotHud` and its parts |
 | `CameraConfig` | elevation, start angle, turning, settling, flick, margin, view depth | `CameraRig` |
-| `BiomeConfig` | six small configs: `SkyConfig`, `AmbientConfig`, `DepthConfig`, `SunConfig`, `PaletteConfig`, `FogConfig` | `Biome` |
+| `BiomeConfig` | five small configs: `SkyConfig`, `AmbientConfig`, `DepthConfig`, `PaletteConfig`, `FogConfig` | `Biome` |
+| `LevelEnvironmentConfig` | two small configs: `SunConfig` (direction, height, strength and softness of the shadows) and `WindConfig` (direction, strength) | `LevelEnvironment` |
 | `InputConfig` | double-press time and distance, touch size, velocity window | `DragInputRouter`, `Draggable3D` |
 | `OcclusionCutoutConfig` | radius, fade time and curve, ring and glow of the cutout | `OcclusionCutout` |
 | `TrajectoryPreviewConfig` | on or off, how much to show, the line's look | `TrajectoryPreview` |
@@ -569,7 +570,7 @@ World units are real metres. Colours follow ART-01: the biome colours the world;
 
 #### ARC-04 · Biome
 
-The place around the hole: sky, ambient light, depth, sun, palette and fog (SCN-05, SCN-06, ART-01). Each feature of a biome is a child part that applies its own small config and applies it again when it changes. To add a feature, such as wind, add a part and a config.
+The place around the hole: sky, ambient light, depth, palette and fog (SCN-05, SCN-06, ART-01). Each feature of a biome is a child part that applies its own small config and applies it again when it changes. To add a feature, such as clouds, add a part and a config. A biome is a look. What depends on the hole and not on the place, the sun and the wind, belongs to the level (ARC-10).
 
 ```
 Biome (Node3D)                       biome.gd
@@ -577,8 +578,6 @@ Biome (Node3D)                       biome.gd
 │   └── WorldEnvironment             linear tone mapping, no ambient light of its own
 ├── Ambient (BiomeAmbient)           the painted tones of the faces
 ├── Depth (BiomeDepth)               walls darkening towards their base
-├── Sun (BiomeSun)                   direction, height and the shadows on the floors
-│   └── Light (DirectionalLight3D)
 ├── Palette (BiomePalette)           floor, wall, tee, cup, flag and trail colours
 └── Fog (BiomeFog)                   the heights between which the blocks fade into the sky
 ```
@@ -607,10 +606,10 @@ func apply(biome: BiomeConfig) -> void:
 @abstract func _refresh() -> void
 ```
 
-- **Colours reach the hole through global shader parameters.** `BiomePalette`, `BiomeAmbient`, `BiomeDepth`, `BiomeSun`, `BiomeFog` and `BiomeSky` write them through `BiomeShaderParameters` (ARC-16); the course, tee, cup, flag and trail shaders read them and never know about the biome.
-- **The light is painted by the surface shaders.** Every world shader includes `painted_light.gdshaderinc`, which gives a surface its tone from the way it points and from its height (ART-01). `BiomeAmbient` writes the tones and the light's direction, `BiomeDepth` the darkening of walls towards their base. A biome without the first shows every surface in its plain colour; one without the second has flat walls. Godot's own ambient light is off.
-- **The sun only casts shadows, on the floors.** `SunConfig` gives its direction, its height and the shadow's tone. In the shader the sun's light is reduced to "in the open or not", and a surface shows the shadow by how much it points up: all of it on a floor, none on a wall. A biome without a sun has no shadows and loses nothing else.
-- **The sun and the light are fixed in the world.** Turning the view changes nothing in the biome: the tones and the shadows stay on the hole (ART-01).
+- **Colours reach the hole through global shader parameters.** `BiomePalette`, `BiomeAmbient`, `BiomeDepth`, `BiomeFog` and `BiomeSky` write them through `BiomeShaderParameters` (ARC-16); the course, tee, cup, flag and trail shaders read them and never know about the biome.
+- **The light is painted by the surface shaders.** Every world shader includes `painted_light.gdshaderinc`, which gives a surface its tone from the way it points and from its height (ART-01). `BiomeAmbient` writes the tones, the shadow's included, and `BiomeDepth` the darkening of walls towards their base. A biome without the first shows every surface in its plain colour, shadows and all; one without the second has flat walls. Godot's own ambient light is off.
+- **The biome has no sun.** Which walls are the lit side, which way the shadows fall and how strong they are come from the level's sun (ARC-10). The biome only gives the shadow its tone, so swapping the biome recolours the hole and moves nothing.
+- **Shadows show on the floors.** In the shader the sun's light is reduced to "in the open or not", and a surface shows the shadow by how much it points up: all of it on a floor, none on a wall.
 - **The fog has no colour of its own.** A block in the fog fades into the sky's colour at its own place on the screen, worked out by the same function the sky shader uses (`sky_gradient.gdshaderinc`), so it ends in exactly what is behind it, whatever the sky's gradient. It looks like the block turning transparent, without the cost and the sorting of real transparency. `BiomeSky` gives its colours to the world shaders for this, and a biome without a sky has no fog.
 - **The camera's far plane stays close.** With the far plane left at Godot's default of 4000 m the sun's shadows fade to almost nothing; at 80 m they are sharp.
 - **Editor preview.** `Biome` and its parts are tool scripts, so a biome can be tuned in the editor's Inspector and seen at once in the viewport.
@@ -655,7 +654,7 @@ extends Node3D
 - **A fixed interface.** The rest of the game only uses `Course`, never the nodes inside it. A later tile system can build the same scene from tiles, merging them into as few shapes as possible, without changing anything else.
 - **The cup is real geometry.** A slow ball loses its support over the hole and falls in; a fast one crosses it and catches the far rim (BALL-05). `Cup.holds(point)` says whether a point is inside the cup. A sensor in the lower half of the pocket sees the ball: the cup sends `ball_entered` and `ball_left`. A ball that only dips over the rim never reaches the sensor.
 - **The cup sounds like a cup.** A thin liner lines the lower half of the pocket, where the sensor is, on a physics layer of its own, `cup`, and carries the cup's sound material. A ball that has fallen in touches the liner, not the floor, so its landing is the drop, and its knocks and its roll down there sound hollow (BALL-06, ARC-09). A ball that lips out only reaches the upper half, so it never meets the liner: it bounces and sounds as on the floor.
-- **The flag waves.** Its shader reads the global parameters `wind_direction` and `wind_strength`. Their defaults come from the project settings for now; a biome part can drive them later.
+- **The flag shows the wind.** Its shader reads the global parameters `wind_direction` and `wind_strength`, which the level's wind writes (ARC-10): the cloth points the way the wind blows and waves more the stronger it is, and hangs still at 0. The flag is how the player reads the wind.
 
 #### ARC-06 · Camera rig
 
@@ -827,11 +826,15 @@ func shoot(velocity: Vector3) -> void:
 
 #### ARC-10 · Level
 
-One hole in play: a course and a biome, with the ball, the camera, the shot and the HUD (LVL-01, FLOW-04). `Level` only places and wires its children. It has no rules: what the hole's status is and what happens next belong to the level game loop (ARC-14).
+One hole in play: a course, a biome and an environment, with the ball, the camera, the shot and the HUD (LVL-01, FLOW-04, SCN-05). `Level` only places and wires its children. It has no rules: what the hole's status is and what happens next belong to the level game loop (ARC-14).
 
 ```
-Level (Node3D)                        level.gd: course_scene and biome as exports
+Level (Node3D)                        level.gd: course_scene, biome and environment as exports
 ├── Biome
+├── LevelEnvironment                  the level's sun and wind
+│   ├── Sun (LevelSun)                where the sun stands, and its shadows
+│   │   └── ShadowCaster (DirectionalLight3D)
+│   └── Wind (LevelWind)              where the wind blows, and how hard
 ├── (Course)                          made from course_scene at start
 ├── Ball
 ├── CameraRig
@@ -850,6 +853,7 @@ signal ball_fell_out
 
 @export var course_scene: PackedScene
 @export var biome: BiomeConfig
+@export var environment: LevelEnvironmentConfig
 
 var course: Course
 var ball: Ball
@@ -863,7 +867,11 @@ func set_shooting_enabled(is_enabled: bool) -> void   # off: no pull-back aims o
 - **Out of bounds.** A wide sensor lies below the course, its top at the course's out-of-bounds height. A ball that falls off the sides of the kicker, or short of the island green, drops into it, and `Level` sends `ball_fell_out`. Nothing is checked every frame.
 - **No cutout in the cup.** The cup hides a ball inside it, but nobody has to follow that ball. `Level` switches the ball's occlusion cutout off when the cup says the ball entered, and on again when it says the ball left: by lipping out or by a reset, which moves the ball out of the cup's sensor (SCN-07, ARC-07).
 - **Sensors see the ball.** The ball is on a physics layer of its own, `ball`, which only sensors look at: the cup's (ARC-05) and the level's.
-- **Any hole.** `Level` gets its course as a scene and its biome as a config, so the same scene plays any hole, and the Biome Lab uses it too.
+- **Any hole.** `Level` gets its course as a scene and its biome and environment as configs, so the same scene plays any hole, and the Biome Lab uses it too.
+- **The level's environment.** The sun and the wind belong to the level, whatever biome it is shown in (ART-01). `LevelEnvironmentConfig` is made of one small config per feature, `SunConfig` and `WindConfig`, and `LevelEnvironment` has one child part for each, built like the biome's (ARC-04): a part applies its config, applies it again when it changes, and is left out when the environment has none. A level without a sun has no cast shadows, and one without a wind has still air. One environment is in the tree at a time, because what it gives the shaders is global; a part that leaves the tree takes what it wrote with it.
+- **The sun.** `LevelSun` gives the world shaders `sun_direction`, which the painted light uses to pick the lit walls, and `sun_shadow_strength`, how much of the biome's shadow tone the shadows show (ARC-16). The shadows come from the one `DirectionalLight3D` under it, the shadow caster, turned to the sun's direction and height and as soft as the sun says. The caster adds no light: the shaders reduce it to "in the open or not" (ARC-04). Any mesh that casts shadows throws one, the ball and the flag included. Without a sun the strength is 0, so no floor waits for a light that never comes.
+- **The wind.** `LevelWind` gives the shaders `wind_direction` and `wind_strength`, which the flag shows (ARC-05, ARC-16).
+- **The wind only shows.** It turns and waves the flag. It does not push the ball in Prototype I.
 
 #### ARC-11 · Input: router and draggables
 
@@ -945,7 +953,7 @@ static func power_at(pull_distance: float, shot_config: ShotConfig) -> float:
 The aiming HUD (SHOT-04 to SHOT-07): cancel circle, drag dot and dashed line, direction arrow and power arc.
 
 - **One scene per shape.** `ShotHud` places five parts: `CancelCircle`, `PowerArc`, `DirectionArrow`, `DragLine` and `DragDot`. Each is a small scene that extends `ShotHudPart`: one flat quad whose shader draws the shape mathematically, crisp at any resolution. Every width, length and opacity is a shader value set from `ShotHudConfig`.
-- **Shadows.** The sun's shadow map is too coarse for lines a few millimetres wide, so the HUD casts none. Each part has a shadow copy instead: the same scene with `is_shadow` on, drawn dark and with the normal depth test, under a `Shadows` node that `ShotHud` shifts down to the ground and along the sun's rays (SHOT-07).
+- **Shadows.** The sun's shadow map is too coarse for lines a few millimetres wide, so the HUD casts none. Each part has a shadow copy instead: the same scene with `is_shadow` on, drawn dark and with the normal depth test, under a `Shadows` node that `ShotHud` shifts down to the ground and along the rays of the level's light (SHOT-07, ARC-10).
 - **Over everything.** The parts are drawn right in front of the camera's depth, so walls in front never hide the HUD (SHOT-07). The shadow copies are not.
 - **`ShotHudLayout`** works out where every part goes from an `AimData`: whether the shot is armed, the start of the line, the arrow's start and length (its tip mirrors the pointer), and where the arc starts and how far it runs. It is plain code, so tests can check it.
 - **Animated by the parts.** A part animates itself when the shot arms or disarms: the circle and the dot blend between faint and solid, the arrow pops, and the circle's shader runs the wave from the angle where the dot crossed. The dashes flow on the shader's own clock.
@@ -1043,7 +1051,7 @@ Values many shaders share. A global shader parameter is a value every shader can
 
 Each parameter lives in three places that must agree: a declaration in the project settings, with the value it has before anyone writes it; a `global uniform` of the same name in a shader; and one owner that writes it.
 
-The biome's parameters go through one gate, `BiomeShaderParameters`. It names every one of them as a constant and has the only function that writes them, so code never spells a name by hand and no other script calls the `RenderingServer` for them. It also remembers what it wrote, because the `RenderingServer` cannot be asked without a screen: that is how the specs check the values. They check what the parts handed over, not what the shaders received, which is checked by eye. The parts reach the class as `const Parameters = preload("…/biome_shader_parameters.gd")`: a short name for it, written as a preload because the linter refuses a capitalised constant that is not one.
+The world's parameters, the biome's and the level's environment's, go through one gate, `BiomeShaderParameters`. It names every one of them as a constant and has the only function that writes them, so code never spells a name by hand and no other script calls the `RenderingServer` for them. It also remembers what it wrote, because the `RenderingServer` cannot be asked without a screen: that is how the specs check the values. They check what the parts handed over, not what the shaders received, which is checked by eye. The parts reach the class as `const Parameters = preload("…/biome_shader_parameters.gd")`: a short name for it, written as a preload because the linter refuses a capitalised constant that is not one.
 
 ```gdscript
 # BiomeDepth
@@ -1062,12 +1070,12 @@ The parameters and their owners:
 | Parameter | Written by | Read by |
 |---|---|---|
 | `floor_color` `wall_color` `tee_color`<br>`cup_color` `flag_color` `trail_color` | `BiomePalette` | course, tee, cup, flag, trail |
-| `ambient_top_tint` `ambient_light_side_tint`<br>`ambient_shade_side_tint` `ambient_light_direction` | `BiomeAmbient` | every world shader |
+| `ambient_top_tint` `ambient_light_side_tint`<br>`ambient_shade_side_tint` `ambient_shadow_tint` | `BiomeAmbient` | every world shader |
 | `depth_strength` `depth_tint`<br>`depth_top_height` `depth_distance` | `BiomeDepth` | every world shader |
-| `sun_shadow_tint` `sun_shadow_strength` | `BiomeSun` | every world shader |
 | `fog_strength` `fog_top` `fog_bottom` | `BiomeFog` | every world shader |
 | `sky_top_color` `sky_center_color`<br>`sky_bottom_color` `sky_center_height` | `BiomeSky` | every world shader |
-| `wind_direction` `wind_strength` | project defaults for now | flag |
+| `sun_direction` `sun_shadow_strength` | `LevelSun` | every world shader |
+| `wind_direction` `wind_strength` | `LevelWind` | flag |
 | `cutout` `cutout_min_height` | `OcclusionCutoutParameters` | course (floor, walls, cup, tee) |
 
 Before building on them, one small test scene checks four things in the Compatibility renderer: the painted light with the sun's shadows, global shader parameters, the fog fading into the sky, and `IN_SHADOW_PASS`.
