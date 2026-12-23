@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scenes/core/level/level.gd" id="1_level"]
 [ext_resource type="PackedScene" path="res://scenes/core/course/prototype_level.tscn" id="2_course"]
-[ext_resource type="Resource" path="res://resources/core/biomes/dusk_garden.tres" id="3_biome"]
+[ext_resource type="Script" path="res://scenes/core/biome/biome_file_watcher.gd" id="3_watcher"]
 [ext_resource type="PackedScene" path="res://scenes/core/biome/biome.tscn" id="4_biome"]
 [ext_resource type="PackedScene" path="res://scenes/core/ball/ball.tscn" id="5_ball"]
 [ext_resource type="PackedScene" path="res://scenes/core/camera_rig/camera_rig.tscn" id="6_rig"]
@@ -17,7 +17,7 @@ size = Vector3(200, 20, 200)
 [node name="Level" type="Node3D"]
 script = ExtResource("1_level")
 course_scene = ExtResource("2_course")
-biome = ExtResource("3_biome")
+biome_id = &"garden_at_dusk"
 environment = ExtResource("10_environment")
 
 [node name="Biome" parent="." instance=ExtResource("4_biome")]
@@ -25,6 +25,10 @@ unique_name_in_owner = true
 
 [node name="LevelEnvironment" parent="." instance=ExtResource("9_environment")]
 unique_name_in_owner = true
+
+[node name="BiomeFileWatcher" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("3_watcher")
 
 [node name="Ball" parent="." instance=ExtResource("5_ball")]
 unique_name_in_owner = true

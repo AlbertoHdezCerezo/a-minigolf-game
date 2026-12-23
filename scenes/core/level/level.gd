@@ -15,6 +15,9 @@ signal ball_fell_out
 @export var biome: BiomeConfig
 ## The hole's sun and wind, the same under any biome.
 @export var environment: LevelEnvironmentConfig
+## The place around the hole as the id of a biome file (see BiomeLibrary), used when `biome`
+## is empty. The file is watched: a change to it shows in the running game at once.
+@export var biome_id: StringName
 
 ## The hole in play, made from `course_scene` at start.
 var course: Course:
@@ -34,6 +37,7 @@ var _course: Course
 
 @onready var _biome: Biome = %Biome
 @onready var _environment: LevelEnvironment = %LevelEnvironment
+@onready var _biome_watcher: BiomeFileWatcher = %BiomeFileWatcher
 @onready var _ball: Ball = %Ball
 @onready var _camera_rig: CameraRig = %CameraRig
 @onready var _shot_controller: ShotController = %ShotController
@@ -47,7 +51,12 @@ func _ready() -> void:
 		push_error("Level: course_scene is not a Course: %s" % get_path())
 		return
 	add_child(_course)
-	apply_biome(biome)
+	_biome_watcher.biome_changed.connect(apply_biome)
+	_biome_watcher.biome_refused.connect(_on_biome_watcher_biome_refused)
+	if biome == null and not biome_id.is_empty():
+		show_biome(biome_id)
+	else:
+		apply_biome(biome)
 	apply_environment(environment)
 	_camera_rig.subject = _ball
 	_camera_rig.frame(_course.playing_bounds)
@@ -84,6 +93,21 @@ func apply_environment(config: LevelEnvironmentConfig) -> void:
 	_environment.apply(config)
 
 
+## Shows the biome file `id` as the place around the hole, and keeps showing it as the file
+## changes. No id, or an id with no file, shows the library's default biome.
+func show_biome(id: StringName) -> void:
+	var library := BiomeLibrary.new()
+	var path: String = library.path_of(id)
+	if path.is_empty():
+		if not id.is_empty():
+			push_warning(
+				"Level: there is no biome '%s'; showing '%s'." % [id, BiomeLibrary.DEFAULT]
+			)
+		path = library.path_of(BiomeLibrary.DEFAULT)
+	biome_id = id
+	_biome_watcher.watch(path)
+
+
 ## Lays the sensor under the hole, its top at the course's out-of-bounds height. Its box is far
 ## wider than any hole and deep enough that the fastest fall never crosses it in one step.
 func _place_out_of_bounds() -> void:
@@ -91,6 +115,11 @@ func _place_out_of_bounds() -> void:
 	var center: Vector3 = _course.to_global(_course.playing_bounds.get_center())
 	center.y = _course.global_position.y + _course.out_of_bounds_height - box.size.y * 0.5
 	_out_of_bounds.global_position = center
+
+
+## The last good biome stays; the reason goes to the log for whoever is editing the file.
+func _on_biome_watcher_biome_refused(reason: String) -> void:
+	push_warning("Level: the biome file %s was refused. %s" % [_biome_watcher.path, reason])
 
 
 func _on_out_of_bounds_body_entered(body: Node3D) -> void:
