@@ -1,0 +1,107 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/level_game_hud/level_game_hud.gd" id="1_hud"]
+[ext_resource type="Resource" path="res://resources/core/level_game_hud.tres" id="2_config"]
+[ext_resource type="FontVariation" path="res://assets/fonts/jost/jost_light.tres" id="3_font"]
+[ext_resource type="Shader" path="res://scenes/core/level_game_hud/glass.gdshader" id="4_glass"]
+[ext_resource type="Texture2D" path="res://scenes/core/level_game_hud/icons/shot.svg" id="5_shot"]
+[ext_resource type="Texture2D" path="res://scenes/core/level_game_hud/icons/clock.svg" id="6_clock"]
+[ext_resource type="Script" path="res://utils/nodes/rolling_text.gd" id="7_text"]
+
+[sub_resource type="Theme" id="Theme_hud"]
+default_font = ExtResource("3_font")
+default_font_size = 15
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_glass"]
+resource_local_to_scene = true
+shader = ExtResource("4_glass")
+
+[node name="LevelGameHud" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = SubResource("Theme_hud")
+script = ExtResource("1_hud")
+config = ExtResource("2_config")
+
+[node name="Pill" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 0
+mouse_filter = 2
+theme_override_constants/margin_left = 0
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_right = 0
+theme_override_constants/margin_bottom = 0
+
+[node name="Behind" type="BackBufferCopy" parent="Pill"]
+unique_name_in_owner = true
+copy_mode = 1
+
+[node name="Glass" type="ColorRect" parent="Pill"]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_glass")
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Padding" type="MarginContainer" parent="Pill"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 0
+
+[node name="Row" type="HBoxContainer" parent="Pill/Padding"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 7
+
+[node name="ShotIcon" type="TextureRect" parent="Pill/Padding/Row"]
+unique_name_in_owner = true
+texture_filter = 4
+custom_minimum_size = Vector2(14, 14)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("5_shot")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Shots" type="HBoxContainer" parent="Pill/Padding/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("7_text")
+longest_text = "00"
+
+[node name="Divider" type="ColorRect" parent="Pill/Padding/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(1, 12)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="ClockIcon" type="TextureRect" parent="Pill/Padding/Row"]
+unique_name_in_owner = true
+texture_filter = 4
+custom_minimum_size = Vector2(14, 14)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("6_clock")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Time" type="HBoxContainer" parent="Pill/Padding/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("7_text")
+longest_text = "00:00"

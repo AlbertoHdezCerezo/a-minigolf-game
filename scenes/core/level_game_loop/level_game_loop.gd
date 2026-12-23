@@ -4,8 +4,9 @@ extends Loop
 ## there when its controller asks or when it is lost, and ends when the ball is holed. Its
 ## controller's router feeds the drags of the level. It tells a
 ## LevelGameState what the ball, the cup and the level report, and acts when the status
-## changes. A ball that comes to rest ready for a shot shows its ready pulse. FLOW-01,
-## FLOW-02, FLOW-03, FLOW-04, BALL-09, ARC-14.
+## changes. A ball that comes to rest ready for a shot shows its ready pulse. It feeds the
+## state the time that goes by, and its HUD shows the state's shots and time. FLOW-01,
+## FLOW-02, FLOW-03, FLOW-04, FLOW-05, HUD-01, BALL-09, ARC-14.
 
 ## The hole's status became `status`: each change is sent once.
 signal status_changed(status: LevelGameState.Status)
@@ -22,6 +23,7 @@ var _drops: int = 0
 
 @onready var _level: Level = %Level
 @onready var _controller: LevelGameController = %LevelGameController
+@onready var _hud: LevelGameHud = %LevelGameHud
 
 
 func _ready() -> void:
@@ -31,8 +33,18 @@ func _ready() -> void:
 	_level.course.cup.ball_left.connect(_state.ball_left_cup.unbind(1))
 	_level.ball_fell_out.connect(_state.ball_fell_out)
 	_state.changed.connect(_on_state_changed)
+	_state.shots_changed.connect(_hud.show_shots)
+	_state.seconds_changed.connect(_hud.show_time)
+	if _level.biome != null and _level.biome.sky != null:
+		_hud.use_ink_for(_level.biome.sky.top_color)
 	_controller.reset_requested.connect(reset)
 	Draggable.connect_all_in(_level, _controller.drag_input_router)
+
+
+## The time of the hole runs in physics steps, like the ball: a long frame adds no time the
+## ball did not move through (FLOW-05).
+func _physics_process(delta: float) -> void:
+	_state.tick(delta)
 
 
 func _start(_data: Dictionary) -> void:
@@ -61,6 +73,7 @@ func _on_state_changed(status: LevelGameState.Status) -> void:
 	status_changed.emit(status)
 	# A holed hole is over: a pull-back must not shoot the ball out of the cup (FLOW-02).
 	_level.set_shooting_enabled(status != LevelGameState.Status.HOLED)
+	_hud.show_holed(status == LevelGameState.Status.HOLED)
 	match status:
 		LevelGameState.Status.LOST:
 			reset()

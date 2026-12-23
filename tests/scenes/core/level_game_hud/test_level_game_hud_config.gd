@@ -1,0 +1,37 @@
+extends GdUnitTestSuite
+## LevelGameHudConfig: it picks the inks that read over a background, light ones over a dark
+## background and dark ones over a light one, and tints the glass with the other ink. HUD-01,
+## ART-01.
+
+const TOLERANCE: float = 0.0001
+const DARK_SKY: Color = Color("#3A3647")
+const LIGHT_SKY: Color = Color("#BFE3DC")
+
+var _config: LevelGameHudConfig
+
+
+func before_test() -> void:
+	_config = LevelGameHudConfig.new()
+
+
+func test_a_dark_background_gets_the_light_ink() -> void:
+	assert_object(_config.ink_on(DARK_SKY)).is_equal(_config.light_ink)
+	assert_object(_config.accent_on(DARK_SKY)).is_equal(_config.light_accent)
+
+
+func test_a_light_background_gets_the_dark_ink() -> void:
+	assert_object(_config.ink_on(LIGHT_SKY)).is_equal(_config.dark_ink)
+	assert_object(_config.accent_on(LIGHT_SKY)).is_equal(_config.dark_accent)
+
+
+func test_the_glass_is_tinted_faintly_with_the_ink_not_written_in() -> void:
+	var tint: Color = _config.tint_on(DARK_SKY)
+
+	assert_object(Color(tint, 1.0)).is_equal(Color(_config.dark_ink, 1.0))
+	assert_float(tint.a).is_equal_approx(_config.tint_opacity, TOLERANCE)
+
+
+func test_the_luminance_that_counts_as_light_is_tuned() -> void:
+	_config.light_background_luminance = 0.1
+
+	assert_object(_config.ink_on(DARK_SKY)).is_equal(_config.dark_ink)

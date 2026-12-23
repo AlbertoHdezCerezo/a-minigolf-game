@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scenes/core/level_game_loop/level_game_loop.gd" id="4_loop"]
 [ext_resource type="PackedScene" path="res://scenes/core/level/level.tscn" id="5_level"]
 [ext_resource type="Script" path="res://scenes/core/level_game_loop/level_game_controller.gd" id="6_controller"]
+[ext_resource type="PackedScene" path="res://scenes/core/level_game_hud/level_game_hud.tscn" id="7_hud"]
 
 [node name="LevelGameLoop" type="Node" node_paths=PackedStringArray("controller")]
 script = ExtResource("4_loop")
@@ -27,4 +28,9 @@ script = ExtResource("3_taps")
 config = ExtResource("2_config")
 
 [node name="Level" parent="." instance=ExtResource("5_level")]
+unique_name_in_owner = true
+
+[node name="HudLayer" type="CanvasLayer" parent="."]
+
+[node name="LevelGameHud" parent="HudLayer" instance=ExtResource("7_hud")]
 unique_name_in_owner = true
