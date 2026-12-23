@@ -180,6 +180,16 @@ The circle, arrow, line and dot are flat shapes in a horizontal plane through th
 
 When the player lets go of a shot that is past the cancel distance, the dot dives along its line into the ball, slowly at first and then fast, and the line shortens with it. The ball leaves the moment the dot reaches it, not before, and a pop of particles marks the hit (ART-04). The circle, the arc and the arrow fade where they are meanwhile. The dive is short, so the shot never feels late. During it a new drag does nothing; a reset, or a ball that moved by itself, drops the shot. A shot released inside the cancel circle has no dive and no pop.
 
+#### SHOT-09 · Start gauge
+
+While aiming, a gauge marks where the finger went down, so the player sees what they are pulling away from and how far full power is. It has a filled circle for the cancel distance, a dotted ring for the max-power distance and a small dot at its centre, white like the rest of the HUD. Unlike the HUD round the ball it is flat to the screen, so its circles are round whatever the view. The pull is measured on the ground, which the camera sees at an angle, so round circles cannot match it in every direction: they are drawn a little smaller than the distances, the size at which a pull up or down the screen crosses them where the shot arms and where power is full. The animations follow the shot, not the circles.
+
+- **Leaving the circle**, its fill fades away and a ripple runs outwards from it.
+- **Coming back in**, the fill returns and a ripple runs inwards.
+- **At the max-power distance**, the dotted ring turns solid and pulses once.
+
+A drag that starts close to the ball shows no gauge: the HUD round the ball already says it all there. The gauge shows and fades with the rest of the HUD, and can run off the screen when the drag starts near an edge.
+
 ### 2.5 · Ball
 
 The ball should feel as close as possible to a real minigolf ball, in how it moves, how it sounds and how it marks the hole.
@@ -968,7 +978,7 @@ static func power_at(pull_distance: float, shot_config: ShotConfig) -> float:
 ```
 
 - **The shot's maths** are static functions of `ShotController`: whether a pull is armed, its power, and the velocity it gives. They need no scene, so tests call them directly.
-- **`AimData`** is the shot being aimed. It holds only the ball's centre, the pull and the config; direction, power, whether a release would shoot and the velocity are worked out from them, so they always agree.
+- **`AimData`** is the shot being aimed. It holds only the ball's centre, where the finger went down, the pull and the config; direction, power, whether a release would shoot and the velocity are worked out from them, so they always agree.
 - **Signals.** `aim_started`, `aim_changed`, `aim_cancelled`, `shot_released` and `shot_fired`. The HUD listens to them.
 - **The dive.** A release past the cancel distance emits `shot_released`; the ball is shot, and `shot_fired` emitted, `ShotConfig.dive_time` later, counted in physics steps (SHOT-08). The delay changes when the ball leaves, so the controller owns it and the HUD only draws it. Until then a new drag is ignored, and `cancel()` or a ball that left rest drops the shot with `aim_cancelled`. With a dive time of zero the ball is shot on the release.
 - **Only at rest.** A drag that starts while the ball moves is ignored (SHOT-03).
@@ -977,14 +987,15 @@ static func power_at(pull_distance: float, shot_config: ShotConfig) -> float:
 
 #### ARC-13 · Shot HUD
 
-The aiming HUD (SHOT-04 to SHOT-07): cancel circle, drag dot and dashed line, direction arrow and power arc.
+The aiming HUD (SHOT-04 to SHOT-07, SHOT-09): cancel circle, drag dot and dashed line, direction arrow and power arc round the ball, and the start gauge where the finger went down.
 
-- **One scene per shape.** `ShotHud` places five parts: `CancelCircle`, `PowerArc`, `DirectionArrow`, `DragLine` and `DragDot`. Each is a small scene that extends `ShotHudPart`: one flat quad whose shader draws the shape mathematically, crisp at any resolution. Every width, length and opacity is a shader value set from `ShotHudConfig`.
-- **Shadows.** The sun's shadow map is too coarse for lines a few millimetres wide, so the HUD casts none. Each part has a shadow copy instead: the same scene with `is_shadow` on, drawn dark and with the normal depth test, under a `Shadows` node that `ShotHud` shifts down to the ground and along the rays of the level's light (SHOT-07, ARC-10).
+- **One scene per shape.** `ShotHud` places six parts: `CancelCircle`, `PowerArc`, `DirectionArrow`, `DragLine`, `DragDot` and `StartGauge`. Each is a small scene that extends `ShotHudPart`: one flat quad whose shader draws the shape mathematically, crisp at any resolution. Every width, length and opacity is a shader value set from `ShotHudConfig`.
+- **Shadows.** The sun's shadow map is too coarse for lines a few millimetres wide, so the HUD casts none. Each part but the start gauge has a shadow copy instead: the same scene with `is_shadow` on, drawn dark and with the normal depth test, under a `Shadows` node that `ShotHud` shifts down to the ground and along the rays of the level's light (SHOT-07, ARC-10).
 - **Over everything.** The parts are drawn right in front of the camera's depth, so walls in front never hide the HUD (SHOT-07). The shadow copies are not.
 - **`ShotHudLayout`** works out where every part goes from an `AimData`: whether the shot is armed, the start of the line, the arrow's start and length (its tip mirrors the pointer), and where the arc starts and how far it runs. It is plain code, so tests can check it.
 - **Animated by the parts.** A part animates itself when the shot arms or disarms: the circle and the dot blend between faint and solid, the arrow pops, and the circle's shader runs the wave from the angle where the dot crossed. The dashes flow on the shader's own clock.
 - **Appears on a real pull.** A press shows nothing, and plays nothing, until the pull is longer than a small `show_distance`, so a tap, or the first press of the double press that turns the view, never flashes the HUD. It fades in on the first move and fades out where the shot was taken.
+- **The start gauge.** `AimData` carries where the finger went down, and the layout says where the gauge goes, whether the drag started far enough from the ball for it to show (`ShotHudConfig.gauge_hide_distance`) and whether the pull is at full power. Its shader turns the quad to face the camera, like the hit pop's, and its circles are the two distances times `ShotHudConfig.gauge_scale`. The gauge has no shadow copy (SHOT-09).
 - **The dive.** On `shot_released` the HUD fades, but the dot and its line stay solid: `ShotHudLayout.dive_to()` moves the pointer towards the ball and the two parts follow it, over the shot's dive time (SHOT-08). On `shot_fired` they hide.
 - **The hit pop.** `ShotHudHitPop` is one more quad, flat to the screen and over everything, whose shader draws every particle of ART-04. It plays on `shot_fired` with the shot's direction and power, counts its own age, and works the particles' size and place out from `ShotHudConfig`.
 
@@ -1395,6 +1406,7 @@ One command on the developer's Mac exports the iOS project and the Android packa
 | **Drag line** | The dashed line from the cancel circle to the drag dot, flowing toward the ball. |
 | **Direction arrow** | The arrow from the cancel circle that shows where the ball will go. It grows with power. |
 | **Power arc** | The arc drawn along the cancel circle that shows the power. It closes into a full circle at max power. |
+| **Start gauge** | The mark where the finger went down while aiming: a filled circle for the cancel distance and a dotted ring for the max-power distance (SHOT-09). |
 | **Dive** | What the drag dot does on the release of a shot: it runs into the ball, which leaves when the dot reaches it (SHOT-08). |
 | **Hit pop** | The burst of sharp particles round the ball when the dot hits it (ART-04). |
 | **Ready pulse** | The cue a ball shows when it is fully stopped and ready to be hit again: it pops, and an echo of it grows out and fades (ART-03). |
