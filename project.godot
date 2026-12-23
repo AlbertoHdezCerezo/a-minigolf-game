@@ -67,13 +67,41 @@ renderer/rendering_method.mobile="gl_compatibility"
 
 [shader_globals]
 
-floor_color={
+ground_top_color={
 "type": "color",
 "value": Color(0.72549, 0.780392, 0.415686, 1)
 }
-wall_color={
+ground_lit_color={
 "type": "color",
-"value": Color(0.866667, 0.827451, 0.67451, 1)
+"value": Color(0.556863, 0.603922, 0.4, 1)
+}
+ground_shade_color={
+"type": "color",
+"value": Color(0.435294, 0.490196, 0.380392, 1)
+}
+floor_top_color={
+"type": "color",
+"value": Color(0.72549, 0.780392, 0.415686, 1)
+}
+floor_lit_color={
+"type": "color",
+"value": Color(0.556863, 0.603922, 0.4, 1)
+}
+floor_shade_color={
+"type": "color",
+"value": Color(0.435294, 0.490196, 0.380392, 1)
+}
+wall_top_color={
+"type": "color",
+"value": Color(0.968627, 0.941176, 0.854902, 1)
+}
+wall_lit_color={
+"type": "color",
+"value": Color(0.909804, 0.870588, 0.768627, 1)
+}
+wall_shade_color={
+"type": "color",
+"value": Color(0.823529, 0.780392, 0.705882, 1)
 }
 tee_color={
 "type": "color",
@@ -91,29 +119,17 @@ trail_color={
 "type": "color",
 "value": Color(0.639216, 0.694118, 0.364706, 1)
 }
-ambient_top_tint={
-"type": "color",
-"value": Color(1, 1, 1, 1)
-}
-ambient_light_side_tint={
-"type": "color",
-"value": Color(0.768627, 0.772549, 0.960784, 1)
-}
-ambient_shade_side_tint={
-"type": "color",
-"value": Color(0.6, 0.627451, 0.913725, 1)
-}
 ambient_light_direction={
 "type": "vec2",
-"value": Vector2(1, 0)
+"value": Vector2(-0.382683, 0.92388)
 }
 depth_strength={
 "type": "float",
 "value": 0.0
 }
-depth_tint={
+depth_color={
 "type": "color",
-"value": Color(0.54902, 0.560784, 0.768627, 1)
+"value": Color(0.290196, 0.266667, 0.439216, 1)
 }
 depth_top_height={
 "type": "float",

@@ -1,6 +1,6 @@
-// A surface of the hole in one of the biome's colours, lit by the biome's painted light and
-// faded into the fog below (ART-01, SCN-06). See painted_light.gdshaderinc for how the light
-// works.
+// A surface of the hole in the biome's colours for its material, lit by the biome's painted
+// light and faded into the fog below (ART-01, SCN-06). See painted_light.gdshaderinc for how
+// the light works.
 shader_type spatial;
 // The painted light replaces Godot's own ambient light and highlights. Both sides are drawn,
 // so a block opened by an occlusion cutout shows its inside, not the sky (SCN-07).
@@ -9,16 +9,26 @@ render_mode ambient_light_disabled, specular_disabled, cull_disabled;
 #include "res://scenes/core/biome/painted_light.gdshaderinc"
 #include "res://utils/shaders/occlusion_cutout.gdshaderinc"
 
-global uniform vec4 floor_color : source_color;
-global uniform vec4 wall_color : source_color;
+global uniform vec4 ground_top_color : source_color;
+global uniform vec4 ground_lit_color : source_color;
+global uniform vec4 ground_shade_color : source_color;
+global uniform vec4 floor_top_color : source_color;
+global uniform vec4 floor_lit_color : source_color;
+global uniform vec4 floor_shade_color : source_color;
+global uniform vec4 wall_top_color : source_color;
+global uniform vec4 wall_lit_color : source_color;
+global uniform vec4 wall_shade_color : source_color;
 global uniform vec4 cup_color : source_color;
 global uniform vec4 tee_color : source_color;
 
-// Which of the biome's colours this surface takes, in the order of the hint below.
+// Which of the biome's materials this surface is, in the order of the hint below. The floor
+// is what the ball rolls on, the ground the blocks under it, the wall the borders. The cup and
+// the tee have one colour each.
 const int WALL = 1;
 const int CUP = 2;
 const int TEE = 3;
-uniform int surface : hint_enum("Floor", "Wall", "Cup", "Tee") = 0;
+const int GROUND = 4;
+uniform int surface : hint_enum("Floor", "Wall", "Cup", "Tee", "Ground") = 0;
 
 void fragment() {
 	// NORMAL and VERTEX are relative to the camera here; the light is fixed in the world.
@@ -31,16 +41,25 @@ void fragment() {
 	if (!IN_SHADOW_PASS && occlusion_cutout(world, view_ray)) {
 		discard;
 	}
-	vec3 base_color = floor_color.rgb;
+	vec3 color;
 	if (surface == WALL) {
-		base_color = wall_color.rgb;
+		// Border walls have no gradient: they are too low to need one.
+		color = painted(
+				wall_top_color.rgb, wall_lit_color.rgb, wall_shade_color.rgb, world_normal);
 	} else if (surface == CUP) {
-		base_color = cup_color.rgb;
+		color = cup_color.rgb;
 	} else if (surface == TEE) {
-		base_color = tee_color.rgb;
+		color = tee_color.rgb;
+	} else if (surface == GROUND) {
+		color = painted(
+				ground_top_color.rgb, ground_lit_color.rgb, ground_shade_color.rgb,
+				world_normal);
+		color = deepened(color, world_normal, world_height);
+	} else {
+		color = painted(
+				floor_top_color.rgb, floor_lit_color.rgb, floor_shade_color.rgb, world_normal);
+		color = deepened(color, world_normal, world_height);
 	}
-
-	vec3 color = painted(base_color, world_normal, world_height);
 	float shadow_share = sun_shadow_share(world_normal);
 	float fog = fog_amount(world_height);
 	ALBEDO = out_of_fog(lit_by_sun(color, shadow_share), fog);

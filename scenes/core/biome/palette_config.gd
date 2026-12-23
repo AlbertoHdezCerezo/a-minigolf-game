@@ -1,14 +1,39 @@
 class_name PaletteConfig
 extends EditableConfig
-## The base colours of a biome's hole: floor, walls, tee, cup, flag and trail. The ambient
-## light gives each face its tone and the sun its shadows. ART-01.
+## The colours of a biome's hole. The ground, the floor and the border walls each have three
+## colours of their own: one for faces that point up, one for sides that face the light and
+## one for sides that face away. The side colours have a hue of their own; they are not darker
+## copies of the top. The painted light picks between them by the way a face points (see
+## painted_light.gdshaderinc). The tee, the cup, the flag and the trail have one colour each.
+## ART-01.
 
-## Every surface the ball rolls on, and the blocks under it.
-@export var floor_color: Color = Color("#B9C76A")
-## The walls the ball bounces off.
-@export var wall_color: Color = Color("#DDD3AC")
-## The chalk ring of the tee. A placeholder until it is picked in the Biome Lab (DBG-02).
-@export var tee_color: Color = Color("#E8E4CC")
+@export_group("Ground")
+## The blocks under the tiles, where they point up.
+@export var ground_top_color: Color = Color("#B9C76A")
+## The blocks' sides that face the light.
+@export var ground_lit_color: Color = Color("#8E9A66")
+## The blocks' sides that face away from the light.
+@export var ground_shade_color: Color = Color("#6F7D61")
+
+@export_group("Floor")
+## The surface the ball rolls on.
+@export var floor_top_color: Color = Color("#B9C76A")
+## A slope of the floor that faces the light blends towards this colour.
+@export var floor_lit_color: Color = Color("#8E9A66")
+## A slope of the floor that faces away from the light blends towards this colour.
+@export var floor_shade_color: Color = Color("#6F7D61")
+
+@export_group("Walls")
+## The top of the walls the ball bounces off.
+@export var wall_top_color: Color = Color("#F7F0DA")
+## The walls' sides that face the light: close to the top, so a wall reads as one piece.
+@export var wall_lit_color: Color = Color("#E8DEC4")
+## The walls' sides that face away from the light.
+@export var wall_shade_color: Color = Color("#D2C7B4")
+
+@export_group("Marks")
+## The chalk ring of the tee.
+@export var tee_color: Color = Color("#F7F0DA")
 ## The cup's opening.
 @export var cup_color: Color = Color("#4E5A45")
 ## The flag: the one saturated colour, so the target stands out.

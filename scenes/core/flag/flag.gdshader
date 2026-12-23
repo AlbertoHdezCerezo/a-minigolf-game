@@ -33,9 +33,9 @@ void vertex() {
 
 void fragment() {
 	float world_height = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y;
-	// The one saturated colour of the hole (ART-01): the cloth takes the tone of the faces in
-	// full light whichever way it turns, and no shadows, so the target always stands out.
-	vec3 color = flag_color.rgb * ambient_top_tint.rgb;
+	// The one saturated colour of the hole (ART-01): the cloth keeps it whichever way it
+	// turns, and takes no shadows, so the target always stands out.
+	vec3 color = flag_color.rgb;
 	float fog = fog_amount(world_height);
 	ALBEDO = into_fog(color, fog, SCREEN_UV);
 }
