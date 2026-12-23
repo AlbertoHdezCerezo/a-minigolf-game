@@ -158,5 +158,6 @@ func _update(drag_data: DragData) -> bool:
 	_aim.ball_position = centre
 	var from: Vector3 = ScreenProjection.screen_to_world(camera, drag_data.start_position, centre.y)
 	var to: Vector3 = ScreenProjection.screen_to_world(camera, drag_data.position, centre.y)
+	_aim.anchor_position = from
 	_aim.pull = to - from
 	return true
