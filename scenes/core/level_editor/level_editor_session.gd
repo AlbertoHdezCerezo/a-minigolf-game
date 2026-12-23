@@ -86,7 +86,7 @@ func commit(edit: LevelEdit) -> void:
 func cancel(edit: LevelEdit) -> void:
 	if edit == _open_edit:
 		_open_edit = null
-	edit.revert()
+	edit.reset()
 
 
 ## Whether an edit that changed the level is neither kept nor called off yet: a drag in

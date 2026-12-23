@@ -75,6 +75,15 @@ func test_the_ends_of_the_stack_can_not_move_further_and_the_last_layer_stays() 
 	assert_bool(_button(0, "Remove").disabled).is_true()
 
 
+func test_showing_the_same_layers_again_keeps_the_rows() -> void:
+	var row: Control = _row(1)
+
+	_stack.show_layers(3, 1, [false, false, true])
+
+	assert_object(_row(1)).is_same(row)
+	assert_bool(row.is_queued_for_deletion()).is_false()
+
+
 func _row(index: int) -> Control:
 	for child: Node in _stack.get_children():
 		if child.name == "Layer%d" % index and not child.is_queued_for_deletion():

@@ -117,18 +117,33 @@ func zoom_by(steps: float) -> void:
 
 ## The cell of the active layer under [param screen_point], a point of the viewport.
 func cell_at(screen_point: Vector2) -> Vector2i:
+	return Vector2i(grid_point_at(screen_point).round())
+
+
+## The point of the grid under [param screen_point] on the active layer, in cells: whole
+## numbers are the middles of cells.
+func grid_point_at(screen_point: Vector2) -> Vector2:
 	# The view is flat: every point of the screen looks the same way, from its own place.
 	var eye: Transform3D = _camera.global_transform
 	var offset: Vector2 = (screen_point - _screen_size() * 0.5) * _metres_per_pixel()
 	var from: Vector3 = eye.origin + eye.basis.x * offset.x - eye.basis.y * offset.y
 	var looking: Vector3 = -eye.basis.z
 	if is_zero_approx(looking.y):
-		return Vector2i.ZERO
+		return Vector2.ZERO
 	# The line of sight, not a ray: the layer may lie behind where the line starts.
 	var along: float = (layer_height(_session.active_layer) - from.y) / looking.y
 	var point: Vector3 = from + looking * along
-	var tile_size: float = _session.tileset.grid.tile_size
-	return Vector2i(roundi(point.x / tile_size), roundi(point.z / tile_size))
+	return Vector2(point.x, point.z) / _session.tileset.grid.tile_size
+
+
+## The four corners of [param cell] on [param layer], as points of the viewport.
+func cell_outline(cell: Vector2i, layer: int) -> PackedVector2Array:
+	var half: float = _session.tileset.grid.tile_size * 0.5
+	var middle: Vector3 = cell_position(cell, layer)
+	var outline := PackedVector2Array()
+	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		outline.append(screen_position(middle + Vector3(corner.x, 0.0, corner.y) * half))
+	return outline
 
 
 ## The middle of [param cell] on [param layer], in the world.

@@ -75,6 +75,19 @@ func test_the_cell_under_a_point_is_found_on_the_active_layer() -> void:
 	)
 
 
+func test_a_point_of_the_screen_is_a_point_of_the_grid_and_a_cell_has_four_corners() -> void:
+	var outline: PackedVector2Array = _view.cell_outline(Vector2i(1, 2), 0)
+	var east_edge: Vector2 = (outline[1] + outline[2]) * 0.5
+
+	assert_int(outline.size()).is_equal(4)
+	assert_vector(_view.grid_point_at(east_edge)).is_equal_approx(
+		Vector2(1.5, 2.0), Vector2.ONE * TOLERANCE
+	)
+	assert_vector(_view.grid_point_at(outline[0])).is_equal_approx(
+		Vector2(0.5, 1.5), Vector2.ONE * TOLERANCE
+	)
+
+
 func test_the_level_is_built_again_when_it_changes_and_hidden_layers_are_left_out() -> void:
 	var edit: LevelEdit = _session.begin("Place")
 	edit.set_tile(0, Vector2i.ZERO, LevelTile.new(&"tee"))

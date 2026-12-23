@@ -20,8 +20,15 @@ const TILESET: CourseTileset = preload("res://resources/core/tilesets/course_til
 
 ## What the editor is working on.
 var session: LevelEditorSession = LevelEditorSession.new(TILESET)
+## The editor's tools, in the order of their buttons.
+var tools: Array[LevelEditorTool] = [LevelEditorAreaTool.new(session)]
+## The tool the pointer works with.
+var active_tool: LevelEditorTool = tools[0]
 
 var _window_size_before: Vector2i
+var _is_pressing: bool = false
+## The cell under the pointer, or null when the pointer has not been seen yet.
+var _hovered: Variant = null
 
 @onready var _view: LevelEditorView = %LevelEditorView
 @onready var _hud: LevelEditorHud = %LevelEditorHud
@@ -35,12 +42,18 @@ func _ready() -> void:
 	session.history.changed.connect(_refresh_history)
 	session.level_changed.connect(_refresh_layers)
 	session.active_layer_changed.connect(_refresh_layers)
+	session.active_layer_changed.connect(_refresh_cursor)
 	session.hidden_layers_changed.connect(_refresh_layers)
 	_controller.zoom_requested.connect(_view.zoom_by)
 	_controller.turn_requested.connect(_on_turn_requested)
 	_controller.undo_requested.connect(session.undo)
 	_controller.redo_requested.connect(session.redo)
-	_controller.close_requested.connect(close)
+	_controller.close_requested.connect(_on_close_requested)
+	_controller.gesture_cancelled.connect(_on_gesture_cancelled)
+	_controller.pointer_pressed.connect(_on_pointer_pressed)
+	_controller.pointer_moved.connect(_on_pointer_moved)
+	_controller.pointer_released.connect(_on_pointer_released)
+	_hud.tool_picked.connect(pick_tool)
 	_hud.undo_requested.connect(session.undo)
 	_hud.redo_requested.connect(session.redo)
 	_hud.close_requested.connect(close)
@@ -54,6 +67,7 @@ func _ready() -> void:
 	_refresh_history()
 	_refresh_layers()
 	_refresh_view_controls()
+	pick_tool(0)
 
 
 func _start(data: Dictionary) -> void:
@@ -88,6 +102,21 @@ func _take_the_window() -> void:
 ## Leaves the editor for the game.
 func close() -> void:
 	end(CLOSED)
+
+
+## Works with the tool at [param index] of `tools`.
+func pick_tool(index: int) -> void:
+	active_tool.cancel()
+	_is_pressing = false
+	active_tool = tools[clampi(index, 0, tools.size() - 1)]
+	var labels := PackedStringArray()
+	var hints := PackedStringArray()
+	for tool: LevelEditorTool in tools:
+		labels.append(tool.get_label())
+		hints.append(tool.get_hint())
+	_hud.show_tools(labels, hints, tools.find(active_tool))
+	_hud.clear_options()
+	active_tool.add_options(_hud.options)
 
 
 ## Adds an empty layer at [param index], 0 being the bottom, and works on it.
@@ -126,12 +155,55 @@ func _refresh_layers() -> void:
 
 
 func _refresh_view_controls() -> void:
+	_refresh_cursor()
 	_hud.show_zoom(_view.zoom)
 	_hud.phone_frame.phone = _view.phone_rect(_hud.size)
 	var biome: BiomeConfig = _view.get_biome()
 	if biome != null and biome.sky != null:
 		_hud.show_over(biome.sky.center_color)
 		_view.set_grid_ink(_hud.modulate)
+
+
+func _refresh_cursor() -> void:
+	if _hovered is Vector2i:
+		var cell: Vector2i = _hovered
+		_hud.overlay.cursor = _view.cell_outline(cell, session.active_layer)
+
+
+func _on_pointer_pressed(at: Vector2, is_alternate: bool) -> void:
+	_is_pressing = true
+	# A press on the level takes the keyboard back from a text field, and calls off a
+	# gesture whose release never came.
+	get_viewport().gui_release_focus()
+	active_tool.cancel()
+	active_tool.press(_view.grid_point_at(at), is_alternate)
+
+
+func _on_gesture_cancelled() -> void:
+	_is_pressing = false
+	active_tool.cancel()
+
+
+func _on_pointer_moved(at: Vector2, is_alternate: bool) -> void:
+	_hovered = _view.cell_at(at)
+	_refresh_cursor()
+	if _is_pressing:
+		active_tool.drag(_view.grid_point_at(at), is_alternate)
+
+
+func _on_pointer_released() -> void:
+	if _is_pressing:
+		_is_pressing = false
+		active_tool.release()
+
+
+## Esc calls off the gesture in progress, or leaves the editor when there is none.
+func _on_close_requested() -> void:
+	if active_tool.is_busy():
+		_is_pressing = false
+		active_tool.cancel()
+	else:
+		close()
 
 
 func _on_turn_requested(degrees: float) -> void:

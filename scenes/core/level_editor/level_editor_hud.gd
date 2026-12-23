@@ -1,14 +1,17 @@
 class_name LevelEditorHud
 extends Control
 ## What the level editor draws over its view: no panels, only pills and text over the sky.
-## The layer stack is at the top left, undo and redo at the top right, and the grid, the
-## phone frame and the zoom at the bottom left. It shows what it is told and asks for what
+## The layer stack is at the top left, undo and redo at the top right, the tools in a column
+## on the right with the picked tool's options beside them, and the grid, the phone frame
+## and the zoom at the bottom left. It shows what it is told and asks for what
 ## the person clicks; the editor's loop decides what to do.
 
 signal undo_requested
 signal redo_requested
 signal close_requested
 signal grid_toggled(is_shown: bool)
+## The tool at [param index] of the tools shown was picked.
+signal tool_picked(index: int)
 signal zoom_changed(zoom: float)
 
 const MARGIN: float = 16.0
@@ -22,10 +25,16 @@ const LIGHT_SKY: float = 0.62
 var layer_stack: LevelEditorLayerStack
 ## The outline of the phone over the view.
 var phone_frame: LevelEditorPhoneFrame
+## What is drawn flat over the view: the cursor and the marked cells.
+var overlay: LevelEditorOverlay
+## The column the picked tool's options go in, to the left of the tools.
+var options: BoxContainer
 
 var _top_left: BoxContainer
 var _top_right: BoxContainer
 var _bottom_left: BoxContainer
+var _right: BoxContainer
+var _tools: BoxContainer
 var _undo: Button
 var _redo: Button
 var _status: Label
@@ -40,6 +49,10 @@ func _ready() -> void:
 	phone_frame.name = &"PhoneFrame"
 	phone_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(phone_frame)
+	overlay = LevelEditorOverlay.new()
+	overlay.name = &"Overlay"
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(overlay)
 	_top_left = _corner(&"TopLeft", Control.PRESET_TOP_LEFT, true)
 	layer_stack = LevelEditorLayerStack.new()
 	layer_stack.name = &"LayerStack"
@@ -63,6 +76,17 @@ func _ready() -> void:
 	_phone.toggled.connect(func(is_on: bool) -> void: phone_frame.visible = is_on)
 	_bottom_left.add_child(_phone)
 	_add_zoom()
+	_right = _corner(&"Right", Control.PRESET_CENTER_RIGHT, false)
+	_right.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_right.alignment = BoxContainer.ALIGNMENT_END
+	options = LevelEditorWidgets.box(true)
+	options.name = &"Options"
+	options.alignment = BoxContainer.ALIGNMENT_CENTER
+	_right.add_child(options)
+	_tools = LevelEditorWidgets.box(true)
+	_tools.name = &"Tools"
+	_tools.alignment = BoxContainer.ALIGNMENT_CENTER
+	_right.add_child(_tools)
 
 
 ## Shows what undo and redo would do, and whether the level has changes not yet saved.
@@ -72,6 +96,30 @@ func show_history(history: LevelEditHistory) -> void:
 	_undo.tooltip_text = _shortcut_hint("Undo", history.undo_label(), "Ctrl+Z")
 	_redo.tooltip_text = _shortcut_hint("Redo", history.redo_label(), "Ctrl+Shift+Z")
 	_status.text = "" if history.is_saved() else "Not saved"
+
+
+## Shows one button per tool, by its label and its hint, with the one at [param active]
+## down.
+func show_tools(labels: PackedStringArray, hints: PackedStringArray, active: int) -> void:
+	for child: Node in _tools.get_children():
+		_tools.remove_child(child)
+		child.queue_free()
+	var title: Label = LevelEditorWidgets.label("Tools", true)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_tools.add_child(title)
+	for index: int in labels.size():
+		var button: Button = LevelEditorWidgets.toggle(labels[index], hints[index])
+		button.name = labels[index]
+		button.set_pressed_no_signal(index == active)
+		button.pressed.connect(func() -> void: tool_picked.emit(index))
+		_tools.add_child(button)
+
+
+## Empties the column of the picked tool's options, for another tool to fill.
+func clear_options() -> void:
+	for child: Node in options.get_children():
+		options.remove_child(child)
+		child.queue_free()
 
 
 ## Shows the zoom of the view on the slider, within the view's limits.
@@ -87,7 +135,7 @@ func show_over(sky: Color) -> void:
 ## Hides every control, or shows them again: a play-test has the screen to itself.
 func set_controls_visible(is_shown: bool) -> void:
 	for child: Node in get_children():
-		if child is Control and child != phone_frame:
+		if child is Control and child != phone_frame and child != overlay:
 			var control: Control = child
 			control.visible = is_shown
 
@@ -123,7 +171,7 @@ func _corner(
 	add_child(corner)
 	corner.set_anchors_and_offsets_preset(preset, Control.PRESET_MODE_MINSIZE, roundi(MARGIN))
 	match preset:
-		Control.PRESET_TOP_RIGHT, Control.PRESET_BOTTOM_RIGHT:
+		Control.PRESET_TOP_RIGHT, Control.PRESET_BOTTOM_RIGHT, Control.PRESET_CENTER_RIGHT:
 			corner.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 		_:
 			pass

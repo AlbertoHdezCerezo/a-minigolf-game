@@ -16,6 +16,8 @@ signal layer_hidden_changed(index: int, is_hidden: bool)
 const FADED: float = 0.5
 
 var _count: int = 0
+## What is shown, to leave the rows alone when nothing changed.
+var _shown: Array = []
 
 
 func _init() -> void:
@@ -26,6 +28,10 @@ func _init() -> void:
 ## Shows [param count] layers, [param active] the one the tools act on. [param hidden] says
 ## which are hidden, by layer.
 func show_layers(count: int, active: int, hidden: Array[bool]) -> void:
+	var asked: Array = [count, active, hidden.duplicate()]
+	if asked == _shown:
+		return
+	_shown = asked
 	_count = count
 	for child: Node in get_children():
 		remove_child(child)

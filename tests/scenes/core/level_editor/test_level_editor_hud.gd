@@ -76,6 +76,26 @@ func test_the_controls_can_be_put_away_and_the_phone_frame_stays() -> void:
 	assert_bool(_hud.phone_frame.visible).is_true()
 
 
+func test_the_tools_are_a_column_of_buttons_with_the_picked_one_down() -> void:
+	_hud.tool_picked.connect(func(index: int) -> void: _asked.append("tool %d" % index))
+
+	_hud.show_tools(["Area", "Pencil"], ["Drag a rectangle", "Place a tile"], 1)
+	_button("Right/Tools/Area").pressed.emit()
+
+	assert_bool(_button("Right/Tools/Pencil").button_pressed).is_true()
+	assert_bool(_button("Right/Tools/Area").button_pressed).is_false()
+	assert_str(_button("Right/Tools/Area").tooltip_text).is_equal("Drag a rectangle")
+	assert_array(_asked).is_equal(["tool 0"])
+
+
+func test_the_options_of_a_tool_can_be_cleared_for_the_next() -> void:
+	_hud.options.add_child(Button.new())
+
+	_hud.clear_options()
+
+	assert_int(_hud.options.get_child_count()).is_equal(0)
+
+
 func _button(path: String) -> Button:
 	return _hud.get_node(path)
 
