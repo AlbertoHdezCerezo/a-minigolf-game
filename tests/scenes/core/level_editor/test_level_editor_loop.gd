@@ -209,7 +209,7 @@ func test_a_drag_of_the_move_tool_slides_the_level_and_marks_what_leaves_the_pho
 	level.set_tile(0, Vector2i(1, 0), LevelTile.new(&"floor"))
 	_loop.start({LevelEditorLoop.LEVEL: level})
 	assert_int(Cursors.shown).is_equal(Input.CURSOR_CROSS)
-	_hud().tool_picked.emit(2)
+	_hud().tool_picked.emit(3)
 	assert_int(Cursors.shown).is_equal(Input.CURSOR_MOVE)
 	await get_tree().process_frame
 	assert_int(_hud().overlay.get_marks().size()).is_equal(0)
@@ -227,7 +227,7 @@ func test_a_drag_of_the_move_tool_slides_the_level_and_marks_what_leaves_the_pho
 
 func test_a_drag_of_the_ground_tool_leaves_the_ground_out_and_marks_the_cells() -> void:
 	_loop.start({LevelEditorLoop.LEVEL: LevelData.new()})
-	_hud().tool_picked.emit(3)
+	_hud().tool_picked.emit(4)
 
 	_pointer(Vector2i(0, 0), true)
 	_pointer(Vector2i(1, 0))

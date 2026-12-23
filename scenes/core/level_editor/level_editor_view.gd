@@ -69,6 +69,16 @@ var is_grid_visible: bool = true:
 			_grid.visible = value
 ## Where the level's biome is read from.
 var biomes: BiomeLibrary = BiomeLibrary.new()
+## A ramp shown with the level though it is not in it yet: the one a click would add. Null
+## shows none.
+var preview_ramp: LevelRamp:
+	set(value):
+		var is_same: bool = value == preview_ramp
+		if value != null and preview_ramp != null:
+			is_same = value.equals(preview_ramp)
+		preview_ramp = value
+		if not is_same:
+			_is_stale = true
 
 var _session: LevelEditorSession
 var _course: Course
@@ -273,7 +283,10 @@ func _rebuild() -> void:
 	if _course != null:
 		remove_child(_course)
 		_course.queue_free()
-	_course = LevelCourseBuilder.new(_session.tileset).build(_session.visible_level())
+	var shown: LevelData = _session.visible_level()
+	if preview_ramp != null:
+		shown.ramps.append(preview_ramp)
+	_course = LevelCourseBuilder.new(_session.tileset).build(shown)
 	add_child(_course)
 	var biome: StringName = _session.level.biome
 	if _draft == null and (biome != _shown_biome or _biome_watcher.path.is_empty()):

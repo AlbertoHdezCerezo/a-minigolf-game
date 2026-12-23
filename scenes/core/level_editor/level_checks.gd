@@ -63,6 +63,35 @@ static func run(level: LevelData, tileset: CourseTileset) -> Array[LevelIssue]:
 	return issues
 
 
+## Returns the sides of [param cells] of [param layer] a flexible ramp can join, as GridSide
+## flags: every cell holds a tile, the tiles along the side have a level edge there that
+## nothing closes or buries, and nothing lies just across it.
+static func ramp_sides(level: LevelData, tileset: CourseTileset, layer: int, cells: Rect2i) -> int:
+	if not cells.has_area():
+		return 0
+	var survey := _Survey.new(level, tileset)
+	var sides: int = 0
+	for side: int in GridSide.SIDES:
+		if survey.is_joined(LevelRampEnd.new(layer, cells, side)):
+			sides |= side
+	return sides
+
+
+## Returns the smallest rectangle round the cells of [param area] that hold a tile on
+## [param layer], or one with no area when none does.
+static func tiles_within(
+	level: LevelData, tileset: CourseTileset, layer: int, area: Rect2i
+) -> Rect2i:
+	var survey := _Survey.new(level, tileset)
+	var found := Rect2i()
+	for spot: Vector3i in survey.spots(area, layer):
+		if not survey.is_covered(spot):
+			continue
+		var cell := Rect2i(spot.x, spot.y, 1, 1)
+		found = found.merge(cell) if found.has_area() else cell
+	return found
+
+
 static func _issue(kind: StringName, cells: Array[Vector3i]) -> LevelIssue:
 	return LevelIssue.new(kind, _MESSAGES[kind], cells)
 
@@ -153,10 +182,10 @@ class _Survey:
 	func loose_ramp_cells() -> Array[Vector3i]:
 		var cells: Array[Vector3i] = []
 		for ramp: LevelRamp in _level.ramps:
-			if _is_joined(ramp.from) and _is_joined(ramp.to):
+			if is_joined(ramp.from) and is_joined(ramp.to):
 				continue
 			for end: LevelRampEnd in [ramp.from, ramp.to]:
-				for spot: Vector3i in _spots(end.cells, end.layer):
+				for spot: Vector3i in spots(end.cells, end.layer):
 					if not cells.has(spot):
 						cells.append(spot)
 		cells.sort_custom(
@@ -172,23 +201,27 @@ class _Survey:
 	## nothing buries, and nothing lies just beyond: no tile of the layer, and no higher
 	## tile whose ground would fill the ramp's start. A border wall does not count: the
 	## ramp opens it.
-	func _is_joined(end: LevelRampEnd) -> bool:
-		for spot: Vector3i in _spots(end.cells, end.layer):
+	func is_joined(end: LevelRampEnd) -> bool:
+		for spot: Vector3i in spots(end.cells, end.layer):
 			if not _covered.has(spot):
 				return false
-		for spot: Vector3i in _spots(end.side_cells(), end.layer):
+		for spot: Vector3i in spots(end.side_cells(), end.layer):
 			var tile: _PlacedTile = _tiles[_covered[spot]]
 			var cell := Vector2i(spot.x, spot.y)
 			var edge := Vector3i(cell.x - tile.at.x, cell.y - tile.at.y, end.side)
 			if tile.outline.edges.get(edge, _PlacedTile.NO_WAY) != 0 or _is_buried(tile, cell):
 				return false
-		for spot: Vector3i in _spots(end.cells_beyond(), end.layer):
+		for spot: Vector3i in spots(end.cells_beyond(), end.layer):
 			if _covered.has(spot) or _is_under_ground(Vector2i(spot.x, spot.y), end.layer):
 				return false
 		return true
 
+	## Whether a tile covers [param spot]: x and y are a cell, z its layer.
+	func is_covered(spot: Vector3i) -> bool:
+		return _covered.has(spot)
+
 	## The cells of [param area] on [param layer]: x and y are a cell, z the layer.
-	func _spots(area: Rect2i, layer: int) -> Array[Vector3i]:
+	func spots(area: Rect2i, layer: int) -> Array[Vector3i]:
 		var spots: Array[Vector3i] = []
 		for y: int in range(area.position.y, area.end.y):
 			for x: int in range(area.position.x, area.end.x):
@@ -201,7 +234,7 @@ class _Survey:
 		if not _has_ramp_links:
 			_has_ramp_links = true
 			for ramp: LevelRamp in _level.ramps:
-				if _is_joined(ramp.from) and _is_joined(ramp.to):
+				if is_joined(ramp.from) and is_joined(ramp.to):
 					_link(ramp.from, ramp.to)
 					_link(ramp.to, ramp.from)
 		return _ramp_links.get(index, PackedInt32Array())
@@ -210,10 +243,10 @@ class _Survey:
 	## side of [param to].
 	func _link(from: LevelRampEnd, to: LevelRampEnd) -> void:
 		var there := PackedInt32Array()
-		for spot: Vector3i in _spots(to.side_cells(), to.layer):
+		for spot: Vector3i in spots(to.side_cells(), to.layer):
 			if not there.has(_covered[spot]):
 				there.append(_covered[spot])
-		for spot: Vector3i in _spots(from.side_cells(), from.layer):
+		for spot: Vector3i in spots(from.side_cells(), from.layer):
 			var links: PackedInt32Array = _ramp_links.get(_covered[spot], PackedInt32Array())
 			links.append_array(there)
 			_ramp_links[_covered[spot]] = links

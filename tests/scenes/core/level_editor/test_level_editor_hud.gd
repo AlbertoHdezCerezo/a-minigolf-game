@@ -258,6 +258,21 @@ func test_the_options_stand_to_the_left_of_the_picked_tool() -> void:
 	assert_int(_hud.options.get_child_count()).is_equal(0)
 
 
+func test_a_tools_own_controls_float_over_the_level_until_others_take_their_place() -> void:
+	var first := Button.new()
+	var second := Button.new()
+	assert_int(_hud.floating.mouse_filter).is_equal(Control.MOUSE_FILTER_IGNORE)
+
+	_hud.show_floating(first)
+	assert_object(first.get_parent()).is_same(_hud.floating)
+	_hud.show_floating(second)
+
+	assert_bool(first.is_queued_for_deletion()).is_true()
+	assert_array(_hud.floating.get_children()).is_equal([second])
+	_hud.show_floating(null)
+	assert_int(_hud.floating.get_child_count()).is_equal(0)
+
+
 func test_a_whole_picker_stands_further_from_the_tools_than_a_few_options() -> void:
 	var option := Control.new()
 	option.custom_minimum_size = Vector2(40.0, 20.0)

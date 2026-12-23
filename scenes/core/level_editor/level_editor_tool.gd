@@ -24,6 +24,32 @@ var gesture_area: Rect2i = Rect2i()
 var gesture_note: String = ""
 ## Whether the drag in progress removes: its block is then shown in red.
 var is_gesture_removing: bool = false
+## Whether the tool's options are a whole picker, shown halfway down the screen, and not
+## a few pills beside the tool's button.
+var has_picker: bool = false
+## Lines the tool wants drawn faint over the level, as pairs of points of the world: the
+## edges it could act on.
+var guide_edges: PackedVector3Array = PackedVector3Array()
+## Lines like `guide_edges`, drawn strong: the edges it acts on.
+var guide_strong_edges: PackedVector3Array = PackedVector3Array()
+## Areas the tool wants filled over the level, each a closed row of points of the world:
+## what it has picked.
+var guide_areas: Array[PackedVector3Array] = []
+## Areas like `guide_areas`, filled fainter: what it picked before.
+var guide_faint_areas: Array[PackedVector3Array] = []
+## Outlines the tool wants drawn over the level, each a closed row of points of the world.
+var guide_outlines: Array[PackedVector3Array] = []
+## Where a red badge says that a click removes what is outlined, as points of the world:
+## the outlines are then drawn in red too. Empty when a click removes nothing.
+var guide_remove_at: PackedVector3Array = PackedVector3Array()
+## A ramp the tool wants shown with the level before it is in it, or null.
+var preview: LevelRamp
+## The tool's own controls that float over the level, or null. The tool makes them with its
+## options; the editor shows them while the tool is picked, and frees them after.
+var floating: Control
+## The points of the world the floating controls stay over: centred on the first, above
+## the highest of them on the screen. Empty hides the controls.
+var floating_over: PackedVector3Array = PackedVector3Array()
 
 ## The edit of the gesture in progress, or null between gestures.
 var _edit: LevelEdit
@@ -91,9 +117,19 @@ func cancel() -> void:
 		_edit = null
 
 
-## Whether a gesture is in progress.
-func is_busy() -> bool:
-	return _edit != null
+## The pointer moved to [param point] while it is up. Returns whether what the tool shows
+## over the level changed. Most tools show nothing of their own.
+func hover(_point: Vector2, _is_alternate: bool) -> bool:
+	return false
+
+
+## Esc: steps back out of what the tool is in the middle of. Returns whether it was in the
+## middle of anything: when not, Esc is for the editor.
+func back_out() -> bool:
+	if not _is_busy():
+		return false
+	cancel()
+	return true
 
 
 ## The tool's picked piece is asked to turn a quarter turn (R). Most tools have none.
@@ -128,12 +164,6 @@ func get_mark_note_place() -> LevelEditorOverlay.NotePlace:
 	return LevelEditorOverlay.NotePlace.BESIDE
 
 
-## Whether the tool's options are a whole picker, shown halfway down the screen, and not
-## a few pills beside the tool's button.
-func has_picker() -> bool:
-	return false
-
-
 ## Adds the tool's own controls to [param _host], the column beside the tools.
 func add_options(_host: Control) -> void:
 	pass
@@ -166,6 +196,11 @@ func add_mode_options(host: Control, is_small: bool = false) -> void:
 	erase.set_pressed_no_signal(is_erasing)
 	erase.pressed.connect(func() -> void: is_erasing = true)
 	host.add_child(erase)
+
+
+## Whether a gesture is in progress.
+func _is_busy() -> bool:
+	return _edit != null
 
 
 ## Keeps the block the drag covers and the words under it: [param action] before its size,

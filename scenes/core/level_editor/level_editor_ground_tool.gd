@@ -65,7 +65,7 @@ func cancel() -> void:
 		_show_depth()
 
 
-func is_busy() -> bool:
+func _is_busy() -> bool:
 	return super() or _depth_edit != null
 
 

@@ -57,6 +57,9 @@ var phone_frame: LevelEditorPhoneFrame
 var overlay: LevelEditorOverlay
 ## The column the picked tool's options go in, to the left of the tools.
 var options: BoxContainer
+## Where the picked tool's own controls float over the level: it covers the screen and
+## lets the mouse through.
+var floating: Control
 ## The ink the controls are drawn in, and the colour of the sky behind them.
 var ink: Color = LevelEditorLook.INK
 var surface: Color = LevelEditorLook.GLASS_SURFACE
@@ -104,6 +107,11 @@ func _ready() -> void:
 	overlay.name = &"Overlay"
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(overlay)
+	floating = Control.new()
+	floating.name = &"Floating"
+	floating.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	floating.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(floating)
 	_add_top_left()
 	_add_top()
 	_add_top_right()
@@ -168,6 +176,16 @@ func clear_options() -> void:
 	for child: Node in options.get_children():
 		options.remove_child(child)
 		child.queue_free()
+
+
+## Shows [param control] floating over the level in place of what floated there, or
+## nothing when it is null. What floated there is freed.
+func show_floating(control: Control) -> void:
+	for child: Node in floating.get_children():
+		floating.remove_child(child)
+		child.queue_free()
+	if control != null:
+		floating.add_child(control)
 
 
 ## Shows the level's name. A name being typed is left alone.
