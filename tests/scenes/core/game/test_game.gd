@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
-## Game: the real main scene, played without a screen. It opens straight into the hole, with
-## the ball at rest on the tee; where the game cannot close itself, holing out starts the same
-## hole again; where it can, holing out finishes the game. The window closing is not
+## Game: the real main scene, played without a screen. It opens straight into the first
+## hole, built from tiles, with the ball at rest on the tee; holing out starts the Tower Stair;
+## holing out there finishes the game, or leads back to the first hole where the game cannot
+## close itself. The window closing is not
 ## tested: it would end the test run. FLOW-01, FLOW-02, ARC-17.
 
 const MAIN_SCENE: PackedScene = preload("res://scenes/core/game/game.tscn")
@@ -46,37 +47,69 @@ func test_the_game_opens_in_the_hole_with_the_ball_at_rest_on_the_tee() -> void:
 	assert_bool(ball.is_at_rest).is_true()
 
 
-func test_where_the_game_cannot_close_holing_out_starts_the_hole_again() -> void:
-	_game.can_close = false
+func test_the_game_opens_in_the_hole_built_from_tiles() -> void:
 	add_child(_game)
-	var loop: LevelGameLoop = _game.get_active()
-	# Shapes added to the tree answer queries after a physics frame (#21).
+
+	assert_str(_level().level_path).is_equal("res://resources/core/levels/first_tiles.json")
+
+
+func test_holing_out_the_first_hole_starts_the_tower_stair() -> void:
+	add_child(_game)
+	var first: LevelGameLoop = _game.get_active()
 	await get_tree().physics_frame
 
 	await _hole_out()
-	await await_signal_on(loop, "ended", [LevelGameLoop.HOLED, {}], END_TIMEOUT)
+	await await_signal_on(first, "ended", [LevelGameLoop.HOLED, {}], END_TIMEOUT)
+
+	var second: LevelGameLoop = _game.get_active()
+	assert_array(_finishes).is_empty()
+	assert_object(second).is_not_same(first)
+	assert_bool(second.is_running).is_true()
+	assert_str(_level().level_path).is_empty()
+	assert_vector(_level().ball.global_position).is_equal_approx(_on_the_tee(), _within())
+
+
+func test_where_the_game_cannot_close_the_last_hole_leads_back_to_the_first() -> void:
+	_game.can_close = false
+	add_child(_game)
+	await _play_through_the_first_hole()
+	var last: LevelGameLoop = _game.get_active()
+
+	await _hole_out()
+	await await_signal_on(last, "ended", [LevelGameLoop.HOLED, {}], END_TIMEOUT)
 
 	assert_array(_finishes).is_empty()
-	assert_object(_game.get_active()).is_same(loop)
-	assert_bool(loop.is_running).is_true()
-	assert_int(loop.get_status()).is_equal(LevelGameState.Status.READY)
-	assert_vector(_level().ball.global_position).is_equal_approx(_on_the_tee(), _within())
-	assert_bool(_level().ball.is_at_rest).is_true()
+	assert_object(_game.get_active()).is_not_same(last)
+	assert_str(_level().level_path).is_not_empty()
+	assert_int(_loop().get_status()).is_equal(LevelGameState.Status.READY)
 
 
-func test_where_the_game_can_close_holing_out_finishes_it() -> void:
+func test_where_the_game_can_close_holing_out_the_last_hole_finishes_it() -> void:
 	_game.can_close = true
 	add_child(_game)
 	# Closing the game would end the test run.
 	_game.finished.disconnect(get_tree().quit)
-	var loop: LevelGameLoop = _game.get_active()
-	await get_tree().physics_frame
+	await _play_through_the_first_hole()
+	var last: LevelGameLoop = _game.get_active()
 
 	await _hole_out()
-	await await_signal_on(loop, "ended", [LevelGameLoop.HOLED, {}], END_TIMEOUT)
+	await await_signal_on(last, "ended", [LevelGameLoop.HOLED, {}], END_TIMEOUT)
 
 	assert_int(_finishes.size()).is_equal(1)
-	assert_bool(loop.is_running).is_false()
+	assert_bool(last.is_running).is_false()
+
+
+func _loop() -> LevelGameLoop:
+	return _game.get_active()
+
+
+## Holes out the first hole and waits for the Tower Stair to be in play.
+func _play_through_the_first_hole() -> void:
+	var first: LevelGameLoop = _game.get_active()
+	await get_tree().physics_frame
+	await _hole_out()
+	await await_signal_on(first, "ended", [LevelGameLoop.HOLED, {}], END_TIMEOUT)
+	await get_tree().physics_frame
 
 
 func _level() -> Level:
