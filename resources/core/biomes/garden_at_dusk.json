@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "name": "Garden at dusk",
+  "palette": {
+    "ground_top_color": "#B9C76A",
+    "ground_lit_color": "#8E9A66",
+    "ground_shade_color": "#6F7D61",
+    "floor_top_color": "#B9C76A",
+    "floor_lit_color": "#8E9A66",
+    "floor_shade_color": "#6F7D61",
+    "wall_top_color": "#F7F0DA",
+    "wall_lit_color": "#E8DEC4",
+    "wall_shade_color": "#D2C7B4",
+    "tee_color": "#F7F0DA",
+    "cup_color": "#4E5A45",
+    "flag_color": "#F2542D",
+    "trail_color": "#A3B15D"
+  },
+  "sky": {
+    "top_color": "#3A3647",
+    "center_color": "#42405A",
+    "bottom_color": "#3A3647",
+    "center_height": 0.5
+  },
+  "ambient": {
+    "shadow_tint": "#6B73A6"
+  },
+  "depth": {
+    "strength": 0.16,
+    "color": "#4A4470",
+    "top_height": 0.0,
+    "distance": 0.9
+  },
+  "fog": {
+    "strength": 1.0,
+    "top": -0.1,
+    "bottom": -1.3
+  }
+}
