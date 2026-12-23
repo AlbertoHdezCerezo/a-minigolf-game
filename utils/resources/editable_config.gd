@@ -71,7 +71,7 @@ func get_editable_properties() -> Array[Dictionary]:
 	return editable
 
 
-## Returns the name shown in the config panel: "BallTrailConfig" shows as "Ball Trail".
+## Returns the name shown in the config panel: "ShotHudConfig" shows as "Shot Hud".
 func get_display_name() -> String:
 	var script: Script = get_script()
 	return script.get_global_name().trim_suffix("Config").capitalize()

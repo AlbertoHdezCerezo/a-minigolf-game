@@ -583,7 +583,7 @@ func set_value(property: StringName, value: Variant) -> void:
 	emit_changed()
 
 
-## The name shown in the config panel: "BallTrailConfig" shows as "Ball Trail".
+## The name shown in the config panel: "ShotHudConfig" shows as "Shot Hud".
 func get_display_name() -> String:
 	return (get_script() as Script).get_global_name().trim_suffix("Config").capitalize()
 ```
@@ -603,7 +603,7 @@ func get_display_name() -> String:
 | `LevelEnvironmentConfig` | two small configs: `SunConfig` (direction, height, strength and softness of the shadows) and `WindConfig` (direction, strength) | `LevelEnvironment` |
 | `InputConfig` | double-press time and distance, touch size, velocity window | `DragInputRouter`, `Draggable3D` |
 | `OcclusionCutoutConfig` | radius, fade time and curve, ring and glow of the cutout | `OcclusionCutout` |
-| `TrajectoryPreviewConfig` | on or off, how much to show, the line's look | `TrajectoryPreview` |
+| `TrajectoryPreviewConfig` | not built yet (DBG-03): on or off, how much to show, the line's look | `TrajectoryPreview` |
 
 World units are real metres. Colours follow ART-01: the biome colours the world; what belongs to the player carries its own colour.
 
