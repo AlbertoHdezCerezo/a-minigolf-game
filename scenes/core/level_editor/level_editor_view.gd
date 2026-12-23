@@ -67,11 +67,15 @@ var is_grid_visible: bool = true:
 		is_grid_visible = value
 		if _grid != null:
 			_grid.visible = value
+## Where the level's biome is read from.
+var biomes: BiomeLibrary = BiomeLibrary.new()
 
 var _session: LevelEditorSession
 var _course: Course
 var _is_stale: bool = false
 var _shown_biome: StringName
+## The biome shown in place of the level's file while it is being changed, or null.
+var _draft: BiomeConfig
 var _pivot: Node3D
 var _camera: Camera3D
 var _grid: MeshInstance3D
@@ -225,6 +229,19 @@ func is_in_phone(cell: Vector2i, layer: int) -> bool:
 	return phone_rect(_screen_size()).has_point(on_screen)
 
 
+## Shows [param biome] as it is changed, in place of the file of the level's biome. With
+## null the level's biome is read from its file again.
+func show_biome_draft(biome: BiomeConfig) -> void:
+	_draft = biome
+	_biome_watcher.stop()
+	_shown_biome = &""
+	if biome != null:
+		_biome.apply(biome)
+		view_changed.emit()
+	else:
+		_is_stale = true
+
+
 ## The biome the level is shown in, or null before it is read.
 func get_biome() -> BiomeConfig:
 	return _biome.config
@@ -259,11 +276,10 @@ func _rebuild() -> void:
 	_course = LevelCourseBuilder.new(_session.tileset).build(_session.visible_level())
 	add_child(_course)
 	var biome: StringName = _session.level.biome
-	if biome != _shown_biome or _biome_watcher.path.is_empty():
+	if _draft == null and (biome != _shown_biome or _biome_watcher.path.is_empty()):
 		_shown_biome = biome
-		var library := BiomeLibrary.new()
-		var path: String = library.path_of(biome)
-		_biome_watcher.watch(path if not path.is_empty() else library.path_of(BiomeLibrary.DEFAULT))
+		var path: String = biomes.path_of(biome)
+		_biome_watcher.watch(path if not path.is_empty() else biomes.path_of(BiomeLibrary.DEFAULT))
 
 
 func _on_session_changed() -> void:

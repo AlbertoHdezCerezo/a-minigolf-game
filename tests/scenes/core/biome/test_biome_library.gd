@@ -65,6 +65,33 @@ func test_a_saved_biome_takes_the_place_of_a_shipped_one() -> void:
 	assert_str(_library.read(&"moon").biome.resource_name).is_equal("My moon")
 
 
+func test_only_a_saved_biome_can_be_deleted() -> void:
+	_write(SHIPPED, "moon")
+	_library.save(&"mine", BiomeConfig.new())
+
+	assert_bool(_library.is_saved(&"mine")).is_true()
+	assert_bool(_library.is_saved(&"moon")).is_false()
+	assert_bool(_library.is_saved(&"nowhere")).is_false()
+	assert_int(_library.delete(&"moon")).is_equal(ERR_UNAUTHORIZED)
+	assert_int(_library.delete(&"nowhere")).is_equal(ERR_UNAUTHORIZED)
+	assert_int(_library.delete(&"mine")).is_equal(OK)
+
+	assert_array(_library.ids()).is_equal([&"moon"])
+
+
+func test_a_biome_has_a_name_to_read_and_a_new_one_gets_a_free_id() -> void:
+	var named := BiomeConfig.new()
+	named.resource_name = "My moon"
+	_library.save(&"custom", named)
+	_library.save(&"custom_2", BiomeConfig.new())
+
+	assert_str(_library.name_of(&"custom")).is_equal("My moon")
+	assert_str(_library.name_of(&"custom_2")).is_equal("Custom 2")
+	assert_str(_library.name_of(&"nowhere")).is_equal("Nowhere")
+	assert_str(_library.free_id(&"custom")).is_equal("custom_3")
+	assert_str(_library.free_id(&"fresh")).is_equal("fresh")
+
+
 func test_a_biome_that_is_not_there_has_no_path() -> void:
 	assert_str(_library.path_of(&"nowhere")).is_empty()
 	assert_object(_library.read(&"nowhere").biome).is_null()

@@ -59,6 +59,40 @@ func path_of(id: StringName) -> String:
 	return ""
 
 
+## Whether the biome [param id] is one saved on this device, which can be changed and
+## deleted, and not one the game ships with.
+func is_saved(id: StringName) -> bool:
+	var path: String = path_of(id)
+	return not path.is_empty() and path.get_base_dir() == _saved_directory()
+
+
+## The name of the biome [param id] for a person to read: the one in its file, or its id
+## in words when the file has none or cannot be read.
+func name_of(id: StringName) -> String:
+	var file: BiomeFile = read(id)
+	if file.biome != null and not file.biome.resource_name.is_empty():
+		return file.biome.resource_name
+	return String(id).capitalize()
+
+
+## An id no biome has yet, starting from [param wanted]: "custom", "custom_2"...
+func free_id(wanted: StringName) -> StringName:
+	var candidate: String = wanted
+	var number: int = 1
+	while not path_of(candidate).is_empty():
+		number += 1
+		candidate = "%s_%d" % [wanted, number]
+	return StringName(candidate)
+
+
+## Deletes the file of the biome [param id]. Only a biome saved on this device can be
+## deleted: ERR_UNAUTHORIZED for any other.
+func delete(id: StringName) -> Error:
+	if not is_saved(id):
+		return ERR_UNAUTHORIZED
+	return DirAccess.remove_absolute(path_of(id))
+
+
 ## Reads the biome [param id].
 func read(id: StringName) -> BiomeFile:
 	return BiomeFile.read(path_of(id))
@@ -68,5 +102,8 @@ func read(id: StringName) -> BiomeFile:
 func save(id: StringName, biome: BiomeConfig) -> Error:
 	if not is_id(id) or _directories.is_empty():
 		return ERR_INVALID_PARAMETER
-	var directory: String = _directories[_directories.size() - 1]
-	return BiomeFile.write(biome, directory.path_join("%s.%s" % [id, EXTENSION]))
+	return BiomeFile.write(biome, _saved_directory().path_join("%s.%s" % [id, EXTENSION]))
+
+
+func _saved_directory() -> String:
+	return _directories[_directories.size() - 1] if not _directories.is_empty() else ""

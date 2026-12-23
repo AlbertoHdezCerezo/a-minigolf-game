@@ -163,6 +163,28 @@ func test_the_level_shows_in_its_biome() -> void:
 	)
 
 
+func test_a_biome_being_changed_shows_in_place_of_the_levels_file() -> void:
+	await get_tree().process_frame
+	var draft := BiomeConfig.new()
+	draft.sky = SkyConfig.new()
+	var changes: Array[bool] = []
+	_view.view_changed.connect(func() -> void: changes.append(true))
+
+	_view.show_biome_draft(draft)
+	_session.level.biome = &"moon_harbour"
+	_session.level_changed.emit()
+	await get_tree().process_frame
+
+	assert_object(_view.get_biome()).is_same(draft)
+	assert_bool(changes.is_empty()).is_false()
+
+	_view.show_biome_draft(null)
+	await get_tree().process_frame
+
+	assert_object(_view.get_biome()).is_not_same(draft)
+	assert_str(_view.get_biome().resource_name).is_equal("Moon harbour")
+
+
 func _course() -> Course:
 	for child: Node in _view.get_children():
 		if child is Course and not child.is_queued_for_deletion():

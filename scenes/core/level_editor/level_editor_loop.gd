@@ -32,6 +32,8 @@ var tools: Array[LevelEditorTool] = [
 ]
 ## The editor's levels as files: the one being edited, and the levels window's work.
 var documents: LevelEditorDocuments = LevelEditorDocuments.new(session)
+## The editor's biomes: the level's, and the person's own.
+var biomes: LevelEditorBiomes = LevelEditorBiomes.new(session)
 ## What is wrong with the level, as last checked: empty when it can be played.
 var issues: Array[LevelIssue] = []
 ## The tool the pointer works with.
@@ -55,9 +57,11 @@ var _hovered: Variant = null
 @onready var _controller: LevelEditorController = %LevelEditorController
 @onready var _play_test: LevelEditorPlayTest = %LevelEditorPlayTest
 @onready var _levels: LevelEditorLevelsWindow = %LevelEditorLevelsWindow
+@onready var _biome_panel: LevelEditorBiomePanel = %LevelEditorBiomePanel
 
 
 func _ready() -> void:
+	_view.biomes = biomes.library
 	_view.show_session(session)
 	for tool: LevelEditorTool in tools:
 		tool.view = _view
@@ -86,7 +90,16 @@ func _ready() -> void:
 	session.level_opened.connect(_on_level_opened)
 	_controller.levels_requested.connect(show_levels)
 	_hud.levels_requested.connect(show_levels)
+	biomes.list_changed.connect(_refresh_biomes)
+	_hud.biome_picked.connect(biomes.pick)
+	_hud.biome_new_requested.connect(_on_biome_new_requested)
+	_hud.biome_edit_requested.connect(change_biome)
+	_biome_panel.save_wanted.connect(biomes.save)
+	_biome_panel.delete_requested.connect(_on_biome_delete_requested)
+	_biome_panel.closed.connect(_on_biome_panel_closed)
+	_biome_panel.changed.connect(_refresh_view_controls)
 	documents.show_in(_levels)
+	_biome_panel.reparent(_hud.biome_editor_slot, false)
 	documents.window_shown.connect(_on_levels_shown)
 	_levels.closed.connect(func() -> void: _controller.is_behind_window = false)
 	documents.save_failed.connect(_hud.show_save_failed)
@@ -124,6 +137,7 @@ func _process(_delta: float) -> void:
 
 
 func _start(data: Dictionary) -> void:
+	biomes.refresh()
 	var given: Variant = data.get(LEVEL)
 	if given is LevelData:
 		var level: LevelData = given
@@ -182,6 +196,7 @@ func save() -> Error:
 func play() -> bool:
 	if _play_test.is_playing():
 		return true
+	_biome_panel.close_panel()
 	active_tool.cancel()
 	_is_pressing = false
 	save()
@@ -204,6 +219,17 @@ func stop_playing() -> void:
 
 func is_playing() -> bool:
 	return _play_test.is_playing()
+
+
+## Opens the biome editor on the level's biome, when it is one of the person's own. The
+## level shows every change at once.
+func change_biome() -> void:
+	var draft: BiomeConfig = biomes.start_changing()
+	if draft != null:
+		_view.show_biome_draft(draft)
+		_hud.show_changing_biome(true)
+		_biome_panel.open_panel(draft)
+		_refresh_biomes()
 
 
 ## Checks the level and lists what is wrong with it under the Save button. The list
@@ -386,8 +412,38 @@ func _on_level_opened() -> void:
 	_hud.show_name(session.level.name)
 
 
+func _refresh_biomes() -> void:
+	_hud.show_biomes(
+		biomes.get_labels(), biomes.get_picked(), biomes.can_change(), biomes.get_skies()
+	)
+
+
+func _on_biome_new_requested() -> void:
+	_biome_panel.close_panel()
+	if biomes.make_new().is_empty():
+		_refresh_biomes()
+	else:
+		change_biome()
+
+
+func _on_biome_delete_requested() -> void:
+	_biome_panel.close_panel()
+	biomes.delete()
+
+
+func _on_biome_panel_closed() -> void:
+	biomes.stop_changing()
+	_view.show_biome_draft(null)
+	_hud.show_changing_biome(false)
+	_refresh_biomes()
+
+
 func _on_level_changed() -> void:
 	_hud.show_name(session.level.name)
+	_refresh_biomes()
+	# An undo can take the level out of the biome being changed.
+	if biomes.draft != null and not biomes.is_changing_the_levels():
+		_biome_panel.close_panel()
 	if _lists_issues:
 		_are_issues_stale = true
 
@@ -474,6 +530,10 @@ func _on_close_requested() -> void:
 		_levels.go_back()
 	elif is_playing():
 		stop_playing()
+	elif _hud.biome_picker.is_open():
+		_hud.biome_picker.set_open(false)
+	elif _biome_panel.visible:
+		_biome_panel.close_panel()
 	elif active_tool.is_busy():
 		_is_pressing = false
 		active_tool.cancel()
