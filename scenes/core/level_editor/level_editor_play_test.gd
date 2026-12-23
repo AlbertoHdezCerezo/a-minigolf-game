@@ -24,8 +24,7 @@ func _init() -> void:
 ## Plays [param level] in [param phone], a rectangle of the screen.
 func start(level: LevelData, phone: Rect2) -> void:
 	stop()
-	position = phone.position
-	size = phone.size
+	place(phone)
 	visible = true
 	_viewport = SubViewport.new()
 	_viewport.name = &"Phone"
@@ -38,6 +37,12 @@ func start(level: LevelData, phone: Rect2) -> void:
 	_game.add_loop(PLAY, LEVEL_GAME_LOOP)
 	_game.finished.connect(_on_game_finished)
 	_game.start(PLAY, {LevelGameLoop.LEVEL: level})
+
+
+## Puts the game in [param phone], a rectangle of the screen: the window changed size.
+func place(phone: Rect2) -> void:
+	position = phone.position
+	size = phone.size
 
 
 ## Stops the play-test, if one is running.

@@ -15,7 +15,7 @@ func before_test() -> void:
 	_loop = auto_free(EDITOR.instantiate())
 	# The test run keeps its window.
 	_loop.window_size = Vector2i.ZERO
-	_loop.store = LevelStore.new(SAVED)
+	_loop.documents.store = LevelStore.new(SAVED)
 	# The pencil's favourites are the test's own too, never the person's.
 	for tool: LevelEditorTool in _loop.tools:
 		if tool is LevelEditorPencilTool:
@@ -37,20 +37,23 @@ func after_test() -> void:
 		DirAccess.remove_absolute(SAVED)
 
 
-func test_it_opens_the_level_of_its_file() -> void:
+func test_it_opens_its_level_file_the_persons_copy_of_it_or_the_level_given() -> void:
 	_loop.start()
 
 	assert_str(_loop.session.level.name).is_equal("First tiles")
 	assert_int(_stack().get_child_count()).is_equal(_loop.session.level.layers.size() + 2)
 
-
-func test_it_opens_the_level_it_is_started_with() -> void:
 	var level := LevelData.new()
 	level.name = "Given"
-
 	_loop.start({LevelEditorLoop.LEVEL: level})
 
 	assert_object(_loop.session.level).is_same(level)
+
+	_loop.documents.store.save(_named("First tiles"))
+	_loop.start()
+
+	assert_int(_loop.session.level.layers[0].tiles.size()).is_equal(1)
+	assert_str(_loop.documents.path).is_equal(SAVED + "/first_tiles.json")
 
 
 func test_the_layer_stack_changes_the_level_through_edits_that_undo() -> void:
@@ -271,6 +274,18 @@ func test_a_level_saved_with_issues_lists_them_until_they_are_fixed() -> void:
 	await get_tree().process_frame
 	assert_int(_shown_issues()).is_equal(0)
 
+	# Another level takes the name of the one in the file: the save is refused, and the
+	# issues listed after it leave the reason to read.
+	var twin := LevelData.new()
+	twin.name = "Broken"
+	twin.set_tile(0, Vector2i.ZERO, LevelTile.new(&"tee"))
+	_loop.start({LevelEditorLoop.LEVEL: twin})
+
+	assert_int(_loop.save()).is_not_equal(OK)
+
+	assert_int(_shown_issues()).is_greater(0)
+	assert_str((_hud().get_node("TopRight/Status") as Label).text).starts_with("Not saved: ")
+
 
 func test_play_saves_the_level_and_runs_it_in_the_phone_until_escape() -> void:
 	_loop.start()
@@ -294,6 +309,14 @@ func test_play_saves_the_level_and_runs_it_in_the_phone_until_escape() -> void:
 	_pointer(Vector2i(9, 9), true)
 	_release()
 	assert_object(_loop.session.level.tile_at(0, Vector2i(9, 9))).is_null()
+	# The keys are the game's too: the editor's shortcuts wait.
+	var tiles: int = _loop.session.level.layers[0].tiles.size()
+	var turned: float = view.yaw_degrees
+	_key(KEY_Z, true, false)
+	_key(KEY_LEFT, false, false)
+	assert_int(_loop.session.level.layers[0].tiles.size()).is_equal(tiles)
+	assert_float(view.yaw_degrees).is_equal(turned)
+	assert_float(_hud().phone_frame.phone.size.y).is_equal_approx(play_test.size.y, 1.0)
 
 	_key(KEY_ESCAPE, false, false)
 
@@ -303,6 +326,27 @@ func test_play_saves_the_level_and_runs_it_in_the_phone_until_escape() -> void:
 	assert_float(view.zoom).is_equal(2.0)
 	assert_bool((_hud().get_node("TopRight") as Control).visible).is_true()
 	assert_array(_outcomes).is_empty()
+
+
+func test_the_levels_window_opens_another_level_and_the_editor_stops_reading_keys() -> void:
+	_loop.documents.store.save(_named("Bridge"))
+	_loop.start()
+
+	_key(KEY_O, true, false)
+	assert_bool(_levels().visible).is_true()
+	_key(KEY_ESCAPE, false, false)
+	assert_bool(_levels().visible).is_false()
+	assert_array(_outcomes).is_empty()
+
+	_hud().levels_requested.emit()
+	_key(KEY_Z, true, false)
+	_levels().open_requested.emit(SAVED + "/bridge.json")
+
+	assert_bool(_levels().visible).is_false()
+	assert_str(_loop.session.level.name).is_equal("Bridge")
+	assert_str((_hud().get_node("Top/Name") as LineEdit).text).is_equal("Bridge")
+	_key(KEY_ESCAPE, false, false)
+	assert_array(_outcomes).is_equal([LevelEditorLoop.CLOSED])
 
 
 func test_escape_calls_off_a_drag_before_it_leaves_the_editor() -> void:
@@ -318,10 +362,19 @@ func test_escape_calls_off_a_drag_before_it_leaves_the_editor() -> void:
 	assert_bool(_loop.session.history.can_undo()).is_false()
 
 
-func test_leaving_ends_the_editor() -> void:
+func test_leaving_ends_the_editor_after_asking_about_changes_not_saved() -> void:
 	_loop.start()
+	_loop.rename("Changed")
 
 	_key(KEY_ESCAPE, false, false)
+	assert_bool(_levels().is_asking()).is_true()
+	assert_array(_outcomes).is_empty()
+	# Esc again calls the question off, and the window with it: it was open only to ask.
+	_key(KEY_ESCAPE, false, false)
+	assert_bool(_levels().visible).is_false()
+	assert_array(_outcomes).is_empty()
+	_key(KEY_ESCAPE, false, false)
+	_levels().unsaved_answered.emit(LevelEditorLevelsWindow.DISCARD)
 
 	assert_array(_outcomes).is_equal([LevelEditorLoop.CLOSED])
 
@@ -366,6 +419,17 @@ func _shown_issues() -> int:
 		if not child.is_queued_for_deletion() and String(child.name).begins_with("Issue"):
 			shown += 1
 	return shown
+
+
+func _named(level_name: String) -> LevelData:
+	var level := LevelData.new()
+	level.name = level_name
+	level.set_tile(0, Vector2i.ZERO, LevelTile.new(&"tee"))
+	return level
+
+
+func _levels() -> LevelEditorLevelsWindow:
+	return _loop.get_node("%LevelEditorLevelsWindow")
 
 
 func _hud() -> LevelEditorHud:

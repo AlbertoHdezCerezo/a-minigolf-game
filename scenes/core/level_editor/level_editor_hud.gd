@@ -9,6 +9,7 @@ extends Control
 ## loop decides what to do.
 
 signal save_requested
+signal levels_requested
 signal play_requested
 ## The level's name was typed anew.
 signal name_changed(text: String)
@@ -291,6 +292,15 @@ func _add_top() -> void:
 			_name.select_all()
 	)
 	_top.add_child(rename)
+	var levels: LevelEditorButton = LevelEditorWidgets.bare(
+		LevelEditorIcons.CHEVRON,
+		"Levels: new, open, duplicate, delete (Ctrl + O)",
+		Vector2(24.0, 28.0),
+		14.0
+	)
+	levels.name = &"Levels"
+	levels.pressed.connect(levels_requested.emit)
+	_top.add_child(levels)
 
 
 func _add_top_right() -> void:
