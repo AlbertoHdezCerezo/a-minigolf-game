@@ -1,8 +1,9 @@
 extends GdUnitTestSuite
 ## CameraRig: frame() shows the whole Tower Stair with no perspective, at every angle of its
-## pivot and inside the safe area of the screen, config changes show at once, and a double
-## press and drag turns the view. SCN-02, SCN-03, SCN-04, LVL-03, PLAT-07, DBG-01, ARC-06,
-## ARC-11.
+## pivot and inside the safe area of the screen, config changes show at once, a double press
+## and drag turns the view, zoomed in it centres on its subject and follows it, and zoomed
+## back out it frames the whole hole. SCN-02, SCN-03, SCN-04, SCN-08, LVL-03, PLAT-07,
+## DBG-01, ARC-06, ARC-11.
 
 const Fixture := preload("res://tests/scenes/core/camera_rig/test_camera_rig_fixture.gd")
 const RouterFixture := preload("res://tests/lib/drag_input/test_drag_input_router_fixture.gd")
@@ -35,6 +36,7 @@ func before_test() -> void:
 	_bounds = course.playing_bounds
 	_config = CameraConfig.new()
 	_config.settle_time = 0.0
+	_config.zoom_smoothing_time = 0.0
 	_screen = auto_free(SubViewport.new())
 	_screen.size = PHONE
 	add_child(_screen)
@@ -176,8 +178,105 @@ func test_a_cancelled_turn_settles_on_the_nearest_view() -> void:
 	assert_float(_pivot.rotation.y).is_equal_approx(FIRST_REST - PI / 2.0, TOLERANCE)
 
 
+# zooming
+
+
+func test_zooming_in_shows_the_hole_larger_until_the_zoom_is_reset() -> void:
+	var size: float = _camera().size
+	_rig.zoom_by(2.0)
+	await _next_frame()
+	var zoomed_size: float = _camera().size
+
+	_rig.reset_zoom()
+	await _next_frame()
+
+	assert_float(zoomed_size).is_equal_approx(size / 2.0, TOLERANCE)
+	assert_float(_camera().size).is_equal_approx(size, TOLERANCE)
+	assert_vector(_pivot.position).is_equal(Vector3.ZERO)
+
+
+func test_a_zoomed_view_keeps_its_subject_in_the_middle_wherever_it_goes() -> void:
+	var ball: Node3D = _add_subject(_bounds.position + Vector3(0.3, 0.2, 0.4))
+	_rig.zoom_by(2.0)
+	for turn_degrees: float in [0.0, 90.0, 35.0]:
+		_pivot.drag(_pixels_for(turn_degrees))
+
+		ball.global_position += Vector3(0.4, 0.1, 0.2)
+		await _next_frame()
+
+		assert_vector(_camera().unproject_position(ball.global_position)).is_equal_approx(
+			Vector2(PHONE) / 2.0, Vector2(PIXEL, PIXEL)
+		)
+
+
+func test_zoomed_on_a_corner_the_camera_still_sees_the_depth_of_the_whole_hole() -> void:
+	_add_subject(_bounds.position)
+
+	_rig.zoom_by(3.0)
+	await _next_frame()
+
+	var back: Vector3 = _camera().global_basis.z
+	var to_middle: float = (_camera().global_position - _bounds.get_center()).dot(back)
+	assert_float(to_middle).is_equal_approx(_config.view_depth / 2.0, TOLERANCE)
+
+
+func test_a_settled_zoom_stops_at_the_closest_view_even_tuned_lower() -> void:
+	var size: float = _camera().size
+
+	_rig.zoom_by(100.0)
+	_rig.settle_zoom()
+	await _next_frame()
+	var closest_size: float = _camera().size
+	_config.set_value(&"zoom_max", 1.5)
+	await _next_frame()
+
+	assert_float(closest_size).is_equal_approx(size / 3.0, TOLERANCE)
+	assert_float(_camera().size).is_equal_approx(size / 1.5, TOLERANCE)
+
+
+func test_zoomed_back_out_the_whole_hole_is_framed_again() -> void:
+	_add_subject(_bounds.position)
+	_rig.zoom_by(3.0)
+	await _next_frame()
+
+	_rig.zoom_by(0.01)
+	_rig.settle_zoom()
+	await _next_frame()
+
+	_assert_hole_stays_inside(Rect2(Vector2.ZERO, Vector2(PHONE)))
+
+
+func test_it_tells_the_zoom_it_heads_for_between_its_ends() -> void:
+	var told: Array[float] = []
+	_rig.zoom_changed.connect(func(zoom: float) -> void: told.append(zoom))
+
+	_rig.zoom_by(2.0)
+	_rig.zoom_by(100.0)
+	_rig.reset_zoom()
+
+	assert_array(told).has_size(3)
+	assert_float(told[0]).is_equal_approx(2.0, TOLERANCE)
+	assert_float(told[1]).is_equal_approx(_config.zoom_max, TOLERANCE)
+	assert_float(told[2]).is_equal_approx(1.0, TOLERANCE)
+
+
+## Gives the rig something to centre on, standing [param at].
+func _add_subject(at: Vector3) -> Node3D:
+	var ball: Node3D = auto_free(Node3D.new())
+	_screen.add_child(ball)
+	ball.global_position = at
+	_rig.subject = ball
+	return ball
+
+
 func _camera() -> Camera3D:
 	return _screen.get_camera_3d()
+
+
+## Lets the rig take one step of its easing: with no smoothing time, the whole way.
+func _next_frame() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
 
 
 func _add_router() -> RouterFixture:
