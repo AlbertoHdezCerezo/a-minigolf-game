@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://scenes/core/shot_hud/shot_hud.tscn" id="8_hud"]
 [ext_resource type="PackedScene" path="res://scenes/core/level_environment/level_environment.tscn" id="9_environment"]
 [ext_resource type="Resource" path="res://resources/core/levels/prototype_level_environment.tres" id="10_environment"]
+[ext_resource type="PackedScene" path="res://utils/nodes/shader_warm_up.tscn" id="11_warm_up"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_out"]
 size = Vector3(200, 20, 200)
@@ -49,3 +50,6 @@ ball = NodePath("../Ball")
 [node name="ShotHud" parent="." node_paths=PackedStringArray("shot", "sun") instance=ExtResource("8_hud")]
 shot = NodePath("../ShotController")
 sun = NodePath("../LevelEnvironment/Sun")
+
+[node name="ShaderWarmUp" parent="." instance=ExtResource("11_warm_up")]
+unique_name_in_owner = true

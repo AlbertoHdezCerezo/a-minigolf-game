@@ -45,14 +45,15 @@ built="$(mktemp -d)"
 trap 'rm -rf "$built"' EXIT
 
 python3 tools/web_blueprints.py "$built"
-if ! (cd web && node_modules/.bin/tailwindcss --input src/shell.css --output "$built/shell.css" --minify) 2>"$built/tailwind.log"; then
+if ! (cd web && node_modules/.bin/tailwindcss --input src/styles/shell.css --output "$built/shell.css" --minify) 2>"$built/tailwind.log"; then
 	cat "$built/tailwind.log" >&2
 	exit 1
 fi
-# The notebook and the parts of three.js it uses, as one script. three.js's licence goes with it.
+# The page's scripts, its locales and the parts of three.js the notebook uses, as one script.
+# three.js's licence goes with it.
 cp web/node_modules/three/LICENSE "$built/three-LICENSE.txt"
-if ! (cd web && node_modules/.bin/esbuild src/notebook.js --bundle --minify --format=iife \
-	--target=es2020 --legal-comments=inline --log-level=warning --outfile="$built/notebook.js") 2>"$built/esbuild.log"; then
+if ! (cd web && node_modules/.bin/esbuild src/scripts/shell.js --bundle --minify --format=iife \
+	--target=es2020 --legal-comments=inline --log-level=warning --outfile="$built/shell.js") 2>"$built/esbuild.log"; then
 	cat "$built/esbuild.log" >&2
 	exit 1
 fi

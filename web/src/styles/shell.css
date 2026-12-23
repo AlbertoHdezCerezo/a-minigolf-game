@@ -1,0 +1,241 @@
+/* Tailwind input for the web shell. tools/build-web-shell.sh compiles it and inlines the fonts.
+   The tokens are in theme.css; this file holds only what utilities cannot say. */
+@import "tailwindcss" source(none);
+@import "./theme.css";
+@import "./sky.css";
+@source "../shell.html";
+/* Used by the generated blueprints, which Tailwind does not scan. */
+@source inline("size-full");
+
+/* The page's states, set as attributes on <body> by the scripts:
+   started = Play was pressed, running = the game draws, failed = it cannot run,
+   manual-open = the manual's sheet is open (phones only), card-open = the author's card is up,
+   flipping = the notebook is turning around while its language changes. */
+@custom-variant started (&:where([data-started], [data-started] *));
+@custom-variant running (&:where([data-running], [data-running] *));
+@custom-variant failed (&:where([data-failed], [data-failed] *));
+@custom-variant manual-open (&:where([data-manual], [data-manual] *));
+@custom-variant card-open (&:where([data-card], [data-card] *));
+@custom-variant flipping (&:where([data-flipping], [data-flipping] *));
+/* A notebook page's place in the stack: the one being read, and the one a turn
+   is uncovering. A page that is neither is put away. */
+@custom-variant page-current (&:where([data-page="current"]));
+@custom-variant page-under (&:where([data-page="under"]));
+/* While a finger or the wheel holds the page, it follows without easing. */
+/* The notebook and the card are drawn in 3D (notebook.js): their own elements go unseen. */
+@custom-variant drawn (&:where([data-notebook] *));
+@custom-variant held (&:where([data-held], [data-held] *));
+
+@font-face {
+	font-family: "Josefin Sans";
+	font-weight: 300;
+	font-display: swap;
+	src: url("../fonts/josefin-sans-latin-300-normal.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "Josefin Sans";
+	font-weight: 400;
+	font-display: swap;
+	src: url("../fonts/josefin-sans-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "IBM Plex Mono";
+	font-weight: 400;
+	font-display: swap;
+	src: url("../fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "Gochi Hand";
+	font-weight: 400;
+	font-display: swap;
+	src: url("../fonts/gochi-hand-latin-400-normal.woff2") format("woff2");
+}
+
+/* The sky: near black overhead, indigo at the horizon. */
+@utility night-sky {
+	background-image: linear-gradient(180deg, var(--color-sky-top), var(--color-sky-middle) 50%, var(--color-sky-horizon));
+}
+
+/* The picture's window: a rectangle with a half circle on top. The corner radii are given as
+   shares of the box, so the shape holds at any size as long as the box keeps aspect-arch. */
+@utility rounded-arch {
+	border-radius: 50% 50% 1.4% 1.4% / 32.85% 32.85% 0.9% 0.9%;
+}
+
+/* The window's rim: bright at the top and the foot, gone at the middle. */
+@utility arch-rim {
+	background-image: linear-gradient(180deg, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.03) 50%, rgb(255 255 255 / 0.75));
+}
+
+/* The arch as large as its box allows, on a phone, where the box takes the room that is left. */
+@utility arch-fit {
+	height: min(100cqh, 100cqw * 548 / 360);
+}
+
+/* Paper: dots, a shadow under the binding and darker edges. */
+@utility paper-grain {
+	background-size:
+		calc(var(--u) * 16) calc(var(--u) * 16),
+		auto,
+		auto;
+	background-image:
+		radial-gradient(circle, rgb(58 54 71 / 0.2) calc(var(--u) * 0.8), rgb(58 54 71 / 0) calc(var(--u) * 1.1)),
+		linear-gradient(180deg, rgb(38 35 46 / 0.1), rgb(38 35 46 / 0) calc(var(--u) * 34)),
+		radial-gradient(120% 90% at 50% 40%, rgb(255 255 255 / 0) 60%, rgb(120 100 60 / 0.1));
+}
+
+/* The squared paper behind each blueprint. */
+@utility blueprint-grid {
+	background-image:
+		linear-gradient(rgb(39 71 166 / 0.1) 1px, transparent 1px),
+		linear-gradient(90deg, rgb(39 71 166 / 0.1) 1px, transparent 1px);
+	background-size: calc(var(--u) * 12) calc(var(--u) * 12);
+}
+
+/* The binding: a row of punched holes, and a pair of wire loops through each. One tile is one
+   hole; the row repeats it across the page's top. */
+@utility binding-holes {
+	background-image: radial-gradient(circle calc(var(--u) * 4.5) at center, var(--color-punch) 96%, transparent);
+	background-size: calc(var(--u) * 30) 100%;
+	background-position: center;
+}
+
+@utility binding-wire {
+	background-image:
+		linear-gradient(90deg, transparent calc(var(--u) * 10), var(--color-wire-dark) 0, var(--color-wire-light) calc(var(--u) * 11.4), var(--color-wire) calc(var(--u) * 13), transparent 0),
+		linear-gradient(90deg, transparent calc(var(--u) * 17), var(--color-wire-dark) 0, var(--color-wire-light) calc(var(--u) * 18.4), var(--color-wire) calc(var(--u) * 20), transparent 0);
+	background-size: calc(var(--u) * 30) 100%;
+	background-position: center;
+}
+
+/* The pencil's barrel: yellow, a black stripe, yellow in shade. */
+@utility pencil-barrel {
+	background-image: linear-gradient(180deg, var(--color-pencil) 0 34%, var(--color-ink) 34% 66%, var(--color-pencil-shade) 66%);
+}
+
+@utility pencil-band {
+	background-image: linear-gradient(180deg, var(--color-wire-light), var(--color-wire));
+}
+
+/* The pencil's point: a triangle cut from a box. */
+@utility pencil-point {
+	clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+/* A notebook page mid-turn: it swings up around the binding by --turn (0 = lying flat,
+   1 = turned over) and fades as it passes upright. manual.js sets --turn. */
+@utility page-turn {
+	transform-origin: top;
+	rotate: x calc(var(--turn, 0) * 180deg);
+	opacity: clamp(0, (0.722 - var(--turn, 0)) * 3.6, 1);
+}
+
+/* The ball and the flag that stand for letters in the title: sized by the letters around them. */
+@utility glyph-ball {
+	display: inline-block;
+	width: 0.78em;
+	height: 0.78em;
+	margin-right: 0.4em;
+	vertical-align: -0.04em;
+}
+
+/* Letter spacing also follows a text's last letter: this takes that gap back, so what comes next
+   sits as far from it as from anything else. */
+@utility tracking-trim {
+	margin-inline-end: -0.3em;
+}
+
+/* In text with tighter letter spacing than the title's. */
+@utility glyph-tight {
+	margin-right: 0.2em;
+}
+
+@utility glyph-flag {
+	display: inline-block;
+	width: 0.46em;
+	height: 0.74em;
+	margin-right: 0.4em;
+	overflow: visible;
+	vertical-align: -0.02em;
+}
+
+/* Play's flag: eight strips, each riding the same wave a little later and a little higher than
+   the one before, so a ripple runs from the pole to the tip. */
+@utility flag-wave {
+	& > * {
+		animation: flag-wave 1.5s ease-in-out infinite alternate;
+		animation-delay: calc(var(--strip) * 0.2s - 1.6s);
+	}
+	& > :nth-child(1) { --strip: 0; }
+	& > :nth-child(2) { --strip: 1; }
+	& > :nth-child(3) { --strip: 2; }
+	& > :nth-child(4) { --strip: 3; }
+	& > :nth-child(5) { --strip: 4; }
+	& > :nth-child(6) { --strip: 5; }
+	& > :nth-child(7) { --strip: 6; }
+	& > :nth-child(8) { --strip: 7; }
+	@media (prefers-reduced-motion: reduce) {
+		& > * {
+			animation: none;
+		}
+	}
+}
+
+@keyframes flag-wave {
+	from {
+		translate: 0 calc(var(--strip) * -0.26px);
+	}
+	to {
+		translate: 0 calc(var(--strip) * 0.26px);
+	}
+}
+
+/* A thin rule around the picture's frame and the buttons. */
+@utility border-rim {
+	border-style: solid;
+	border-width: calc(var(--u) * 1.5);
+}
+
+/* On a phone the notebook brings its own design pixel, small enough for the whole notebook to
+   fit the screen: 472 of them across (the page, its tabs and its cover, placed as on the desk)
+   and 652 down (the page, the wire over it and the cover under it). */
+@utility manual-unit {
+	@media (width < 64rem) {
+		--u: min(100vw / 472, 100dvh / 652);
+	}
+}
+
+/* Under the landing on a phone: room for the credit, clear of the phone's home bar. */
+@utility foot-room {
+	@media (width < 64rem) {
+		padding-bottom: max(--spacing(7), env(safe-area-inset-bottom));
+	}
+}
+
+/* The box the arch fits itself into, on a phone (see arch-fit). */
+@utility arch-box {
+	container-type: size;
+}
+
+/* Text set up the page's edge, for the notebook's tabs. */
+@utility writing-vertical {
+	writing-mode: vertical-rl;
+}
+
+@utility scrollbar-thin {
+	scrollbar-width: thin;
+	scrollbar-color: rgb(38 35 46 / 0.3) transparent;
+}
+
+/* A question's marker: + when closed, − when open. */
+@utility faq-marker {
+	&::after {
+		content: "+";
+	}
+	details[open] > summary &::after {
+		content: "\2212";
+	}
+}

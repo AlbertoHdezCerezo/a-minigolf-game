@@ -14,6 +14,8 @@ config/name="A Minigolf Game"
 run/main_scene="res://scenes/core/game/game.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 run/max_fps=60
+boot_splash/bg_color=Color(0.227451, 0.211765, 0.278431, 1)
+boot_splash/show_image=false
 
 [debug]
 
@@ -64,6 +66,8 @@ jolt_physics_3d/limits/max_angular_velocity=600.0
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0.227451, 0.211765, 0.278431, 1)
 
 [shader_globals]
 

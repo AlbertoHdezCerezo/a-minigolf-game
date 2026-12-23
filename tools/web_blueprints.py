@@ -8,8 +8,10 @@ animations. tools/build-web-shell.sh runs it and inlines the result into web/she
 
 The drawings are isometric line art. Each animation is one loop, sampled into CSS keyframes:
 no script runs in the page. The shot HUD follows GDD SHOT-04 to SHOT-07: cancel circle, drag
-line and dot, an arrow that starts on the circle, and a power arc that starts at the arrow's
-base. The blueprint's arc closes to a half circle at full power, to stay readable when small.
+line and dot, an arrow whose tip mirrors the dot, and a power arc that starts at the arrow's
+base, runs clockwise seen from above and closes into a full circle at full power. They are placed
+as the game's shot HUD places them (SHOT-05, SHOT-06), with its distances scaled up; only the
+strokes and the arrow's head are heavier than the game's, to stay readable when small.
 """
 
 import math
@@ -23,9 +25,15 @@ BALL_FILL = "#FFFFFF"
 FLAG = "#F2542D"
 BALL_RADIUS = 6.5  # screen pixels
 CANCEL_RADIUS = 0.45  # ground units
-MAX_POWER_DRAG = 1.6  # ground units
+# As far past the cancel distance as in the game: its max_power_distance to its cancel_distance.
+MAX_POWER_DRAG = CANCEL_RADIUS * 0.3 / 0.08
+SHAFT_STROKE = 2.6  # the arrow's shaft, in screen pixels
+# The power arc is as wide as the arrow's shaft, so the two read as one shape (SHOT-06).
+ARC_WIDTH = SHAFT_STROKE / UNIT
+HEAD_LENGTH = 0.34  # the arrow's head, in ground units
+HEAD_WIDTH = 0.32
 SAMPLES = 180  # per loop, before the straight runs are dropped
-FONT = "font-family=\"'Courier Prime', 'Courier New', monospace\" font-size=\"11\" letter-spacing=\"1\""
+FONT = "font-family=\"'IBM Plex Mono', ui-monospace, Menlo, monospace\" font-size=\"11\" letter-spacing=\"1\""
 POINTER = (
     f'<polygon points="0,0 0,17 4.6,13 7.8,20 10.6,18.8 7.4,12 13,12" fill="{BALL_FILL}" '
     f'stroke="{LINE}" stroke-width="1.3" stroke-linejoin="round"/>'
@@ -235,7 +243,7 @@ def add_shot(
     def dot(u):
         length = drag(u)
         if length is not None:
-            return length
+            return min(length, MAX_POWER_DRAG)  # pulling further adds no power (SHOT-04)
         if not cancelled and release <= u < contact:
             t = (u - release) / snap
             return last_drag * (1 - t * t)
@@ -264,11 +272,28 @@ def add_shot(
         length = shown_drag(u)
         return max(0.0, min(1.0, (length - CANCEL_RADIUS) / (MAX_POWER_DRAG - CANCEL_RADIUS)))
 
-    def arrow_length(u):
-        return 0.2 + 1.15 * power(u)
+    # The arrow starts on the inner edge of the power arc, and its tip mirrors the dot: as far
+    # from the ball, on the other side, and no further than the max-power distance.
+    arrow_start = CANCEL_RADIUS - ARC_WIDTH / 2
+
+    def arrow_tip(u):
+        return min(max(shown_drag(u), arrow_start), MAX_POWER_DRAG)
+
+    def head_scale(u):
+        """An arrow shorter than its head shrinks the head with it."""
+        return min(1.0, (arrow_tip(u) - arrow_start) / HEAD_LENGTH)
 
     def arrow_opacity(u):
         return 1.0 if shown_drag(u) > CANCEL_RADIUS else 0.0
+
+    # The arc's start is cut flat along the arrow's far side: that far before the arrow's
+    # centre line, as a part of a turn.
+    arc_lead = math.asin(ARC_WIDTH / 2 / CANCEL_RADIUS) / math.tau
+
+    def arc_filled(u):
+        """How much of the circle the arc covers: a full turn at full power."""
+        share = power(u)
+        return min(1.0, share + arc_lead) if share > 0 else 0.0
 
     def pointer(u):
         if u < press:
@@ -306,21 +331,33 @@ def add_shot(
     hud = track("hud", lambda u: (hud_opacity(u),), lambda o: f"opacity:{o:.3f}", (0.004,))
     arc = track(
         "arc",
-        lambda u: (power(u) / 2,),
+        lambda u: (arc_filled(u),),
         lambda filled: f"stroke-dasharray:{filled:.4f} {1 - filled:.4f}",
         (0.0015,),
     )
+    # The arc's growing tip is round: a dot that rides its end.
+    arc_tip = track(
+        "arc-tip",
+        lambda u: (power(u) * 360, 1.0 if power(u) > 0 else 0.0),
+        lambda turned, o: f"opacity:{o:.2f};transform:rotate({turned:.2f}deg)",
+        (0.3, 0.004),
+    )
     shaft = track(
         "shaft",
-        lambda u: (arrow_length(u), arrow_opacity(u)),
-        lambda length, o: f"opacity:{o:.2f};transform:translate({radius}px,0px) scaleX({length:.4f})",
+        lambda u: (
+            max(0.0, arrow_tip(u) - HEAD_LENGTH * head_scale(u) - arrow_start),
+            arrow_opacity(u),
+        ),
+        lambda length, o: (
+            f"opacity:{o:.2f};transform:translate({arrow_start:.4f}px,0px) scaleX({length:.4f})"
+        ),
         (0.003, 0.004),
     )
     head = track(
         "head",
-        lambda u: (radius + arrow_length(u), arrow_opacity(u)),
-        lambda x, o: f"opacity:{o:.2f};transform:translate({x:.4f}px,0px)",
-        (0.003, 0.004),
+        lambda u: (arrow_tip(u), head_scale(u), arrow_opacity(u)),
+        lambda x, scale, o: f"opacity:{o:.2f};transform:translate({x:.4f}px,0px) scale({scale:.4f})",
+        (0.003, 0.004, 0.004),
     )
     line = track(
         "line",
@@ -362,9 +399,10 @@ def add_shot(
 <g class="{hud}"><ellipse{circle_class} rx="{1.2247 * radius * UNIT:.1f}" ry="{0.7071 * radius * UNIT:.1f}" fill="none" stroke="{LINE}" stroke-width="1.2" stroke-dasharray="3 3"/>
 <g transform="{GROUND}"><g class="{turn}">
 <line class="{line}" x1="0" y1="0" x2="1" y2="0" stroke="{LINE}" stroke-width="1.2" {thin}/>
-<g transform="rotate(180)"><g transform="scale(0.001)"><circle class="{arc}" r="{radius * 1000:.0f}" fill="none" stroke="{LINE}" stroke-width="110" pathLength="1"/></g>
-<line class="{shaft}" x1="0" y1="0" x2="1" y2="0" stroke="{LINE}" stroke-width="2.6" {thin}/>
-<polygon class="{head}" points="0.14,0 -0.2,-0.16 -0.2,0.16" fill="{LINE}"/></g>
+<g transform="rotate(180)"><g transform="rotate({-arc_lead * 360:.3f}) scale(0.001)"><circle class="{arc}" r="{radius * 1000:.0f}" fill="none" stroke="{LINE}" stroke-width="{ARC_WIDTH * 1000:.0f}" pathLength="1"/></g>
+<g class="{arc_tip}"><circle cx="{radius}" r="{ARC_WIDTH / 2:.4f}" fill="{LINE}"/></g>
+<line class="{shaft}" x1="0" y1="0" x2="1" y2="0" stroke="{LINE}" stroke-width="{SHAFT_STROKE}" {thin}/>
+<polygon class="{head}" points="0,0 {-HEAD_LENGTH},{-HEAD_WIDTH / 2} {-HEAD_LENGTH},{HEAD_WIDTH / 2}" fill="{LINE}"/></g>
 </g></g></g>
 <g transform="{GROUND}"><g class="{turn}"><circle class="{dot_class}" r="0.13" fill="{LINE}"/></g></g>
 <circle class="{ball_class}" r="{BALL_RADIUS}" fill="{BALL_FILL}" stroke="{LINE}" stroke-width="1.4"/>
@@ -375,7 +413,7 @@ def add_shot(
     for k in range(SAMPLES + 1):
         u = k / SAMPLES
         direction = math.radians(angle(u))
-        tip = -(radius + 0.34 + arrow_length(u)) if arrow_opacity(u) else 0.0
+        tip = -arrow_tip(u) if arrow_opacity(u) else 0.0
         for along in (pointer(u), tip):
             x, y = on_screen((along * math.cos(direction), along * math.sin(direction)))
             figure.extent += [(centre[0] + x, centre[1] + y), (centre[0] + x + 13, centre[1] + y + 20)]
@@ -417,7 +455,7 @@ def power(sheet):
         return [(0.08, (90, 0)), (0.34, (90, length)), (0.46, (90, length))]
 
     add_shot(figure, sheet, "bp-short", (0.8, 3.7), 0.25, keys(0.85), 0.08, 0.46, (0.8, 2.6), 0.84, 8)
-    add_shot(figure, sheet, "bp-long", (3.2, 3.7), 0.25, keys(1.6), 0.08, 0.46, (3.2, 0.5), 0.84, 8)
+    add_shot(figure, sheet, "bp-long", (3.2, 3.7), 0.25, keys(MAX_POWER_DRAG), 0.08, 0.46, (3.2, 0.5), 0.84, 8)
     short_end = project(0.8, 5.6)
     long_end = project(3.2, 5.6)
     figure.label(short_end[0] - 58, short_end[1] + 30, "SHORT DRAG")

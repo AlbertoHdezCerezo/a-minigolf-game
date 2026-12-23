@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://utils/nodes/shader_warm_up.gd" id="1_warm_up"]
+
+[node name="ShaderWarmUp" type="Node3D"]
+top_level = true
+physics_interpolation_mode = 2
+script = ExtResource("1_warm_up")
+
+[node name="Copies" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="Cover" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+layer = 128
+visible = false
+
+[node name="CoverColor" type="ColorRect" parent="Cover"]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

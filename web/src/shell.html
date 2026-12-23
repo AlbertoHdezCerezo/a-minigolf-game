@@ -1,219 +1,326 @@
 <!doctype html>
 <!--
-	The web build's page (ticket #52): a landing screen with the game's manual, and the frame the
-	game runs in. Godot fills in the $GODOT_ placeholders when it exports the Web preset.
-	On a wide screen the manual is drawn as a notebook (web/src/notebook.js) where WebGL works;
-	its text below is what the notebook's pages are read from, and what shows without it.
+	The web build's page (tickets #52 and #62): a landing screen under a night sky, with the game's
+	manual as a notebook, and the frame the game runs in. Godot fills in the $GODOT_ placeholders
+	when it exports the Web preset.
+	The manual is a notebook whose pages turn: it lies beside the game on a wide screen, and comes
+	up over the page on a phone. Every text carries its key in web/src/locales
+	(data-i18n), so the page can change language; the English here is what shows without scripts.
 	Source: web/src/shell.html. tools/build-web-shell.sh turns it into web/shell.html, the file
 	the export uses, with the styles, fonts, picture, drawings and scripts inlined.
 -->
-<html lang="en" class="scroll-smooth bg-sky">
+<html lang="en" class="bg-page">
 	<head>
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-		<meta name="theme-color" content="#3A3647">
+		<meta name="theme-color" content="#07060C">
 		<title>$GODOT_PROJECT_NAME</title>
 		<style>
 			/* inline:shell.css */
 		</style>
 		$GODOT_HEAD_INCLUDE
 	</head>
-	<body class="bg-sky font-typewriter text-[0.9375rem] text-ink lg:notebook:dusk-glow">
-		<main class="lg:flex lg:h-dvh">
-			<!-- Left half (the whole screen on a phone): the picture and Play, then the game. -->
-			<section id="game" aria-label="The game" class="relative h-dvh overflow-hidden bg-sky font-display text-white lg:w-1/2 lg:shrink-0 lg:notebook:sky-fade-right">
-				<img src="cover.jpg" alt="The hole, rendered from the game" class="absolute inset-0 size-full animate-rise object-cover transition-[scale,opacity] duration-700 ease-[cubic-bezier(0.6,0,0.2,1)] [animation-delay:0.6s] [animation-duration:1.8s] started:opacity-0 motion-reduce:animate-none motion-reduce:transition-none lg:started:scale-55 lg:notebook:mask-r-from-88%">
+	<body class="overflow-hidden bg-page font-typed text-body text-ink">
+		<!-- The sky: one group of stars stays lit, the others fade or pulse, each on its own clock. -->
+		<div aria-hidden="true" class="pointer-events-none fixed inset-0 night-sky motion-safe:animate-sky-in">
+			<div class="motion-safe:animate-stars-in">
+				<div class="absolute top-0 left-0 size-px stars-still"></div>
+				<div class="absolute top-0 left-0 size-px stars-fade-a animate-star-fade-a motion-reduce:animate-none"></div>
+				<div class="absolute top-0 left-0 size-px stars-fade-b animate-star-fade-b motion-reduce:animate-none"></div>
+				<div class="absolute top-0 left-0 size-px stars-fade-c animate-star-fade-c motion-reduce:animate-none"></div>
+				<div class="absolute top-0 left-0 size-px stars-fade-d animate-star-fade-d motion-reduce:animate-none"></div>
+				<div class="absolute top-0 left-0 size-0.5 rounded-round stars-pulse-a animate-star-pulse-a motion-reduce:animate-none"></div>
+				<div class="absolute top-0 left-0 size-0.5 rounded-round stars-pulse-b animate-star-pulse-b motion-reduce:animate-none"></div>
+				<div class="absolute top-0 left-0 size-0.5 rounded-round stars-pulse-c animate-star-pulse-c motion-reduce:animate-none"></div>
+			</div>
+		</div>
 
+		<main class="relative h-dvh overflow-hidden lg:flex">
+			<!-- Left half (the whole screen on a phone): the title, the picture and Play, then the game. -->
+			<section id="game" aria-label="The game" data-i18n-attr="aria-label:game.label" class="relative h-dvh overflow-hidden font-display text-on-sky lg:h-full lg:w-1/2 lg:shrink-0">
 				<!-- The game's frame: the whole screen on a phone, a phone-shaped window beside the manual. -->
-				<div id="frame" class="absolute inset-0 overflow-hidden opacity-0 transition-opacity delay-500 duration-500 started:opacity-100 motion-reduce:transition-none lg:inset-x-auto lg:inset-y-8 lg:left-1/2 lg:aspect-402/874 lg:max-w-[calc(100%-4rem)] lg:-translate-x-1/2 lg:rounded-[22px] lg:border-[1.5px] lg:border-white/40 lg:bg-white/4">
+				<div id="frame" class="absolute inset-0 overflow-hidden max-lg:bottom-(--foot) bg-frame opacity-0 transition-opacity delay-700 duration-300 started:opacity-100 motion-reduce:transition-none lg:inset-x-auto lg:top-6 lg:bottom-14 lg:left-1/2 lg:aspect-phone lg:max-w-[calc(100%-4rem)] lg:-translate-x-1/2 lg:rounded-frame lg:border-rim lg:border-on-sky/40">
 					<canvas id="canvas" class="block size-full touch-none opacity-0 outline-none transition-opacity duration-500 running:opacity-100 motion-reduce:transition-none">
 						Your browser does not support the canvas tag.
 					</canvas>
 				</div>
 
-				<div class="absolute inset-0 flex flex-col justify-between p-6 transition-[opacity,visibility] duration-300 started:pointer-events-none started:invisible started:opacity-0 motion-reduce:transition-none lg:px-12 lg:py-10">
-					<h1 class="animate-rise text-5xl leading-[0.95] font-extrabold tracking-[-0.02em] uppercase [animation-delay:1.1s] motion-reduce:animate-none lg:text-[3.5rem]">A Minigolf Game</h1>
-					<div class="flex flex-col gap-3">
-						<!-- Side by side on a phone, where Manual opens the manual's sheet; Play alone on a wide screen. -->
-						<div class="flex animate-rise gap-3 [animation-delay:1.4s] motion-reduce:animate-none">
-							<button id="play" type="button" disabled class="h-14 flex-1 cursor-pointer rounded bg-white text-base font-extrabold tracking-[0.06em] text-ink uppercase disabled:cursor-progress failed:hidden lg:w-65 lg:flex-none lg:text-lg">Loading</button>
-							<button id="open-manual" type="button" aria-expanded="false" aria-controls="manual" class="h-14 flex-1 cursor-pointer rounded border-[1.5px] border-white text-base font-extrabold tracking-[0.06em] uppercase lg:hidden">Manual</button>
+				<!-- On Play the picture leaves its window for this one, which grows to the frame's place,
+				     then squares its top (shell.js), and fades once the game draws under it. -->
+				<div id="curtain" hidden aria-hidden="true" class="pointer-events-none absolute overflow-hidden arch-rim p-0.5 shadow-glow *:rounded-[inherit]"></div>
+
+				<!-- The landing. On Play its title slides up and its buttons down, out of sight; the credit
+				     stays, and the frame ends above it (on a phone shell.js measures how far: --foot). -->
+				<div class="absolute inset-0 flex flex-col items-center px-6 pt-19.5 foot-room started:pointer-events-none lg:pt-8.5 lg:pb-5">
+					<div class="flex min-h-0 w-full max-w-91 flex-1 flex-col lg:w-91">
+						<!-- The game's name, with a golf ball for its O and the flag for its F. -->
+						<h1 aria-label="A Minigolf Game" class="animate-rise-1 text-title whitespace-nowrap uppercase transition-[opacity,visibility,translate] duration-500 ease-settle started:invisible started:-translate-y-8 started:opacity-0 motion-reduce:animate-none">A Minig<svg aria-hidden="true" viewBox="0 0 24 24" class="glyph-ball"><defs><clipPath id="ball-edge"><circle cx="12" cy="12" r="11.5"/></clipPath></defs><g id="ball-glyph"><circle cx="12" cy="12" r="11.5" class="fill-ball"/><g clip-path="url(#ball-edge)" class="fill-dimple"><ellipse cx="8.3" cy="1.3" rx="0.15" ry="0.95" transform="rotate(-109 8.3 1.3)"/><ellipse cx="10.7" cy="0.9" rx="0.15" ry="0.95" transform="rotate(-97 10.7 0.9)"/><ellipse cx="13.3" cy="0.9" rx="0.15" ry="0.95" transform="rotate(-83 13.3 0.9)"/><ellipse cx="15.7" cy="1.3" rx="0.15" ry="0.95" transform="rotate(-71 15.7 1.3)"/><ellipse cx="4.6" cy="3.4" rx="0.15" ry="0.95" transform="rotate(-131 4.6 3.4)"/><ellipse cx="6.5" cy="2.5" rx="0.26" ry="0.95" transform="rotate(-120 6.5 2.5)"/><ellipse cx="9.1" cy="2.0" rx="0.37" ry="0.95" transform="rotate(-106 9.1 2.0)"/><ellipse cx="12.0" cy="1.8" rx="0.41" ry="0.95" transform="rotate(-90 12.0 1.8)"/><ellipse cx="14.9" cy="2.0" rx="0.37" ry="0.95" transform="rotate(-74 14.9 2.0)"/><ellipse cx="17.5" cy="2.5" rx="0.26" ry="0.95" transform="rotate(-60 17.5 2.5)"/><ellipse cx="19.4" cy="3.4" rx="0.15" ry="0.95" transform="rotate(-49 19.4 3.4)"/><ellipse cx="3.0" cy="5.3" rx="0.15" ry="0.95" transform="rotate(-143 3.0 5.3)"/><ellipse cx="4.7" cy="4.5" rx="0.37" ry="0.95" transform="rotate(-134 4.7 4.5)"/><ellipse cx="7.3" cy="3.9" rx="0.53" ry="0.95" transform="rotate(-120 7.3 3.9)"/><ellipse cx="10.4" cy="3.6" rx="0.62" ry="0.95" transform="rotate(-101 10.4 3.6)"/><ellipse cx="13.6" cy="3.6" rx="0.62" ry="0.95" transform="rotate(-79 13.6 3.6)"/><ellipse cx="16.7" cy="3.9" rx="0.53" ry="0.95" transform="rotate(-60 16.7 3.9)"/><ellipse cx="19.3" cy="4.5" rx="0.37" ry="0.95" transform="rotate(-46 19.3 4.5)"/><ellipse cx="21.0" cy="5.3" rx="0.15" ry="0.95" transform="rotate(-37 21.0 5.3)"/><ellipse cx="1.7" cy="7.5" rx="0.15" ry="0.95" transform="rotate(-157 1.7 7.5)"/><ellipse cx="3.1" cy="6.9" rx="0.41" ry="0.95" transform="rotate(-150 3.1 6.9)"/><ellipse cx="5.5" cy="6.4" rx="0.62" ry="0.95" transform="rotate(-139 5.5 6.4)"/><ellipse cx="8.6" cy="6.1" rx="0.76" ry="0.95" transform="rotate(-120 8.6 6.1)"/><ellipse cx="12.0" cy="5.9" rx="0.80" ry="0.95" transform="rotate(-90 12.0 5.9)"/><ellipse cx="15.4" cy="6.1" rx="0.76" ry="0.95" transform="rotate(-60 15.4 6.1)"/><ellipse cx="18.5" cy="6.4" rx="0.62" ry="0.95" transform="rotate(-41 18.5 6.4)"/><ellipse cx="20.9" cy="6.9" rx="0.41" ry="0.95" transform="rotate(-30 20.9 6.9)"/><ellipse cx="22.3" cy="7.5" rx="0.15" ry="0.95" transform="rotate(-23 22.3 7.5)"/><ellipse cx="0.9" cy="9.9" rx="0.15" ry="0.95" transform="rotate(-169 0.9 9.9)"/><ellipse cx="1.8" cy="9.5" rx="0.37" ry="0.95" transform="rotate(-166 1.8 9.5)"/><ellipse cx="3.9" cy="9.2" rx="0.62" ry="0.95" transform="rotate(-161 3.9 9.2)"/><ellipse cx="6.8" cy="9.0" rx="0.80" ry="0.95" transform="rotate(-150 6.8 9.0)"/><ellipse cx="10.2" cy="8.9" rx="0.90" ry="0.95" transform="rotate(-120 10.2 8.9)"/><ellipse cx="13.8" cy="8.9" rx="0.90" ry="0.95" transform="rotate(-60 13.8 8.9)"/><ellipse cx="17.2" cy="9.0" rx="0.80" ry="0.95" transform="rotate(-30 17.2 9.0)"/><ellipse cx="20.1" cy="9.2" rx="0.62" ry="0.95" transform="rotate(-19 20.1 9.2)"/><ellipse cx="22.2" cy="9.5" rx="0.37" ry="0.95" transform="rotate(-14 22.2 9.5)"/><ellipse cx="23.1" cy="9.9" rx="0.15" ry="0.95" transform="rotate(-11 23.1 9.9)"/><ellipse cx="1.1" cy="12.0" rx="0.26" ry="0.95" transform="rotate(180 1.1 12.0)"/><ellipse cx="2.6" cy="12.0" rx="0.53" ry="0.95" transform="rotate(180 2.6 12.0)"/><ellipse cx="5.1" cy="12.0" rx="0.76" ry="0.95" transform="rotate(180 5.1 12.0)"/><ellipse cx="8.4" cy="12.0" rx="0.90" ry="0.95" transform="rotate(180 8.4 12.0)"/><ellipse cx="12.0" cy="12.0" rx="0.95" ry="0.95" transform="rotate(0 12.0 12.0)"/><ellipse cx="15.6" cy="12.0" rx="0.90" ry="0.95" transform="rotate(0 15.6 12.0)"/><ellipse cx="18.9" cy="12.0" rx="0.76" ry="0.95" transform="rotate(0 18.9 12.0)"/><ellipse cx="21.4" cy="12.0" rx="0.53" ry="0.95" transform="rotate(0 21.4 12.0)"/><ellipse cx="22.9" cy="12.0" rx="0.26" ry="0.95" transform="rotate(0 22.9 12.0)"/><ellipse cx="0.9" cy="14.1" rx="0.15" ry="0.95" transform="rotate(169 0.9 14.1)"/><ellipse cx="1.8" cy="14.5" rx="0.37" ry="0.95" transform="rotate(166 1.8 14.5)"/><ellipse cx="3.9" cy="14.8" rx="0.62" ry="0.95" transform="rotate(161 3.9 14.8)"/><ellipse cx="6.8" cy="15.0" rx="0.80" ry="0.95" transform="rotate(150 6.8 15.0)"/><ellipse cx="10.2" cy="15.1" rx="0.90" ry="0.95" transform="rotate(120 10.2 15.1)"/><ellipse cx="13.8" cy="15.1" rx="0.90" ry="0.95" transform="rotate(60 13.8 15.1)"/><ellipse cx="17.2" cy="15.0" rx="0.80" ry="0.95" transform="rotate(30 17.2 15.0)"/><ellipse cx="20.1" cy="14.8" rx="0.62" ry="0.95" transform="rotate(19 20.1 14.8)"/><ellipse cx="22.2" cy="14.5" rx="0.37" ry="0.95" transform="rotate(14 22.2 14.5)"/><ellipse cx="23.1" cy="14.1" rx="0.15" ry="0.95" transform="rotate(11 23.1 14.1)"/><ellipse cx="1.7" cy="16.5" rx="0.15" ry="0.95" transform="rotate(157 1.7 16.5)"/><ellipse cx="3.1" cy="17.1" rx="0.41" ry="0.95" transform="rotate(150 3.1 17.1)"/><ellipse cx="5.5" cy="17.6" rx="0.62" ry="0.95" transform="rotate(139 5.5 17.6)"/><ellipse cx="8.6" cy="17.9" rx="0.76" ry="0.95" transform="rotate(120 8.6 17.9)"/><ellipse cx="12.0" cy="18.1" rx="0.80" ry="0.95" transform="rotate(90 12.0 18.1)"/><ellipse cx="15.4" cy="17.9" rx="0.76" ry="0.95" transform="rotate(60 15.4 17.9)"/><ellipse cx="18.5" cy="17.6" rx="0.62" ry="0.95" transform="rotate(41 18.5 17.6)"/><ellipse cx="20.9" cy="17.1" rx="0.41" ry="0.95" transform="rotate(30 20.9 17.1)"/><ellipse cx="22.3" cy="16.5" rx="0.15" ry="0.95" transform="rotate(23 22.3 16.5)"/><ellipse cx="3.0" cy="18.7" rx="0.15" ry="0.95" transform="rotate(143 3.0 18.7)"/><ellipse cx="4.7" cy="19.5" rx="0.37" ry="0.95" transform="rotate(134 4.7 19.5)"/><ellipse cx="7.3" cy="20.1" rx="0.53" ry="0.95" transform="rotate(120 7.3 20.1)"/><ellipse cx="10.4" cy="20.4" rx="0.62" ry="0.95" transform="rotate(101 10.4 20.4)"/><ellipse cx="13.6" cy="20.4" rx="0.62" ry="0.95" transform="rotate(79 13.6 20.4)"/><ellipse cx="16.7" cy="20.1" rx="0.53" ry="0.95" transform="rotate(60 16.7 20.1)"/><ellipse cx="19.3" cy="19.5" rx="0.37" ry="0.95" transform="rotate(46 19.3 19.5)"/><ellipse cx="21.0" cy="18.7" rx="0.15" ry="0.95" transform="rotate(37 21.0 18.7)"/><ellipse cx="4.6" cy="20.6" rx="0.15" ry="0.95" transform="rotate(131 4.6 20.6)"/><ellipse cx="6.5" cy="21.5" rx="0.26" ry="0.95" transform="rotate(120 6.5 21.5)"/><ellipse cx="9.1" cy="22.0" rx="0.37" ry="0.95" transform="rotate(106 9.1 22.0)"/><ellipse cx="12.0" cy="22.2" rx="0.41" ry="0.95" transform="rotate(90 12.0 22.2)"/><ellipse cx="14.9" cy="22.0" rx="0.37" ry="0.95" transform="rotate(74 14.9 22.0)"/><ellipse cx="17.5" cy="21.5" rx="0.26" ry="0.95" transform="rotate(60 17.5 21.5)"/><ellipse cx="19.4" cy="20.6" rx="0.15" ry="0.95" transform="rotate(49 19.4 20.6)"/><ellipse cx="8.3" cy="22.7" rx="0.15" ry="0.95" transform="rotate(109 8.3 22.7)"/><ellipse cx="10.7" cy="23.1" rx="0.15" ry="0.95" transform="rotate(97 10.7 23.1)"/><ellipse cx="13.3" cy="23.1" rx="0.15" ry="0.95" transform="rotate(83 13.3 23.1)"/><ellipse cx="15.7" cy="22.7" rx="0.15" ry="0.95" transform="rotate(71 15.7 22.7)"/></g></g></svg>l<svg aria-hidden="true" viewBox="0 0 15 24" class="glyph-flag"><path d="M1.5 0.8V24" class="stroke-on-sky" stroke-width="1.9" stroke-linecap="round"/><path d="M3.2 1L14.5 6.2L3.2 11.4Z" class="fill-accent"/></svg> Game</h1>
+
+						<!-- The hole in its window: an arch with a rim that fades toward its middle. -->
+						<div class="mt-5.5 flex min-h-0 flex-1 animate-rise-2 justify-center max-lg:arch-box motion-reduce:animate-none lg:flex-none">
+							<div id="window" class="aspect-arch rounded-arch arch-rim p-0.5 shadow-glow started:invisible max-lg:arch-fit lg:w-full">
+								<img src="cover.jpg" id="picture" alt="The hole, rendered from the game" data-i18n-attr="alt:game.picture" class="block size-full rounded-arch bg-frame object-cover">
+							</div>
 						</div>
-						<p id="notice" role="alert" class="hidden max-w-80 rounded bg-white p-4 font-typewriter text-[0.9375rem] leading-normal text-ink failed:block"></p>
+
+						<!-- Play, and on a phone a square help button beside it that brings the notebook up. -->
+						<div class="mt-4.5 flex animate-rise-3 gap-3 transition-[opacity,visibility,translate] duration-500 ease-settle started:invisible started:translate-y-8 started:opacity-0 motion-reduce:animate-none">
+							<button id="play" type="button" disabled class="relative flex h-13 flex-1 cursor-pointer items-center justify-center rounded-control border-rim border-on-sky pt-[0.12em] text-button leading-none uppercase transition-colors duration-200 hover:bg-on-sky hover:text-ink focus-visible:bg-on-sky focus-visible:text-ink disabled:cursor-progress disabled:hover:bg-transparent disabled:hover:text-on-sky failed:hidden motion-reduce:transition-none">
+								<span id="play-label" data-i18n="play.loading">Loading</span>
+								<svg aria-hidden="true" viewBox="0 0 24 30" class="pointer-events-none absolute top-1/2 right-4 h-7 w-5.5 -translate-y-1/2 overflow-visible"><path d="M5 29V3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><g class="flag-wave fill-accent"><polygon points="6.20,3.50 8.33,4.19 8.33,13.81 6.20,14.50"/><polygon points="8.18,4.19 10.30,4.88 10.30,13.12 8.18,13.81"/><polygon points="10.15,4.88 12.28,5.56 12.28,12.44 10.15,13.12"/><polygon points="12.12,5.56 14.25,6.25 14.25,11.75 12.12,12.44"/><polygon points="14.10,6.25 16.22,6.94 16.22,11.06 14.10,11.75"/><polygon points="16.07,6.94 18.20,7.62 18.20,10.38 16.07,11.06"/><polygon points="18.05,7.62 20.18,8.31 20.18,9.69 18.05,10.38"/><polygon points="20.03,8.31 22.15,9.00 22.15,9.00 20.03,9.69"/></g></svg>
+							</button>
+							<button id="open-manual" type="button" aria-expanded="false" aria-controls="manual" aria-label="Manual" data-i18n-attr="aria-label:manual.open" class="flex size-13 shrink-0 cursor-pointer items-center justify-center rounded-control border-rim border-on-sky transition-colors duration-200 hover:bg-on-sky hover:text-ink focus-visible:bg-on-sky focus-visible:text-ink motion-reduce:transition-none lg:hidden"><svg aria-hidden="true" viewBox="0 0 24 24" class="size-6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.2 9.2a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.5-2.8 4.1"/><path d="M12 17.4v.1"/></svg></button>
+						</div>
+						<p id="notice" role="alert" class="mt-3 hidden rounded-control bg-paper p-4 font-typed text-body text-ink failed:block"></p>
 						<noscript>
-							<p class="max-w-80 rounded bg-white p-4 font-typewriter text-[0.9375rem] leading-normal text-ink">The game needs JavaScript to run. Turn it on and reload the page.</p>
+							<p class="mt-3 rounded-control bg-paper p-4 font-typed text-body text-ink">The game needs JavaScript to run. Turn it on and reload the page.</p>
 						</noscript>
+
+						<!-- One row, its parts centred on one line and evenly apart. -->
+						<p id="credit" class="mt-auto flex animate-rise-4 flex-wrap items-center justify-center gap-x-2 gap-y-2.5 pt-4 text-credit text-on-sky/55 uppercase motion-reduce:animate-none lg:flex-nowrap lg:whitespace-nowrap">
+							<span class="tracking-trim">&copy; 2026</span>
+							<span aria-hidden="true">&middot;</span>
+							<span class="tracking-trim" data-i18n="credit.with">Built with</span>
+							<svg role="img" aria-label="love" data-i18n-attr="aria-label:credit.love" viewBox="0 0 24 22" class="h-2.75 w-3 shrink-0 fill-accent"><path d="M12 21C5 15.5 1 11.8 1 7.2 1 3.8 3.6 1 6.9 1c2.1 0 4 1.1 5.1 2.9C13.1 2.1 15 1 17.1 1 20.4 1 23 3.8 23 7.2c0 4.6-4 8.3-11 13.8Z"/></svg>
+							<span class="tracking-trim" data-i18n="credit.by">by</span>
+							<span class="font-hand text-hand whitespace-nowrap text-on-sky normal-case">Alberto Hernandez</span>
+						</p>
 					</div>
 				</div>
 			</section>
 
-			<!-- Right half (a sheet that slides over the page, on a phone): the manual, one scroll with four sections.
-			     Where the notebook shows, it leaves the screen but stays in the page, for screen readers. -->
-			<article id="manual" aria-label="Manual" class="@container h-dvh overflow-y-auto lg:notebook:sr-only! paper-grain scroll-smooth motion-reduce:scroll-auto bg-paper scrollbar-thin max-lg:motion-reduce:transition-none max-lg:invisible max-lg:fixed max-lg:inset-0 max-lg:z-30 max-lg:translate-y-full max-lg:transition-[translate,visibility] max-lg:duration-300 manual-open:max-lg:visible manual-open:max-lg:translate-y-0 lg:relative lg:w-1/2">
-				<!-- Worn ink: fades patches of the text and roughens its edges. -->
-				<svg aria-hidden="true" width="0" height="0" class="absolute">
-					<filter id="ink" x="-2%" y="-15%" width="104%" height="130%">
-						<feTurbulence type="fractalNoise" baseFrequency="0.03 0.07" numOctaves="2" seed="4" result="blot"/>
-						<feColorMatrix in="blot" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3.0 2.35" result="patches"/>
-						<feComponentTransfer in="patches" result="mask">
-							<feFuncA type="linear" slope="0.62" intercept="0.38"/>
-						</feComponentTransfer>
-						<feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="1" seed="9" result="fine"/>
-						<feDisplacementMap in="SourceGraphic" in2="fine" scale="1.6" xChannelSelector="R" yChannelSelector="G" result="rough"/>
-						<feComposite in="rough" in2="mask" operator="in"/>
-					</filter>
-				</svg>
-
-				<nav aria-label="Manual sections" class="sticky top-0 z-10 paper-grain bg-paper px-6 pt-6 lg:px-12 lg:pt-9">
-					<div class="relative flex gap-6 overflow-x-auto border-b border-ink/18 text-xs tracking-[0.08em] whitespace-nowrap uppercase scrollbar-none">
-					<a href="#about" data-nav class="border-b border-transparent pb-2.5 text-ink-soft aria-[current=true]:border-ink aria-[current=true]:text-ink">01 About the game</a>
-					<a href="#instructions" data-nav class="border-b border-transparent pb-2.5 text-ink-soft aria-[current=true]:border-ink aria-[current=true]:text-ink">02 Instructions</a>
-					<a href="#faq" data-nav class="border-b border-transparent pb-2.5 text-ink-soft aria-[current=true]:border-ink aria-[current=true]:text-ink">03 FAQ</a>
-					<a href="#ai-manifest" data-nav class="border-b border-transparent pb-2.5 text-ink-soft aria-[current=true]:border-ink aria-[current=true]:text-ink">04 AI Manifest</a>
+			<!-- Right half: the desk the notebook lies on. On a phone it has no room of its own: the
+			     notebook and the card under it are fixed to the screen, and away until "?" brings them up. -->
+			<div id="desk" class="started:max-lg:hidden lg:relative lg:h-full lg:w-1/2">
+				<!-- Under the 3D notebook the card's own slide is off: its keyframes set an opacity, which
+				     would show this unseen card for a moment over the drawn one. -->
+				<!-- The author's card: only its foot shows from under the notebook, with which it comes and
+			     goes on a phone. A click brings it to the front; a click outside (caught by the unseen sheet under it), or
+				     Escape, puts it back. -->
+				<div id="focus-ring" hidden aria-hidden="true" class="pointer-events-none fixed z-50 rounded-control outline-2 outline-offset-2 outline-on-sky/60"></div>
+				<div id="card-backdrop" class="fixed inset-0 z-40 hidden max-lg:manual-open:card-open:block lg:card-open:block"></div>
+				<aside id="card" aria-label="About the author" data-i18n-attr="aria-label:card.label" class="fixed top-1/2 left-1/2 z-20 h-54.25 w-85.75 -translate-x-38.5 translate-y-14.75 rotate-1 overflow-hidden rounded-card bg-card text-ink shadow-card manual-unit drawn:opacity-0 transition-[translate,rotate] duration-500 ease-spring card-open:z-50 card-open:-translate-x-1/2 card-open:-translate-y-1/2 card-open:-rotate-3 max-lg:invisible max-lg:manual-open:visible motion-reduce:transition-none lg:absolute lg:z-0 lg:motion-safe:animate-card-slip lg:drawn:animate-none! lg:hover:translate-y-16.25 lg:card-open:hover:-translate-y-1/2">
+					<svg aria-hidden="true" viewBox="60 250 740 880" class="absolute -top-1 right-0 h-48.75 w-41 opacity-22"><g fill="none" class="stroke-card-soft" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M372 277L495 277L560 327L660 345L690 338L783 405L665 490L570 425L600 410L582 400L490 385L435 342L380 380L270 515L225 548L285 588L410 745L447 770L530 660L555 660L605 595L705 658L620 715L510 828L383 828L335 795L210 640L78 548L200 465L310 322Z"/><path d="M345 510L420 455L500 510L425 570ZM345 510V640M425 570V700M500 510V600"/><path d="M421 452V512M421 452L452 466L421 480"/><path d="M78 548V900M383 828V1120M510 828V1120M705 658V960M783 405V820M665 490V640M447 770V828" stroke-dasharray="14 12"/></g></svg>
+					<div id="card-details" inert class="relative flex h-full flex-col px-3.5 pt-3">
+						<p class="flex items-baseline justify-between">
+							<span aria-label="A Minigolf Game" class="font-display text-page-subheading whitespace-nowrap uppercase">A Minig<svg aria-hidden="true" viewBox="0 0 24 24" class="glyph-ball glyph-tight"><use href="#ball-glyph"/></svg>l<svg aria-hidden="true" viewBox="0 0 15 24" class="glyph-flag glyph-tight"><path d="M1.5 0.8V24" class="stroke-ink" stroke-width="1.9" stroke-linecap="round"/><path d="M3.2 1L14.5 6.2L3.2 11.4Z" class="fill-accent"/></svg> Game</span>
+							<span class="text-page-label text-card-soft uppercase" data-i18n="card.club">Club member</span>
+						</p>
+						<div class="mt-2.5 flex gap-4">
+							<!-- The author's picture goes here: until Alberto supplies it, his initials. -->
+							<div aria-hidden="true" class="flex h-26.5 w-20.25 shrink-0 items-center justify-center rounded-t-round bg-avatar font-display text-heading text-card-soft">AH</div>
+							<div class="flex flex-col gap-1.5">
+								<div>
+									<p class="text-page-label text-card-soft uppercase" data-i18n="card.member">Member</p>
+									<p id="card-name" class="mt-1 font-display text-card-name uppercase">Alberto Hernandez</p>
+								</div>
+								<div>
+									<p class="text-page-label text-card-soft uppercase" data-i18n="card.position">Position</p>
+									<p class="mt-0.5 font-display text-page-subheading uppercase" data-i18n="card.role">Founder</p>
+								</div>
+								<div>
+									<p class="text-page-label text-card-soft uppercase" data-i18n="card.contact">Contact</p>
+									<ul class="-mt-1.5 -ml-3 flex">
+										<!-- Mail and LinkedIn have no address yet: Alberto supplies them. Until then they are placeholder links. -->
+										<li><a role="link" aria-disabled="true" aria-label="Mail" data-i18n-attr="aria-label:card.mail" class="flex size-11 items-center justify-center"><svg aria-hidden="true" viewBox="0 0 24 24" class="size-4.5"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M3 6.5l9 7 9-7"/></g></svg></a></li>
+										<li><a href="https://github.com/AlbertoHdezCerezo" target="_blank" rel="noopener noreferrer" aria-label="GitHub" class="flex size-11 items-center justify-center"><svg aria-hidden="true" viewBox="0 0 24 24" class="size-4"><path fill="currentColor" d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5a3.9 3.9 0 0 1 1-2.7 3.6 3.6 0 0 1 .1-2.7s.8-.3 2.8 1a9.6 9.6 0 0 1 5 0c1.9-1.3 2.7-1 2.7-1 .6 1.4.2 2.4.1 2.7a3.9 3.9 0 0 1 1 2.7c0 3.9-2.3 4.7-4.6 5 .4.3.7.9.7 1.9v2.8c0 .3.2.6.7.5A10 10 0 0 0 12 2Z"/></svg></a></li>
+										<li><a role="link" aria-disabled="true" aria-label="LinkedIn" class="flex size-11 items-center justify-center"><svg aria-hidden="true" viewBox="0 0 24 24" class="size-4"><path fill="currentColor" d="M20.4 2H3.6A1.6 1.6 0 0 0 2 3.6v16.8A1.6 1.6 0 0 0 3.6 22h16.8a1.6 1.6 0 0 0 1.6-1.6V3.6A1.6 1.6 0 0 0 20.4 2ZM8.1 18.9H5.2V9.6h2.9v9.3ZM6.6 8.3a1.7 1.7 0 1 1 0-3.4 1.7 1.7 0 0 1 0 3.4Zm12.3 10.6H16v-4.5c0-1.1 0-2.5-1.5-2.5s-1.8 1.2-1.8 2.4v4.6H9.9V9.6h2.8v1.3h0a3 3 0 0 1 2.7-1.5c2.900 0 3.5 1.900 3.5 4.400v5.100Z"/></svg></a></li>
+									</ul>
+								</div>
+							</div>
+						</div>
+						<button id="card-close" type="button" data-i18n="card.close" class="sr-only cursor-pointer text-page-label uppercase focus-visible:not-sr-only focus-visible:absolute focus-visible:top-8 focus-visible:right-3.5">Put the card back</button>
+						<!-- The card's foot, the part that peeks out: the game's copyright. -->
+						<p id="card-foot" class="absolute inset-x-0 bottom-0 flex h-9.75 items-center border-t border-ink/18 px-3.5 text-card-code whitespace-nowrap uppercase">&copy; 2026 A Minigolf Game</p>
 					</div>
-				</nav>
+					<button id="card-open" type="button" aria-expanded="false" aria-controls="card-details" class="absolute inset-0 cursor-pointer card-open:hidden"><span class="sr-only" data-i18n="card.open">Show the author's card</span></button>
+				</aside>
 
-				<div class="px-6 pb-30 lg:px-12">
-					<section id="about" data-note="about" class="flex scroll-mt-16 flex-col gap-4 pt-7.5">
-						<h2 class="flex gap-4 border-b border-ink pb-2.5 text-[1.75rem] leading-none font-bold uppercase lg:worn-ink lg:text-[2rem]"><span>01</span><span>About the game</span></h2>
-						<p data-lead class="text-[1.375rem] leading-tight font-bold lg:worn-ink">Pull back. Let go. Find the flag.</p>
-						<div class="grid gap-6 @xl:grid-cols-2">
-							<p class="leading-[1.55] lg:worn-ink">A small minigolf game you play with one finger. Each hole is a little island to read: bank off its walls, take its jumps and turn it around to find the line to the cup.</p>
-							<p class="leading-[1.55] lg:worn-ink">Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.</p>
-						</div>
-					</section>
+				<!-- The manual: a notebook, one section to a page, the same on every screen. On a wide screen
+			     it lies on the desk; on a phone it is scaled down to fit (manual-unit), waits under the
+			     screen, and "?" brings it up over the page. Drawn in 3D, its own rise is off: the drawing
+			     has its own, and the taps must find it in place at once. -->
+				<article id="manual" aria-label="Manual" data-i18n-attr="aria-label:manual.label" class="fixed top-full left-1/2 z-30 h-132 w-94 -translate-x-42.5 translate-y-8 -rotate-1 manual-unit transition-[top,translate] duration-500 ease-spring perspective-distant manual-open:top-1/2 manual-open:-translate-y-74 max-lg:manual-open:transition-none max-lg:manual-open:motion-safe:animate-notebook-open max-lg:drawn:animate-none! max-lg:drawn:transition-none motion-reduce:transition-none lg:absolute lg:top-1/2 lg:z-10 lg:-translate-y-74 lg:transition-none lg:motion-safe:animate-notebook-enter">
+					<div id="notebook" class="relative size-full transform-3d drawn:opacity-0 flipping:animate-flip motion-reduce:animate-none">
+						<!-- The red hard cover behind everything, then the sheets under the page being read. -->
+						<div aria-hidden="true" class="absolute -inset-3 translate-3 rounded-control bg-cover shadow-note"></div>
+						<div aria-hidden="true" class="absolute inset-0 translate-2 bg-paper-under"></div>
+						<div aria-hidden="true" class="absolute inset-0 translate-1 bg-paper-under"></div>
 
-					<section id="instructions" data-note="how to play" class="flex scroll-mt-16 flex-col gap-1.5 pt-30">
-						<h2 class="flex gap-4 border-b border-ink pb-2.5 text-[1.75rem] leading-none font-bold uppercase lg:worn-ink lg:text-[2rem]"><span>02</span><span>Instructions</span></h2>
-						<ol>
-					<li class="flex flex-col gap-4 border-t border-ink/18 py-4.5 first:border-t-0 @xl:flex-row @xl:items-center @xl:gap-6 @xl:even:flex-row-reverse">
-						<figure class="blueprint-grid aspect-3/2 w-full border-[1.5px] border-blueprint bg-blueprint-paper p-1.5 @xl:w-75 @xl:shrink-0">
-							<!-- blueprint:aim -->
-						</figure>
-						<div class="flex flex-col gap-2.5">
-							<p class="text-[0.6875rem] tracking-[0.08em] text-ink-soft uppercase">Fig. 2.1</p>
-							<h3 class="text-[1.0625rem] leading-tight font-bold uppercase lg:worn-ink"><span class="border-b border-ink pb-0.5">2.1&nbsp; Aim</span></h3>
-							<p class="leading-[1.55] lg:worn-ink">Press on the ball and drag away from it. The arrow points the opposite way: that is where the ball will go. Move around the ball to aim, then let go.</p>
-						</div>
-					</li>
-					<li class="flex flex-col gap-4 border-t border-ink/18 py-4.5 first:border-t-0 @xl:flex-row @xl:items-center @xl:gap-6 @xl:even:flex-row-reverse">
-						<figure class="blueprint-grid aspect-3/2 w-full border-[1.5px] border-blueprint bg-blueprint-paper p-1.5 @xl:w-75 @xl:shrink-0">
-							<!-- blueprint:power -->
-						</figure>
-						<div class="flex flex-col gap-2.5">
-							<p class="text-[0.6875rem] tracking-[0.08em] text-ink-soft uppercase">Fig. 2.2</p>
-							<h3 class="text-[1.0625rem] leading-tight font-bold uppercase lg:worn-ink"><span class="border-b border-ink pb-0.5">2.2&nbsp; Power</span></h3>
-							<p class="leading-[1.55] lg:worn-ink">The further you drag from the ball, the harder the shot. A short drag rolls the ball gently; a long one sends it far.</p>
-						</div>
-					</li>
-					<li class="flex flex-col gap-4 border-t border-ink/18 py-4.5 first:border-t-0 @xl:flex-row @xl:items-center @xl:gap-6 @xl:even:flex-row-reverse">
-						<figure class="blueprint-grid aspect-3/2 w-full border-[1.5px] border-blueprint bg-blueprint-paper p-1.5 @xl:w-75 @xl:shrink-0">
-							<!-- blueprint:cancel -->
-						</figure>
-						<div class="flex flex-col gap-2.5">
-							<p class="text-[0.6875rem] tracking-[0.08em] text-ink-soft uppercase">Fig. 2.3</p>
-							<h3 class="text-[1.0625rem] leading-tight font-bold uppercase lg:worn-ink"><span class="border-b border-ink pb-0.5">2.3&nbsp; Cancel shot</span></h3>
-							<p class="leading-[1.55] lg:worn-ink">Changed your mind? Bring the drag back inside the ring around the ball and let go. Nothing is shot.</p>
-						</div>
-					</li>
-					<li class="flex flex-col gap-4 border-t border-ink/18 py-4.5 first:border-t-0 @xl:flex-row @xl:items-center @xl:gap-6 @xl:even:flex-row-reverse">
-						<figure class="blueprint-grid aspect-3/2 w-full border-[1.5px] border-blueprint bg-blueprint-paper p-1.5 @xl:w-75 @xl:shrink-0">
-							<!-- blueprint:rotate -->
-						</figure>
-						<div class="flex flex-col gap-2.5">
-							<p class="text-[0.6875rem] tracking-[0.08em] text-ink-soft uppercase">Fig. 2.4</p>
-							<h3 class="text-[1.0625rem] leading-tight font-bold uppercase lg:worn-ink"><span class="border-b border-ink pb-0.5">2.4&nbsp; Rotate camera</span></h3>
-							<p class="leading-[1.55] lg:worn-ink">Double click and drag sideways to turn the hole a quarter turn. Look at it from every side to find the line to the cup.</p>
-						</div>
-					</li>
-						</ol>
-					</section>
+						<!-- The notebook's coloured tabs: one to a page. -->
+						<nav aria-label="Manual sections" data-i18n-attr="aria-label:manual.sections">
+							<ul>
+								<li class="absolute -left-9 top-17.5">
+									<a href="#about" data-nav class="flex h-27 w-17.5 items-center rounded-l-note bg-tab-about pl-2 font-hand text-hand text-ink shadow-note brightness-86 transition-[translate,filter] duration-200 hover:-translate-x-1 aria-[current=true]:-translate-x-2 aria-[current=true]:brightness-100 motion-reduce:transition-none">
+										<span class="writing-vertical rotate-180" data-i18n="about.tab">about</span>
+									</a>
+								</li>
+								<li class="absolute -left-9 top-47">
+									<a href="#instructions" data-nav class="flex h-27 w-17.5 items-center rounded-l-note bg-tab-instructions pl-2 font-hand text-hand text-ink shadow-note brightness-86 transition-[translate,filter] duration-200 hover:-translate-x-1 aria-[current=true]:-translate-x-2 aria-[current=true]:brightness-100 motion-reduce:transition-none">
+										<span class="writing-vertical rotate-180" data-i18n="instructions.tab">how to play</span>
+									</a>
+								</li>
+								<li class="absolute -left-9 top-76.5">
+									<a href="#faq" data-nav class="flex h-27 w-17.5 items-center rounded-l-note bg-tab-faq pl-2 font-hand text-hand text-ink shadow-note brightness-86 transition-[translate,filter] duration-200 hover:-translate-x-1 aria-[current=true]:-translate-x-2 aria-[current=true]:brightness-100 motion-reduce:transition-none">
+										<span class="writing-vertical rotate-180" data-i18n="faq.tab">faq</span>
+									</a>
+								</li>
+								<li class="absolute -left-9 top-106">
+									<a href="#ai-manifest" data-nav class="flex h-27 w-17.5 items-center rounded-l-note bg-tab-ai pl-2 font-hand text-hand text-ink shadow-note brightness-86 transition-[translate,filter] duration-200 hover:-translate-x-1 aria-[current=true]:-translate-x-2 aria-[current=true]:brightness-100 motion-reduce:transition-none">
+										<span class="writing-vertical rotate-180" data-i18n="ai.tab">AI notes</span>
+									</a>
+								</li>
+							</ul>
+						</nav>
 
-					<section id="faq" data-note="faq" class="flex scroll-mt-16 flex-col gap-1.5 pt-30">
-						<h2 class="flex gap-4 border-b border-ink pb-2.5 text-[1.75rem] leading-none font-bold uppercase lg:worn-ink lg:text-[2rem]"><span>03</span><span>FAQ</span></h2>
-						<div class="border-b border-ink/18">
-					<details class="border-t border-ink/18 py-3.25" open>
-						<summary class="flex cursor-pointer list-none items-baseline justify-between gap-3 [&::-webkit-details-marker]:hidden">
-							<h3 class="text-[1.0625rem] leading-tight font-bold uppercase lg:worn-ink"><span class="border-b border-ink pb-0.5">3.1&nbsp; Does it work on my phone?</span></h3>
-							<span aria-hidden="true" class="faq-marker text-xl"></span>
-						</summary>
-						<p class="mt-2 max-w-135 pl-9 leading-[1.55] lg:worn-ink">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
-					</details>
-					<details class="border-t border-ink/18 py-3.25">
-						<summary class="flex cursor-pointer list-none items-baseline justify-between gap-3 [&::-webkit-details-marker]:hidden">
-							<h3 class="text-[1.0625rem] leading-tight font-bold uppercase lg:worn-ink"><span class="border-b border-ink pb-0.5">3.2&nbsp; Is there a score to beat?</span></h3>
-							<span aria-hidden="true" class="faq-marker text-xl"></span>
-						</summary>
-						<p class="mt-2 max-w-135 pl-9 leading-[1.55] lg:worn-ink">Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
-					</details>
-					<details class="border-t border-ink/18 py-3.25">
-						<summary class="flex cursor-pointer list-none items-baseline justify-between gap-3 [&::-webkit-details-marker]:hidden">
-							<h3 class="text-[1.0625rem] leading-tight font-bold uppercase lg:worn-ink"><span class="border-b border-ink pb-0.5">3.3&nbsp; Can I play with a mouse?</span></h3>
-							<span aria-hidden="true" class="faq-marker text-xl"></span>
-						</summary>
-						<p class="mt-2 max-w-135 pl-9 leading-[1.55] lg:worn-ink">Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.</p>
-					</details>
-					<details class="border-t border-ink/18 py-3.25">
-						<summary class="flex cursor-pointer list-none items-baseline justify-between gap-3 [&::-webkit-details-marker]:hidden">
-							<h3 class="text-[1.0625rem] leading-tight font-bold uppercase lg:worn-ink"><span class="border-b border-ink pb-0.5">3.4&nbsp; Will there be more holes?</span></h3>
-							<span aria-hidden="true" class="faq-marker text-xl"></span>
-						</summary>
-						<p class="mt-2 max-w-135 pl-9 leading-[1.55] lg:worn-ink">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
-					</details>
-					<details class="border-t border-ink/18 py-3.25">
-						<summary class="flex cursor-pointer list-none items-baseline justify-between gap-3 [&::-webkit-details-marker]:hidden">
-							<h3 class="text-[1.0625rem] leading-tight font-bold uppercase lg:worn-ink"><span class="border-b border-ink pb-0.5">3.5&nbsp; Is my progress saved?</span></h3>
-							<span aria-hidden="true" class="faq-marker text-xl"></span>
-						</summary>
-						<p class="mt-2 max-w-135 pl-9 leading-[1.55] lg:worn-ink">Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
-					</details>
-						</div>
-					</section>
+						<!-- The pages. A vertical swipe, the wheel or the arrow keys turn them (manual.js). -->
+						<div id="pages" role="group" aria-label="The manual's pages: the arrow keys turn them" data-i18n-attr="aria-label:manual.pages" class="absolute inset-0 touch-none outline-on-sky/60 select-none focus-visible:outline-2 focus-visible:outline-offset-4">
+							<section id="about" data-page="current" class="invisible absolute inset-0 flex touch-none flex-col gap-2 overflow-y-auto bg-paper paper-grain px-8.5 pt-16.5 pb-5 shadow-sheet transition-[rotate,opacity] duration-450 ease-settle page-turn scrollbar-thin backface-hidden page-current:visible page-current:z-10 page-under:visible held:transition-none motion-reduce:transition-none">
+								<h2 class="flex gap-3.5 border-b border-ink pb-2 font-display text-page-heading uppercase"><span>01</span><span data-i18n="about.title">About the game</span></h2>
+								<p data-lead class="font-display text-page-lead" data-i18n="about.lead">Pull back. Let go. Find the flag.</p>
+								<p class="text-page-body" data-i18n="about.text">A small minigolf game you play with one finger. Each hole is a little island to read: bank off its walls, take its jumps and turn it around to find the line to the cup.</p>
+								<p class="text-page-body">Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.</p>
+							</section>
 
-					<section id="ai-manifest" data-note="AI notes" class="flex scroll-mt-16 flex-col gap-4 pt-30">
-						<h2 class="flex gap-4 border-b border-ink pb-2.5 text-[1.75rem] leading-none font-bold uppercase lg:worn-ink lg:text-[2rem]"><span>04</span><span>AI Manifest</span></h2>
-						<p class="max-w-145 leading-[1.55] lg:worn-ink">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
-						<div class="border-b border-ink/18">
-					<div class="flex flex-col gap-1.5 border-t border-ink/18 py-3.25">
-						<h3 class="text-[1.0625rem] leading-tight font-bold uppercase lg:worn-ink"><span class="border-b border-ink pb-0.5">4.1&nbsp; Made by people</span></h3>
-						<p class="max-w-140 pl-9 leading-[1.55] lg:worn-ink">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+							<section id="instructions" data-page class="invisible absolute inset-0 flex touch-none flex-col gap-2 overflow-y-auto bg-paper paper-grain px-8.5 pt-16.5 pb-5 shadow-sheet transition-[rotate,opacity] duration-450 ease-settle page-turn scrollbar-thin backface-hidden page-current:visible page-current:z-10 page-under:visible held:transition-none motion-reduce:transition-none">
+								<h2 class="flex gap-3.5 border-b border-ink pb-2 font-display text-page-heading uppercase"><span>02</span><span data-i18n="instructions.title">Instructions</span></h2>
+								<ol>
+						<li class="flex items-center gap-4 border-t border-ink/18 py-2.5 first:border-t-0 even:flex-row-reverse">
+							<figure class="aspect-figure w-25 shrink-0 border-rim border-blueprint bg-blueprint-paper blueprint-grid p-0.5">
+								<!-- blueprint:aim -->
+							</figure>
+							<div class="flex flex-col gap-1">
+								<h3 class="font-display text-page-subheading uppercase"><span>2.1</span>&nbsp; <span data-i18n="instructions.aim.title">Aim</span></h3>
+								<p class="text-page-body" data-i18n="instructions.aim.text">Press on the ball and drag away from it. The arrow points the opposite way: that is where the ball will go.</p>
+							</div>
+								</li>
+						<li class="flex items-center gap-4 border-t border-ink/18 py-2.5 first:border-t-0 even:flex-row-reverse">
+							<figure class="aspect-figure w-25 shrink-0 border-rim border-blueprint bg-blueprint-paper blueprint-grid p-0.5">
+								<!-- blueprint:power -->
+							</figure>
+							<div class="flex flex-col gap-1">
+								<h3 class="font-display text-page-subheading uppercase"><span>2.2</span>&nbsp; <span data-i18n="instructions.power.title">Power</span></h3>
+								<p class="text-page-body" data-i18n="instructions.power.text">The further you drag from the ball, the harder the shot. A short drag rolls the ball gently; a long one sends it far.</p>
+							</div>
+								</li>
+						<li class="flex items-center gap-4 border-t border-ink/18 py-2.5 first:border-t-0 even:flex-row-reverse">
+							<figure class="aspect-figure w-25 shrink-0 border-rim border-blueprint bg-blueprint-paper blueprint-grid p-0.5">
+								<!-- blueprint:cancel -->
+							</figure>
+							<div class="flex flex-col gap-1">
+								<h3 class="font-display text-page-subheading uppercase"><span>2.3</span>&nbsp; <span data-i18n="instructions.cancel.title">Cancel shot</span></h3>
+								<p class="text-page-body" data-i18n="instructions.cancel.text">Changed your mind? Bring the drag back inside the ring around the ball and let go. Nothing is shot.</p>
+							</div>
+								</li>
+						<li class="flex items-center gap-4 border-t border-ink/18 py-2.5 first:border-t-0 even:flex-row-reverse">
+							<figure class="aspect-figure w-25 shrink-0 border-rim border-blueprint bg-blueprint-paper blueprint-grid p-0.5">
+								<!-- blueprint:rotate -->
+							</figure>
+							<div class="flex flex-col gap-1">
+								<h3 class="font-display text-page-subheading uppercase"><span>2.4</span>&nbsp; <span data-i18n="instructions.rotate.title">Rotate camera</span></h3>
+								<p class="text-page-body" data-i18n="instructions.rotate.text">Double click and drag sideways to turn the hole a quarter turn. Look at it from every side.</p>
+							</div>
+								</li>
+								</ol>
+							</section>
+
+							<section id="faq" data-page class="invisible absolute inset-0 flex touch-none flex-col gap-2 overflow-y-auto bg-paper paper-grain px-8.5 pt-16.5 pb-5 shadow-sheet transition-[rotate,opacity] duration-450 ease-settle page-turn scrollbar-thin backface-hidden page-current:visible page-current:z-10 page-under:visible held:transition-none motion-reduce:transition-none">
+								<h2 class="flex gap-3.5 border-b border-ink pb-2 font-display text-page-heading uppercase"><span>03</span><span data-i18n="faq.title">FAQ</span></h2>
+								<div class="border-b border-ink/18">
+						<details class="border-t border-ink/18 py-2" open>
+							<summary class="flex cursor-pointer list-none items-baseline justify-between gap-3 [&::-webkit-details-marker]:hidden">
+								<h3 class="font-display text-page-subheading uppercase"><span>3.1</span>&nbsp; <span data-i18n="faq.phone">Does it work on my phone?</span></h3>
+								<span aria-hidden="true" class="faq-marker"></span>
+							</summary>
+							<p class="mt-1 text-page-body">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+						</details>
+						<details class="border-t border-ink/18 py-2">
+							<summary class="flex cursor-pointer list-none items-baseline justify-between gap-3 [&::-webkit-details-marker]:hidden">
+								<h3 class="font-display text-page-subheading uppercase"><span>3.2</span>&nbsp; <span data-i18n="faq.score">Is there a score to beat?</span></h3>
+								<span aria-hidden="true" class="faq-marker"></span>
+							</summary>
+							<p class="mt-1 text-page-body">Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
+						</details>
+						<details class="border-t border-ink/18 py-2">
+							<summary class="flex cursor-pointer list-none items-baseline justify-between gap-3 [&::-webkit-details-marker]:hidden">
+								<h3 class="font-display text-page-subheading uppercase"><span>3.3</span>&nbsp; <span data-i18n="faq.mouse">Can I play with a mouse?</span></h3>
+								<span aria-hidden="true" class="faq-marker"></span>
+							</summary>
+							<p class="mt-1 text-page-body">Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.</p>
+						</details>
+						<details class="border-t border-ink/18 py-2">
+							<summary class="flex cursor-pointer list-none items-baseline justify-between gap-3 [&::-webkit-details-marker]:hidden">
+								<h3 class="font-display text-page-subheading uppercase"><span>3.4</span>&nbsp; <span data-i18n="faq.holes">Will there be more holes?</span></h3>
+								<span aria-hidden="true" class="faq-marker"></span>
+							</summary>
+							<p class="mt-1 text-page-body">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+						</details>
+						<details class="border-t border-ink/18 py-2">
+							<summary class="flex cursor-pointer list-none items-baseline justify-between gap-3 [&::-webkit-details-marker]:hidden">
+								<h3 class="font-display text-page-subheading uppercase"><span>3.5</span>&nbsp; <span data-i18n="faq.saved">Is my progress saved?</span></h3>
+								<span aria-hidden="true" class="faq-marker"></span>
+							</summary>
+							<p class="mt-1 text-page-body">Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
+						</details>
+								</div>
+							</section>
+
+							<section id="ai-manifest" data-page class="invisible absolute inset-0 flex touch-none flex-col gap-2 overflow-y-auto bg-paper paper-grain px-8.5 pt-16.5 pb-5 shadow-sheet transition-[rotate,opacity] duration-450 ease-settle page-turn scrollbar-thin backface-hidden page-current:visible page-current:z-10 page-under:visible held:transition-none motion-reduce:transition-none">
+								<h2 class="flex gap-3.5 border-b border-ink pb-2 font-display text-page-heading uppercase"><span>04</span><span data-i18n="ai.title">AI Manifest</span></h2>
+								<p class="text-page-body">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+								<div class="border-b border-ink/18">
+						<div class="flex flex-col gap-1 border-t border-ink/18 py-2">
+							<h3 class="font-display text-page-subheading uppercase"><span>4.1</span>&nbsp; <span data-i18n="ai.people">Made by people</span></h3>
+							<p class="text-page-body">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+						</div>
+						<div class="flex flex-col gap-1 border-t border-ink/18 py-2">
+							<h3 class="font-display text-page-subheading uppercase"><span>4.2</span>&nbsp; <span data-i18n="ai.helped">Where AI helped</span></h3>
+							<p class="text-page-body">Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
+						</div>
+						<div class="flex flex-col gap-1 border-t border-ink/18 py-2">
+							<h3 class="font-display text-page-subheading uppercase"><span>4.3</span>&nbsp; <span data-i18n="ai.not">Where it did not</span></h3>
+							<p class="text-page-body">Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.</p>
+						</div>
+								</div>
+							</section>
+						</div>
+
+						<!-- The binding along the top: punched holes, a pencil slid through, the wire over both. -->
+						<div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 z-20">
+							<div class="absolute inset-x-4.5 top-3.5 h-2.25 binding-holes"></div>
+							<div class="absolute -top-1.5 left-1/2 flex h-3.5 w-62 -translate-x-1/2 drop-shadow-pencil">
+								<div class="w-2.5 rounded-l-control bg-eraser"></div>
+								<div class="w-3.5 pencil-band"></div>
+								<div class="flex-1 pencil-barrel"></div>
+								<div class="w-6 bg-wood pencil-point"></div>
+							</div>
+							<div class="absolute inset-x-4.5 -top-3.25 h-8.25 binding-wire"></div>
+						</div>
+						<!-- The languages: three flags drawn in coloured pencil in the page's top corner, the one in
+						     use circled. Their colours are pencils', written here and not in the theme: notebook.js
+						     also draws these same pictures onto its pages, where no stylesheet reaches. Their pencil
+						     grain is costly to paint: they keep a layer of their own, so the moving blueprints do
+						     not make the browser paint them again, and are not painted at all under the 3D notebook. -->
+						<ul id="languages" aria-label="Languages" data-i18n-attr="aria-label:languages.label" class="absolute top-4.5 right-8 z-20 flex will-change-transform">
+							<!-- The languages, as round stickers stuck on by hand: each a little askew and out of line. A pencilled ring marks the one chosen. -->
+							<svg id="pencil-set" aria-hidden="true" class="absolute size-0"><defs><filter id="pencil-line" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.5"/></filter><clipPath id="flag-disc"><circle r="12.4"/></clipPath><linearGradient id="sticker-gloss" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#26232e" stop-opacity=".12"/></linearGradient></defs></svg>
+							<li><button type="button" data-language="en" lang="en" aria-pressed="false" aria-label="English" class="group relative block h-10 w-8 cursor-pointer outline-ink/60 after:absolute after:inset-x-0 after:-inset-y-2 focus-visible:outline-2"><svg aria-hidden="true" viewBox="-19 -22 38 48" class="size-full overflow-visible drawn:hidden"><g transform="rotate(-9) translate(0.5 -1.5)"><g data-flag class="opacity-85 group-aria-pressed:opacity-100"><circle cx="0.7" cy="1.3" r="15.3" fill="#26232e" opacity=".2"/><circle r="15" fill="#fbfaf5"/><g clip-path="url(#flag-disc)"><rect x="-13" y="-13" width="26" height="26" fill="#1c44b4"/><path d="M-13 -13L13 13M-13 13L13 -13" stroke="#fbfaf5" stroke-width="5"/><path d="M-13 -13L13 13M-13 13L13 -13" stroke="#d9291c" stroke-width="1.7"/><path d="M-4.4 -13H4.4V-4.4H13V4.4H4.4V13H-4.4V4.4H-13V-4.4H-4.4Z" fill="#fbfaf5"/><path d="M-2.6 -13H2.6V-2.6H13V2.6H2.6V13H-2.6V2.6H-13V-2.6H-2.6Z" fill="#d9291c"/></g><circle r="15" fill="url(#sticker-gloss)"/><circle r="15" fill="none" stroke="#26232e" stroke-opacity=".14" stroke-width=".5"/></g><g data-mark fill="none" stroke="#f2542d" stroke-width="1.5" stroke-linecap="round" filter="url(#pencil-line)" class="hidden group-aria-pressed:block"><path d="M-18 -6C-13 -20 9 -22 17 -9C23 2 15 19 0 19.5C-14 20 -22 8 -19 -3C-16 -16 2 -22 14 -14"/><path d="M-12 23.5C-4 25.5 5 25.5 13 23"/></g></g></svg></button></li>
+							<li><button type="button" data-language="es" lang="es" aria-pressed="false" aria-label="Español" class="group relative block h-10 w-8 cursor-pointer outline-ink/60 after:absolute after:inset-x-0 after:-inset-y-2 focus-visible:outline-2"><svg aria-hidden="true" viewBox="-19 -22 38 48" class="size-full overflow-visible drawn:hidden"><g transform="rotate(7) translate(1.5 2.5)"><g data-flag class="opacity-85 group-aria-pressed:opacity-100"><circle cx="0.7" cy="1.3" r="15.3" fill="#26232e" opacity=".2"/><circle r="15" fill="#fbfaf5"/><g clip-path="url(#flag-disc)"><rect x="-13" y="-13" width="26" height="26" fill="#d9291c"/><rect x="-13" y="-6.5" width="26" height="13" fill="#f5b400"/></g><circle r="15" fill="url(#sticker-gloss)"/><circle r="15" fill="none" stroke="#26232e" stroke-opacity=".14" stroke-width=".5"/></g><g data-mark fill="none" stroke="#f2542d" stroke-width="1.5" stroke-linecap="round" filter="url(#pencil-line)" class="hidden group-aria-pressed:block"><path d="M-18 -6C-13 -20 9 -22 17 -9C23 2 15 19 0 19.5C-14 20 -22 8 -19 -3C-16 -16 2 -22 14 -14"/><path d="M-12 23.5C-4 25.5 5 25.5 13 23"/></g></g></svg></button></li>
+							<li><button type="button" data-language="de" lang="de" aria-pressed="false" aria-label="Deutsch" class="group relative block h-10 w-8 cursor-pointer outline-ink/60 after:absolute after:inset-x-0 after:-inset-y-2 focus-visible:outline-2"><svg aria-hidden="true" viewBox="-19 -22 38 48" class="size-full overflow-visible drawn:hidden"><g transform="rotate(-4) translate(-1 -0.5)"><g data-flag class="opacity-85 group-aria-pressed:opacity-100"><circle cx="0.7" cy="1.3" r="15.3" fill="#26232e" opacity=".2"/><circle r="15" fill="#fbfaf5"/><g clip-path="url(#flag-disc)"><rect x="-13" y="-13" width="26" height="8.7" fill="#24212b"/><rect x="-13" y="-4.3" width="26" height="8.6" fill="#d9291c"/><rect x="-13" y="4.3" width="26" height="8.7" fill="#f5b400"/></g><circle r="15" fill="url(#sticker-gloss)"/><circle r="15" fill="none" stroke="#26232e" stroke-opacity=".14" stroke-width=".5"/></g><g data-mark fill="none" stroke="#f2542d" stroke-width="1.5" stroke-linecap="round" filter="url(#pencil-line)" class="hidden group-aria-pressed:block"><path d="M-18 -6C-13 -20 9 -22 17 -9C23 2 15 19 0 19.5C-14 20 -22 8 -19 -3C-16 -16 2 -22 14 -14"/><path d="M-12 23.5C-4 25.5 5 25.5 13 23"/></g></g></svg></button></li>
+						</ul>
+						<!-- Puts the notebook away (phones only): one more sticker, in the page's other top corner.
+						     notebook.js draws it onto its pages as it does the flags. -->
+						<button id="close-manual" type="button" aria-label="Close" data-i18n-attr="aria-label:manual.close" class="absolute top-4.5 left-8 z-20 block h-10 w-8 cursor-pointer outline-ink/60 will-change-transform after:absolute after:-inset-3 focus-visible:outline-2 lg:hidden"><svg aria-hidden="true" viewBox="-19 -22 38 48" class="size-full overflow-visible drawn:hidden"><g transform="rotate(6) translate(-0.5 1)"><circle cx="0.7" cy="1.3" r="15.3" fill="#26232e" opacity=".2"/><circle r="15" fill="#fbfaf5"/><circle r="12.4" fill="#26232e"/><path d="M-5 -5.2L5.2 5M5 -5L-5.2 5.2" fill="none" stroke="#fbfaf5" stroke-width="2.4" stroke-linecap="round" filter="url(#pencil-line)"/><circle r="15" fill="url(#sticker-gloss)"/><circle r="15" fill="none" stroke="#26232e" stroke-opacity=".14" stroke-width=".5"/></g></svg></button>
 					</div>
-					<div class="flex flex-col gap-1.5 border-t border-ink/18 py-3.25">
-						<h3 class="text-[1.0625rem] leading-tight font-bold uppercase lg:worn-ink"><span class="border-b border-ink pb-0.5">4.2&nbsp; Where AI helped</span></h3>
-						<p class="max-w-140 pl-9 leading-[1.55] lg:worn-ink">Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
-					</div>
-					<div class="flex flex-col gap-1.5 border-t border-ink/18 py-3.25">
-						<h3 class="text-[1.0625rem] leading-tight font-bold uppercase lg:worn-ink"><span class="border-b border-ink pb-0.5">4.3&nbsp; Where it did not</span></h3>
-						<p class="max-w-140 pl-9 leading-[1.55] lg:worn-ink">Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.</p>
-					</div>
-						</div>
-					</section>
+				</article>
 
-					<footer class="mt-30 flex justify-between gap-4 border-t border-ink/18 pt-2.5 text-[0.6875rem] tracking-[0.08em] text-ink-soft uppercase">
-						<span>A Minigolf Game</span>
-						<span>&copy; 2026 &middot; Created by Alberto Hernandez</span>
-					</footer>
-				</div>
-
-				<!-- The text fades out at the bottom of the page instead of being cut. -->
-				<div aria-hidden="true" class="pointer-events-none sticky bottom-0 -mt-14 h-14 bg-linear-to-b from-paper/0 to-paper"></div>
-			</article>
-
-			<!-- The manual as a notebook, in the manual's place on a wide screen: see web/src/notebook.js.
-			     Each section is a page, and the sticky note at its top (the section's data-note) opens it. -->
-			<div id="notebook" class="relative hidden h-dvh w-1/2 lg:notebook:block">
-				<canvas id="pages" tabindex="0" role="img" aria-label="The manual, drawn as a notebook: the arrow keys turn its pages. Its text is in the Manual section of this page." class="block size-full outline-none focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white/60"></canvas>
+				<!-- Where notebook.js draws the notebook and the card in 3D. It covers the desk (the whole
+			     screen on a phone, where it slides away with the manual) and lets every click through
+			     to their elements above, which it mirrors. -->
+				<canvas id="notebook-canvas" aria-hidden="true" class="pointer-events-none fixed inset-0 z-30 size-full transition-[translate,visibility] duration-300 max-lg:invisible max-lg:translate-y-full max-lg:manual-open:visible max-lg:manual-open:translate-y-0 max-lg:manual-open:transition-none motion-reduce:transition-none lg:absolute lg:z-10 lg:transition-none"></canvas>
 			</div>
-
-			<!-- Puts the manual's sheet away (phones only). Outside the sheet, so it stays in its corner while the manual scrolls. -->
-			<button id="close-manual" type="button" class="invisible fixed right-6 bottom-6 z-40 h-12 cursor-pointer rounded bg-ink px-5 font-typewriter text-xs tracking-[0.08em] text-paper uppercase opacity-0 shadow-lg transition-[opacity,visibility] duration-300 manual-open:max-lg:visible manual-open:max-lg:opacity-100 motion-reduce:transition-none">Close &times;</button>
 		</main>
 
-		<!-- The notebook first: it is in this file, so it takes the manual's place before the engine
-		     below has downloaded, and the text manual does not show in between. -->
-		<script>
-			/* inline:notebook.js */
-		</script>
 		<script src="$GODOT_URL"></script>
 		<script>
 			const GODOT_CONFIG = $GODOT_CONFIG;
