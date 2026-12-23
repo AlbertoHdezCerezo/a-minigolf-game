@@ -1,9 +1,10 @@
 class_name Course
 extends Node3D
 ## A baked hole: its floor and walls, the tee, the cup, the area the camera must frame and the
-## height below which the ball is lost. Made by CourseBaker today, by a tile compiler later: the
-## rest of the game only uses this class, never the nodes inside it. LVL-01, LVL-02, LVL-04,
-## LVL-05, SCN-01, SCN-03, FLOW-01, FLOW-04, BALL-05, ARC-05.
+## height below which the ball is lost. Made by CourseBaker from CSG nodes, or by
+## TileCourseBaker from a level of tiles: the rest of the game only uses this class, never the
+## nodes inside it. LVL-01, LVL-02, LVL-04, LVL-05, SCN-01, SCN-03, FLOW-01, FLOW-04, BALL-05,
+## ARC-05.
 
 ## The physics layer of every surface the ball rolls on.
 const GROUND_LAYER: int = 1 << 0
