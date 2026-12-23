@@ -10,6 +10,11 @@ extends Control
 
 signal save_requested
 signal levels_requested
+## The biome at [param index] of the biomes shown was picked for the level.
+signal biome_picked(index: int)
+signal biome_new_requested
+## The person asked to change the colours of the level's biome.
+signal biome_edit_requested
 signal play_requested
 ## The level's name was typed anew.
 signal name_changed(text: String)
@@ -42,6 +47,10 @@ const PLAY_NOTE_FROM_BOTTOM: float = 62.0
 
 ## The layers of the level: the editor's loop listens to what it asks.
 var layer_stack: LevelEditorLayerStack
+## The biome the level is shown in, and the list to pick another from.
+var biome_picker: LevelEditorBiomePicker
+## Where the biome editor goes when it is open: under the biome, in place of the layers.
+var biome_editor_slot: BoxContainer
 ## The outline of the phone over the view.
 var phone_frame: LevelEditorPhoneFrame
 ## What is drawn flat over the view: the cursor and the marked cells.
@@ -81,6 +90,7 @@ var _grid: LevelEditorButton
 var _phone: LevelEditorButton
 var _zoom: HSlider
 var _is_playing: bool = false
+var _is_changing_biome: bool = false
 
 
 func _ready() -> void:
@@ -199,6 +209,15 @@ func show_issues(messages: PackedStringArray, picked: int = -1) -> void:
 	_refresh_status()
 
 
+## Lists the biomes by [param labels] with the one at [param picked] chosen, and New biome
+## after them. [param can_change] says the chosen one is the person's own, which Edit biome
+## changes. [param skies] gives each biome's sky colours, for its swatch.
+func show_biomes(
+	labels: PackedStringArray, picked: int, can_change: bool, skies: Array[PackedColorArray] = []
+) -> void:
+	biome_picker.show_biomes(labels, skies, picked, can_change and not _is_changing_biome)
+
+
 ## Says the level could not be saved, in place of the saved status, until the level changes
 ## or is saved.
 func show_save_failed(reason: String) -> void:
@@ -240,11 +259,39 @@ func show_playing(is_playing: bool, shade: Color = Color.BLACK) -> void:
 		phone_frame.visible = true
 	else:
 		phone_frame.visible = _phone.button_pressed
+		_refresh_left_column()
+
+
+## Makes room for the biome editor: the layers and the tools are put away while a biome is
+## changed, and shown again after.
+func show_changing_biome(is_changing: bool) -> void:
+	_is_changing_biome = is_changing
+	biome_picker.set_open(false)
+	_refresh_left_column()
+
+
+func _refresh_left_column() -> void:
+	if _is_playing:
+		return
+	layer_stack.visible = not _is_changing_biome
+	_tools.visible = not _is_changing_biome
+	options.visible = not _is_changing_biome
+	biome_editor_slot.visible = _is_changing_biome
 
 
 func _add_top_left() -> void:
 	_top_left = _corner(&"TopLeft", Control.PRESET_TOP_LEFT, true, 12)
 	_top_left.offset_top = MARGIN
+	biome_picker = LevelEditorBiomePicker.new()
+	biome_picker.name = &"Biome"
+	biome_picker.biome_picked.connect(func(index: int) -> void: biome_picked.emit(index))
+	biome_picker.new_requested.connect(biome_new_requested.emit)
+	biome_picker.edit_requested.connect(biome_edit_requested.emit)
+	_top_left.add_child(biome_picker)
+	biome_editor_slot = LevelEditorWidgets.box(true, 0)
+	biome_editor_slot.name = &"BiomeEditor"
+	biome_editor_slot.visible = false
+	_top_left.add_child(biome_editor_slot)
 	var holder := MarginContainer.new()
 	holder.name = &"Layers"
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE

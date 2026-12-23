@@ -193,6 +193,36 @@ func test_a_level_in_no_file_is_not_called_saved() -> void:
 	assert_str(_status()).is_equal("Not saved yet")
 
 
+func test_the_biome_picker_asks_through_the_hud() -> void:
+	var asked: Array[String] = []
+	_hud.biome_picked.connect(func(index: int) -> void: asked.append("pick %d" % index))
+	_hud.biome_new_requested.connect(func() -> void: asked.append("new"))
+	_hud.biome_edit_requested.connect(func() -> void: asked.append("edit"))
+
+	_hud.show_biomes(["Dusk garden", "Mine"], 1, true)
+	_hud.biome_picker.biome_picked.emit(0)
+	_hud.biome_picker.new_requested.emit()
+	_hud.biome_picker.edit_requested.emit()
+
+	assert_array(asked).is_equal(["pick 0", "new", "edit"])
+	assert_object(_hud.biome_picker.get_node_or_null("Edit")).is_not_null()
+
+
+func test_changing_a_biome_puts_the_layers_and_the_tools_away() -> void:
+	_hud.show_biomes(["Dusk garden", "Mine"], 1, true)
+
+	_hud.show_changing_biome(true)
+
+	assert_bool(_hud.layer_stack.visible).is_false()
+	assert_bool((_hud.get_node("Tools") as Control).visible).is_false()
+	assert_bool(_hud.biome_editor_slot.visible).is_true()
+
+	_hud.show_changing_biome(false)
+
+	assert_bool(_hud.layer_stack.visible).is_true()
+	assert_bool(_hud.biome_editor_slot.visible).is_false()
+
+
 func test_the_tools_are_a_column_of_round_buttons_with_the_picked_one_down() -> void:
 	var picked: Array[int] = []
 	_hud.tool_picked.connect(func(index: int) -> void: picked.append(index))

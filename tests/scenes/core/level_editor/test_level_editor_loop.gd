@@ -16,6 +16,7 @@ func before_test() -> void:
 	# The test run keeps its window.
 	_loop.window_size = Vector2i.ZERO
 	_loop.documents.store = LevelStore.new(SAVED)
+	_loop.biomes.library = BiomeLibrary.new([BiomeLibrary.SHIPPED_DIRECTORY, SAVED])
 	# The pencil's favourites are the test's own too, never the person's.
 	for tool: LevelEditorTool in _loop.tools:
 		if tool is LevelEditorPencilTool:
@@ -287,7 +288,18 @@ func test_a_level_saved_with_issues_lists_them_until_they_are_fixed() -> void:
 	assert_str((_hud().get_node("TopRight/Status") as Label).text).starts_with("Not saved: ")
 
 
-func test_play_saves_the_level_and_runs_it_in_the_phone_until_escape() -> void:
+func test_play_runs_a_level_that_can_be_played_in_the_phone_until_escape() -> void:
+	var level := LevelData.new()
+	level.name = "No cup"
+	level.set_tile(0, Vector2i.ZERO, LevelTile.new(&"tee"))
+	_loop.start({LevelEditorLoop.LEVEL: level})
+
+	_hud().play_requested.emit()
+
+	assert_bool(_loop.is_playing()).is_false()
+	assert_array(_issue_kinds()).is_equal([LevelIssue.NO_CUP])
+	assert_int(_shown_issues()).is_equal(1)
+
 	_loop.start()
 	var view: LevelEditorView = _loop.get_node("%LevelEditorView")
 	view.zoom = 2.0
@@ -326,6 +338,43 @@ func test_play_saves_the_level_and_runs_it_in_the_phone_until_escape() -> void:
 	assert_float(view.zoom).is_equal(2.0)
 	assert_bool((_hud().get_node("TopRight") as Control).visible).is_true()
 	assert_array(_outcomes).is_empty()
+
+
+func test_a_new_biome_is_a_copy_the_level_shows_as_it_is_changed() -> void:
+	_loop.start()
+	var view: LevelEditorView = _loop.get_node("%LevelEditorView")
+	var panel: LevelEditorBiomePanel = _loop.get_node("%LevelEditorBiomePanel")
+	assert_str(_picked_biome()).is_equal("Rose terrace")
+
+	_hud().biome_picked.emit(0)
+	assert_str(_loop.session.level.biome).is_equal("coral_cliff")
+	_hud().biome_new_requested.emit()
+
+	assert_str(_loop.session.level.biome).is_equal("custom")
+	assert_bool(panel.visible).is_true()
+	assert_str(_picked_biome()).is_equal("Custom")
+	assert_bool(_hud().layer_stack.visible).is_false()
+	panel.pick_color(&"sky", "center_color")
+	panel.set_picked_color(Color.BLACK)
+	assert_that(_hud().ink).is_equal(LevelEditorLook.INK)
+	panel.set_picked_color(Color.WHITE)
+	assert_that(_hud().ink).is_equal(LevelEditorLook.DARK_INK)
+	_key(KEY_ESCAPE, false, false)
+	assert_bool(panel.visible).is_false()
+	assert_array(_outcomes).is_empty()
+	_hud().biome_edit_requested.emit()
+	assert_bool(panel.visible).is_true()
+	panel.pick_color(&"palette", "floor_top_color")
+	panel.set_picked_color(Color.RED)
+	assert_that(view.get_biome().palette.floor_top_color).is_equal(Color.RED)
+
+	_key(KEY_Z, true, false)
+
+	assert_str(_loop.session.level.biome).is_equal("coral_cliff")
+	assert_bool(panel.visible).is_false()
+	assert_that(_loop.biomes.library.read(&"custom").biome.palette.floor_top_color).is_equal(
+		Color.RED
+	)
 
 
 func test_the_levels_window_opens_another_level_and_the_editor_stops_reading_keys() -> void:
@@ -419,6 +468,11 @@ func _shown_issues() -> int:
 		if not child.is_queued_for_deletion() and String(child.name).begins_with("Issue"):
 			shown += 1
 	return shown
+
+
+## The name of the biome the HUD shows as picked.
+func _picked_biome() -> String:
+	return _hud().biome_picker.get_node("Picked").get_meta(&"text")
 
 
 func _named(level_name: String) -> LevelData:
