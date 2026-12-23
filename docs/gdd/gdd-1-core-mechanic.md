@@ -190,6 +190,8 @@ While aiming, a gauge marks where the finger went down, so the player sees what 
 
 A drag that starts close to the ball shows no gauge: the HUD round the ball already says it all there. The gauge shows and fades with the rest of the HUD, and can run off the screen when the drag starts near an edge.
 
+![The start gauge in the game: inside the cancel area, past it, and at full power](assets/screens/shot-09-start-gauge.png)
+
 ### 2.5 · Ball
 
 The ball should feel as close as possible to a real minigolf ball, in how it moves, how it sounds and how it marks the hole.
