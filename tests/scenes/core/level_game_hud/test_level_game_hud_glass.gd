@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## LevelGameHud's glass: the part of the screen it copies to blur is the part around the
-## pill, given in the screen's own pixels, wherever the pill is placed and however the view
-## is stretched. HUD-01, PLAT-06.
+## pill, and around the zoom, given in the screen's own pixels, wherever the pill is placed
+## and however the view is stretched. HUD-01, HUD-02, PLAT-06.
 
 const LEVEL_GAME_HUD: PackedScene = preload("res://scenes/core/level_game_hud/level_game_hud.tscn")
 const TOLERANCE: Vector2 = Vector2.ONE * 0.01
@@ -65,6 +65,25 @@ func test_the_copy_grows_with_the_blur() -> void:
 	_config.set_value(&"blur", 4.0)
 
 	_assert_copies(get_viewport().get_final_transform() * _around_the_glass())
+
+
+func test_the_screen_is_copied_around_the_zoom_once_it_shows() -> void:
+	var zoom_glass: Control = _hud.get_node("%ZoomGlass")
+	var zoom_behind: BackBufferCopy = _hud.get_node("%ZoomBehind")
+	var reach: float = pow(2.0, _config.blur) * LevelGameHud.BLUR_REACH
+	_config.zoom_fade_time = 0.0
+	_hud.place_in(WITH_INSETS)
+
+	_hud.show_zoom(1.5)
+	# The zoom's containers give its glass its size on the next frame.
+	await get_tree().process_frame
+
+	var expected: Rect2 = (
+		get_viewport().get_final_transform() * zoom_glass.get_global_rect().grow(reach)
+	)
+	assert_bool(zoom_glass.size.x > 0.0).is_true()
+	assert_vector(zoom_behind.rect.position).is_equal_approx(expected.position, TOLERANCE)
+	assert_vector(zoom_behind.rect.size).is_equal_approx(expected.size, TOLERANCE)
 
 
 ## Returns the glass and what the blur reads around it, in the viewport's pixels.

@@ -7,12 +7,17 @@
 [ext_resource type="Texture2D" path="res://scenes/core/level_game_hud/icons/shot.svg" id="5_shot"]
 [ext_resource type="Texture2D" path="res://scenes/core/level_game_hud/icons/clock.svg" id="6_clock"]
 [ext_resource type="Script" path="res://utils/nodes/rolling_text.gd" id="7_text"]
+[ext_resource type="Texture2D" path="res://scenes/core/level_game_hud/icons/zoom.svg" id="8_zoom"]
 
 [sub_resource type="Theme" id="Theme_hud"]
 default_font = ExtResource("3_font")
 default_font_size = 15
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_glass"]
+resource_local_to_scene = true
+shader = ExtResource("4_glass")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_zoom_glass"]
 resource_local_to_scene = true
 shader = ExtResource("4_glass")
 
@@ -106,9 +111,54 @@ mouse_filter = 2
 script = ExtResource("7_text")
 longest_text = "00:00"
 
-[node name="Zoom" type="HBoxContainer" parent="."]
+[node name="ZoomReadout" type="MarginContainer" parent="."]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
 layout_mode = 0
+mouse_filter = 2
+theme_override_constants/margin_left = 0
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_right = 0
+theme_override_constants/margin_bottom = 0
+
+[node name="ZoomBehind" type="BackBufferCopy" parent="ZoomReadout"]
+unique_name_in_owner = true
+copy_mode = 1
+
+[node name="ZoomGlass" type="ColorRect" parent="ZoomReadout"]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_zoom_glass")
+layout_mode = 2
+mouse_filter = 2
+
+[node name="ZoomPadding" type="MarginContainer" parent="ZoomReadout"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 0
+
+[node name="ZoomRow" type="HBoxContainer" parent="ZoomReadout/ZoomPadding"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="ZoomIcon" type="TextureRect" parent="ZoomReadout/ZoomPadding/ZoomRow"]
+texture_filter = 4
+custom_minimum_size = Vector2(13, 13)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("8_zoom")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Zoom" type="HBoxContainer" parent="ZoomReadout/ZoomPadding/ZoomRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
 mouse_filter = 2
 script = ExtResource("7_text")
 longest_text = "000%"

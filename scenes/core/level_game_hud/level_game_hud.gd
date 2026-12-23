@@ -2,9 +2,11 @@ class_name LevelGameHud
 extends Control
 ## The HUD of a level being played: a small glass pill in the top left corner, inside the
 ## safe area, with the shots taken and the time of the hole. It shows what it is told and
-## takes no input. While the view is zoomed in, the zoom shows right of the pill, outside it.
+## takes no input. While the view is zoomed in, the zoom shows right of the pill, on a small
+## glass of its own, after an icon.
 ## Its ink follows the background it is over, so it reads on a dark sky and on a light one.
-## Its digits change at once, without sliding, when the player's device asks for less motion.
+## The pill's digits change at once, without sliding, and the zoom comes and goes without
+## fading, when the player's device asks for less motion.
 ## FLOW-05, HUD-01, HUD-02, PLAT-07, ART-01.
 
 const HOLED_ICON: Texture2D = preload("res://scenes/core/level_game_hud/icons/holed.svg")
@@ -15,6 +17,7 @@ const GLASS_SATURATION: StringName = &"saturation"
 const GLASS_TINT: StringName = &"tint"
 const GLASS_RIM_COLOR: StringName = &"rim_color"
 const GLASS_RIM_WIDTH: StringName = &"rim_width"
+const GLASS_OPACITY: StringName = &"opacity"
 ## How far around the pill the screen is copied for the glass, in pixels for each pixel of
 ## blur. The blur reads outside the pill, and the smaller copies of the screen it reads from
 ## are only right well inside what was copied.
@@ -31,8 +34,8 @@ const REDUCE_MOTION: int = 1
 ## The look of the HUD.
 @export var config: LevelGameHudConfig
 
-## Whether digits change at once, without sliding. Set from the device's own setting when the
-## HUD enters the game.
+## Whether digits change at once, without sliding, and the zoom comes and goes without
+## fading. Set from the device's own setting when the HUD enters the game.
 var reduces_motion: bool = false
 
 ## The colour the HUD is over, to pick its ink: unset, the darkest one.
@@ -40,6 +43,8 @@ var _background: Color
 var _shots: int = 0
 var _is_holed: bool = false
 var _is_zoom_shown: bool = false
+## How much of the zoom shows: 0 away, 1 fully there.
+var _zoom_presence: float = 0.0
 var _zoom_fade: Tween
 
 @onready var _pill: Control = %Pill
@@ -50,6 +55,10 @@ var _zoom_fade: Tween
 @onready var _divider: ColorRect = %Divider
 @onready var _clock_icon: TextureRect = %ClockIcon
 @onready var _time_text: RollingText = %Time
+@onready var _readout: Control = %ZoomReadout
+@onready var _zoom_behind: BackBufferCopy = %ZoomBehind
+@onready var _zoom_glass: ColorRect = %ZoomGlass
+@onready var _zoom_row: Control = %ZoomRow
 @onready var _zoom_text: RollingText = %Zoom
 @onready var _shot_texture: Texture2D = _shot_icon.texture
 
@@ -67,9 +76,9 @@ func _ready() -> void:
 	# The pill is in no container, so nothing else shrinks it when it loses a digit.
 	_pill.minimum_size_changed.connect(_pill.reset_size)
 	_glass.resized.connect(_on_glass_resized)
+	_zoom_glass.resized.connect(_on_glass_resized)
 	_pill.resized.connect(_place_zoom)
-	_zoom_text.resized.connect(_place_zoom)
-	_zoom_text.modulate.a = 0.0
+	_readout.resized.connect(_place_zoom)
 	_zoom_text.show_text(_zoom_label(WHOLE_HOLE_PERCENT), false)
 	_shots_text.show_text(str(_shots), false)
 	_time_text.show_text(format_time(0), false)
@@ -96,14 +105,15 @@ func show_holed(is_holed: bool) -> void:
 	_apply_ink()
 
 
-## Shows [param zoom] as a percentage right of the pill, where 1 is the whole hole. At the
-## whole hole it fades away (HUD-02).
+## Shows [param zoom] as a percentage right of the pill, where 1 is the whole hole. Its
+## number changes at once: a pinch changes it faster than a digit slides. At the whole hole
+## the zoom fades away (HUD-02).
 func show_zoom(zoom: float) -> void:
 	var percent: int = config.zoom_percent(zoom)
 	var is_zoomed: bool = percent > WHOLE_HOLE_PERCENT
-	# Faded out, the number stays as it was: it does not roll down to 100 on its way out.
+	# Faded out, the number stays as it was: it does not change down to 100 on its way out.
 	if is_zoomed:
-		_zoom_text.show_text(_zoom_label(percent), _is_zoom_shown and not reduces_motion)
+		_zoom_text.show_text(_zoom_label(percent), false)
 	if is_zoomed != _is_zoom_shown:
 		_is_zoom_shown = is_zoomed
 		_fade_zoom()
@@ -122,15 +132,15 @@ func place_in(safe_area: Rect2) -> void:
 		maxf(safe_area.position.y + config.safe_area_gap, config.margin)
 	)
 	_place_zoom()
-	_copy_behind_the_glass()
 
 
 ## Puts the zoom right of the pill, level with its middle.
 func _place_zoom() -> void:
-	_zoom_text.position = Vector2(
+	_readout.position = Vector2(
 		_pill.position.x + _pill.size.x + config.zoom_gap,
-		_pill.position.y + (_pill.size.y - _zoom_text.size.y) / 2.0
+		_pill.position.y + (_pill.size.y - _readout.size.y) / 2.0
 	)
+	_copy_behind_the_glass()
 
 
 func _zoom_label(percent: int) -> String:
@@ -141,12 +151,22 @@ func _zoom_label(percent: int) -> String:
 func _fade_zoom() -> void:
 	if _zoom_fade:
 		_zoom_fade.kill()
-	var opacity: float = config.zoom_opacity if _is_zoom_shown else 0.0
-	if config.zoom_fade_time <= 0.0 or reduces_motion:
-		_zoom_text.modulate.a = opacity
+	var presence: float = 1.0 if _is_zoom_shown else 0.0
+	if config.zoom_fade_time <= 0.0 or reduces_motion or is_equal_approx(presence, _zoom_presence):
+		_show_zoom_at(presence)
 		return
 	_zoom_fade = create_tween()
-	_zoom_fade.tween_property(_zoom_text, ^"modulate:a", opacity, config.zoom_fade_time)
+	_zoom_fade.tween_method(_show_zoom_at, _zoom_presence, presence, config.zoom_fade_time)
+
+
+## Shows [param presence] of the zoom: 0 is away, and takes it off the screen, so its glass
+## copies nothing; 1 is fully there.
+func _show_zoom_at(presence: float) -> void:
+	_zoom_presence = presence
+	_readout.visible = presence > 0.0
+	_readout.modulate.a = presence
+	# The glass draws what is behind it, whatever its node is tinted with.
+	(_zoom_glass.material as ShaderMaterial).set_shader_parameter(GLASS_OPACITY, presence)
 
 
 func _place_on_screen() -> void:
@@ -154,13 +174,12 @@ func _place_on_screen() -> void:
 
 
 func _apply_config() -> void:
-	var glass: ShaderMaterial = _glass.material
-	glass.set_shader_parameter(GLASS_BLUR, config.blur)
-	glass.set_shader_parameter(GLASS_SATURATION, config.saturation)
-	glass.set_shader_parameter(GLASS_RIM_WIDTH, config.rim_width)
+	for glass: ShaderMaterial in [_glass.material, _zoom_glass.material]:
+		glass.set_shader_parameter(GLASS_BLUR, config.blur)
+		glass.set_shader_parameter(GLASS_SATURATION, config.saturation)
+		glass.set_shader_parameter(GLASS_RIM_WIDTH, config.rim_width)
 	_shots_text.slide_time = config.slide_time
 	_time_text.slide_time = config.slide_time
-	_zoom_text.slide_time = config.slide_time
 	_fade_zoom()
 	_apply_ink()
 	_place_on_screen()
@@ -168,29 +187,32 @@ func _apply_config() -> void:
 
 func _apply_ink() -> void:
 	var ink: Color = config.ink_on(_background)
-	var glass: ShaderMaterial = _glass.material
-	glass.set_shader_parameter(GLASS_TINT, config.tint_on(_background))
-	glass.set_shader_parameter(GLASS_RIM_COLOR, Color(ink, config.rim_opacity))
+	for glass: ShaderMaterial in [_glass.material, _zoom_glass.material]:
+		glass.set_shader_parameter(GLASS_TINT, config.tint_on(_background))
+		glass.set_shader_parameter(GLASS_RIM_COLOR, Color(ink, config.rim_opacity))
 	_shot_icon.modulate = config.accent_on(_background) if _is_holed else ink
 	_shots_text.modulate = ink
 	_divider.color = Color(ink, config.divider_opacity)
 	_clock_icon.modulate = Color(ink, config.clock_opacity)
 	_time_text.modulate = Color(ink, config.waiting_time_opacity if _shots == 0 else 1.0)
-	_zoom_text.modulate = Color(ink, _zoom_text.modulate.a)
+	_zoom_row.modulate = Color(ink, config.zoom_opacity)
 
 
 func _on_glass_resized() -> void:
-	var glass: ShaderMaterial = _glass.material
-	glass.set_shader_parameter(GLASS_SIZE, _glass.size)
+	(_glass.material as ShaderMaterial).set_shader_parameter(GLASS_SIZE, _glass.size)
+	(_zoom_glass.material as ShaderMaterial).set_shader_parameter(GLASS_SIZE, _zoom_glass.size)
 	_copy_behind_the_glass()
 
 
-## Copies the screen for the glass around the pill only, not the whole screen: a full copy
-## on every frame costs a phone too much. The Compatibility renderer reads the rect in the
+## Copies the screen for each glass around it only, not the whole screen: a full copy on
+## every frame costs a phone too much. The Compatibility renderer reads the rect in the
 ## screen's own pixels, counted from the screen's corner, whatever the place of the node and
-## the stretch of the window, so it is given that way. It is worked out when the pill is
-## placed, when the glass changes size and when the window does: whatever else moves or
-## scales the HUD, such as its layer, has to call this too.
+## the stretch of the window, so it is given that way. It is worked out when the pill or the
+## zoom is placed, when a glass changes size and when the window does: whatever else moves
+## or scales the HUD, such as its layer, has to call this too.
 func _copy_behind_the_glass() -> void:
 	var reach: float = pow(2.0, config.blur) * BLUR_REACH
 	_behind.rect = _glass.get_viewport_transform() * _glass.get_global_rect().grow(reach)
+	_zoom_behind.rect = (
+		_zoom_glass.get_viewport_transform() * _zoom_glass.get_global_rect().grow(reach)
+	)
