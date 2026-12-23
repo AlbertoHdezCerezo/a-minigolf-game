@@ -18,6 +18,7 @@ func before_test() -> void:
 	_controller.undo_requested.connect(func() -> void: _asked.append("undo"))
 	_controller.redo_requested.connect(func() -> void: _asked.append("redo"))
 	_controller.close_requested.connect(func() -> void: _asked.append("close"))
+	_controller.console_requested.connect(func() -> void: _asked.append("console"))
 	_controller.pointer_pressed.connect(
 		func(at: Vector2, is_alternate: bool) -> void:
 			_asked.append("press %s %s" % [at, is_alternate])
@@ -81,6 +82,7 @@ func test_the_shortcuts_ask_for_undo_redo_and_to_leave(
 		[KEY_Z, true, true, "redo"],
 		[KEY_Y, true, false, "redo"],
 		[KEY_ESCAPE, false, false, "close"],
+		[KEY_QUOTELEFT, false, false, "console"],
 		[KEY_R, false, false, "rotate"],
 		[KEY_LEFT, false, false, "turn -45"],
 		[KEY_RIGHT, false, false, "turn 45"],
@@ -89,6 +91,18 @@ func test_the_shortcuts_ask_for_undo_redo_and_to_leave(
 	_key(keycode, has_command, has_shift)
 
 	assert_array(_asked).is_equal([asked])
+
+
+func test_the_key_under_escape_opens_the_console_whatever_it_prints() -> void:
+	# On a Spanish keyboard that key prints "º", and the backquote is somewhere else.
+	var event := InputEventKey.new()
+	event.physical_keycode = KEY_QUOTELEFT
+	event.keycode = KEY_SECTION
+	event.pressed = true
+
+	get_viewport().push_input(event)
+
+	assert_array(_asked).is_equal(["console"])
 
 
 func test_a_plain_letter_asks_for_nothing() -> void:

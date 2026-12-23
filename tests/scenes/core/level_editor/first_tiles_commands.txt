@@ -1,0 +1,17 @@
+# Builds the level in resources/core/levels/first_tiles.json.
+new First tiles
+layer add
+layer 0
+place tee 0 0 0 north,south,west
+place floor 1 0 0 north,south
+place floor 2 0 0 north,south
+place floor 3 0 0 north,south
+place bank_corner 4 0
+place floor 4 -1 0 east,west
+place ramp_1 4 -2 3 east,west
+layer 1
+fill 3 -5 5 -3
+place cup 4 -5 0 north
+place bumper_post 4 -4
+wall 4 -3 south off
+check

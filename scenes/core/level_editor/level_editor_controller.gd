@@ -30,6 +30,8 @@ signal close_requested
 ## What the mouse was doing is called off: the window lost the keyboard and mouse, so a
 ## button's release may never come.
 signal gesture_cancelled
+## The key that opens and closes the console of text commands was pressed.
+signal console_requested
 
 ## How far a drag of the right button turns the view.
 const TURN_DEGREES_PER_PIXEL: float = 0.4
@@ -110,6 +112,10 @@ func _read_key_of_the_way_out(key: InputEventKey) -> bool:
 ## Returns whether [param key] was a shortcut of the editor.
 func _read_key(key: InputEventKey) -> bool:
 	var has_command: bool = key.is_command_or_control_pressed()
+	# The key under Esc, whatever the keyboard prints on it.
+	if key.physical_keycode == KEY_QUOTELEFT and not has_command:
+		console_requested.emit()
+		return true
 	match key.keycode:
 		KEY_ENTER, KEY_KP_ENTER when has_command:
 			play_requested.emit()
@@ -125,6 +131,8 @@ func _read_key(key: InputEventKey) -> bool:
 			undo_requested.emit()
 		KEY_ESCAPE:
 			close_requested.emit()
+		KEY_QUOTELEFT when not has_command:
+			console_requested.emit()
 		KEY_R when not has_command:
 			rotate_requested.emit()
 		KEY_LEFT:

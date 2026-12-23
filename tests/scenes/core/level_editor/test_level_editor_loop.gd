@@ -94,7 +94,7 @@ func test_the_stack_picks_and_hides_layers() -> void:
 	assert_bool(_loop.session.history.can_undo()).is_true()
 
 
-func test_the_keyboard_undoes_and_redoes() -> void:
+func test_the_keyboard_undoes_and_redoes_what_the_buttons_and_the_console_did() -> void:
 	_loop.start({LevelEditorLoop.LEVEL: LevelData.new()})
 	_loop.add_layer(1)
 
@@ -103,6 +103,17 @@ func test_the_keyboard_undoes_and_redoes() -> void:
 
 	_key(KEY_Z, true, true)
 	assert_int(_loop.session.level.layers.size()).is_equal(2)
+
+	var console: LevelEditorConsole = _loop.get_node("%LevelEditorConsole")
+	console.line_entered.emit("place tee 2 3")
+	var layer: int = _loop.session.active_layer
+	assert_str(_loop.session.level.tile_at(layer, Vector2i(2, 3)).tile).is_equal("tee")
+	assert_str((console.get_node("Reply") as Label).text).is_equal("ok")
+	console.line_entered.emit("save")
+	assert_str(_loop.documents.path).is_equal(SAVED + "/untitled.json")
+
+	_key(KEY_Z, true, false)
+	assert_object(_loop.session.level.tile_at(layer, Vector2i(2, 3))).is_null()
 
 
 func test_the_view_zooms_turns_and_shows_or_hides_its_grid() -> void:
