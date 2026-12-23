@@ -4,7 +4,7 @@ extends Node3D
 ## the shot and its HUD, and wires them. A wide sensor below the course says when the ball has
 ## fallen out. No rules of its own: what the hole's status is and what happens next belong to
 ## LevelGameLoop. A ball in the cup gets no occlusion cutout. LVL-01, FLOW-01, FLOW-03,
-## FLOW-04, SCN-05, SCN-07, ARC-10.
+## FLOW-04, SCN-05, SCN-07, SCN-08, ARC-10.
 
 ## The ball dropped below the course's out-of-bounds height (FLOW-04).
 signal ball_fell_out
@@ -25,6 +25,11 @@ var ball: Ball:
 	get:
 		return _ball
 
+## The camera that shows the hole.
+var camera_rig: CameraRig:
+	get:
+		return _camera_rig
+
 var _course: Course
 
 @onready var _biome: Biome = %Biome
@@ -44,6 +49,7 @@ func _ready() -> void:
 	add_child(_course)
 	apply_biome(biome)
 	apply_environment(environment)
+	_camera_rig.subject = _ball
 	_camera_rig.frame(_course.playing_bounds)
 	_place_out_of_bounds()
 	_out_of_bounds.body_entered.connect(_on_out_of_bounds_body_entered)
@@ -52,9 +58,11 @@ func _ready() -> void:
 	reset()
 
 
-## Puts the ball back on the tee, at rest, and drops any shot being aimed (FLOW-01, FLOW-03).
+## Puts the ball back on the tee, at rest, drops any shot being aimed and eases the view back
+## to the whole hole (FLOW-01, FLOW-03, SCN-08).
 func reset() -> void:
 	_shot_controller.cancel()
+	_camera_rig.reset_zoom()
 	_ball.place_at(_course.tee.ball_position(_ball.config.radius))
 
 

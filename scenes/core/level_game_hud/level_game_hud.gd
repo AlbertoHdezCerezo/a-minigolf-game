@@ -2,9 +2,10 @@ class_name LevelGameHud
 extends Control
 ## The HUD of a level being played: a small glass pill in the top left corner, inside the
 ## safe area, with the shots taken and the time of the hole. It shows what it is told and
-## takes no input. Its ink follows the background it is over, so it reads on a dark sky and
-## on a light one. Its digits change at once, without sliding, when the player's device asks
-## for less motion. FLOW-05, HUD-01, PLAT-07, ART-01.
+## takes no input. While the view is zoomed in, the zoom shows right of the pill, outside it.
+## Its ink follows the background it is over, so it reads on a dark sky and on a light one.
+## Its digits change at once, without sliding, when the player's device asks for less motion.
+## FLOW-05, HUD-01, HUD-02, PLAT-07, ART-01.
 
 const HOLED_ICON: Texture2D = preload("res://scenes/core/level_game_hud/icons/holed.svg")
 const SECONDS_PER_MINUTE: int = 60
@@ -18,6 +19,11 @@ const GLASS_RIM_WIDTH: StringName = &"rim_width"
 ## blur. The blur reads outside the pill, and the smaller copies of the screen it reads from
 ## are only right well inside what was copied.
 const BLUR_REACH: float = 8.0
+
+## What the zoom is written with after its number.
+const PERCENT_SIGN: String = "%"
+## The zoom at the whole hole, which is not shown.
+const WHOLE_HOLE_PERCENT: int = 100
 
 ## What the device answers when it is set to reduce motion; it can also say no or not know.
 const REDUCE_MOTION: int = 1
@@ -33,6 +39,8 @@ var reduces_motion: bool = false
 var _background: Color
 var _shots: int = 0
 var _is_holed: bool = false
+var _is_zoom_shown: bool = false
+var _zoom_fade: Tween
 
 @onready var _pill: Control = %Pill
 @onready var _behind: BackBufferCopy = %Behind
@@ -42,6 +50,7 @@ var _is_holed: bool = false
 @onready var _divider: ColorRect = %Divider
 @onready var _clock_icon: TextureRect = %ClockIcon
 @onready var _time_text: RollingText = %Time
+@onready var _zoom_text: RollingText = %Zoom
 @onready var _shot_texture: Texture2D = _shot_icon.texture
 
 
@@ -58,6 +67,10 @@ func _ready() -> void:
 	# The pill is in no container, so nothing else shrinks it when it loses a digit.
 	_pill.minimum_size_changed.connect(_pill.reset_size)
 	_glass.resized.connect(_on_glass_resized)
+	_pill.resized.connect(_place_zoom)
+	_zoom_text.resized.connect(_place_zoom)
+	_zoom_text.modulate.a = 0.0
+	_zoom_text.show_text(_zoom_label(WHOLE_HOLE_PERCENT), false)
 	_shots_text.show_text(str(_shots), false)
 	_time_text.show_text(format_time(0), false)
 	_apply_config()
@@ -83,6 +96,19 @@ func show_holed(is_holed: bool) -> void:
 	_apply_ink()
 
 
+## Shows [param zoom] as a percentage right of the pill, where 1 is the whole hole. At the
+## whole hole it fades away (HUD-02).
+func show_zoom(zoom: float) -> void:
+	var percent: int = config.zoom_percent(zoom)
+	var is_zoomed: bool = percent > WHOLE_HOLE_PERCENT
+	# Faded out, the number stays as it was: it does not roll down to 100 on its way out.
+	if is_zoomed:
+		_zoom_text.show_text(_zoom_label(percent), _is_zoom_shown and not reduces_motion)
+	if is_zoomed != _is_zoom_shown:
+		_is_zoom_shown = is_zoomed
+		_fade_zoom()
+
+
 ## Picks the ink that reads over [param background]: light on a dark one, dark on a light one.
 func use_ink_for(background: Color) -> void:
 	_background = background
@@ -95,6 +121,31 @@ func place_in(safe_area: Rect2) -> void:
 		safe_area.position.x + config.margin,
 		maxf(safe_area.position.y + config.safe_area_gap, config.margin)
 	)
+	_place_zoom()
+
+
+## Puts the zoom right of the pill, level with its middle.
+func _place_zoom() -> void:
+	_zoom_text.position = Vector2(
+		_pill.position.x + _pill.size.x + config.zoom_gap,
+		_pill.position.y + (_pill.size.y - _zoom_text.size.y) / 2.0
+	)
+
+
+func _zoom_label(percent: int) -> String:
+	return str(percent) + PERCENT_SIGN
+
+
+## Fades the zoom in or out, from wherever an earlier fade left it.
+func _fade_zoom() -> void:
+	if _zoom_fade:
+		_zoom_fade.kill()
+	var opacity: float = config.zoom_opacity if _is_zoom_shown else 0.0
+	if config.zoom_fade_time <= 0.0 or reduces_motion:
+		_zoom_text.modulate.a = opacity
+		return
+	_zoom_fade = create_tween()
+	_zoom_fade.tween_property(_zoom_text, ^"modulate:a", opacity, config.zoom_fade_time)
 
 
 func _place_on_screen() -> void:
@@ -108,6 +159,8 @@ func _apply_config() -> void:
 	glass.set_shader_parameter(GLASS_RIM_WIDTH, config.rim_width)
 	_shots_text.slide_time = config.slide_time
 	_time_text.slide_time = config.slide_time
+	_zoom_text.slide_time = config.slide_time
+	_fade_zoom()
 	_copy_behind_the_glass()
 	_apply_ink()
 	_place_on_screen()
@@ -123,6 +176,7 @@ func _apply_ink() -> void:
 	_divider.color = Color(ink, config.divider_opacity)
 	_clock_icon.modulate = Color(ink, config.clock_opacity)
 	_time_text.modulate = Color(ink, config.waiting_time_opacity if _shots == 0 else 1.0)
+	_zoom_text.modulate = Color(ink, _zoom_text.modulate.a)
 
 
 func _on_glass_resized() -> void:

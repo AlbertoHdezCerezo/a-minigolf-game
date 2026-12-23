@@ -2,7 +2,10 @@ class_name LevelGameHudConfig
 extends EditableConfig
 ## The look of the level game HUD: its inks, its glass, its place on the screen and how its
 ## digits change, read by LevelGameHud. Sizes are in pixels of the game's viewport. HUD-01,
-## ART-01.
+## HUD-02, ART-01.
+
+## What the zoom is written in: 100 for the whole hole.
+const PERCENT: float = 100.0
 
 @export_group("Ink")
 ## Colour of the icons and the numbers over a dark background.
@@ -46,6 +49,16 @@ extends EditableConfig
 ## Under a second, so a second of the time lands before the next one comes.
 @export_range(0.0, 0.9, 0.01, "suffix:s") var slide_time: float = 0.5
 
+@export_group("Zoom")
+## Space between the pill and the zoom.
+@export_range(0.0, 32.0, 1.0, "suffix:px") var zoom_gap: float = 8.0
+## The zoom is shown to the nearest of these, so it rolls instead of flickering in a pinch.
+@export_range(1, 50, 1, "suffix:%") var zoom_step: int = 5
+## Time the zoom takes to fade in when the view zooms in, and out at the whole hole.
+@export_range(0.0, 1.0, 0.01, "suffix:s") var zoom_fade_time: float = 0.25
+## Opacity of the zoom, so it stays quieter than the pill.
+@export_range(0.0, 1.0, 0.01) var zoom_opacity: float = 0.75
+
 
 ## Returns the colour to write in over [param background].
 func ink_on(background: Color) -> Color:
@@ -55,6 +68,13 @@ func ink_on(background: Color) -> Color:
 ## Returns the colour of the holed mark over [param background].
 func accent_on(background: Color) -> Color:
 	return dark_accent if _is_light(background) else light_accent
+
+
+## Returns [param zoom], where 1 is the whole hole, as a percentage: 100 for the whole hole,
+## and above it to the nearest [member zoom_step].
+func zoom_percent(zoom: float) -> int:
+	var whole_hole: int = roundi(PERCENT)
+	return whole_hole + roundi((zoom * PERCENT - whole_hole) / zoom_step) * zoom_step
 
 
 ## Returns the tint of the glass over [param background]: the ink not written in, faint.

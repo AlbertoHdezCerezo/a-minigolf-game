@@ -1,7 +1,12 @@
 extends GdUnitTestSuite
 ## LevelGameController, in the real level loop: with the focus, R or a two-finger tap asks for
 ## a reset and a three-finger tap does not; without the focus it asks for nothing; losing the
-## focus cancels a drag of the level. FLOW-03, ARC-14, ARC-17.
+## focus cancels a drag of the level. A pinch zooms the level's view and shows on the HUD,
+## only with the focus; a two-finger tap zooms nothing; and neither a pinch that starts as a
+## pull-back nor a pinch finger put down again shoots. FLOW-03, SHOT-01, SCN-08, HUD-02,
+## ARC-14, ARC-17.
+
+const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
 
 const LEVEL_GAME_LOOP: PackedScene = preload(
 	"res://scenes/core/level_game_loop/level_game_loop.tscn"
@@ -11,6 +16,14 @@ const TAP_AT: Vector2 = Vector2(40.0, 40.0)
 const FINGER_GAP: Vector2 = Vector2(60.0, 0.0)
 ## Above the shot's and the camera's, so the test's own Draggable takes the drag.
 const TOP_PRIORITY: int = 100
+## Where the two fingers of a pinch go down, and how far each moves apart.
+const PINCH_LEFT: Vector2 = Vector2(150.0, 400.0)
+const PINCH_RIGHT: Vector2 = Vector2(250.0, 400.0)
+const SPREAD: Vector2 = Vector2(60.0, 0.0)
+## A pull-back long enough to arm a shot.
+const PULL: Vector2 = Vector2(0.0, 300.0)
+## Physics steps enough for a released shot to be fired.
+const DIVE_STEPS: int = 60
 
 var _loop: LevelGameLoop
 var _controller: LevelGameController
@@ -67,6 +80,99 @@ func test_losing_the_focus_cancels_a_drag_of_the_level() -> void:
 	_controller.enabled = false
 
 	assert_array(events).is_equal([&"started", &"cancelled"])
+
+
+func test_a_pinch_zooms_the_view_and_the_hud_shows_it() -> void:
+	var size: float = _camera().size
+
+	_pinch(FakeTouchScreen.new(get_viewport()))
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	var zoom: RollingText = _loop.get_node("%LevelGameHud").get_node("%Zoom")
+	assert_float(_camera().size).is_less(size)
+	assert_str(zoom.text).is_not_equal("100%")
+
+
+func test_without_the_focus_a_pinch_zooms_nothing() -> void:
+	var size: float = _camera().size
+	_controller.enabled = false
+
+	_pinch(FakeTouchScreen.new(get_viewport()))
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	assert_float(_camera().size).is_equal(size)
+
+
+func test_a_two_finger_tap_zooms_nothing() -> void:
+	var size: float = _camera().size
+
+	_tap(LevelGameController.RESET_FINGERS)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	assert_float(_camera().size).is_equal(size)
+
+
+func test_a_pinch_that_starts_as_a_pull_back_shoots_nothing() -> void:
+	var level: Level = _loop.get_node("%Level")
+	var shots: Array[bool] = []
+	level.ball.shot_taken.connect(func(_velocity: Vector3) -> void: shots.append(true))
+	_loop.start()
+	await get_tree().physics_frame
+	var screen := FakeTouchScreen.new(get_viewport())
+	screen.press(0, PINCH_LEFT)
+	screen.drag(0, PINCH_LEFT + PULL)
+
+	screen.press(1, PINCH_RIGHT)
+	screen.drag(1, PINCH_RIGHT + SPREAD)
+	screen.release(1)
+	screen.drag(0, PINCH_LEFT + PULL * 1.2)
+	screen.release(0)
+	for _step: int in DIVE_STEPS:
+		await get_tree().physics_frame
+
+	assert_array(shots).is_empty()
+
+
+func test_a_pinch_finger_put_down_again_aims_no_shot() -> void:
+	var level: Level = _loop.get_node("%Level")
+	var shots: Array[bool] = []
+	level.ball.shot_taken.connect(func(_velocity: Vector3) -> void: shots.append(true))
+	_loop.start()
+	await get_tree().physics_frame
+	var screen := FakeTouchScreen.new(get_viewport())
+	screen.press(0, PINCH_LEFT)
+	screen.press(1, PINCH_RIGHT)
+	screen.drag(1, PINCH_RIGHT + SPREAD)
+	screen.release(1)
+	# Past the time in which a press still belongs to the tap of the second finger.
+	await get_tree().create_timer(InputConfig.new().tap_time * 1.5).timeout
+
+	screen.press(1, PINCH_RIGHT)
+	screen.drag(1, PINCH_RIGHT + PULL)
+	screen.release(1)
+	screen.release(0)
+	for _step: int in DIVE_STEPS:
+		await get_tree().physics_frame
+
+	assert_array(shots).is_empty()
+
+
+func _camera() -> Camera3D:
+	return get_viewport().get_camera_3d()
+
+
+## Puts two fingers down and moves them apart, far enough to zoom in.
+func _pinch(screen: FakeTouchScreen) -> void:
+	screen.press(0, PINCH_LEFT)
+	screen.press(1, PINCH_RIGHT)
+	screen.drag(0, PINCH_LEFT - SPREAD)
+	screen.drag(1, PINCH_RIGHT + SPREAD)
+	screen.drag(1, PINCH_RIGHT + SPREAD * 1.5)
+	screen.release(0)
+	screen.release(1)
 
 
 ## Presses the key of the reset action, as the keyboard would.
