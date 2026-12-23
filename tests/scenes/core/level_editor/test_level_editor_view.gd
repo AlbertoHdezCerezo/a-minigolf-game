@@ -56,6 +56,7 @@ func test_the_phone_frame_is_centred_and_grows_with_the_zoom() -> void:
 	)
 	_view.zoom = 2.0
 	assert_float(_view.phone_rect(screen).size.y).is_equal_approx(1328.0, TOLERANCE)
+	assert_float(_view.phone_rect(screen, 1.0).size.y).is_equal_approx(664.0, TOLERANCE)
 
 
 func test_a_cell_is_in_the_phone_while_its_middle_shows_inside_the_frame() -> void:

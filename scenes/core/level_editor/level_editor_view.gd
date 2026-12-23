@@ -195,9 +195,9 @@ func screen_position(world_point: Vector3) -> Vector2:
 
 
 ## The phone frame on a viewport of [param viewport_size]: centred, and as large as the
-## zoom makes it.
-func phone_rect(viewport_size: Vector2) -> Rect2:
-	var height: float = viewport_size.y * PHONE_HEIGHT_SHARE * zoom
+## zoom makes it, or as [param at_zoom] would when it is given.
+func phone_rect(viewport_size: Vector2, at_zoom: float = zoom) -> Rect2:
+	var height: float = viewport_size.y * PHONE_HEIGHT_SHARE * at_zoom
 	var size := Vector2(height * PHONE_ASPECT, height)
 	return Rect2((viewport_size - size) * 0.5, size)
 
