@@ -14,6 +14,15 @@ func _init(moving_source: ContactSoundSource, still_source: ContactSoundSource) 
 	still = still_source
 
 
+## The contact of `moving_body` with `still_body`, by the sound sources on them. Null when
+## the moving body has none: it makes no sound.
+static func between(moving_body: Object, still_body: Object) -> SoundContact:
+	var moving_source: ContactSoundSource = ContactSoundSource.of(moving_body)
+	if moving_source == null:
+		return null
+	return SoundContact.new(moving_source, ContactSoundSource.of(still_body))
+
+
 ## How fast the two move against each other.
 func get_speed() -> float:
 	var still_velocity: Vector3 = Vector3.ZERO if still == null else still.get_velocity()
