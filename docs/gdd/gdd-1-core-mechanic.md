@@ -58,6 +58,14 @@ At any point in the game, whether the ball is resting or rolling, the player can
 
 If the ball goes out of bounds, the game resets exactly as in FLOW-03: the ball goes back to the tee, at rest, ready for a new shot.
 
+#### FLOW-05 · Shots and time
+
+The game counts the shots of the hole and its time, and shows them on the level game HUD (HUD-01).
+
+- **Shots.** A shot counts when the ball is shot. A cancelled pull is no shot.
+- **Time.** The time starts with the first shot. It runs while the ball rolls and while it rests, and stops when the ball is holed. It is the game's time, the one the ball moves in: time the game spends in the background does not count.
+- **Reset.** A reset, asked for by the player (FLOW-03) or after a fall (FLOW-04), puts the shots and the time back to zero, and the time waits for a first shot again.
+
 ### 2.2 · Level design
 
 The prototype has one hole, built by hand to test the shot and the ball physics rather than to be a fun puzzle. Its design is in ART-02.
@@ -246,6 +254,22 @@ It waits: the physics engine cannot run the ball ahead of time (ARC-08), so the 
 
 On desktop, the shot can also be aimed with the keyboard: the direction and the power are set with the arrow keys and shown as numbers, and a key shoots. It gives exact shots that can be repeated, for tuning the ball and judging holes. It is never part of the game.
 
+### 2.7 · Level game HUD
+
+What the player reads while a level is played, apart from the shot HUD of 2.4.
+
+#### HUD-01 · Shots and time on a glass pill
+
+A small pill in the top left corner of the screen shows the shots taken and the time of the hole (FLOW-05). It is quiet: it blends with the scene and never asks for attention.
+
+- **Content.** A club-and-ball icon with the shots, a thin divider, then a clock icon with the time as minutes and seconds, such as `1:07`. The shots always have room for two digits and the time for `00:00`, so the pill keeps its size at the tenth shot and at the tenth minute.
+- **Place.** Inside the safe area, under the Dynamic Island (PLAT-07). It takes no input.
+- **Glass.** The pill has no fill: it blurs what is behind it, with a hairline around it.
+- **Ink.** White over a dark sky and dark over a light one, so it reads in every biome (ART-01).
+- **Numbers.** Set in Jost Light. A digit that changes slides up and fades out, and the new one comes in from below; the digits that stay do not move. On a device set to reduce motion, digits change at once.
+- **Waiting.** Until the first shot, the time is faint.
+- **Holed.** When the ball is holed, a mark takes the place of the shot icon.
+
 ## 3 · Art direction
 
 ### 3.1 · Inspiration and references
@@ -332,6 +356,8 @@ The prototype uses one biome: The Garden's field from Monument Valley under the 
 | Flag | `#F2542D` | The flag |
 | Ball | `#FFFFFF` | The ball |
 | HUD | `#FFFFFF` | Cancel circle, drag line and dot, direction arrow, power arc, ready pulse |
+| Game HUD ink | `#FFFFFF`, `#23283F` | The level game HUD's icons and numbers: white over a dark sky, dark over a light one (HUD-01) |
+| Game HUD mark | `#FF7A52`, `#A64B00` | The level game HUD's holed mark, over a dark sky and over a light one |
 
 These are the only base colours, and code never writes a colour directly. The biome colours the world: sky, floor, walls, tee, trail, cup, flag and fog. The ball and the HUD carry their own colours, so a later ball skin needs no biome change. The fog uses the sky colours (SCN-06). The mockups in 2.4 predate the palette: the HUD is white.
 
@@ -501,12 +527,13 @@ The architecture rests on a few ideas:
 ```
 scenes/                 one folder per scene, holding its scripts, shaders and materials
   core/                 the game: game, level_game_loop, level, level_environment, biome,
-                        course, tee, cup, flag, ball, camera_rig, shot_controller, shot_hud
+                        course, tee, cup, flag, ball, camera_rig, shot_controller, shot_hud,
+                        level_game_hud
   debug/                development tools, left out of release builds: debug_game,
                         config_panel, biome_lab, keyboard_aim, trajectory_preview,
                         performance_overlay
 utils/                  shared building blocks that know nothing about minigolf
-  nodes/                node components: tap_detector, occlusion_probe, occlusion_cutout, occlusion_cutout_ring
+  nodes/                node components: tap_detector, occlusion_probe, occlusion_cutout, occlusion_cutout_ring, rolling_text, rolling_text_cell
   resources/            resource classes: editable_config, input_config, occlusion_cutout_config
   shaders/              shaders: occlusion_cutout, occlusion_cutout_ring, dashes
   scripts/              plain code: camera_frame_settings, device_screen, screen_projection, occlusion_cutout_parameters, collision_3d
@@ -963,7 +990,7 @@ The aiming HUD (SHOT-04 to SHOT-07): cancel circle, drag dot and dashed line, di
 
 #### ARC-14 · Level game loop
 
-The game's flow while a level is played (FLOW-01 to FLOW-04): a loop (ARC-17), and the one the game starts with. `LevelGameLoop` holds the `Level`, tells a `LevelGameState` what the ball and the cup report, and acts when the status changes.
+The game's flow while a level is played (FLOW-01 to FLOW-05): a loop (ARC-17), and the one the game starts with. `LevelGameLoop` holds the `Level`, tells a `LevelGameState` what the ball and the cup report, and acts when the status changes.
 
 ```gdscript
 class_name LevelGameState
@@ -971,18 +998,23 @@ extends RefCounted
 ## What is going on in the hole, from what the ball, the cup and the level report.
 
 signal changed(status: Status)
+signal shots_changed(shots: int)
+signal seconds_changed(seconds: int)
 
 enum Status { READY, ROLLING, HOLED, LOST }
 
 var status: Status = Status.READY
+var shots: int = 0
+var elapsed: float = 0.0
 
 
-func ball_shot() -> void          # ROLLING
+func ball_shot() -> void          # ROLLING, one more shot
+func tick(delta: float) -> void   # the time, from the first shot until holed
 func ball_entered_cup() -> void   # remembered
 func ball_left_cup() -> void      # forgotten: the ball lipped out
 func ball_stopped() -> void       # HOLED when it is in the cup, READY otherwise
 func ball_fell_out() -> void      # LOST
-func reset() -> void              # READY
+func reset() -> void              # READY, no shot and no time
 ```
 
 ```gdscript
@@ -1016,7 +1048,9 @@ LevelGameLoop (Loop)
 ├── LevelGameController (LoopController)   reset_requested
 │   ├── DragInputRouter                    feeds the shot and the turn of the view
 │   └── TapDetector
-└── Level
+├── Level
+└── HudLayer (CanvasLayer)
+    └── LevelGameHud                       the shots and the time (ARC-19)
 ```
 
 - **The state holds the rules.** `LevelGameState` is plain code without nodes, so tests tell it what happened and read its status (CODE-04). It says `changed` only when the status really changes, so each thing is reported once.
@@ -1026,6 +1060,7 @@ LevelGameLoop (Loop)
 - **Reset.** The loop's controller, `LevelGameController`, asks for a reset on the `reset` input action (R) or a two-finger tap. The loop puts the ball back on the tee, and the state back to `READY`.
 - **Holed.** After a short pause for the drop sound, the loop ends with `HOLED`. What comes next is the main loop's word (ARC-17). A reset during the pause calls the end off.
 - **No shot once holed.** Shooting follows the status: the loop turns it off in the level (`Level.set_shooting_enabled`) whenever the status is `HOLED`, so a pull-back during the pause cannot shoot the ball out of the cup, and on for every other status, so a reset turns it back on. The reset input and the turn of the view stay.
+- **Shots and time.** The state counts them (FLOW-05): a shot on `ball_shot`, and the time in `tick`, which the loop calls on every physics step, so the time runs as the ball does. The state says `shots_changed` on each shot and `seconds_changed` on each new whole second, and the loop connects both to its HUD, so the HUD does no work between two changes.
 - **No autoloads.** Prototype I needs none: parents wire their children.
 
 #### ARC-15 · Debug tools
@@ -1233,6 +1268,31 @@ Feedback (BallFeedback)
 - **The looks are the game's.** What a burst of particles or a pulse looks like is not the library's: the ball's sparks and its ready pulse are channels in the ball's folder that extend `FeedbackChannel` and draw (ARC-09). What such a channel needs of its thing beyond the cue, as the pulse needs the ball's mesh, its feedback hands it.
 - **Later kinds.** A rumble on a phone or a shake of the view would be one more folder and one more channel, added to the events that want it.
 
+#### ARC-19 · Level game HUD
+
+The pill with the shots and the time (HUD-01). `LevelGameHud` is a `Control` on a `CanvasLayer` of the level game loop. It shows what it is told and knows nothing about the rules.
+
+```gdscript
+class_name LevelGameHud
+extends Control
+## The HUD of a level being played: a small glass pill with the shots and the time.
+
+func show_shots(shots: int) -> void
+func show_time(seconds: int) -> void
+func show_holed(is_holed: bool) -> void
+## Picks the ink that reads over `background`: light on a dark one, dark on a light one.
+func use_ink_for(background: Color) -> void
+## Puts the pill in the top left corner of `safe_area`.
+func place_in(safe_area: Rect2) -> void
+```
+
+- **Glass.** One quad with a small canvas shader, `glass.gdshader`. It reads the screen behind the pill from a smaller copy of it, a few times around each pixel, which blurs it at a low cost in the Compatibility renderer (PLAT-06). The same shader draws the pill's shape and its hairline. A `BackBufferCopy` copies the screen around the pill only, so a phone never copies its whole screen for it.
+- **Ink.** The loop gives the HUD the top colour of the biome's sky, and `LevelGameHudConfig` picks the ink by how bright it is. No biome file says which ink to use.
+- **Place.** The HUD asks `DeviceScreen` for the safe area and puts the pill in its corner, again when the window changes (PLAT-07).
+- **Digits.** `RollingText` (in `utils/nodes/`) shows a text as one `RollingTextCell` per character, and only the characters that change slide. Every digit takes the width of the widest one, so the pill does not shake as the time runs.
+- **Font.** Jost Light, in `assets/fonts/`, under the Open Font License (PLAT-09).
+- **Tuned live.** Inks, glass, margins and the slide time are in `LevelGameHudConfig` (ARC-03).
+
 ### 4.3 · Conventions and quality
 
 How the code is written, checked, tested and built. The repository's `code-quality` skill holds the full checklist that reviews apply; the rules below are the ones this document relies on.
@@ -1308,6 +1368,8 @@ One command on the developer's Mac exports the iOS project and the Android packa
 | **Holing out** | The ball dropping into the cup and staying there. |
 | **Out of bounds** | The ball falling off the hole's surface. In Prototype I, this resets the game. |
 | **Reset** | Putting the ball back on the tee, at rest. |
+| **Shots** | How many shots were taken on the hole since it started or was last reset (FLOW-05). |
+| **Time** | The time of the hole: from the first shot until the ball is holed (FLOW-05). |
 | **Trail** | The mark the ball leaves on the floor as it rolls. It keeps every attempt, with gaps where the ball was in the air. |
 
 ### A.3 · Controls
@@ -1336,6 +1398,8 @@ One command on the developer's Mac exports the iOS project and the Android packa
 | **Dive** | What the drag dot does on the release of a shot: it runs into the ball, which leaves when the dot reaches it (SHOT-08). |
 | **Hit pop** | The burst of sharp particles round the ball when the dot hits it (ART-04). |
 | **Ready pulse** | The cue a ball shows when it is fully stopped and ready to be hit again: it pops, and an echo of it grows out and fades (ART-03). |
+| **Shot HUD** | The aiming marks around the ball during a drag: every term above. |
+| **Level game HUD** | The glass pill in the top left corner with the shots and the time of the hole (HUD-01). |
 
 ### A.5 · Development
 
