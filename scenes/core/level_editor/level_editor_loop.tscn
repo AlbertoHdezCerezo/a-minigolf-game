@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scenes/core/level_editor/level_editor_controller.gd" id="2_controller"]
 [ext_resource type="Script" path="res://scenes/core/level_editor/level_editor_view.gd" id="3_view"]
 [ext_resource type="Script" path="res://scenes/core/level_editor/level_editor_hud.gd" id="4_hud"]
+[ext_resource type="Script" path="res://scenes/core/level_editor/level_editor_play_test.gd" id="5_play"]
 
 [node name="LevelEditorLoop" type="Node" node_paths=PackedStringArray("controller")]
 script = ExtResource("1_loop")
@@ -19,6 +20,12 @@ unique_name_in_owner = true
 script = ExtResource("3_view")
 
 [node name="Interface" type="CanvasLayer" parent="."]
+
+[node name="LevelEditorPlayTest" type="SubViewportContainer" parent="Interface"]
+unique_name_in_owner = true
+visible = false
+stretch = true
+script = ExtResource("5_play")
 
 [node name="LevelEditorHud" type="Control" parent="Interface"]
 unique_name_in_owner = true

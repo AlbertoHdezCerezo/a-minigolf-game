@@ -4,6 +4,7 @@ extends GdUnitTestSuite
 ## person leaves.
 
 const EDITOR: PackedScene = preload("res://scenes/core/level_editor/level_editor_loop.tscn")
+const Parameters = preload("res://scenes/core/biome/biome_shader_parameters.gd")
 const SAVED: String = "user://test_level_editor_loop"
 
 var _loop: LevelEditorLoop
@@ -269,6 +270,39 @@ func test_a_level_saved_with_issues_lists_them_until_they_are_fixed() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	assert_int(_shown_issues()).is_equal(0)
+
+
+func test_play_saves_the_level_and_runs_it_in_the_phone_until_escape() -> void:
+	_loop.start()
+	var view: LevelEditorView = _loop.get_node("%LevelEditorView")
+	view.zoom = 2.0
+
+	assert_float(Parameters.read(Parameters.SKY_ROUNDNESS)).is_equal(1.0)
+
+	_key(KEY_ENTER, true, false)
+
+	assert_bool(_loop.is_playing()).is_true()
+	assert_float(Parameters.read(Parameters.SKY_ROUNDNESS)).is_equal(0.0)
+	assert_bool(FileAccess.file_exists(SAVED + "/first_tiles.json")).is_true()
+	assert_bool(view.visible).is_false()
+	assert_bool((_hud().get_node("TopRight") as Control).visible).is_false()
+	var play_test: LevelEditorPlayTest = _loop.get_node("%LevelEditorPlayTest")
+	assert_float(play_test.size.y).is_equal_approx(
+		_hud().size.y * LevelEditorView.PHONE_HEIGHT_SHARE, 1.0
+	)
+	assert_object(play_test.get_loop().get_node("%Level").get("course")).is_not_null()
+	_pointer(Vector2i(9, 9), true)
+	_release()
+	assert_object(_loop.session.level.tile_at(0, Vector2i(9, 9))).is_null()
+
+	_key(KEY_ESCAPE, false, false)
+
+	assert_bool(_loop.is_playing()).is_false()
+	assert_float(Parameters.read(Parameters.SKY_ROUNDNESS)).is_equal(1.0)
+	assert_bool(view.visible).is_true()
+	assert_float(view.zoom).is_equal(2.0)
+	assert_bool((_hud().get_node("TopRight") as Control).visible).is_true()
+	assert_array(_outcomes).is_empty()
 
 
 func test_escape_calls_off_a_drag_before_it_leaves_the_editor() -> void:

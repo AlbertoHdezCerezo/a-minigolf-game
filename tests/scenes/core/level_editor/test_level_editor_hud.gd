@@ -12,6 +12,7 @@ func before_test() -> void:
 	_asked = []
 	_hud.undo_requested.connect(func() -> void: _asked.append("undo"))
 	_hud.redo_requested.connect(func() -> void: _asked.append("redo"))
+	_hud.close_requested.connect(func() -> void: _asked.append("close"))
 	_hud.grid_toggled.connect(func(is_shown: bool) -> void: _asked.append("grid %s" % is_shown))
 	_hud.zoom_changed.connect(func(zoom: float) -> void: _asked.append("zoom %.2f" % zoom))
 
@@ -72,16 +73,44 @@ func test_the_ink_is_dark_over_a_light_sky_and_white_over_a_dark_one() -> void:
 	assert_bool(_hud.phone_frame.ink.is_equal_approx(LevelEditorLook.INK)).is_true()
 
 
-func test_save_and_the_name_ask_for_their_change() -> void:
+func test_a_play_test_puts_the_controls_away_but_for_the_phone_and_the_way_back() -> void:
+	_button("BottomLeft/View/Phone").button_pressed = false
+	_hud.show_name("First tiles")
+
+	_hud.show_playing(true, Color.NAVY_BLUE)
+
+	assert_bool(_hud.phone_frame.visible).is_true()
+	assert_bool(_hud.phone_frame.is_playing).is_true()
+	assert_bool(_hud.phone_frame.shade.is_equal_approx(Color.NAVY_BLUE)).is_true()
+	assert_bool(_button("Back").visible).is_true()
+	assert_str(_button("Back").key_hint).is_equal("Esc")
+	assert_str((_hud.get_node("Playing/Name") as Label).text).is_equal("Playing · First tiles")
+	assert_bool((_hud.get_node("PlayNote") as Control).visible).is_true()
+	assert_bool((_hud.get_node("TopRight") as Control).visible).is_false()
+	assert_bool((_hud.get_node("BottomLeft") as Control).visible).is_false()
+	_button("Back").pressed.emit()
+	assert_array(_asked).is_equal(["close"])
+
+	_hud.show_playing(false)
+
+	assert_bool(_hud.phone_frame.visible).is_false()
+	assert_bool(_button("Back").visible).is_false()
+	assert_bool((_hud.get_node("Playing") as Control).visible).is_false()
+	assert_bool((_hud.get_node("TopRight") as Control).visible).is_true()
+
+
+func test_save_play_and_the_name_ask_for_their_change() -> void:
 	var asked: Array[String] = []
 	_hud.save_requested.connect(func() -> void: asked.append("save"))
+	_hud.play_requested.connect(func() -> void: asked.append("play"))
 	_hud.name_changed.connect(func(text: String) -> void: asked.append("name %s" % text))
 	var field: LineEdit = _hud.get_node("Top/Name")
 
 	_button("TopRight/Save").pressed.emit()
+	_button("TopRight/Play").pressed.emit()
 	field.text_submitted.emit("  Second hole ")
 
-	assert_array(asked).is_equal(["save", "name Second hole"])
+	assert_array(asked).is_equal(["save", "play", "name Second hole"])
 	_hud.show_name("First tiles")
 	assert_str(field.text).is_equal("First tiles")
 

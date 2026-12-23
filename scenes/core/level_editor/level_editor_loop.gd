@@ -10,6 +10,8 @@ const CLOSED: StringName = &"closed"
 ## The key of the level to open in the start data: a LevelData. Without one the editor opens
 ## the level file at `level_path`, or an empty level.
 const LEVEL: StringName = &"level"
+## How much darker than the rim of the sky the screen is round the phone while playing.
+const PLAY_SHADE: float = 0.35
 const TILESET: CourseTileset = preload("res://resources/core/tilesets/course_tiles.tres")
 
 ## The level file the editor opens when it is started without a level.
@@ -50,6 +52,7 @@ var _hovered: Variant = null
 @onready var _view: LevelEditorView = %LevelEditorView
 @onready var _hud: LevelEditorHud = %LevelEditorHud
 @onready var _controller: LevelEditorController = %LevelEditorController
+@onready var _play_test: LevelEditorPlayTest = %LevelEditorPlayTest
 
 
 func _ready() -> void:
@@ -74,7 +77,10 @@ func _ready() -> void:
 	_controller.redo_requested.connect(session.redo)
 	_controller.close_requested.connect(_on_close_requested)
 	_controller.save_requested.connect(save)
+	_controller.play_requested.connect(play)
 	_hud.save_requested.connect(save)
+	_hud.play_requested.connect(play)
+	_play_test.finished.connect(_on_play_test_finished)
 	_hud.name_changed.connect(rename)
 	_hud.issue_picked.connect(pick_issue)
 	_controller.gesture_cancelled.connect(_on_gesture_cancelled)
@@ -85,6 +91,7 @@ func _ready() -> void:
 	_hud.tool_picked.connect(pick_tool)
 	_hud.undo_requested.connect(session.undo)
 	_hud.redo_requested.connect(session.redo)
+	_hud.close_requested.connect(_on_close_requested)
 	_hud.grid_toggled.connect(func(is_shown: bool) -> void: _view.is_grid_visible = is_shown)
 	_hud.zoom_changed.connect(func(zoom: float) -> void: _view.zoom = zoom)
 	_hud.layer_stack.layer_picked.connect(func(index: int) -> void: session.active_layer = index)
@@ -159,6 +166,34 @@ func save() -> Error:
 		_hud.show_save_failed(error_string(error))
 	check()
 	return error
+
+
+## Saves the level and plays it inside the phone frame, with the editor put away. A level
+## that cannot be played does not start: its issues are listed instead. Returns whether it
+## started.
+func play() -> bool:
+	if _play_test.is_playing():
+		return true
+	active_tool.cancel()
+	_is_pressing = false
+	save()
+	if not issues.is_empty():
+		return false
+	_hud.show_playing(true, _shade_round_the_phone())
+	_view.visible = false
+	var phone: Rect2 = _view.phone_rect(_hud.size, 1.0)
+	_hud.phone_frame.phone = phone
+	_play_test.start(session.level, phone)
+	return true
+
+
+## Stops the play-test and shows the editor again, as it was left.
+func stop_playing() -> void:
+	_play_test.stop()
+
+
+func is_playing() -> bool:
+	return _play_test.is_playing()
 
 
 ## Checks the level and lists what is wrong with it under the Save button. The list
@@ -339,6 +374,8 @@ func _refresh_cursor() -> void:
 
 
 func _on_pointer_pressed(at: Vector2, is_alternate: bool) -> void:
+	if is_playing():
+		return
 	_is_pressing = true
 	# A press on the level takes the keyboard back from a text field, and calls off a
 	# gesture whose release never came.
@@ -356,6 +393,8 @@ func _on_gesture_cancelled() -> void:
 
 
 func _on_pointer_moved(at: Vector2, is_alternate: bool) -> void:
+	if is_playing():
+		return
 	_hovered = _view.grid_point_at(at)
 	_refresh_cursor()
 	if _is_pressing:
@@ -370,9 +409,29 @@ func _on_pointer_released() -> void:
 		_marks_changed()
 
 
-## Esc calls off the gesture in progress, or leaves the editor when there is none.
+func _on_play_test_finished() -> void:
+	_view.visible = true
+	# The game painted its own sky: the editor's is put back.
+	_view.is_sky_round = true
+	_hud.show_playing(false)
+	_refresh_view_controls()
+
+
+## The colour round the phone while the level is played: the rim of the biome's sky, darker.
+func _shade_round_the_phone() -> Color:
+	var biome: BiomeConfig = _view.get_biome()
+	if biome == null or biome.sky == null:
+		return Color.BLACK
+	var rim: Color = biome.sky.top_color.lerp(biome.sky.bottom_color, 0.5)
+	return rim.lerp(Color.BLACK, PLAY_SHADE)
+
+
+## Esc stops a play-test, or calls off the gesture in progress, or leaves the editor when
+## there is neither.
 func _on_close_requested() -> void:
-	if active_tool.is_busy():
+	if is_playing():
+		stop_playing()
+	elif active_tool.is_busy():
 		_is_pressing = false
 		active_tool.cancel()
 	else:

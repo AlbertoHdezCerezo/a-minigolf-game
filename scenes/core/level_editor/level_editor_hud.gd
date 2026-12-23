@@ -9,12 +9,14 @@ extends Control
 ## loop decides what to do.
 
 signal save_requested
+signal play_requested
 ## The level's name was typed anew.
 signal name_changed(text: String)
 ## The issue at [param index] of the issues shown was clicked.
 signal issue_picked(index: int)
 signal undo_requested
 signal redo_requested
+signal close_requested
 signal grid_toggled(is_shown: bool)
 ## The tool at [param index] of the tools shown was picked.
 signal tool_picked(index: int)
@@ -34,6 +36,8 @@ const PICKER_GAP: float = 24.0
 const OPTIONS_DROP: float = 4.0
 const ISSUES_DROP: float = 42.0
 const UNSAVED_DOT: float = 9.0
+const PLAY_NOTE: String = "Saved and baked. This is the level as the game runs it."
+const PLAY_NOTE_FROM_BOTTOM: float = 62.0
 
 ## The layers of the level: the editor's loop listens to what it asks.
 var layer_stack: LevelEditorLayerStack
@@ -55,7 +59,11 @@ var _name: LineEdit
 var _shown_issues: PackedStringArray = []
 var _shown_pick: int = -1
 var _issues: BoxContainer
+var _playing: BoxContainer
+var _playing_name: Label
 var _rename: LevelEditorButton
+var _play_note: Label
+var _back: LevelEditorButton
 var _tools: BoxContainer
 var _picked_tool: int = -1
 var _are_options_centred: bool = false
@@ -71,6 +79,7 @@ var _save_failure: String = ""
 var _grid: LevelEditorButton
 var _phone: LevelEditorButton
 var _zoom: HSlider
+var _is_playing: bool = false
 
 
 func _ready() -> void:
@@ -89,6 +98,7 @@ func _ready() -> void:
 	_add_top_right()
 	_add_bottom_left()
 	_add_tools()
+	_add_play_bar()
 	resized.connect(_place_options)
 
 
@@ -153,6 +163,7 @@ func clear_options() -> void:
 func show_name(text: String) -> void:
 	if _name.text != text and not _name.has_focus():
 		_name.text = text
+	_playing_name.text = "Playing · %s" % text
 
 
 ## Takes the name being typed, if one is, as the level's name.
@@ -209,6 +220,25 @@ func show_over(sky: Color) -> void:
 	surface = sky
 	theme = LevelEditorLook.theme(ink, surface)
 	phone_frame.ink = ink
+
+
+## Puts every control away for a play-test, which has the screen to itself but for the
+## phone frame, what is playing and the way back, or shows them again. [param shade] is
+## the colour round the phone while the level plays.
+func show_playing(is_playing: bool, shade: Color = Color.BLACK) -> void:
+	_is_playing = is_playing
+	for child: Node in get_children():
+		if child is Control and child != phone_frame:
+			var control: Control = child
+			control.visible = not is_playing
+	for shown: Control in [_playing, _back, _play_note]:
+		shown.visible = is_playing
+	phone_frame.is_playing = is_playing
+	if is_playing:
+		phone_frame.shade = shade
+		phone_frame.visible = true
+	else:
+		phone_frame.visible = _phone.button_pressed
 
 
 func _add_top_left() -> void:
@@ -284,6 +314,10 @@ func _add_top_right() -> void:
 	_unsaved.draw.connect(_draw_unsaved)
 	_unsaved.visible = false
 	_save.add_child(_unsaved)
+	var play: LevelEditorButton = _bar_button(
+		&"Play", LevelEditorIcons.PLAY, "Play-test (Ctrl + Enter)", play_requested
+	)
+	play.look = LevelEditorButton.Look.INK
 	_issues = _corner(&"Issues", Control.PRESET_TOP_RIGHT, true, 4)
 	_issues.offset_top = TOP + ISSUES_DROP
 	# Under the Save button: its right side is one button and one gap in from the margin.
@@ -354,6 +388,56 @@ func _add_tools() -> void:
 	options.child_order_changed.connect(_place_options, CONNECT_DEFERRED)
 	options.child_entered_tree.connect(_on_option_added)
 	add_child(options)
+
+
+## The play-test's own few controls: what is playing, the way back and a note. They are
+## white whatever the biome, over the dark the phone is framed in.
+func _add_play_bar() -> void:
+	var white: Theme = LevelEditorLook.theme(LevelEditorLook.INK, LevelEditorLook.GLASS_SURFACE)
+	_playing = _corner(&"Playing", Control.PRESET_CENTER_TOP, false, 8)
+	_playing.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_playing.offset_top = TOP + 2.0
+	_playing.custom_minimum_size.y = LevelEditorWidgets.HEIGHT
+	_playing.theme = white
+	var dot := Control.new()
+	dot.custom_minimum_size = Vector2(8.0, 8.0)
+	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	dot.draw.connect(
+		func() -> void: dot.draw_circle(dot.size * 0.5, 4.0, LevelEditorLook.OK, true, -1.0, true)
+	)
+	_playing.add_child(dot)
+	_playing_name = LevelEditorWidgets.label("Playing", LevelEditorLook.HEADING)
+	_playing_name.name = &"Name"
+	_playing.add_child(_playing_name)
+	_back = LevelEditorWidgets.pill(
+		"Back to editing", "Stop playing the level", LevelEditorIcons.STOP
+	)
+	_back.name = &"Back"
+	_back.key_hint = "Esc"
+	_back.height = LevelEditorWidgets.BAR_SIZE
+	_back.icon_size = 12.0
+	_back.look = LevelEditorButton.Look.INK
+	_back.theme = white
+	_back.pressed.connect(close_requested.emit)
+	add_child(_back)
+	_back.set_anchors_and_offsets_preset(
+		Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, roundi(MARGIN)
+	)
+	_back.offset_top = TOP
+	_back.offset_bottom = TOP + LevelEditorWidgets.BAR_SIZE
+	_back.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_play_note = LevelEditorWidgets.note(PLAY_NOTE)
+	_play_note.name = &"PlayNote"
+	_play_note.theme = white
+	add_child(_play_note)
+	_play_note.set_anchors_and_offsets_preset(
+		Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE
+	)
+	_play_note.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_play_note.offset_top = -PLAY_NOTE_FROM_BOTTOM
+	_play_note.offset_bottom = -PLAY_NOTE_FROM_BOTTOM + 16.0
+	for shown: Control in [_playing, _back, _play_note]:
+		shown.visible = false
 
 
 ## While the name is typed it has a line of the design's width and no pencil beside it.
