@@ -22,6 +22,19 @@ func test_the_probe_measures_the_ball_it_must_keep_visible() -> void:
 	assert_float(probe.get_target_radius()).is_equal_approx(0.03, 0.0001)
 
 
+func test_the_ball_is_told_what_can_hide_it() -> void:
+	var ball: Ball = _add_ball()
+	var probe: GridOcclusionProbe = ball.get_node(^"OcclusionProbe")
+	assert_object(probe.grid).is_null()
+	var grid := OcclusionGrid.new(0.25)
+	var course: Node3D = auto_free(Node3D.new())
+
+	ball.set_occluders(grid, course)
+
+	assert_object(probe.grid).is_same(grid)
+	assert_object(probe.grid_space).is_same(course)
+
+
 func test_the_ball_s_own_body_never_hides_it() -> void:
 	var ball: Ball = _add_ball()
 	var probe: OcclusionProbe = ball.get_node(^"OcclusionProbe")

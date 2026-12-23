@@ -118,6 +118,7 @@ func _open(another: Course) -> void:
 	add_child(_course)
 	_camera_rig.frame(_course.playing_bounds)
 	_place_out_of_bounds()
+	_ball.set_occluders(_course.occlusion_grid, _course)
 	_ball.set_cutout_enabled(true)
 	if _course.cup != null:
 		_course.cup.ball_entered.connect(_on_cup_ball_entered.unbind(1))

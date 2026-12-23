@@ -42,6 +42,7 @@ var _grid: CourseGridData
 var _level: LevelData
 var _ground: PrismMesher
 var _walls: PrismMesher
+var _occluders: OcclusionGrid
 ## The tiles that cover each cell, on every layer.
 var _covering: Dictionary[Vector2i, Array] = {}
 ## The height the ground goes down to.
@@ -59,9 +60,11 @@ func build(level: LevelData) -> Course:
 	_level = level
 	_ground = PrismMesher.new()
 	_walls = PrismMesher.new()
+	_occluders = OcclusionGrid.new(_grid.tile_size)
 	_bottom = (_lowest_layer() - level.ground_depth) * _grid.height_step
 	var course := Course.new()
 	course.name = &"Course"
+	course.occlusion_grid = _occluders
 	for placement: _Placement in _placements():
 		_add_tile(course, placement)
 	var floors: PackedVector3Array = _ground.triangles(_FLOOR)
@@ -97,6 +100,7 @@ func _placements() -> Array[_Placement]:
 			if tile == null:
 				continue
 			var placement := _Placement.new(tile, placed, cell, layer, _grid)
+			placement.index = placements.size()
 			placements.append(placement)
 			for covered: Vector2i in placement.cells:
 				if not _covering.has(covered):
@@ -152,10 +156,31 @@ func _add_ground(placement: _Placement, tile_cell: Vector2i, has_floor: bool) ->
 	var tops: PackedFloat64Array = placement.heights(corners)
 	var bottoms := PackedFloat64Array()
 	for top: float in tops:
-		bottoms.append(_bottom if _level.has_ground(cell) else top - _grid.height_step)
+		bottoms.append(_underside(cell, top))
 	_ground.add_prism(
 		placement.outline(corners), tops, bottoms, _FLOOR if has_floor else &"", _GROUND
 	)
+	_add_occluder(placement, cell)
+
+
+## Tells the occlusion grid what [param placement] puts on [param cell]: its floor, down to
+## its underside.
+func _add_occluder(placement: _Placement, cell: Vector2i) -> void:
+	var half: float = _grid.tile_size * 0.5
+	var middle: Vector2 = Vector2(cell) * _grid.tile_size
+	var tops := PackedFloat32Array()
+	var bottoms := PackedFloat32Array()
+	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		var top: float = placement.floor_at(middle + corner * half)
+		tops.append(top)
+		bottoms.append(_underside(cell, top))
+	_occluders.add(cell, tops, bottoms, placement.index)
+
+
+## How far down what stands on [param cell] goes under a floor at the height [param top]:
+## to the bottom of the ground, or one step where the level leaves the ground out.
+func _underside(cell: Vector2i, top: float) -> float:
+	return _bottom if _level.has_ground(cell) else top - _grid.height_step
 
 
 ## The border walls of a tile and its own blocks, as pieces that do not overlap.
@@ -201,7 +226,13 @@ func _add_walls(placement: _Placement) -> void:
 		var tops := PackedFloat64Array()
 		for height: float in floors:
 			tops.append(height + _grid.wall_height)
-		_walls.add_prism(placement.outline(piece), tops, floors, _WALLS, _WALLS)
+		var outline: PackedVector2Array = placement.outline(piece)
+		_walls.add_prism(outline, tops, floors, _WALLS, _WALLS)
+		# The occlusion grid takes the piece as the box round it.
+		var area := Rect2(outline[0], Vector2.ZERO)
+		for point: Vector2 in outline:
+			area = area.expand(point)
+		_occluders.add_rim(area, _grid.wall_height, placement.index)
 
 
 ## What is left of [param parts] outside [param cover]. A hole is dropped (the clipper lists
@@ -359,6 +390,8 @@ class _Placement:
 	var walled: int
 	## The cells of the level the tile covers.
 	var cells: Array[Vector2i] = []
+	## Which of the level's tiles this is, counted in the order they are built.
+	var index: int = 0
 	var _origin: Vector3
 	var _length: float
 	var _climb: float

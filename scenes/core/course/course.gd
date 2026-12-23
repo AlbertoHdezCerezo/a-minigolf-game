@@ -18,3 +18,7 @@ const WALLS_LAYER: int = 1 << 1
 @export var playing_bounds: AABB
 ## Below this height the ball has left the hole (FLOW-04).
 @export var out_of_bounds_height: float
+
+## What stands on each cell of the hole, for whoever must know what hides the ball. Null
+## for a hole that is not built on the grid: the physics is asked instead.
+var occlusion_grid: OcclusionGrid
