@@ -36,6 +36,30 @@ func test_walls_are_one_lively_shape_on_the_walls_layer() -> void:
 	assert_object(body.physics_material_override).is_same(WALLS_PHYSICS)
 
 
+func test_only_the_walls_cast_a_shadow() -> void:
+	var level: LevelData = _row(1)
+	level.tile_at(0, Vector2i.ZERO).walls = GridSide.NORTH
+
+	var course: Course = _bake(level)
+
+	var ground: MeshInstance3D = course.get_node(^"Floor")
+	var walls: MeshInstance3D = course.get_node(^"Walls")
+	assert_int(ground.cast_shadow).is_equal(GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	assert_int(walls.cast_shadow).is_equal(GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
+
+
+func test_the_floor_and_the_ground_have_a_material_each() -> void:
+	var course: Course = _bake(_row(1))
+
+	var ground: MeshInstance3D = course.get_node(^"Floor")
+	assert_object(ground.mesh.surface_get_material(FLOOR_SURFACE)).is_same(
+		TileCourseBaker.FLOOR_MATERIAL
+	)
+	assert_object(ground.mesh.surface_get_material(GROUND_SURFACE)).is_same(
+		TileCourseBaker.GROUND_MATERIAL
+	)
+
+
 func test_nothing_is_built_where_the_level_has_nothing() -> void:
 	var empty: Course = _bake(LevelData.new())
 

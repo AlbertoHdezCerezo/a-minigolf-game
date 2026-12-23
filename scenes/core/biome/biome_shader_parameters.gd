@@ -37,31 +37,36 @@
 ## to its group and to [constant ALL], declare it in the project settings, and read it in the
 ## shader.
 
-# Palette: the base colour of each kind of surface. Written by BiomePalette.
-const FLOOR_COLOR: StringName = &"floor_color"
-const WALL_COLOR: StringName = &"wall_color"
+# Palette: the colours of each kind of surface. Written by BiomePalette. The ground, the
+# floor and the walls have a colour for faces that point up, one for sides that face the
+# light and one for sides that face away.
+const GROUND_TOP_COLOR: StringName = &"ground_top_color"
+const GROUND_LIT_COLOR: StringName = &"ground_lit_color"
+const GROUND_SHADE_COLOR: StringName = &"ground_shade_color"
+const FLOOR_TOP_COLOR: StringName = &"floor_top_color"
+const FLOOR_LIT_COLOR: StringName = &"floor_lit_color"
+const FLOOR_SHADE_COLOR: StringName = &"floor_shade_color"
+const WALL_TOP_COLOR: StringName = &"wall_top_color"
+const WALL_LIT_COLOR: StringName = &"wall_lit_color"
+const WALL_SHADE_COLOR: StringName = &"wall_shade_color"
 const TEE_COLOR: StringName = &"tee_color"
 const CUP_COLOR: StringName = &"cup_color"
 const FLAG_COLOR: StringName = &"flag_color"
 const TRAIL_COLOR: StringName = &"trail_color"
 
-# Ambient light: the tone of a face by the way it points, and of a shadow. Written by
-# BiomeAmbient.
-const AMBIENT_TOP_TINT: StringName = &"ambient_top_tint"
-const AMBIENT_LIGHT_SIDE_TINT: StringName = &"ambient_light_side_tint"
-const AMBIENT_SHADE_SIDE_TINT: StringName = &"ambient_shade_side_tint"
+# Ambient light: the tone of a floor in the sun's shadow. Written by BiomeAmbient.
 const AMBIENT_SHADOW_TINT: StringName = &"ambient_shadow_tint"
 
 # Sun: where the level's sun stands, and its shadows on the floors. Written by LevelSun.
-## A vector of length 1 pointing at the sun. Its flat part picks the lit walls.
+## A vector of length 1 pointing at the sun. Its flat part picks the lit sides.
 const SUN_DIRECTION: StringName = &"sun_direction"
 ## 0 switches the shadows off: no sun, or no visible shadows.
 const SUN_SHADOW_STRENGTH: StringName = &"sun_shadow_strength"
 
-# Depth: walls darkening towards their base. Written by BiomeDepth.
-## 0 switches the darkening off.
+# Depth: the blocks' sides blending into a deep colour as they go down. Written by BiomeDepth.
+## 0 switches the blend off.
 const DEPTH_STRENGTH: StringName = &"depth_strength"
-const DEPTH_TINT: StringName = &"depth_tint"
+const DEPTH_COLOR: StringName = &"depth_color"
 const DEPTH_TOP_HEIGHT: StringName = &"depth_top_height"
 const DEPTH_DISTANCE: StringName = &"depth_distance"
 
@@ -87,20 +92,24 @@ const WIND_STRENGTH: StringName = &"wind_strength"
 
 ## Every parameter of the world.
 const ALL: Array[StringName] = [
-	FLOOR_COLOR,
-	WALL_COLOR,
+	GROUND_TOP_COLOR,
+	GROUND_LIT_COLOR,
+	GROUND_SHADE_COLOR,
+	FLOOR_TOP_COLOR,
+	FLOOR_LIT_COLOR,
+	FLOOR_SHADE_COLOR,
+	WALL_TOP_COLOR,
+	WALL_LIT_COLOR,
+	WALL_SHADE_COLOR,
 	TEE_COLOR,
 	CUP_COLOR,
 	FLAG_COLOR,
 	TRAIL_COLOR,
-	AMBIENT_TOP_TINT,
-	AMBIENT_LIGHT_SIDE_TINT,
-	AMBIENT_SHADE_SIDE_TINT,
 	AMBIENT_SHADOW_TINT,
 	SUN_DIRECTION,
 	SUN_SHADOW_STRENGTH,
 	DEPTH_STRENGTH,
-	DEPTH_TINT,
+	DEPTH_COLOR,
 	DEPTH_TOP_HEIGHT,
 	DEPTH_DISTANCE,
 	FOG_STRENGTH,

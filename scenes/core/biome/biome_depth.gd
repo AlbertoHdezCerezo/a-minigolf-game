@@ -1,9 +1,9 @@
 @tool
 class_name BiomeDepth
 extends BiomePart
-## The depth of a biome: the darkening of walls towards their base, shared with every world
-## shader (see BiomeShaderParameters and painted_light.gdshaderinc). A biome without it has
-## flat walls. SCN-05, ART-01, ARC-16.
+## The depth of a biome: the blend of the blocks' sides into a deep colour as they go down,
+## shared with every world shader (see BiomeShaderParameters and painted_light.gdshaderinc).
+## A biome without it has flat sides. SCN-05, ART-01, ARC-16.
 
 const Parameters = preload("res://scenes/core/biome/biome_shader_parameters.gd")
 
@@ -19,6 +19,6 @@ func _pick(biome: BiomeConfig) -> EditableConfig:
 func _refresh() -> void:
 	var depth := _settings as DepthConfig
 	Parameters.write(Parameters.DEPTH_STRENGTH, depth.strength)
-	Parameters.write(Parameters.DEPTH_TINT, depth.tint)
+	Parameters.write(Parameters.DEPTH_COLOR, depth.color)
 	Parameters.write(Parameters.DEPTH_TOP_HEIGHT, depth.top_height)
 	Parameters.write(Parameters.DEPTH_DISTANCE, depth.distance)

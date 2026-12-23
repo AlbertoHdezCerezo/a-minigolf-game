@@ -1,11 +1,18 @@
-// The painted light of a biome (SCN-05, ART-01, REF-01): the tone of a surface comes from
+// The painted light of a biome (SCN-05, ART-01, REF-01): the colour of a surface comes from
 // the way it points and from its height, not from a light. Every world shader includes this
 // file, so the whole hole is lit the same way.
 //
+// A material has three colours: one for faces that point up, one for sides that face the
+// sun and one for sides that face away. A side takes a colour between the last two by the
+// angle between the way it faces and the sun. A sun that stands 22.5 degrees off the grid
+// puts the four sides of a block on four even steps, so no two of them match. The sun is
+// fixed in the world: turning the view changes no colour.
+//
 // A surface shader uses it in three steps:
 //
-//   vec3 colour = painted(base_colour, world_normal, world_height);   // tones and depth
-//   float share = sun_shadow_share(world_normal);                     // floors only
+//   vec3 colour = painted(top, lit, shade, world_normal);          // the colour by direction
+//   colour = deepened(colour, world_normal, world_height);        // sides only, by depth
+//   float share = sun_shadow_share(world_normal);                  // floors only
 //   ALBEDO = lit_by_sun(colour, share);       // the part the sun's shadow takes away
 //   EMISSION = kept_in_shadow(colour, share); // the part that always shows
 //
@@ -21,27 +28,24 @@
 // It expects one directional light, the shadow caster of the level's sun: a second one would
 // brighten the floors past their painted colour.
 //
-// BiomeAmbient writes the ambient parameters, BiomeDepth the depth's, BiomeFog the fog's,
-// BiomeSky the sky's and LevelSun the sun's (ARC-16).
+// BiomePalette writes the colours, BiomeAmbient the shadow's tone, BiomeDepth the depth's
+// parameters, BiomeFog the fog's, BiomeSky the sky's and LevelSun the sun's (ARC-16).
 
 #include "res://scenes/core/biome/sky_gradient.gdshaderinc"
 
-// Tones by the way a face points, and the tone of a floor in the sun's shadow. Each one
-// multiplies the surface's colour.
-global uniform vec4 ambient_top_tint : source_color;
-global uniform vec4 ambient_light_side_tint : source_color;
-global uniform vec4 ambient_shade_side_tint : source_color;
+// The tone of a floor in the sun's shadow. It multiplies the floor's colour.
 global uniform vec4 ambient_shadow_tint : source_color;
 
 // Where the level's sun stands: a vector of length 1 pointing at it. Its flat part picks the
-// walls on the light side. The sun only casts shadows; a strength of 0 means no sun, or no
+// sides that are lit. The sun only casts shadows; a strength of 0 means no sun, or no
 // visible shadows.
 global uniform vec3 sun_direction;
 global uniform float sun_shadow_strength;
 
-// The soft darkening of walls towards their base. A strength of 0 switches it off.
+// The blend of the blocks' sides into a deep colour as they go down. A strength of 0
+// switches it off.
 global uniform float depth_strength;
-global uniform vec4 depth_tint : source_color;
+global uniform vec4 depth_color : source_color;
 global uniform float depth_top_height;
 global uniform float depth_distance;
 
@@ -65,42 +69,52 @@ float facing_up(vec3 normal) {
 	return clamp(normal.y, 0.0, 1.0);
 }
 
-// The tone of a face. A wall is on the light side when it faces the light, on the shade side
-// when it faces away or sideways; a slope blends from its wall tone to the top tone.
-vec3 tone(vec3 normal) {
+// How late a slope takes the top colour as it flattens: higher gives a ramp more of its side
+// colour, so it reads apart from the floor around it.
+const float SLOPE_TOP_POWER = 3.0;
+// How much of the deep colour a side in full light takes, for one in the shade taking all.
+const float LIT_SIDE_DEPTH_SHARE = 0.7;
+
+// How lit a side is: 1 when it faces the sun, 0 when it faces away, and in between by the
+// angle between the two, so a round shape blends smoothly.
+float side_light(vec3 normal) {
 	vec2 flat_normal = normal.xz;
 	float flat_length = length(flat_normal);
 	vec2 flat_light = sun_direction.xz;
 	float light_length = length(flat_light);
-	// A face that points straight up or down has no side: it counts as shade below the top.
-	// So does every wall under a sun straight overhead.
-	float facing_light = flat_length > 0.001 && light_length > 0.001
-			? clamp(dot(flat_normal / flat_length, flat_light / light_length), 0.0, 1.0)
-			: 0.0;
-	// A face that points down goes to the shade tone the more it does, so the underside of a
-	// ball has no sudden edge.
-	if (normal.y < 0.0) {
-		facing_light *= flat_length;
+	// A face that points straight up or down has no side: it counts as shade. So does every
+	// side under a sun straight overhead.
+	if (flat_length < 0.001 || light_length < 0.001) {
+		return 0.0;
 	}
-	vec3 side = mix(ambient_shade_side_tint.rgb, ambient_light_side_tint.rgb, facing_light);
-	return mix(side, ambient_top_tint.rgb, facing_up(normal));
+	float cosine = clamp(dot(flat_normal / flat_length, flat_light / light_length), -1.0, 1.0);
+	float light = 1.0 - acos(cosine) / PI;
+	// A face that points down goes to the shade colour the more it does, so the underside of
+	// a round shape has no sudden edge.
+	return normal.y < 0.0 ? light * flat_length : light;
 }
 
-// The tone of the depth at a height: white (no change) at its top and above, the depth tint
-// at its bottom and below. Floors are left out, so a low deck keeps its colour.
-vec3 depth_tone(vec3 normal, float height) {
+// The colour of a face of a material with these three colours. A slope blends from its side
+// colour to the top colour by how much it points up, cubed, so even a gentle ramp shows some
+// of its side colour. The normal is in world space.
+vec3 painted(vec3 top, vec3 lit, vec3 shade, vec3 normal) {
+	vec3 side = mix(shade, lit, side_light(normal));
+	float up = facing_up(normal);
+	return mix(side, top, pow(up, SLOPE_TOP_POWER));
+}
+
+// A side blended into the deep colour by how far down it is: nothing at the depth's top and
+// above, the most at its bottom and below, eased, and a little less on the lit sides. Faces
+// that point up keep their colour.
+vec3 deepened(vec3 color, vec3 normal, float height) {
 	float depth = clamp((depth_top_height - height) / depth_distance, 0.0, 1.0);
-	float amount = depth * depth_strength * (1.0 - facing_up(normal));
-	return mix(vec3(1.0), depth_tint.rgb, amount);
-}
-
-// The colour of a surface in the open. The normal and the height are in world space.
-vec3 painted(vec3 base_color, vec3 normal, float height) {
-	return base_color * tone(normal) * depth_tone(normal, height);
+	float amount = smoothstep(0.0, 1.0, depth) * depth_strength;
+	amount *= (1.0 - facing_up(normal)) * mix(1.0, LIT_SIDE_DEPTH_SHARE, side_light(normal));
+	return mix(color, depth_color.rgb, amount);
 }
 
 // How much of the sun's shadow a face shows: all of it on a floor, none on a wall. Walls
-// already have their tones, and shadows drawn across them look rough.
+// already have their colours, and shadows drawn across them look rough.
 float sun_shadow_share(vec3 normal) {
 	return facing_up(normal) * sun_shadow_strength;
 }

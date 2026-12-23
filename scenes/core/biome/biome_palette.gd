@@ -13,8 +13,15 @@ func _pick(biome: BiomeConfig) -> EditableConfig:
 
 func _refresh() -> void:
 	var palette := _settings as PaletteConfig
-	Parameters.write(Parameters.FLOOR_COLOR, palette.floor_color)
-	Parameters.write(Parameters.WALL_COLOR, palette.wall_color)
+	Parameters.write(Parameters.GROUND_TOP_COLOR, palette.ground_top_color)
+	Parameters.write(Parameters.GROUND_LIT_COLOR, palette.ground_lit_color)
+	Parameters.write(Parameters.GROUND_SHADE_COLOR, palette.ground_shade_color)
+	Parameters.write(Parameters.FLOOR_TOP_COLOR, palette.floor_top_color)
+	Parameters.write(Parameters.FLOOR_LIT_COLOR, palette.floor_lit_color)
+	Parameters.write(Parameters.FLOOR_SHADE_COLOR, palette.floor_shade_color)
+	Parameters.write(Parameters.WALL_TOP_COLOR, palette.wall_top_color)
+	Parameters.write(Parameters.WALL_LIT_COLOR, palette.wall_lit_color)
+	Parameters.write(Parameters.WALL_SHADE_COLOR, palette.wall_shade_color)
 	Parameters.write(Parameters.TEE_COLOR, palette.tee_color)
 	Parameters.write(Parameters.CUP_COLOR, palette.cup_color)
 	Parameters.write(Parameters.FLAG_COLOR, palette.flag_color)

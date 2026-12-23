@@ -20,14 +20,14 @@ func before_test() -> void:
 
 func test_apply_gives_the_shaders_every_setting_of_the_depth() -> void:
 	_biome.depth.strength = 0.75
-	_biome.depth.tint = Color.RED
+	_biome.depth.color = Color.RED
 	_biome.depth.top_height = -1.5
 	_biome.depth.distance = 4.0
 
 	_depth.apply(_biome)
 
 	assert_float(Parameters.read(Parameters.DEPTH_STRENGTH)).is_equal(0.75)
-	assert_that(Parameters.read(Parameters.DEPTH_TINT)).is_equal(Color.RED)
+	assert_that(Parameters.read(Parameters.DEPTH_COLOR)).is_equal(Color.RED)
 	assert_float(Parameters.read(Parameters.DEPTH_TOP_HEIGHT)).is_equal(-1.5)
 	assert_float(Parameters.read(Parameters.DEPTH_DISTANCE)).is_equal(4.0)
 
