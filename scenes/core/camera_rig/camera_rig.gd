@@ -2,16 +2,29 @@ class_name CameraRig
 extends Node3D
 ## The raised isometric camera: it stands at the centre of the hole and frames the whole of it
 ## inside the safe area of the screen, the same at every angle. Its CameraPivot turns the
-## view as its TurnDrag is dragged with a double press, anywhere on screen. It never moves by
-## itself. SCN-02, SCN-03, SCN-04, LVL-03, PLAT-07, DBG-01, ARC-06.
+## view as its TurnDrag is dragged with a double press, anywhere on screen. Told to, it zooms
+## in, easing: the view leaves the middle of the hole for its subject, the ball, and keeps it
+## in the middle of the screen while zoomed. At full zoom-out it shows the whole hole and
+## never moves by itself. SCN-02, SCN-03, SCN-04, SCN-08, LVL-03, PLAT-07, DBG-01, ARC-06.
+
+## The zoom the view is heading for changed: 1 is the whole hole (SCN-08).
+signal zoom_changed(zoom: float)
 
 ## The closest thing the camera shows. The far end comes from CameraConfig.view_depth.
 const NEAR: float = 0.05
 
 ## Angles, turning, settling and framing. Changes show at once (DBG-01).
 @export var config: CameraConfig
+## What a zoomed view centres on and follows: the ball. Without one, it zooms on the middle
+## of the hole.
+@export var subject: Node3D
 
 var _bounds: AABB
+## The settings that show the whole hole: the zoom starts from them.
+var _fit: CameraFrameSettings
+var _zoom: CameraZoom
+## The zoom last told to the listeners.
+var _told_zoom: float = 1.0
 
 @onready var _pivot: CameraPivot = %CameraPivot
 @onready var _camera: Camera3D = %Camera3D
@@ -23,6 +36,8 @@ func _ready() -> void:
 	# project screen points from where it was a tick ago.
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_pivot.config = config
+	_zoom = CameraZoom.new(config)
+	set_process(false)
 	config.changed.connect(_refresh)
 	get_viewport().size_changed.connect(_refresh)
 	_turn_drag.drag_moved.connect(_on_turn_drag_drag_moved)
@@ -30,13 +45,45 @@ func _ready() -> void:
 	_turn_drag.drag_cancelled.connect(_on_turn_drag_drag_cancelled)
 
 
-## Frames [param bounds] from the first rest view: the whole box stays on screen at every
-## angle (SCN-03, SCN-04). Called once the course is in place, with its playing bounds.
+## Eases the zoom and keeps the subject in view, on screen frames. Off at the whole hole.
+func _process(delta: float) -> void:
+	var is_easing: bool = _zoom.step(delta)
+	_apply_zoom(_zoom.ease_weight(delta))
+	var is_back: bool = is_equal_approx(_zoom.zoom, 1.0) and _pivot.position.is_zero_approx()
+	if not is_easing and is_back:
+		_pivot.position = Vector3.ZERO
+		set_process(false)
+
+
+## Frames [param bounds] from the first rest view, at full zoom-out: the whole box stays on
+## screen at every angle (SCN-03, SCN-04). Called once the course is in place, with its
+## playing bounds.
 func frame(bounds: AABB) -> void:
 	_bounds = bounds
 	position = bounds.get_center()
 	_pivot.reset()
+	_zoom.reset(false)
 	_refresh()
+	_tell_zoom()
+
+
+## Zooms by [param factor], above 1 to zoom in. The view eases there, and may pass either end
+## of the zoom a little until [method settle_zoom] (SCN-08).
+func zoom_by(factor: float) -> void:
+	_zoom.zoom_by(factor)
+	_follow_zoom()
+
+
+## Brings a zoom that passed an end back to it, as when the fingers of a pinch lift (SCN-08).
+func settle_zoom() -> void:
+	_zoom.settle()
+	_follow_zoom()
+
+
+## Eases back to the whole hole (SCN-08).
+func reset_zoom() -> void:
+	_zoom.reset()
+	_follow_zoom()
 
 
 ## Returns the screen the hole is framed on, with the part it must stay in (PLAT-07).
@@ -57,14 +104,49 @@ func _on_turn_drag_drag_cancelled(_drag: DragData) -> void:
 	_pivot.release(0.0)
 
 
+## Starts easing to the zoom's new target, and tells it.
+func _follow_zoom() -> void:
+	set_process(_fit != null)
+	_tell_zoom()
+
+
+## Says the zoom the view is heading for, between its ends, when it changed.
+func _tell_zoom() -> void:
+	var heading_for: float = clampf(_zoom.target_zoom, 1.0, config.zoom_max)
+	if is_equal_approx(heading_for, _told_zoom):
+		return
+	_told_zoom = heading_for
+	zoom_changed.emit(heading_for)
+
+
+## Shows the hole as large as the zoom says. Zoomed in, the pivot leaves the middle of the
+## hole for the subject, so the view centres on it and a turn goes around it. The pivot
+## covers [param weight] of the way there, from 0 to 1: eased, the view glides after a
+## subject that rolls, or one put back on the tee, and never jumps.
+func _apply_zoom(weight: float = 1.0) -> void:
+	var shown: float = 1.0 / _zoom.zoom
+	_camera.size = _fit.size * shown
+	_camera.h_offset = _fit.offset.x * shown
+	_camera.v_offset = _fit.offset.y * shown
+	var to_subject := Vector3.ZERO
+	if subject:
+		# Where the subject is drawn, between two physics ticks.
+		to_subject = subject.get_global_transform_interpolated().origin - global_position
+	_pivot.position = _pivot.position.lerp(to_subject * _zoom.centring, weight)
+	# Half the depth back from the middle of the hole, wherever the pivot stands, so the
+	# camera sees the same depth of the hole at every zoom.
+	_camera.position.z = config.view_depth / 2.0 - _pivot.position.dot(_pivot.basis.z)
+
+
 func _refresh() -> void:
 	if not _bounds.has_surface():
 		return
-	var settings: CameraFrameSettings = CameraFrameSettings.to_fit_bounds(
+	_fit = CameraFrameSettings.to_fit_bounds(
 		_bounds, deg_to_rad(config.elevation_degrees), _device_screen(), config.frame_margin
 	)
-	settings.apply_to(_camera)
+	_fit.apply_to(_camera)
 	_camera.near = NEAR
 	_camera.far = config.view_depth
-	# Half the depth back, so the hole sits in the middle of what the camera sees.
-	_camera.position.z = config.view_depth / 2.0
+	# A closest zoom tuned below the zoom shown brings the view back inside it.
+	settle_zoom()
+	_apply_zoom()
