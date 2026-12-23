@@ -18,6 +18,7 @@ signal pointer_moved(at: Vector2, is_alternate: bool)
 signal pointer_released
 ## The picked piece is asked to turn a quarter turn.
 signal rotate_requested
+signal save_requested
 signal undo_requested
 signal redo_requested
 ## The person asked to leave what is open: a window, a play-test, or the editor itself.
@@ -75,6 +76,8 @@ func _read_button(button: InputEventMouseButton) -> void:
 func _read_key(key: InputEventKey) -> bool:
 	var has_command: bool = key.is_command_or_control_pressed()
 	match key.keycode:
+		KEY_S when has_command:
+			save_requested.emit()
 		KEY_Z when has_command and key.shift_pressed:
 			redo_requested.emit()
 		KEY_Y when has_command:

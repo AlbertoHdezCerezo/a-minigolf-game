@@ -14,6 +14,7 @@ func before_test() -> void:
 	_loop = auto_free(EDITOR.instantiate())
 	# The test run keeps its window.
 	_loop.window_size = Vector2i.ZERO
+	_loop.store = LevelStore.new(SAVED)
 	# The pencil's favourites are the test's own too, never the person's.
 	for tool: LevelEditorTool in _loop.tools:
 		if tool is LevelEditorPencilTool:
@@ -26,6 +27,13 @@ func before_test() -> void:
 		func(outcome: StringName, _data: Dictionary) -> void: _outcomes.append(outcome)
 	)
 	_loop.controller.enabled = true
+
+
+func after_test() -> void:
+	if DirAccess.dir_exists_absolute(SAVED):
+		for file: String in DirAccess.get_files_at(SAVED):
+			DirAccess.remove_absolute(SAVED.path_join(file))
+		DirAccess.remove_absolute(SAVED)
 
 
 func test_it_opens_the_level_of_its_file() -> void:
@@ -218,6 +226,51 @@ func test_a_drag_of_the_ground_tool_leaves_the_ground_out_and_marks_the_cells() 
 	assert_int(_hud().overlay.get_selection().size()).is_equal(0)
 
 
+func test_saving_writes_the_level_under_its_name_and_marks_it_saved() -> void:
+	_loop.start()
+	_hud().name_changed.emit("My first hole")
+	assert_bool(_loop.session.history.is_saved()).is_false()
+
+	_key(KEY_S, true, false)
+
+	var file: LevelFile = LevelFile.read(SAVED + "/my_first_hole.json")
+	assert_str(file.level.name).is_equal("My first hole")
+	assert_bool(_loop.session.history.is_saved()).is_true()
+	assert_int(_hud().get_node("Issues").get_child_count()).is_equal(0)
+	_hud().undo_requested.emit()
+	assert_str(_loop.session.level.name).is_equal("First tiles")
+
+
+func test_a_level_saved_with_issues_lists_them_until_they_are_fixed() -> void:
+	var level := LevelData.new()
+	level.name = "Broken"
+	level.set_tile(0, Vector2i(0, 0), LevelTile.new(&"tee"))
+	level.set_tile(0, Vector2i(3, 0), LevelTile.new(&"floor"))
+	_loop.start({LevelEditorLoop.LEVEL: level})
+
+	_hud().save_requested.emit()
+
+	assert_bool(FileAccess.file_exists(SAVED + "/broken.json")).is_true()
+	assert_array(_issue_kinds()).is_equal([LevelIssue.NO_CUP, LevelIssue.CUT_OFF])
+	assert_int(_shown_issues()).is_equal(2)
+
+	_hud().issue_picked.emit(1)
+	assert_int(_hud().overlay.get_marks().size()).is_equal(1)
+	assert_str(_hud().overlay.get_note()).is_equal(_loop.issues[1].message)
+
+	var edit: LevelEdit = _loop.session.begin("Fix")
+	edit.set_tile(0, Vector2i(1, 0), LevelTile.new(&"floor"))
+	edit.set_tile(0, Vector2i(2, 0), LevelTile.new(&"floor"))
+	await get_tree().process_frame
+	assert_array(_issue_kinds()).is_equal([LevelIssue.NO_CUP])
+	assert_int(_hud().overlay.get_marks().size()).is_equal(0)
+
+	edit.set_tile(0, Vector2i(3, 0), LevelTile.new(&"cup"))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_int(_shown_issues()).is_equal(0)
+
+
 func test_escape_calls_off_a_drag_before_it_leaves_the_editor() -> void:
 	_loop.start({LevelEditorLoop.LEVEL: LevelData.new()})
 	_pointer(Vector2i(0, 0), true)
@@ -263,6 +316,22 @@ func _release() -> void:
 	button.button_index = MOUSE_BUTTON_LEFT
 	button.pressed = false
 	get_viewport().push_input(button, true)
+
+
+func _issue_kinds() -> Array[StringName]:
+	var kinds: Array[StringName] = []
+	for issue: LevelIssue in _loop.issues:
+		kinds.append(issue.kind)
+	return kinds
+
+
+## How many issues the HUD lists.
+func _shown_issues() -> int:
+	var shown: int = 0
+	for child: Node in _hud().get_node("Issues").get_children():
+		if not child.is_queued_for_deletion() and String(child.name).begins_with("Issue"):
+			shown += 1
+	return shown
 
 
 func _hud() -> LevelEditorHud:
