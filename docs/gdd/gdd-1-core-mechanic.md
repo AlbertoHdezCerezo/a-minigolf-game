@@ -110,11 +110,11 @@ The camera looks down at the hole with no perspective: parallel lines stay paral
 
 #### SCN-03 · Fixed camera framing the whole hole
 
-The camera does not move by itself during play. It does not follow the ball, and it always frames all the playing surfaces of the hole on the portrait screen, as required by LVL-03. The blocks under them may fade out of frame (SCN-06).
+The camera does not move by itself during play. At full zoom-out, the view a hole starts in, it does not follow the ball, and it frames all the playing surfaces of the hole on the portrait screen, as required by LVL-03. Only the player moves it: by turning the view (SCN-04) or zooming it (SCN-08). A zoomed view stays on the ball. The blocks under them may fade out of frame (SCN-06).
 
 #### SCN-04 · Rotating the view
 
-The player can rotate the view around the hole to see it from another side. The camera turns around the hole's vertical axis, and the hole itself never moves. The whole hole stays framed at every angle.
+The player can rotate the view around the hole to see it from another side. The camera turns around the hole's vertical axis, and the hole itself never moves. At full zoom-out, the whole hole stays framed at every angle.
 
 - The player rotates the view with a double press and drag, anywhere on screen: press, let go, press again and drag. A single drag is always a shot, so the two never mix.
 - While dragging, the view follows the pointer freely, to any angle, as if the player were turning the hole by hand.
@@ -131,6 +131,17 @@ Below the lowest deck, the blocks fade into the sky behind them, as in IsoPutt (
 #### SCN-07 · Ball always visible
 
 When part of the hole stands between the ball and the camera, a circle around the ball makes that part see-through, with a thin ring marking its edge: an occlusion cutout. The player always sees the ball: at rest, rolling, or while turning the view. Only surfaces in front of the ball are cut; their shadows stay whole. A ball in the cup is the exception: the circle closes, and works again when the ball leaves the cup.
+
+#### SCN-08 · Zooming the view
+
+The player can zoom the view in to look at the ball and what is around it more closely, and back out.
+
+- The player zooms with a pinch of two fingers: spreading them zooms in, closing them zooms out. On desktop and the web, the mouse wheel, a pinch on the trackpad and a scroll on it do the same.
+- The zoom centres on the ball, wherever the fingers are. As the view zooms in, it glides from the middle of the hole to the ball; zoomed in, the ball stays in the middle of the screen, also while it rolls.
+- The zoom goes from the whole hole, shown as 100%, to a closest view. At 100% the hole is centred again.
+- The zoom is eased, never a jump. A pinch can pass either end a little, and the view springs back when the fingers lift.
+- A pinch never shoots: a second finger cancels the shot being aimed, and no shot fires when the pinch ends, even if a finger is put down again (SHOT-01). A quick tap of two fingers that do not move is still a reset (FLOW-03).
+- Turning the view (SCN-04) keeps the zoom, and turns around the ball. A reset returns to the whole hole.
 
 ### 2.4 · Player mechanics
 
@@ -282,6 +293,13 @@ A small pill in the top left corner of the screen shows the shots taken and the 
 - **Waiting.** Until the first shot, the time is faint.
 - **Holed.** When the ball is holed, a mark takes the place of the shot icon.
 
+#### HUD-02 · Zoom level
+
+While the view is zoomed in (SCN-08), the zoom shows as a percentage, such as `150%`, right of the pill and outside it.
+
+- **Quiet.** It has no glass of its own: only the number, in the pill's ink and font. At 100% it fades away, so the HUD is only the pill until the player zooms.
+- **Numbers.** Its digits change like the pill's: the ones that change slide, the others stay. The number moves in steps, so it rolls instead of flickering during a pinch.
+
 ## 3 · Art direction
 
 ### 3.1 · Inspiration and references
@@ -340,7 +358,7 @@ Sources: [IsoPutt](https://nightowl.games/isoputt/) · [Ball Trails in IsoPutt](
 | Palette | Biomes made of small palettes of flat, vibrant colours that evoke a place, on a neutral base with one strong accent. | REF-01, REF-02 | 3.2 |
 | Light | Colour comes first. Light is painted with authored tones; the sun only casts shadows. | REF-01, REF-02 | ART-01 |
 | Atmosphere | Soft fog and light for depth, and a background in the same spirit as the hole. | REF-02 | SCN-05, SCN-06, ART-01 |
-| Camera | A fixed axonometric view where every screen is worth framing, rotating in 90° steps. | REF-01 | SCN-02 to SCN-04 |
+| Camera | A fixed axonometric view where every screen is worth framing, rotating in 90° steps. | REF-01 | SCN-02 to SCN-04, SCN-08 |
 | Feedback and sound | Every interaction answered with sound and clear feedback, over a soft ambience. | REF-01, REF-02 | BALL-06, BALL-09 |
 | Trail | The ball's path marked on the hole without cluttering it. | REF-03 | BALL-08 |
 | Levels | Hand-built blocks now; modular tiles when we design real levels. | REF-03 | LVL-05 |
@@ -598,10 +616,10 @@ func get_display_name() -> String:
 | `ContactSound`, `MaterialContactSoundTones` | a recording with its volume, pitch and pace; the tones of a contact and the contact speeds that pick among them | `ContactSoundPlayer`, the sound channels |
 | `ShotConfig` | cancel and max-power distances, power curve, maximum speed, dive time | `ShotController`, `ShotHud` |
 | `ShotHudConfig` | colour, widths, dashes, arrow, arc, opacities, fades, arming blend, arrow pop, wave, hit pop | `ShotHud` and its parts |
-| `CameraConfig` | elevation, start angle, turning, settling, flick, margin, view depth | `CameraRig` |
+| `CameraConfig` | elevation, start angle, turning, settling, flick, margin, view depth, closest zoom, zoom easing and overshoot, the zoom the ball is centred by | `CameraRig` |
 | `BiomeConfig` | five small configs: `SkyConfig`, `AmbientConfig`, `DepthConfig`, `PaletteConfig`, `FogConfig` | `Biome` |
 | `LevelEnvironmentConfig` | two small configs: `SunConfig` (direction, height, strength and softness of the shadows) and `WindConfig` (direction, strength) | `LevelEnvironment` |
-| `InputConfig` | double-press time and distance, touch size, velocity window | `DragInputRouter`, `Draggable3D` |
+| `InputConfig` | double-press time and distance, touch size, velocity window, tap time and distance, wheel zoom step and pace | `DragInputRouter`, `TapDetector`, `PinchDetector`, `Draggable3D` |
 | `OcclusionCutoutConfig` | radius, fade time and curve, ring and glow of the cutout | `OcclusionCutout` |
 | `TrajectoryPreviewConfig` | not built yet (DBG-03): on or off, how much to show, the line's look | `TrajectoryPreview` |
 
@@ -697,7 +715,7 @@ extends Node3D
 
 #### ARC-06 · Camera rig
 
-The raised isometric camera (SCN-02 to SCN-04, PLAT-07). It frames the whole hole, turns when the player double-presses and drags, and settles on the nearest 90° view.
+The raised isometric camera (SCN-02 to SCN-04, SCN-08, PLAT-07). It frames the whole hole, turns when the player double-presses and drags, settles on the nearest 90° view, and zooms when it is told to.
 
 ```
 CameraRig (Node3D)                   camera_rig.gd: at the hole's centre, frames it
@@ -728,6 +746,8 @@ static func nearest_rest_yaw(yaw: float, first: float) -> float:
 - **Two jobs, two nodes.** The rig stands at the hole's centre and frames it; the pivot holds both angles, the turn around the vertical axis and the tilt. The pivot turns first and tilts second, so turning never disturbs the tilt.
 - **Same zoom at every angle.** `CameraFrameSettings` (in `utils/scripts/`) finds the orthographic size and offset that fit the hole's bounds over a full turn, so the ball and the HUD keep the same size on screen in every view. On phones, the hole is fitted inside the safe area, which `DeviceScreen` (in `utils/scripts/`) reports.
 - **Turning.** The view follows the pointer directly while dragging; the drag direction "grabs the hole". On release it eases to the nearest of the four views; a flick goes one view further, never more (SCN-04).
+- **Zoom.** `CameraRig.zoom_by(factor)` zooms in or out; `settle_zoom()` brings a zoom that passed an end back to it; `reset_zoom()` eases back to the whole hole, and `zoom_changed(zoom)` says the zoom the view is heading for (SCN-08). Zooming in divides the camera's size, and the pivot leaves the middle of the hole for the rig's `subject`, the ball, which `Level` gives it. Zoomed in, the pivot glides to the ball on every screen frame, with the easing of the zoom, so the view follows a ball that rolls, never jumps when the ball is put back on the tee, and a turn goes around it. The camera slides back along its own axis by as much as the pivot moved along it, so it sees the same depth of the hole at every zoom.
+- **The zoom's maths is plain code.** `CameraZoom` holds the zoom and its target and eases one to the other: `zoom_by`, `settle`, `reset`, `step(delta)`. It eases how many metres the screen shows rather than the zoom itself, so the hole grows at an even pace, and the easing is exponential, the same at any frame rate. Its `centring` says how much the view has left the middle of the hole: nothing at 100%, all of it from `CameraConfig.zoom_centred_at` on, smooth in between; `ease_weight(delta)` is the share of the way an easing covers in a frame, which the rig uses for the pivot too. The closest zoom, the easing time and how far a pinch may pass an end are in `CameraConfig` too.
 - **A tight depth.** The camera sees only `CameraConfig.view_depth` metres, centred on the hole: the sun's shadows band when it sees much deeper.
 - **Not interpolated.** The rig turns on screen frames, so physics interpolation is off for it: an interpolated camera would project screen points from where it was a tick ago.
 - **Projection for the shot.** `ScreenProjection.screen_to_world(camera, point, height)` (in `utils/scripts/`) finds where a screen point lands on a horizontal plane, used to measure the pull (ARC-12); `world_to_screen` goes the other way. Neither needs the rig, only its camera.
@@ -914,11 +934,13 @@ func set_shooting_enabled(is_enabled: bool) -> void   # off: no pull-back aims o
 
 #### ARC-11 · Input: router and draggables
 
-One input layer turns mouse and touch into the same gestures (SHOT-01, SCN-04, FLOW-03). Nothing in it knows about golf: the drags are a library, `lib/drag_input/`, and the tap detector lives in `utils/`. A loop's controller holds its router and tap detector (ARC-17), so they take input only while that loop has the focus.
+One input layer turns mouse and touch into the same gestures (SHOT-01, SCN-04, SCN-08, FLOW-03). Nothing in it knows about golf: the drags are a library, `lib/drag_input/`, and the tap and pinch detectors live in `utils/`. A loop's controller holds its router and detectors (ARC-17), so they take input only while that loop has the focus.
 
 - **One path.** Godot turns the mouse into touch events, so the router only handles touch, and the desktop runs the phone's code.
-- **Gestures.** A press and drag; a double press and drag (two presses close in time and place); a tap with two or more fingers, all lifted soon after the first went down and none moved (`InputConfig.tap_time` and `tap_distance`).
+- **Gestures.** A press and drag; a double press and drag (two presses close in time and place); a tap with two or more fingers, all lifted soon after the first went down and none moved (`InputConfig.tap_time` and `tap_distance`); a pinch of two fingers.
 - **Router and tap detector.** The `DragInputRouter` follows only the finger of the drag. A separate `TapDetector` counts fingers for taps and reports `tapped(finger_count)`. It watches touches without taking them, and the router turns it off while a drag is taken, so a shot or a turn never ends in a reset. A second finger cancels the drag and turns it back on, so a two-finger tap that starts on the ball still resets.
+- **Pinch detector.** A `PinchDetector` follows two fingers and reports `pinched(factor)` and `pinch_ended`: how much the fingers spread since the last event. A pinch starts once a finger moves past `InputConfig.tap_distance`, so a gesture is a tap or a pinch, never both. A third finger, a lost touch, losing focus or being turned off ends it. On desktop and the web, the mouse wheel, a trackpad pinch (`InputEventMagnifyGesture`) and a trackpad scroll (`InputEventPanGesture`) are each a whole short pinch, `pinched` then `pinch_ended`, and are ignored while a finger is down. A browser sends a trackpad's scroll and pinch as a burst of wheel notches, so notches closer than `InputConfig.wheel_notch_time` count for less. It watches touches without taking them, like the tap detector; the wheel and the trackpad it takes, after the UI had its turn.
+- **One finger alone drags.** The router counts the fingers down and starts a drag only for a press with no other finger down. A pinch finger lifted and put down again, with the other still down, therefore aims nothing.
 - **`Draggable`** is a node component added to whatever can be dragged. It says which gesture it answers to and where it can be grabbed. `Draggable3D` can only be grabbed within a circle around a 3D node on screen, at least `InputConfig.min_touch_size` across.
 - **The router only reads.** It turns touches into events (`drag_offered`, `drag_started`, `drag_moved`, `drag_ended`, `drag_cancelled`) and knows no draggable.
 - **Draggables connect.** A draggable is given its router (`Draggable.router`) and connects itself; without one it is never dragged. Whoever wires a part of the game hands its router to the draggables under it (`Draggable.connect_all_in`). There is no global group, so two routers never feed each other's draggables.
@@ -1060,7 +1082,8 @@ func _start(_data: Dictionary) -> void:
 LevelGameLoop (Loop)
 ├── LevelGameController (LoopController)   reset_requested
 │   ├── DragInputRouter                    feeds the shot and the turn of the view
-│   └── TapDetector
+│   ├── TapDetector
+│   └── PinchDetector
 ├── Level
 └── HudLayer (CanvasLayer)
     └── LevelGameHud                       the shots and the time (ARC-19)
@@ -1070,6 +1093,7 @@ LevelGameLoop (Loop)
 - **Ready.** When the ball comes to rest and the status is `READY`, the loop tells the ball to show its ready pulse (BALL-09). A holed or lost ball gets none, and neither does a reset, which is no rest.
 - **Holed out.** The ball comes to rest while it is in the cup. A ball that dips in and lips out leaves the cup again, and never rests there (BALL-05).
 - **Lost.** The level reports that the ball fell out (ARC-10). The loop resets the hole at once (FLOW-04).
+- **Zoom.** The loop gives the pinches of its controller's `PinchDetector` to the level's camera rig (`Level.camera_rig`), settles the zoom when a pinch ends, and gives the rig's zoom to the HUD. A reset eases the view back to the whole hole (SCN-08, HUD-02).
 - **Reset.** The loop's controller, `LevelGameController`, asks for a reset on the `reset` input action (R) or a two-finger tap. The loop puts the ball back on the tee, and the state back to `READY`.
 - **Holed.** After a short pause for the drop sound, the loop ends with `HOLED`. What comes next is the main loop's word (ARC-17). A reset during the pause calls the end off.
 - **No shot once holed.** Shooting follows the status: the loop turns it off in the level (`Level.set_shooting_enabled`) whenever the status is `HOLED`, so a pull-back during the pause cannot shoot the ball out of the cup, and on for every other status, so a reset turns it back on. The reset input and the turn of the view stay.
@@ -1283,7 +1307,7 @@ Feedback (BallFeedback)
 
 #### ARC-19 · Level game HUD
 
-The pill with the shots and the time (HUD-01). `LevelGameHud` is a `Control` on a `CanvasLayer` of the level game loop. It shows what it is told and knows nothing about the rules.
+The pill with the shots and the time (HUD-01), and the zoom beside it (HUD-02). `LevelGameHud` is a `Control` on a `CanvasLayer` of the level game loop. It shows what it is told and knows nothing about the rules.
 
 ```gdscript
 class_name LevelGameHud
@@ -1293,6 +1317,8 @@ extends Control
 func show_shots(shots: int) -> void
 func show_time(seconds: int) -> void
 func show_holed(is_holed: bool) -> void
+## Shows the zoom as a percentage, or nothing at 100%.
+func show_zoom(zoom: float) -> void
 ## Picks the ink that reads over `background`: light on a dark one, dark on a light one.
 func use_ink_for(background: Color) -> void
 ## Puts the pill in the top left corner of `safe_area`.
@@ -1303,6 +1329,7 @@ func place_in(safe_area: Rect2) -> void
 - **Ink.** The loop gives the HUD the top colour of the biome's sky, and `LevelGameHudConfig` picks the ink by how bright it is. No biome file says which ink to use.
 - **Place.** The HUD asks `DeviceScreen` for the safe area and puts the pill in its corner, again when the window changes (PLAT-07).
 - **Digits.** `RollingText` (in `utils/nodes/`) shows a text as one `RollingTextCell` per character, and only the characters that change slide. Every digit takes the width of the widest one, so the pill does not shake as the time runs.
+- **Zoom.** A `RollingText` right of the pill, in no container of the pill's, so the glass keeps its size. It shows the zoom the view is heading for, rounded to `LevelGameHudConfig.zoom_step` (`zoom_percent`), and fades in and out over `zoom_fade_time` (HUD-02). Faded out, it keeps its last number, so it never rolls down to 100% on its way out.
 - **Font.** Jost Light, in `assets/fonts/`, under the Open Font License (PLAT-09).
 - **Tuned live.** Inks, glass, margins and the slide time are in `LevelGameHudConfig` (ARC-03).
 
@@ -1413,7 +1440,7 @@ One command on the developer's Mac exports the iOS project and the Android packa
 | **Hit pop** | The burst of sharp particles round the ball when the dot hits it (ART-04). |
 | **Ready pulse** | The cue a ball shows when it is fully stopped and ready to be hit again: it pops, and an echo of it grows out and fades (ART-03). |
 | **Shot HUD** | The aiming marks around the ball during a drag: every term above. |
-| **Level game HUD** | The glass pill in the top left corner with the shots and the time of the hole (HUD-01). |
+| **Level game HUD** | The glass pill in the top left corner with the shots and the time of the hole (HUD-01), and the zoom beside it while the view is zoomed in (HUD-02). |
 
 ### A.5 · Development
 
