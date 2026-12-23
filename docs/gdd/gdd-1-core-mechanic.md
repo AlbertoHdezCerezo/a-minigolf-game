@@ -473,6 +473,7 @@ The architecture rests on a few ideas:
 - **The engine's physics, tuned.** The ball is a rigid body that Godot's physics engine moves, with the engine's settings sized for a small ball and a little code of ours for rolling resistance and the rest rule (ARC-08). Tests fire real shots at it without a screen (QA-02).
 - **Shared building blocks.** Code that knows nothing about minigolf lives in `utils/`, so later prototypes and other games can reuse it.
 - **A game of loops.** Each part of the game is a loop that knows how it starts and how it ends, and one main loop moves between them (ARC-17). The pattern lives in `lib/`.
+- **Feedback built one way.** What a thing gives back for what happens to it, its sounds and its particles, is a tree of events and channels (ARC-18). The pattern lives in `lib/`, and so do the contact sounds it plays.
 
 ![Diagram · Folders, libraries and how they depend on each other](assets/diagrams/arc-packages.svg)
 
@@ -512,6 +513,8 @@ utils/                  shared building blocks that know nothing about minigolf
 lib/                    libraries: one folder per pattern the game is built on
   loop/                 loop, game_loop, loop_controller (ARC-17)
   drag_input/           drag_input_router, draggable, draggable_3d, drag_data (ARC-11)
+  feedback/             core/ and sound/: what things give back for what happens to them (ARC-18)
+  contact_sound/        what two materials sound like in contact: sources, sounds, tones and their player (ARC-09)
 resources/core/         the .tres files: biomes/, levels/ and the configs in play
 assets/                 sounds, fonts and other files made outside Godot
 addons/                 third-party Godot add-ons, such as gdUnit4
@@ -522,7 +525,7 @@ tools/  docs/           scripts and documents, hidden from Godot with .gdignore
 - **Scenes.** A scene, its root node and its script share one name, and every script of the game lives in the folder of the scene that owns it. A feature without nodes of its own becomes a small scene. Baked course scenes are the one exception: they are data made by the baker (ARC-05), named after their level, and all use `course.gd`.
 - **Configs.** The script of a config goes with the scene it configures (`BallConfig` in `ball/`). Generic configs go in `utils/resources/`. The `.tres` files go in `resources/core/`.
 - **Utils.** Files are sorted by what they extend, with no folder per item; a shared prefix keeps a feature together (`occlusion_cutout_*`).
-- **Libraries.** A library is a pattern the game is built on, with a folder of its own under `lib/`. It knows nothing about minigolf, like `utils/`, but it shapes how the game's code is written instead of being a part to place in a scene.
+- **Libraries.** A library is a pattern the game is built on, with a folder of its own under `lib/`. It knows nothing about minigolf, like `utils/`, but it shapes how the game's code is written instead of being a part to place in a scene. A library with parts that stand apart keeps each in a folder of its own, as `lib/feedback/` does with its kinds of answer. A library may build on another, as the feedback's sound channels do on `lib/contact_sound/`.
 - **One-way dependencies.** Core uses utils and lib; utils and lib never use core or `scenes/`. A library may use utils. Core never refers to `scenes/debug/`; the debug tools wrap the game instead (ARC-15). Tests check both rules.
 - **Type names.** `*Config` for values tuned live (extends `EditableConfig`), `*Data` for data that is authored or passed around, `*Controller` for nodes that turn input into actions. Pure logic is named after what it computes (`CameraFrameSettings`).
 
@@ -550,9 +553,10 @@ func get_display_name() -> String:
 |---|---|---|
 | `BallConfig` | radius, mass, grip, gravity, rolling, bounce, rest rule, colour | `Ball` |
 | `BallTrailConfig` | width, opacity, spacing of the trail | `BallTrail` |
-| `BallBounceParticlesConfig` | speeds that start and fill a burst, sparks, shape, fan, timing | `BallBounceParticles` |
-| `BallReadyPulseConfig` | length of the cue, size and bounce of the pop, start, reach, opacity and gradient of the echo, colour | `BallReadyPulse` |
-| `ContactSound`, `MaterialContactSoundTones` | a recording with its volume, pitch and pace; the tones of a contact and the contact speeds that pick among them | `ContactSoundPlayer`, `BallAudio` |
+| `BallBounceParticlesConfig` | sparks, shape, fan, timing | `BallBounceParticlesFeedbackChannel` |
+| `FeedbackSpeeds` | the slowest speed a channel answers and the one where its answer is strongest | `FeedbackChannel` |
+| `BallReadyPulseConfig` | length of the cue, size and bounce of the pop, start, reach, opacity and gradient of the echo, colour | `BallReadyPulseFeedbackChannel` |
+| `ContactSound`, `MaterialContactSoundTones` | a recording with its volume, pitch and pace; the tones of a contact and the contact speeds that pick among them | `ContactSoundPlayer`, the sound channels |
 | `ShotConfig` | cancel and max-power distances, power curve, maximum speed, dive time | `ShotController`, `ShotHud` |
 | `ShotHudConfig` | colour, widths, dashes, arrow, arc, opacities, fades, arming blend, arrow pop, wave, hit pop | `ShotHud` and its parts |
 | `CameraConfig` | elevation, start angle, turning, settling, flick, margin, view depth | `CameraRig` |
@@ -761,11 +765,13 @@ Ball (RigidBody3D)                    ball.gd
 ├── CollisionShape3D                  the ball's sphere
 ├── Mesh (MeshInstance3D)             the white sphere, turned by the body as it rolls
 ├── Trail (BallTrail)                 the mark on the floor, with gaps over jumps (BALL-08)
-├── BounceParticles (BallBounceParticles)   sparks on wall hits (BALL-07)
-├── ReadyPulse (BallReadyPulse)       the pop and the echo of a ball ready to be hit (BALL-09)
+├── Feedback (BallFeedback)           what the ball gives back for what happens to it (ARC-18)
+│   ├── Roll                          its roll's sound (BALL-06)
+│   ├── WallHit                       its knock and its sparks (BALL-06, BALL-07)
+│   ├── Landing                       its thud (BALL-06)
+│   ├── Shot                          the putter's swing (BALL-06)
+│   └── Ready                         the pop and the echo of a ball ready to be hit (BALL-09)
 ├── ContactSoundSource                what the ball is made of, for its sounds (BALL-06)
-├── Audio (BallAudio)                 swing, roll, knock and thud (BALL-06)
-│   └── Roll, Knock, Thud, Swing      one ContactSoundPlayer each
 ├── OcclusionProbe                    tells when the ball is hidden from the camera (SCN-07)
 └── OcclusionCutout                   keeps the ball visible (SCN-07)
 ```
@@ -808,15 +814,16 @@ func shoot(velocity: Vector3) -> void:
 	shot_taken.emit(velocity)
 ```
 
-- **The parts listen.** `Ball` connects its own signals to its children in `_ready()`: wall hits make sparks, impacts make sounds; leaving the ground and landing make the gaps in the trail.
+- **The parts listen.** `Ball` connects its own signals to its children in `_ready()`: its feedback hears the wall hits, the landings and the shots, and is told every step whether the ball rolls on the ground; leaving the ground and landing make the gaps in the trail.
+- **Feedback.** `BallFeedback` is one scene that says what happens to the ball and what answers it, built on the feedback library (ARC-18). The ball knows nothing of sounds or sparks: a new answer is one more child of an event in that scene.
 - **Trail.** A ribbon laid on the floor in chunks, so only the last chunk is rebuilt as it grows. It is never cleared, so it keeps every attempt. Its colour comes from the biome palette.
-- **Particles.** A pool of three bursts of a few quads each; the impact speed sets how many sparks a burst has and how far they fly. A shader draws each spark flat to the screen and runs its whole animation from its age, which the node counts up while a burst shows: no particle system, so it looks the same on every renderer.
-- **Audio.** Sounds come from contacts between materials, built from parts in `utils/` that know nothing of a ball:
+- **Particles.** `BallBounceParticlesFeedbackChannel` is a channel of the wall hits. A pool of three bursts of a few quads each; the strength of the hit, which the channel's speeds give, sets how many sparks a burst has and how far they fly. A shader draws each spark flat to the screen and runs its whole animation from its age, which the node counts up while a burst shows: no particle system, so it looks the same on every renderer.
+- **Audio.** Sounds come from contacts between materials, built from the parts of the contact sound library, `lib/contact_sound/`, which know nothing of a ball or of feedback:
   - A `ContactSound` is one recording with its volume, pitch and pace. A `MaterialContactSoundTones` holds the tones of one kind of contact, from softest to hardest, and the contact speeds that pick among them. A `MaterialContactSounds` holds the roll, knock and thud of one pair of materials, and a `SoundMaterial` holds its pairs and a default.
   - A `ContactSoundSource`, a child of a physics body, says what the body is made of and how it moves. The ball has one; a floor or wall without one gets the ball's default sounds. A `SoundContact` pairs the moving source with the one it moves against, and tells how fast they move against each other and what that sounds like.
-  - A `ContactSoundPlayer` plays one sound at a time as a small state machine: `SILENT`, `FOLLOWING` (a continuous sound moves to the volume and pitch of the contact's strength), `CONTACT_LOST` (it plays on over the few steps the ball hops off the ground after a wall hit, then dies away) and `BURST`. The ball has one per kind of contact, so the roll and a knock sound together.
-  - `BallAudio` only routes: it finds the other body's source, asks for the pair's sounds and tells a player. The players are not positional: with a far orthographic camera, 3D distance means nothing. The drop into the cup is the ball's thud on the cup's material (ARC-05).
-- **Ready pulse.** `BallReadyPulse` runs the cue of ART-03 from one number, how far through it is: it tells the ball's shader how big to draw the ball for the pop, so the mesh the body rolls is never moved, and sizes and fades a quad whose shader draws the echo flat to the screen, over everything. `BallReadyPulseConfig` says how big the pop and the echo are at any point of the cue, so the shape of the cue is tested without a scene. `Ball.show_ready()` plays it; it stops, and the mesh is put back, when the ball leaves rest or is placed. The ball does not play it by itself: only the level game loop knows whether a ball at rest is ready, holed or lost (ARC-14).
+  - A `ContactSoundPlayer` plays one sound at a time as a small state machine: `SILENT`, `FOLLOWING` (a continuous sound moves to the volume and pitch of the contact's strength), `CONTACT_LOST` (it plays on over the few steps the ball hops off the ground after a wall hit, then dies away) and `BURST`. Each sound channel has one, so the roll and a knock sound together.
+  - The sound channels of the feedback library only route (ARC-18). A `BurstSoundFeedbackChannel` asks the two that met for their knock or their thud and tells its player to burst it; a `ContinuousSoundFeedbackChannel` follows the pair's roll for as long as it is played. The swing's channel is given its tones, since a putter is no body. The players are not positional: with a far orthographic camera, 3D distance means nothing. The drop into the cup is the ball's thud on the cup's material (ARC-05).
+- **Ready pulse.** `BallReadyPulseFeedbackChannel` is the channel of the ball being ready: played, it runs the pulse once; stopped, by a shot or a placing, it ends at once with the ball as it was. It runs the cue of ART-03 from one number, how far through it is: it tells the ball's shader how big to draw the ball for the pop, so the mesh the body rolls is never moved, and sizes and fades a quad whose shader draws the echo flat to the screen, over everything. `BallReadyPulseConfig` says how big the pop and the echo are at any point of the cue, so the shape of the cue is tested without a scene. `Ball.show_ready()` plays it; it stops, and the mesh is put back, when the ball leaves rest or is placed. The ball does not play it by itself: only the level game loop knows whether a ball at rest is ready, holed or lost (ARC-14).
 
 #### ARC-10 · Level
 
@@ -1132,6 +1139,91 @@ var enabled: bool = false
 - **The one platform branch.** A browser tab and a phone app cannot close themselves, so there `Game` leads the holed level back to itself, and the hole starts again (FLOW-02). `Game.can_close` holds that answer.
 - **No nesting.** The main loop is not a loop itself, and a loop does not hold loops. A loop shown over another one, as an options menu over a level, is left for the milestone that needs it.
 - **Inside a loop.** What happens while a loop runs is the loop's own business: a reset starts the hole again without ending the level loop.
+
+#### ARC-18 · Feedback
+
+Things in the game answer what happens to them: a ball that hits a wall knocks and throws sparks. The pattern is a library, `lib/feedback/`, so that every such answer is built the same way and a new one is a node added to a scene.
+
+```
+Feedback                    everything one thing gives back: the ball's, later a cup's or a bumper's
+└── FeedbackEvent           one thing that happens to it: a wall hit, a landing, a roll
+    └── FeedbackChannel     one answer to it: a sound, a burst of particles
+```
+
+```gdscript
+class_name FeedbackCue
+extends RefCounted
+## What happened, for whatever answers it.
+
+var subject: Node3D      # what it happened to
+var other: Object        # what was touched, for what it is made of
+var point: Vector3       # where
+var direction: Vector3   # which way: off the surface, or where the thing goes
+var speed: float         # how fast the two met
+
+
+static func from_collision(collided: Node3D, collision: Collision3D) -> FeedbackCue
+static func from_launch(launched: Node3D, velocity: Vector3) -> FeedbackCue
+```
+
+```gdscript
+class_name FeedbackEvent
+extends Node3D
+## One thing that happens. Its children are the channels that answer it.
+
+func play(feedback_cue: FeedbackCue) -> void   # it happened; every step, for what lasts
+func stop() -> void                            # it is over: ends what still plays
+```
+
+```gdscript
+class_name FeedbackChannel
+extends Node3D
+## One answer. It knows how to play it, not when.
+
+@export var speeds: FeedbackSpeeds   # empty: every cue, at full strength
+
+func play(feedback_cue: FeedbackCue) -> void
+func stop() -> void
+
+func _play(_feedback_cue: FeedbackCue, _strength: float) -> void   # each channel writes its own
+func _stop() -> void                                               # for an answer that can be ended
+```
+
+```gdscript
+class_name BallFeedback
+extends Feedback
+## What the ball gives back: the game's words for what happens to it.
+
+func hit_wall(collision: Collision3D) -> void
+func land(collision: Collision3D) -> void
+func shoot(velocity: Vector3) -> void
+func roll_on(ground: Object) -> void
+func leave_ground() -> void
+func become_ready() -> void
+func stop_being_ready() -> void
+```
+
+```
+Feedback (BallFeedback)
+├── Roll      └── Sound       ContinuousSoundFeedbackChannel
+├── WallHit   ├── Sound       BurstSoundFeedbackChannel            sound = KNOCK
+│             └── Particles   BallBounceParticlesFeedbackChannel   speeds, config
+├── Landing   └── Sound       BurstSoundFeedbackChannel            sound = THUD
+├── Shot      └── Sound       BurstSoundFeedbackChannel            tones = the swing's
+└── Ready     └── ReadyPulse  BallReadyPulseFeedbackChannel        config
+```
+
+- **What feedback is.** An answer to something that happens to a thing, that shows or sounds and changes nothing in the game: a sound, a burst of particles, a pulse, a flash, later a rumble or a shake. Every such answer is a channel under the thing's `Feedback`, and the thing itself holds no effect nodes and plays none: it only says what happened. What shows a state for as long as it holds and takes part in play, as the shot HUD does while the player aims, is not feedback.
+- **Three levels.** A feedback, its events, their channels, and nothing else in that tree: a child of the wrong kind is reported as an error.
+- **The game says what happens.** A feedback of the game, such as `BallFeedback`, extends `Feedback` with one method per event, in the game's words, and turns what it is given into a cue. An event does not say when it happens; it says what answers it.
+- **One cue for every channel.** To what, against what, where, which way and how fast. Each channel takes what it needs. The cue carries its subject, so no channel is wired to the thing it speaks for.
+- **One verb.** A channel is played. One that answers once plays once; one whose answer lasts, as a roll's sound, is played every step. `stop` ends an answer still playing, in the channel's own way: the roll's sound dies away, the ready pulse is cut at once. It does nothing to an answer that is over.
+- **A channel knows how, not when.** Whether a cue is fast enough, and how strong the answer is from 0 to 1, come from the channel's `FeedbackSpeeds`, set in the scene: its base decides, and the channel only plays at the strength it is given. So a soft touch can knock without throwing sparks (BALL-07). The sound channels take no speeds: how loud a speed is depends on the two materials, which the contact sounds say (ARC-09).
+- **Channels are named for how they play.** `BurstSoundFeedbackChannel`, `ContinuousSoundFeedbackChannel`: the library's names say how an answer plays, and the game's event names say what happened. A channel is set up in the scene by its parameters; a thing needs no sound script of its own.
+- **Long names, no doubt.** Every channel class ends in `FeedbackChannel`, and code says `feedback_cue`, `feedback_channel` and `feedback_event` in full.
+- **One folder per kind of answer.** `core/` holds the three levels, the cue and the speeds, and knows no kind of answer. `sound/` holds the two sound channels, which play the contact sounds of `lib/contact_sound/`. A kind depends on the core only, never on another kind.
+- **The looks are the game's.** What a burst of particles or a pulse looks like is not the library's: the ball's sparks and its ready pulse are channels in the ball's folder that extend `FeedbackChannel` and draw (ARC-09). What such a channel needs of its thing beyond the cue, as the pulse needs the ball's mesh, its feedback hands it.
+- **Later kinds.** A rumble on a phone or a shake of the view would be one more folder and one more channel, added to the events that want it.
 
 ### 4.3 · Conventions and quality
 
