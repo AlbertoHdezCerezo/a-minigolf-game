@@ -1,0 +1,66 @@
+class_name LevelGameHudConfig
+extends EditableConfig
+## The look of the level game HUD: its inks, its glass, its place on the screen and how its
+## digits change, read by LevelGameHud. Sizes are in pixels of the game's viewport. HUD-01,
+## ART-01.
+
+@export_group("Ink")
+## Colour of the icons and the numbers over a dark background.
+@export var light_ink: Color = Color.WHITE
+## Colour of the icons and the numbers over a light background.
+@export var dark_ink: Color = Color("#23283F")
+## Colour of the holed mark over a dark background.
+@export var light_accent: Color = Color("#FF7A52")
+## Colour of the holed mark over a light background.
+@export var dark_accent: Color = Color("#A64B00")
+## A background brighter than this gets the dark ink.
+@export_range(0.0, 1.0, 0.01) var light_background_luminance: float = 0.5
+## Opacity of the line between the shots and the time.
+@export_range(0.0, 1.0, 0.01) var divider_opacity: float = 0.22
+## Opacity of the clock icon, so the numbers stand out next to it.
+@export_range(0.0, 1.0, 0.01) var clock_opacity: float = 0.75
+## Opacity of the time while it waits for the first shot.
+@export_range(0.0, 1.0, 0.01) var waiting_time_opacity: float = 0.6
+
+@export_group("Glass")
+## How much the pill blurs what is behind it: 0 is clear glass. Each step doubles the blur.
+@export_range(0.0, 6.0, 0.1) var blur: float = 3.0
+## How vivid the colours behind the pill are: 1 leaves them as they are.
+@export_range(0.0, 3.0, 0.05) var saturation: float = 1.8
+## How much the glass is tinted, with the ink it does not write in.
+@export_range(0.0, 1.0, 0.01) var tint_opacity: float = 0.04
+## Opacity of the hairline around the pill, in the ink's colour.
+@export_range(0.0, 1.0, 0.01) var rim_opacity: float = 0.35
+## Width of the hairline around the pill.
+@export_range(0.0, 4.0, 0.1, "suffix:px") var rim_width: float = 1.0
+
+@export_group("Place")
+## Space between the pill and the left edge of the safe area, and the least space between the
+## pill and the top of the screen.
+@export_range(0.0, 64.0, 1.0, "suffix:px") var margin: float = 16.0
+## Space between the pill and the top of the safe area, under a Dynamic Island.
+@export_range(0.0, 64.0, 1.0, "suffix:px") var safe_area_gap: float = 4.0
+
+@export_group("Digits")
+## Time a digit takes to change: the old one slides up and out, the new one in from below.
+## Under a second, so a second of the time lands before the next one comes.
+@export_range(0.0, 0.9, 0.01, "suffix:s") var slide_time: float = 0.5
+
+
+## Returns the colour to write in over [param background].
+func ink_on(background: Color) -> Color:
+	return dark_ink if _is_light(background) else light_ink
+
+
+## Returns the colour of the holed mark over [param background].
+func accent_on(background: Color) -> Color:
+	return dark_accent if _is_light(background) else light_accent
+
+
+## Returns the tint of the glass over [param background]: the ink not written in, faint.
+func tint_on(background: Color) -> Color:
+	return Color(light_ink if _is_light(background) else dark_ink, tint_opacity)
+
+
+func _is_light(background: Color) -> bool:
+	return background.get_luminance() > light_background_luminance

@@ -1,0 +1,6 @@
+[gd_resource type="Resource" script_class="LevelGameHudConfig" format=3]
+
+[ext_resource type="Script" path="res://scenes/core/level_game_hud/level_game_hud_config.gd" id="1_config"]
+
+[resource]
+script = ExtResource("1_config")
