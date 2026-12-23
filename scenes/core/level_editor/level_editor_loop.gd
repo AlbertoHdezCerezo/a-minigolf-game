@@ -34,6 +34,8 @@ var tools: Array[LevelEditorTool] = [
 var documents: LevelEditorDocuments = LevelEditorDocuments.new(session)
 ## The editor's biomes: the level's, and the person's own.
 var biomes: LevelEditorBiomes = LevelEditorBiomes.new(session)
+## The editor in words: what the console runs, on the same history as the tools.
+var commands: LevelCommandLine = LevelCommandLine.new(session)
 ## What is wrong with the level, as last checked: empty when it can be played.
 var issues: Array[LevelIssue] = []
 ## The tool the pointer works with.
@@ -58,6 +60,7 @@ var _hovered: Variant = null
 @onready var _play_test: LevelEditorPlayTest = %LevelEditorPlayTest
 @onready var _levels: LevelEditorLevelsWindow = %LevelEditorLevelsWindow
 @onready var _biome_panel: LevelEditorBiomePanel = %LevelEditorBiomePanel
+@onready var _console: LevelEditorConsole = %LevelEditorConsole
 
 
 func _ready() -> void:
@@ -99,6 +102,12 @@ func _ready() -> void:
 	_biome_panel.closed.connect(_on_biome_panel_closed)
 	_biome_panel.changed.connect(_refresh_view_controls)
 	documents.show_in(_levels)
+	commands.store = documents.store
+	commands.biomes = biomes.library
+	commands.level_opened.connect(func(_path: String) -> void: documents.path = commands.path)
+	commands.level_saved.connect(func(_path: String) -> void: documents.path = commands.path)
+	_console.line_entered.connect(_on_console_line_entered)
+	_controller.console_requested.connect(_console.toggle_console)
 	_biome_panel.reparent(_hud.biome_editor_slot, false)
 	documents.window_shown.connect(_on_levels_shown)
 	_levels.closed.connect(func() -> void: _controller.is_behind_window = false)
@@ -203,6 +212,7 @@ func play() -> bool:
 	if not issues.is_empty():
 		return false
 	_hud.show_playing(true, _shade_round_the_phone())
+	_console.close_console()
 	_view.visible = false
 	var phone: Rect2 = _view.phone_rect(_hud.size, 1.0)
 	_hud.phone_frame.phone = phone
@@ -318,6 +328,7 @@ func _refresh_view_controls() -> void:
 	if biome != null and biome.sky != null:
 		_hud.show_over(biome.sky.center_color)
 		_view.show_grid_over(biome.sky.center_color, _hud.ink)
+		_console.theme = _hud.theme
 
 
 ## The picked tool's marked cells are drawn again, once, at the end of the frame: a drag
@@ -494,6 +505,11 @@ func _on_pointer_released() -> void:
 		_is_pressing = false
 		active_tool.release()
 		_marks_changed()
+
+
+func _on_console_line_entered(line: String) -> void:
+	commands.path = documents.path
+	_console.show_reply(commands.run(line))
 
 
 func _on_size_changed() -> void:

@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://scenes/core/level_editor/level_editor_play_test.gd" id="5_play"]
 [ext_resource type="Script" path="res://scenes/core/level_editor/level_editor_levels_window.gd" id="6_levels"]
 [ext_resource type="Script" path="res://scenes/core/level_editor/level_editor_biome_panel.gd" id="7_biome"]
+[ext_resource type="Script" path="res://scenes/core/level_editor/level_editor_console.gd" id="8_console"]
 
 [node name="LevelEditorLoop" type="Node" node_paths=PackedStringArray("controller")]
 script = ExtResource("1_loop")
@@ -39,6 +40,22 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("4_hud")
+
+[node name="LevelEditorConsole" type="BoxContainer" parent="Interface"]
+unique_name_in_owner = true
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -324.0
+offset_top = -78.0
+offset_right = -24.0
+offset_bottom = -24.0
+grow_horizontal = 0
+grow_vertical = 0
+vertical = true
+script = ExtResource("8_console")
 
 [node name="LevelEditorBiomePanel" type="MarginContainer" parent="Interface"]
 unique_name_in_owner = true
