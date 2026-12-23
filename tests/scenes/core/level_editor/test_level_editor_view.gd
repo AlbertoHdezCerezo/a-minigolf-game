@@ -58,6 +58,13 @@ func test_the_phone_frame_is_centred_and_grows_with_the_zoom() -> void:
 	assert_float(_view.phone_rect(screen).size.y).is_equal_approx(1328.0, TOLERANCE)
 
 
+func test_a_cell_is_in_the_phone_while_its_middle_shows_inside_the_frame() -> void:
+	assert_bool(_view.is_in_phone(Vector2i(0, 0), 0)).is_true()
+	assert_bool(_view.is_in_phone(Vector2i(3, -3), 0)).is_true()
+	assert_bool(_view.is_in_phone(Vector2i(8, -8), 0)).is_false()
+	assert_bool(_view.is_in_phone(Vector2i(40, 40), 0)).is_false()
+
+
 func test_the_cell_under_a_point_is_found_on_the_active_layer() -> void:
 	var edit: LevelEdit = _session.begin("Add layers")
 	edit.add_layer(1)

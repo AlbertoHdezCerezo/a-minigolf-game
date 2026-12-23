@@ -24,6 +24,7 @@ var session: LevelEditorSession = LevelEditorSession.new(TILESET)
 var tools: Array[LevelEditorTool] = [
 	LevelEditorAreaTool.new(session),
 	LevelEditorPencilTool.new(session),
+	LevelEditorMoveTool.new(session),
 ]
 ## The tool the pointer works with.
 var active_tool: LevelEditorTool = tools[0]

@@ -179,6 +179,26 @@ func test_the_cursor_is_the_edge_under_the_pointer_in_the_pencils_edges_mode() -
 	assert_int(_hud().overlay.cursor.size()).is_equal(2)
 
 
+func test_a_drag_of_the_move_tool_slides_the_level_and_marks_what_leaves_the_phone() -> void:
+	var level := LevelData.new()
+	level.set_tile(0, Vector2i(0, 0), LevelTile.new(&"tee"))
+	level.set_tile(0, Vector2i(1, 0), LevelTile.new(&"floor"))
+	_loop.start({LevelEditorLoop.LEVEL: level})
+	_hud().tool_picked.emit(2)
+	await get_tree().process_frame
+	assert_int(_hud().overlay.get_marks().size()).is_equal(0)
+
+	_pointer(Vector2i(0, 0), true)
+	_pointer(Vector2i(30, 0))
+	_release()
+	await get_tree().process_frame
+
+	assert_str(level.tile_at(0, Vector2i(30, 0)).tile).is_equal("tee")
+	assert_int(_hud().overlay.get_marks().size()).is_equal(2)
+	assert_str(_hud().overlay.get_note()).is_equal("2 tiles are outside the phone")
+	assert_int(_hud().overlay.get_note_place()).is_equal(LevelEditorOverlay.NotePlace.BAR)
+
+
 func test_escape_calls_off_a_drag_before_it_leaves_the_editor() -> void:
 	_loop.start({LevelEditorLoop.LEVEL: LevelData.new()})
 	_pointer(Vector2i(0, 0), true)
