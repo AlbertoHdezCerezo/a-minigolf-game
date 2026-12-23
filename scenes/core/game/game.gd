@@ -34,6 +34,7 @@ var can_close: bool = not (OS.has_feature("web") or OS.has_feature("mobile"))
 
 
 func _ready() -> void:
+	Cursors.apply()
 	add_loop(TILE_HOLE, TILE_HOLE_GAME_LOOP)
 	add_loop(TOWER_STAIR, LEVEL_GAME_LOOP)
 	add_transition(TILE_HOLE, LevelGameLoop.HOLED, TOWER_STAIR)

@@ -5,7 +5,8 @@ extends Node3D
 ## fades them; each part draws and animates itself. A press shows nothing until the pull is
 ## long enough to be one, and the HUD fades out where the shot was taken. On a release the dot
 ## and its line stay solid and dive into the ball, and a pop marks the hit when the ball is
-## shot. It plays a sound when it shows and each time the pull crosses the cancel circle. A
+## shot. It plays a sound when it shows and each time the pull crosses the cancel circle, and
+## the mouse pointer is a closed hand for as long as the aim lasts. A
 ## shadow copy of each part can be drawn flat on the ground where the sun would throw it.
 ## SHOT-04, SHOT-05, SHOT-06, SHOT-07, SHOT-08, ARC-13.
 
@@ -72,6 +73,7 @@ func _process(delta: float) -> void:
 
 
 func _on_shot_aim_started(_aim: AimData) -> void:
+	Cursors.show_dragging(true)
 	# Nothing shows until the pull is long enough: a tap never flashes the HUD.
 	_is_shown = false
 	_end_dive()
@@ -100,12 +102,14 @@ func _on_shot_aim_changed(aim: AimData) -> void:
 
 
 func _on_shot_aim_cancelled() -> void:
+	Cursors.show_dragging(false)
 	_end_dive()
 	_set_opacity(_opacity)  # a dot that was diving fades with the rest from now
 	_fade_to(0.0, config.fade_out_time)
 
 
 func _on_shot_shot_released(aim: AimData) -> void:
+	Cursors.show_dragging(false)
 	if _is_shown:
 		_draw_aim(aim)
 		_released_at = _layout.pointer

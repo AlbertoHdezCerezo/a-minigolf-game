@@ -49,6 +49,10 @@ func test_the_draw_and_erase_pills_show_which_is_on_and_erase_is_red() -> void:
 	assert_bool(_tool.has_picker()).is_false()
 
 
+func test_a_tool_shows_a_cross_where_a_press_draws() -> void:
+	assert_int(_tool.pointer_shape).is_equal(Input.CURSOR_CROSS)
+
+
 func test_a_tool_without_a_piece_to_turn_or_edges_ignores_both() -> void:
 	_tool.rotate()
 

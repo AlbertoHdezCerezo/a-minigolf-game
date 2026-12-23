@@ -156,9 +156,11 @@ func _start(data: Dictionary) -> void:
 		documents.open_file(documents.store.own_copy_of(level_path))
 	if window_size != Vector2i.ZERO:
 		_take_the_window()
+	_show_pointer()
 
 
 func _end() -> void:
+	Cursors.show_over_game(Input.CURSOR_ARROW)
 	if _window_size_before != Vector2i.ZERO:
 		get_window().size = _window_size_before
 		get_window().content_scale_size = _design_size_before
@@ -217,6 +219,7 @@ func play() -> bool:
 	var phone: Rect2 = _view.phone_rect(_hud.size, 1.0)
 	_hud.phone_frame.phone = phone
 	_play_test.start(session.level, phone)
+	_show_pointer()
 	# The keyboard and the mouse are the game's now, but for the keys that stop it.
 	_controller.is_behind_game = true
 	return true
@@ -281,6 +284,8 @@ func pick_tool(index: int) -> void:
 	_hud.clear_options()
 	active_tool.add_options(_hud.options)
 	_marks_changed()
+	if is_running:
+		_show_pointer()
 
 
 ## Adds an empty layer at [param index], 0 being the bottom, and works on it.
@@ -356,6 +361,12 @@ func _refresh_marks() -> void:
 		place = LevelEditorOverlay.NotePlace.BESIDE
 	_hud.overlay.show_marks(outlines, color, note, place)
 	_refresh_selection()
+
+
+## The pointer over the level is the picked tool's; while the level is played it is the
+## game's.
+func _show_pointer() -> void:
+	Cursors.show_over_game(Input.CURSOR_ARROW if is_playing() else active_tool.pointer_shape)
 
 
 ## Shows the block the picked tool's drag covers, with the lines between its cells.
@@ -525,6 +536,7 @@ func _on_play_test_finished() -> void:
 	# The game painted its own sky: the editor's is put back.
 	_view.is_sky_round = true
 	_hud.show_playing(false)
+	_show_pointer()
 	_refresh_view_controls()
 	_controller.is_behind_game = false
 
