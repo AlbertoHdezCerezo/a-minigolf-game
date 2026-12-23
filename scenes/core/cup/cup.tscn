@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scenes/core/cup/cup.gd" id="1_cup"]
 [ext_resource type="PackedScene" path="res://scenes/core/flag/flag.tscn" id="2_flag"]
-[ext_resource type="Script" path="res://utils/nodes/contact_sound_source.gd" id="3_source"]
+[ext_resource type="Script" path="res://lib/contact_sound/contact_sound_source.gd" id="3_source"]
 [ext_resource type="Resource" path="res://resources/core/sound/materials/cup.tres" id="4_material"]
 
 [node name="Cup" type="Node3D"]

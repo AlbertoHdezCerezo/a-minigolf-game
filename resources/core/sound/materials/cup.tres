@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="SoundMaterial" format=3]
 
-[ext_resource type="Script" path="res://utils/resources/material_contact_sounds.gd" id="1_cc6vu"]
-[ext_resource type="Script" path="res://utils/resources/sound_material.gd" id="2_nqtc4"]
+[ext_resource type="Script" path="res://lib/contact_sound/material_contact_sounds.gd" id="1_cc6vu"]
+[ext_resource type="Script" path="res://lib/contact_sound/sound_material.gd" id="2_nqtc4"]
 
 [resource]
 script = ExtResource("2_nqtc4")
