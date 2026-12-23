@@ -122,6 +122,7 @@ func place_in(safe_area: Rect2) -> void:
 		maxf(safe_area.position.y + config.safe_area_gap, config.margin)
 	)
 	_place_zoom()
+	_copy_behind_the_glass()
 
 
 ## Puts the zoom right of the pill, level with its middle.
@@ -161,7 +162,6 @@ func _apply_config() -> void:
 	_time_text.slide_time = config.slide_time
 	_zoom_text.slide_time = config.slide_time
 	_fade_zoom()
-	_copy_behind_the_glass()
 	_apply_ink()
 	_place_on_screen()
 
@@ -186,7 +186,11 @@ func _on_glass_resized() -> void:
 
 
 ## Copies the screen for the glass around the pill only, not the whole screen: a full copy
-## on every frame costs a phone too much.
+## on every frame costs a phone too much. The Compatibility renderer reads the rect in the
+## screen's own pixels, counted from the screen's corner, whatever the place of the node and
+## the stretch of the window, so it is given that way. It is worked out when the pill is
+## placed, when the glass changes size and when the window does: whatever else moves or
+## scales the HUD, such as its layer, has to call this too.
 func _copy_behind_the_glass() -> void:
 	var reach: float = pow(2.0, config.blur) * BLUR_REACH
-	_behind.rect = Rect2(Vector2.ZERO, _glass.size).grow(reach)
+	_behind.rect = _glass.get_viewport_transform() * _glass.get_global_rect().grow(reach)
