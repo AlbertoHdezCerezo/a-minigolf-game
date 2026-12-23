@@ -168,6 +168,23 @@ func test_an_edit_that_leaves_the_level_as_it_was_is_empty() -> void:
 	assert_bool(edit.is_empty()).is_false()
 
 
+func test_an_edit_that_is_reset_is_as_new() -> void:
+	var edit: LevelEdit = _edit()
+	edit.set_tile(0, Vector2i(1, 0), LevelTile.new(&"floor"))
+	edit.set_name("Second")
+	edit.add_layer(1)
+
+	edit.reset()
+	edit.set_tile(0, Vector2i(2, 0), LevelTile.new(&"cup"))
+
+	assert_str(_level.name).is_equal("First")
+	assert_int(_level.layers.size()).is_equal(1)
+	edit.revert()
+	edit.apply()
+	assert_object(_level.tile_at(0, Vector2i(1, 0))).is_null()
+	assert_str(_level.tile_at(0, Vector2i(2, 0)).tile).is_equal("cup")
+
+
 func test_every_change_is_announced() -> void:
 	var edit: LevelEdit = _edit()
 

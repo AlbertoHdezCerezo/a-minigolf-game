@@ -102,12 +102,85 @@ func test_the_view_zooms_turns_and_shows_or_hides_its_grid() -> void:
 	)
 
 
+func test_a_drag_of_the_area_tool_places_tiles_where_the_pointer_goes() -> void:
+	_loop.start({LevelEditorLoop.LEVEL: LevelData.new()})
+
+	_pointer(Vector2i(0, 0), true)
+	_pointer(Vector2i(2, 1))
+	_release()
+
+	assert_int(_loop.session.level.layers[0].tiles.size()).is_equal(6)
+	assert_int(_loop.session.level.tile_at(0, Vector2i(2, 1)).walls).is_equal(
+		GridSide.EAST | GridSide.SOUTH
+	)
+	assert_str(_loop.session.history.undo_label()).is_equal("Place area")
+	assert_int(_hud().overlay.cursor.size()).is_equal(4)
+
+	# An undo asked for while the next drag is open waits: the drag is kept whole.
+	_pointer(Vector2i(0, 0), true, true)
+	_pointer(Vector2i(1, 0), false, true)
+	_key(KEY_Z, true, false)
+	_release()
+
+	assert_int(_loop.session.level.layers[0].tiles.size()).is_equal(4)
+	_key(KEY_Z, true, false)
+	_key(KEY_Z, true, false)
+	assert_int(_loop.session.level.layers[0].tiles.size()).is_equal(0)
+	assert_bool(_loop.session.history.can_undo()).is_false()
+
+	# A press whose release never came is called off by the next press.
+	_pointer(Vector2i(5, 5), true)
+	_pointer(Vector2i(6, 5))
+	_loop.controller.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	_release()
+	assert_int(_loop.session.level.layers[0].tiles.size()).is_equal(0)
+
+
+func test_escape_calls_off_a_drag_before_it_leaves_the_editor() -> void:
+	_loop.start({LevelEditorLoop.LEVEL: LevelData.new()})
+	_pointer(Vector2i(0, 0), true)
+	_pointer(Vector2i(2, 1))
+
+	_key(KEY_ESCAPE, false, false)
+	_release()
+
+	assert_int(_loop.session.level.layers[0].tiles.size()).is_equal(0)
+	assert_array(_outcomes).is_empty()
+	assert_bool(_loop.session.history.can_undo()).is_false()
+
+
 func test_leaving_ends_the_editor() -> void:
 	_loop.start()
 
 	_key(KEY_ESCAPE, false, false)
 
 	assert_array(_outcomes).is_equal([LevelEditorLoop.CLOSED])
+
+
+## Moves the pointer to the middle of [param cell] of the active layer, pressing the left
+## button there when [param is_press].
+func _pointer(cell: Vector2i, is_press: bool = false, has_shift: bool = false) -> void:
+	var view: LevelEditorView = _loop.get_node("%LevelEditorView")
+	var at: Vector2 = view.screen_position(view.cell_position(cell, _loop.session.active_layer))
+	var event: InputEventMouse
+	if is_press:
+		var button := InputEventMouseButton.new()
+		button.button_index = MOUSE_BUTTON_LEFT
+		button.pressed = true
+		event = button
+	else:
+		event = InputEventMouseMotion.new()
+	event.position = at
+	event.shift_pressed = has_shift
+	# In the viewport's own space: the window of a test run is stretched.
+	get_viewport().push_input(event, true)
+
+
+func _release() -> void:
+	var button := InputEventMouseButton.new()
+	button.button_index = MOUSE_BUTTON_LEFT
+	button.pressed = false
+	get_viewport().push_input(button, true)
 
 
 func _hud() -> LevelEditorHud:

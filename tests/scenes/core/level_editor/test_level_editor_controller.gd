@@ -18,6 +18,15 @@ func before_test() -> void:
 	_controller.undo_requested.connect(func() -> void: _asked.append("undo"))
 	_controller.redo_requested.connect(func() -> void: _asked.append("redo"))
 	_controller.close_requested.connect(func() -> void: _asked.append("close"))
+	_controller.pointer_pressed.connect(
+		func(at: Vector2, is_alternate: bool) -> void:
+			_asked.append("press %s %s" % [at, is_alternate])
+	)
+	_controller.pointer_moved.connect(
+		func(at: Vector2, is_alternate: bool) -> void:
+			_asked.append("move %s %s" % [at, is_alternate])
+	)
+	_controller.pointer_released.connect(func() -> void: _asked.append("release"))
 
 
 func test_the_wheel_zooms_in_and_out() -> void:
@@ -38,6 +47,21 @@ func test_a_drag_of_the_right_button_turns_the_view() -> void:
 		assert_array(_asked.filter(func(asked: String) -> bool: return asked.begins_with("turn")))
 		. is_equal(["turn -20"])
 	)
+
+
+func test_the_left_button_presses_moves_and_releases_the_pointer() -> void:
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = Vector2(30.0, 40.0)
+	press.shift_pressed = true
+	get_viewport().push_input(press, true)
+	var motion := InputEventMouseMotion.new()
+	motion.position = Vector2(50.0, 60.0)
+	get_viewport().push_input(motion, true)
+	_button(MOUSE_BUTTON_LEFT, false)
+
+	assert_array(_asked).is_equal(["press (30.0, 40.0) true", "move (50.0, 60.0) false", "release"])
 
 
 func test_the_shortcuts_ask_for_undo_redo_and_to_leave(

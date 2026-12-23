@@ -70,6 +70,62 @@ func test_the_ink_is_dark_over_a_light_sky_and_white_over_a_dark_one() -> void:
 	assert_bool(_hud.phone_frame.ink.is_equal_approx(LevelEditorLook.INK)).is_true()
 
 
+func test_the_tools_are_a_column_of_round_buttons_with_the_picked_one_down() -> void:
+	var picked: Array[int] = []
+	_hud.tool_picked.connect(func(index: int) -> void: picked.append(index))
+
+	_hud.show_tools(["Area", "Pencil"], ["Drag an area", "Place a tile"], 1)
+
+	assert_bool(_button("Tools/Area").is_round()).is_true()
+	assert_object(_button("Tools/Area").icon).is_not_null()
+	assert_str(_button("Tools/Area").tooltip_text).is_equal("Drag an area")
+	assert_bool(_button("Tools/Area").button_pressed).is_false()
+	assert_bool(_button("Tools/Pencil").button_pressed).is_true()
+	_button("Tools/Area").pressed.emit()
+	assert_array(picked).is_equal([0])
+
+
+func test_the_options_stand_to_the_left_of_the_picked_tool() -> void:
+	_hud.size = Vector2(1280.0, 800.0)
+	_hud.show_tools(["Area", "Pencil"], ["", ""], 1)
+	_hud.options.add_child(LevelEditorWidgets.pill("Draw"))
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	var tools: Control = _hud.get_node("Tools")
+	var picked: Control = _button("Tools/Pencil")
+	assert_float(_hud.options.position.x + _hud.options.size.x).is_equal_approx(
+		tools.position.x - LevelEditorHud.OPTIONS_GAP, 1.0
+	)
+	assert_float(_hud.options.position.y).is_equal_approx(
+		tools.position.y + picked.position.y + LevelEditorHud.OPTIONS_DROP, 1.0
+	)
+
+	_hud.clear_options()
+	assert_int(_hud.options.get_child_count()).is_equal(0)
+
+
+func test_a_whole_picker_stands_further_from_the_tools_than_a_few_options() -> void:
+	var option := Control.new()
+	option.custom_minimum_size = Vector2(40.0, 20.0)
+	_hud.options.add_child(option)
+
+	_hud.show_tools(["Area", "Pencil"], ["", ""], 1, false)
+	await await_idle_frame()
+	var beside: float = _hud.options.position.x + _hud.options.size.x
+
+	_hud.show_tools(["Area", "Pencil"], ["", ""], 1, true)
+	await await_idle_frame()
+	var as_picker: float = _hud.options.position.x + _hud.options.size.x
+
+	assert_float(beside - as_picker).is_equal(
+		LevelEditorHud.PICKER_GAP - LevelEditorHud.OPTIONS_GAP
+	)
+	assert_float(_hud.options.position.y + _hud.options.size.y * 0.5).is_equal_approx(
+		_hud.size.y * 0.5, 1.0
+	)
+
+
 func _button(path: String) -> LevelEditorButton:
 	return _hud.get_node(path)
 

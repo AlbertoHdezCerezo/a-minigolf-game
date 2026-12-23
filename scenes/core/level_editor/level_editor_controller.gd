@@ -1,14 +1,21 @@
 class_name LevelEditorController
 extends LoopController
 ## The mouse and keyboard of the level editor: it turns the wheel, a drag of the right
-## button and the editor's shortcuts into what the person asks for, and its loop decides
-## what to do. The editor is a desktop tool, so its shortcuts are read as keys with their
-## modifiers, not as actions of the game.
+## button, the left button's presses and the editor's shortcuts into what the person asks
+## for, and its loop decides what to do. The editor is a desktop tool, so its shortcuts are
+## read as keys with their modifiers, not as actions of the game.
 
 ## The view is asked to zoom: steps in when positive, out when negative.
 signal zoom_requested(steps: float)
 ## The view is asked to turn round the level by [param degrees].
 signal turn_requested(degrees: float)
+## The left button went down at [param at], a point of the viewport. [param is_alternate]
+## says Shift is held.
+signal pointer_pressed(at: Vector2, is_alternate: bool)
+## The pointer moved to [param at], with the left button down or not.
+signal pointer_moved(at: Vector2, is_alternate: bool)
+## The left button went up.
+signal pointer_released
 signal undo_requested
 signal redo_requested
 ## The person asked to leave what is open: a window, a play-test, or the editor itself.
@@ -33,6 +40,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var motion: InputEventMouseMotion = event
 		if _is_turning:
 			turn_requested.emit(-motion.relative.x * TURN_DEGREES_PER_PIXEL)
+		pointer_moved.emit(motion.position, motion.shift_pressed)
 	elif event is InputEventKey and event.is_pressed() and not event.is_echo():
 		var key: InputEventKey = event
 		if _read_key(key):
@@ -53,6 +61,10 @@ func _read_button(button: InputEventMouseButton) -> void:
 			zoom_requested.emit(-1.0)
 		MOUSE_BUTTON_RIGHT:
 			_is_turning = button.pressed
+		MOUSE_BUTTON_LEFT when button.pressed:
+			pointer_pressed.emit(button.position, button.shift_pressed)
+		MOUSE_BUTTON_LEFT:
+			pointer_released.emit()
 		_:
 			pass
 

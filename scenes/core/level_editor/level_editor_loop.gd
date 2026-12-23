@@ -20,9 +20,17 @@ const TILESET: CourseTileset = preload("res://resources/core/tilesets/course_til
 
 ## What the editor is working on.
 var session: LevelEditorSession = LevelEditorSession.new(TILESET)
+## The editor's tools, in the order of their buttons.
+var tools: Array[LevelEditorTool] = [LevelEditorAreaTool.new(session)]
+## The tool the pointer works with.
+var active_tool: LevelEditorTool = tools[0]
 
 var _window_size_before: Vector2i
 var _design_size_before: Vector2i
+var _is_pressing: bool = false
+var _are_marks_stale: bool = false
+## The point of the grid under the pointer, or null when the pointer has not been seen yet.
+var _hovered: Variant = null
 
 @onready var _view: LevelEditorView = %LevelEditorView
 @onready var _hud: LevelEditorHud = %LevelEditorHud
@@ -31,18 +39,29 @@ var _design_size_before: Vector2i
 
 func _ready() -> void:
 	_view.show_session(session)
+	for tool: LevelEditorTool in tools:
+		tool.view = _view
+	session.level_changed.connect(_marks_changed)
+	session.hidden_layers_changed.connect(_marks_changed)
+	_view.view_changed.connect(_marks_changed)
+	session.active_layer_changed.connect(_marks_changed)
 	_view.view_changed.connect(_refresh_view_controls)
 	get_viewport().size_changed.connect(_refresh_view_controls)
 	session.history.changed.connect(_refresh_history)
 	session.level_changed.connect(_refresh_layers)
 	session.active_layer_changed.connect(_refresh_layers)
+	session.active_layer_changed.connect(_refresh_cursor)
 	session.hidden_layers_changed.connect(_refresh_layers)
 	_controller.zoom_requested.connect(_view.zoom_by)
 	_controller.turn_requested.connect(_on_turn_requested)
 	_controller.undo_requested.connect(session.undo)
 	_controller.redo_requested.connect(session.redo)
-	_controller.close_requested.connect(close)
+	_controller.close_requested.connect(_on_close_requested)
 	_controller.gesture_cancelled.connect(_on_gesture_cancelled)
+	_controller.pointer_pressed.connect(_on_pointer_pressed)
+	_controller.pointer_moved.connect(_on_pointer_moved)
+	_controller.pointer_released.connect(_on_pointer_released)
+	_hud.tool_picked.connect(pick_tool)
 	_hud.undo_requested.connect(session.undo)
 	_hud.redo_requested.connect(session.redo)
 	_hud.grid_toggled.connect(func(is_shown: bool) -> void: _view.is_grid_visible = is_shown)
@@ -55,6 +74,13 @@ func _ready() -> void:
 	_refresh_history()
 	_refresh_layers()
 	_refresh_view_controls()
+	pick_tool(0)
+
+
+func _process(_delta: float) -> void:
+	if _are_marks_stale:
+		_are_marks_stale = false
+		_refresh_marks()
 
 
 func _start(data: Dictionary) -> void:
@@ -96,6 +122,22 @@ func close() -> void:
 	end(CLOSED)
 
 
+## Works with the tool at [param index] of `tools`.
+func pick_tool(index: int) -> void:
+	active_tool.cancel()
+	_is_pressing = false
+	active_tool = tools[clampi(index, 0, tools.size() - 1)]
+	var labels := PackedStringArray()
+	var hints := PackedStringArray()
+	for tool: LevelEditorTool in tools:
+		labels.append(tool.get_label())
+		hints.append(tool.get_hint())
+	_hud.show_tools(labels, hints, tools.find(active_tool), active_tool.has_picker())
+	_hud.clear_options()
+	active_tool.add_options(_hud.options)
+	_marks_changed()
+
+
 ## Adds an empty layer at [param index], 0 being the bottom, and works on it.
 func add_layer(index: int) -> void:
 	var edit: LevelEdit = session.begin("Add layer")
@@ -132,6 +174,7 @@ func _refresh_layers() -> void:
 
 
 func _refresh_view_controls() -> void:
+	_refresh_cursor()
 	_hud.show_zoom(_view.zoom)
 	_hud.phone_frame.phone = _view.phone_rect(_hud.size)
 	var biome: BiomeConfig = _view.get_biome()
@@ -140,8 +183,104 @@ func _refresh_view_controls() -> void:
 		_view.show_grid_over(biome.sky.center_color, _hud.ink)
 
 
+## The picked tool's marked cells are drawn again, once, at the end of the frame: a drag
+## changes the level many times in one.
+func _marks_changed() -> void:
+	_are_marks_stale = true
+
+
+func _refresh_marks() -> void:
+	var cells: Array[Vector3i] = active_tool.marked_cells()
+	var color: Color = active_tool.get_mark_color()
+	var note: String = active_tool.get_mark_note(cells.size())
+	var outlines: Array[PackedVector2Array] = []
+	for cell: Vector3i in cells:
+		outlines.append(_view.cell_outline(Vector2i(cell.x, cell.y), cell.z))
+	var place: LevelEditorOverlay.NotePlace = active_tool.get_mark_note_place()
+	if place == LevelEditorOverlay.NotePlace.CHIP:
+		color = _hud.ink
+	_hud.overlay.show_marks(outlines, color, note, place)
+	_refresh_selection()
+
+
+## Shows the block the picked tool's drag covers, with the lines between its cells.
+func _refresh_selection() -> void:
+	var area: Rect2i = active_tool.gesture_area
+	if not area.has_area():
+		_hud.overlay.show_selection(PackedVector2Array())
+		return
+	var layer: int = session.active_layer
+	var last: Vector2i = area.end - Vector2i.ONE
+	var north: PackedVector2Array = _view.cell_outline(area.position, layer)
+	var east: PackedVector2Array = _view.cell_outline(Vector2i(last.x, area.position.y), layer)
+	var south: PackedVector2Array = _view.cell_outline(last, layer)
+	var west: PackedVector2Array = _view.cell_outline(Vector2i(area.position.x, last.y), layer)
+	var corners := PackedVector2Array([north[0], east[1], south[2], west[3]])
+	var lines := PackedVector2Array()
+	for column: int in range(1, area.size.x):
+		var share: float = float(column) / area.size.x
+		lines.append(corners[0].lerp(corners[1], share))
+		lines.append(corners[3].lerp(corners[2], share))
+	for row: int in range(1, area.size.y):
+		var share: float = float(row) / area.size.y
+		lines.append(corners[0].lerp(corners[3], share))
+		lines.append(corners[1].lerp(corners[2], share))
+	_hud.overlay.show_selection(
+		corners, lines, active_tool.gesture_note, active_tool.is_gesture_removing
+	)
+
+
+func _refresh_cursor() -> void:
+	if _hovered is not Vector2:
+		return
+	var point: Vector2 = _hovered
+	var cell: Vector2i = LevelEditorTool.cell_of(point)
+	var side: int = active_tool.edge_under(point)
+	if side != 0:
+		_hud.overlay.cursor = _view.edge_outline(cell, session.active_layer, side)
+	else:
+		_hud.overlay.cursor = _view.cell_outline(cell, session.active_layer)
+
+
+func _on_pointer_pressed(at: Vector2, is_alternate: bool) -> void:
+	_is_pressing = true
+	# A press on the level takes the keyboard back from a text field, and calls off a
+	# gesture whose release never came.
+	get_viewport().gui_release_focus()
+	active_tool.cancel()
+	active_tool.press(_view.grid_point_at(at), is_alternate)
+	_marks_changed()
+
+
 func _on_gesture_cancelled() -> void:
+	_is_pressing = false
 	_hud.layer_stack.end_drag()
+	active_tool.cancel()
+	_marks_changed()
+
+
+func _on_pointer_moved(at: Vector2, is_alternate: bool) -> void:
+	_hovered = _view.grid_point_at(at)
+	_refresh_cursor()
+	if _is_pressing:
+		active_tool.drag(_view.grid_point_at(at), is_alternate)
+		_marks_changed()
+
+
+func _on_pointer_released() -> void:
+	if _is_pressing:
+		_is_pressing = false
+		active_tool.release()
+		_marks_changed()
+
+
+## Esc calls off the gesture in progress, or leaves the editor when there is none.
+func _on_close_requested() -> void:
+	if active_tool.is_busy():
+		_is_pressing = false
+		active_tool.cancel()
+	else:
+		close()
 
 
 func _on_turn_requested(degrees: float) -> void:
