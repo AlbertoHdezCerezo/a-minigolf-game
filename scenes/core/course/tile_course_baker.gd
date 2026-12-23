@@ -21,6 +21,7 @@ extends RefCounted
 ## How far below the lowest floor the ball counts as lost.
 const OUT_OF_BOUNDS_MARGIN: float = 0.25
 const FLOOR_MATERIAL: Material = preload("res://scenes/core/course/floor.tres")
+const GROUND_MATERIAL: Material = preload("res://scenes/core/course/ground.tres")
 const WALLS_MATERIAL: Material = preload("res://scenes/core/course/walls.tres")
 const CUP_MATERIAL: Material = preload("res://scenes/core/cup/cup.tres")
 const WALLS_PHYSICS: PhysicsMaterial = preload("res://scenes/core/course/walls_physics.tres")
@@ -66,15 +67,18 @@ func bake(level: LevelData) -> Course:
 		_add_tile(course, placement)
 	var floors: PackedVector3Array = _ground.triangles(_FLOOR)
 	var walls: PackedVector3Array = _walls.triangles(_WALLS)
-	_add_surface(
+	var ground: MeshInstance3D = _add_surface(
 		course,
 		&"Floor",
 		[floors, _ground.triangles(_GROUND), _ground.triangles(_CUP)],
-		[FLOOR_MATERIAL, FLOOR_MATERIAL, CUP_MATERIAL],
+		[FLOOR_MATERIAL, GROUND_MATERIAL, CUP_MATERIAL],
 		Course.GROUND_LAYER,
 		null
 	)
 	_add_surface(course, &"Walls", [walls], [WALLS_MATERIAL], Course.WALLS_LAYER, WALLS_PHYSICS)
+	if ground != null:
+		# Only the ball and the border walls cast a shadow: a raised deck shades nothing.
+		ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	course.playing_bounds = _bounds(floors, walls)
 	course.out_of_bounds_height = course.playing_bounds.position.y - OUT_OF_BOUNDS_MARGIN
 	return course
@@ -249,7 +253,7 @@ func _around(segment: int) -> Vector3:
 
 
 ## Adds a mesh with one surface per list of triangles, and a body with one collision shape
-## of them all. Nothing is added when there are no triangles.
+## of them all. Returns the mesh, or null when there are no triangles: nothing is added.
 func _add_surface(
 	course: Course,
 	surface_name: StringName,
@@ -257,7 +261,7 @@ func _add_surface(
 	materials: Array[Material],
 	layer: int,
 	physics: PhysicsMaterial,
-) -> void:
+) -> MeshInstance3D:
 	var mesh := ArrayMesh.new()
 	var faces := PackedVector3Array()
 	for index: int in surfaces.size():
@@ -271,7 +275,7 @@ func _add_surface(
 		mesh.surface_set_material(mesh.get_surface_count() - 1, materials[index])
 		faces.append_array(surfaces[index])
 	if faces.is_empty():
-		return
+		return null
 	var mesh_instance := MeshInstance3D.new()
 	mesh_instance.name = surface_name
 	mesh_instance.mesh = mesh
@@ -290,6 +294,7 @@ func _add_surface(
 	collision.name = &"Shape"
 	collision.shape = shape
 	body.add_child(collision)
+	return mesh_instance
 
 
 ## The box round the floors and the walls: the playing surfaces, without the ground below.

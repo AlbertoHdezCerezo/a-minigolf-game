@@ -40,6 +40,20 @@ func test_a_sun_at_0_degrees_stands_towards_plus_z() -> void:
 	assert_vector(towards).is_equal_approx(Vector3.BACK, _within())
 
 
+func test_the_sun_stands_off_the_grid_so_no_two_sides_of_a_block_match() -> void:
+	var sun: Vector3 = LevelSun.flat_direction(SunConfig.new().direction_degrees)
+	var flat_sun := Vector2(sun.x, sun.z)
+
+	# The angle between each side of a block and the sun, as the shader measures it.
+	var angles: Array[float] = []
+	for side: Vector2 in [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP]:
+		angles.append(rad_to_deg(absf(side.angle_to(flat_sun))))
+	angles.sort()
+	var steps: Array[float] = [22.5, 67.5, 112.5, 157.5]
+	for index: int in steps.size():
+		assert_float(angles[index]).is_equal_approx(steps[index], 0.001)
+
+
 func test_a_higher_sun_stands_further_up() -> void:
 	var towards: Vector3 = LevelSun.towards_sun(90.0, 30.0)
 

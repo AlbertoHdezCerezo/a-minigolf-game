@@ -10,6 +10,6 @@ uniform vec4 pole_color : source_color = vec4(1.0);
 
 void fragment() {
 	float world_height = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y;
-	vec3 color = pole_color.rgb * ambient_top_tint.rgb;
+	vec3 color = pole_color.rgb;
 	ALBEDO = into_fog(color, fog_amount(world_height), SCREEN_UV);
 }
