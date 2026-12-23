@@ -15,6 +15,8 @@ var session: LevelEditorSession
 var view: LevelEditorView
 ## Whether the tool removes in place of placing, without Shift held: its Erase option.
 var is_erasing: bool = false
+## The mouse pointer over the level while the tool is picked: a cross where a press draws.
+var pointer_shape: Input.CursorShape = Input.CURSOR_CROSS
 ## The block of cells the drag in progress covers, on the active layer, shown with its size
 ## while the pointer is down. No size when the tool's drags cover no block.
 var gesture_area: Rect2i = Rect2i()

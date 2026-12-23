@@ -133,19 +133,24 @@ func test_the_sounds_take_the_configs_volume() -> void:
 
 func test_the_hud_hides_when_the_shot_is_cancelled() -> void:
 	_pull_back(Vector3.RIGHT * 0.03)
+	assert_int(Cursors.shown).is_equal(Input.CURSOR_DRAG)
 
 	_touch.release(FINGER)
 
 	assert_bool(_hud.visible).is_false()
+	# The pointer is a closed hand only while the aim lasts.
+	assert_int(Cursors.shown).is_equal(Input.CURSOR_ARROW)
 
 
 func test_the_huds_shapes_hide_where_the_shot_was_taken() -> void:
 	var taken_at: Vector3 = _level.ball.global_position
 	_pull_back(Vector3.RIGHT * 0.3)
+	assert_int(Cursors.shown).is_equal(Input.CURSOR_DRAG)
 
 	_touch.release(FINGER)
 
 	assert_bool(_level.ball.is_at_rest).is_false()
+	assert_int(Cursors.shown).is_equal(Input.CURSOR_ARROW)
 	assert_float(_read(_part(^"CancelCircle"), &"opacity")).is_equal(0.0)
 	assert_float(_read(_part(^"DragDot"), &"opacity")).is_equal(0.0)
 	assert_vector(_hud.global_position).is_equal_approx(

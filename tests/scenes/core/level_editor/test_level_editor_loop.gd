@@ -208,7 +208,9 @@ func test_a_drag_of_the_move_tool_slides_the_level_and_marks_what_leaves_the_pho
 	level.set_tile(0, Vector2i(0, 0), LevelTile.new(&"tee"))
 	level.set_tile(0, Vector2i(1, 0), LevelTile.new(&"floor"))
 	_loop.start({LevelEditorLoop.LEVEL: level})
+	assert_int(Cursors.shown).is_equal(Input.CURSOR_CROSS)
 	_hud().tool_picked.emit(2)
+	assert_int(Cursors.shown).is_equal(Input.CURSOR_MOVE)
 	await get_tree().process_frame
 	assert_int(_hud().overlay.get_marks().size()).is_equal(0)
 
@@ -316,11 +318,13 @@ func test_play_runs_a_level_that_can_be_played_in_the_phone_until_escape() -> vo
 	view.zoom = 2.0
 
 	assert_float(Parameters.read(Parameters.SKY_ROUNDNESS)).is_equal(1.0)
+	assert_int(Cursors.shown).is_equal(Input.CURSOR_CROSS)
 
 	_key(KEY_ENTER, true, false)
 
 	assert_bool(_loop.is_playing()).is_true()
 	assert_float(Parameters.read(Parameters.SKY_ROUNDNESS)).is_equal(0.0)
+	assert_int(Cursors.shown).is_equal(Input.CURSOR_ARROW)
 	assert_bool(FileAccess.file_exists(SAVED + "/first_tiles.json")).is_true()
 	assert_bool(view.visible).is_false()
 	assert_bool((_hud().get_node("TopRight") as Control).visible).is_false()
@@ -345,6 +349,7 @@ func test_play_runs_a_level_that_can_be_played_in_the_phone_until_escape() -> vo
 
 	assert_bool(_loop.is_playing()).is_false()
 	assert_float(Parameters.read(Parameters.SKY_ROUNDNESS)).is_equal(1.0)
+	assert_int(Cursors.shown).is_equal(Input.CURSOR_CROSS)
 	assert_bool(view.visible).is_true()
 	assert_float(view.zoom).is_equal(2.0)
 	assert_bool((_hud().get_node("TopRight") as Control).visible).is_true()
@@ -437,6 +442,8 @@ func test_leaving_ends_the_editor_after_asking_about_changes_not_saved() -> void
 	_levels().unsaved_answered.emit(LevelEditorLevelsWindow.DISCARD)
 
 	assert_array(_outcomes).is_equal([LevelEditorLoop.CLOSED])
+	# The game has its pointer back.
+	assert_int(Cursors.shown).is_equal(Input.CURSOR_ARROW)
 
 
 ## Moves the pointer to the middle of [param cell] of the active layer, pressing the left

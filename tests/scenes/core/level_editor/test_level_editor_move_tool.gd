@@ -19,6 +19,10 @@ func before_test() -> void:
 	level.set_ground(Vector2i(1, 0), false)
 
 
+func test_its_pointer_is_four_arrows() -> void:
+	assert_int(_tool.pointer_shape).is_equal(Input.CURSOR_MOVE)
+
+
 func test_a_drag_slides_every_layer_and_the_ground_as_one_step() -> void:
 	_tool.press(Vector2(0.0, 0.0), false)
 	_tool.drag(Vector2(1.0, 5.0), false)

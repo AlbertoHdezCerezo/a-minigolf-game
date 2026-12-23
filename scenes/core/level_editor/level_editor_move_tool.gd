@@ -59,6 +59,11 @@ static func centre_offset(level: LevelData, tileset: CourseTileset) -> Vector2i:
 	return -Vector2i((Vector2(low + high) * 0.5).floor())
 
 
+func _init(editor_session: LevelEditorSession) -> void:
+	super(editor_session)
+	pointer_shape = Input.CURSOR_MOVE
+
+
 func get_label() -> String:
 	return "Move"
 
