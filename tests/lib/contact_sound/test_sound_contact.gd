@@ -32,6 +32,25 @@ func test_the_sounds_are_the_moving_materials_against_the_other() -> void:
 	assert_object(SoundContact.new(moving, null).get_sounds()).is_same(on_anything)
 
 
+func test_the_contact_between_two_bodies_is_of_the_sources_on_them() -> void:
+	var ball: RigidBody3D = _body(RigidBody3D.new())
+	var moving: ContactSoundSource = _source_on(ball)
+	var wall: StaticBody3D = _body(StaticBody3D.new())
+	var still: ContactSoundSource = _source_on(wall)
+	var bare: StaticBody3D = _body(StaticBody3D.new())
+
+	assert_object(SoundContact.between(ball, wall).moving).is_same(moving)
+	assert_object(SoundContact.between(ball, wall).still).is_same(still)
+	assert_object(SoundContact.between(ball, bare).still).is_null()
+	assert_object(SoundContact.between(ball, null).still).is_null()
+
+
+func test_a_moving_body_with_no_source_makes_no_contact() -> void:
+	var bare: RigidBody3D = _body(RigidBody3D.new())
+
+	assert_object(SoundContact.between(bare, _body(StaticBody3D.new()))).is_null()
+
+
 func test_a_moving_side_with_no_material_has_no_sounds() -> void:
 	var untold: ContactSoundSource = _source_on(_body(RigidBody3D.new()))
 	var wall: ContactSoundSource = _source_on(_body(StaticBody3D.new()))
