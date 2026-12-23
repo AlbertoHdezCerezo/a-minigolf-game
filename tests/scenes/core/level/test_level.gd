@@ -37,6 +37,21 @@ func test_the_hole_opens_in_its_biome() -> void:
 	assert_object(biome.config).is_same(_level.biome)
 
 
+func test_the_hole_shows_the_biome_file_it_names() -> void:
+	var garden: BiomeConfig = BiomeLibrary.new().read(&"garden_at_dusk").biome
+
+	assert_str(_level.biome.resource_name).is_equal(garden.resource_name)
+	assert_that(_level.biome.palette.flag_color).is_equal(garden.palette.flag_color)
+
+
+func test_a_biome_that_is_not_there_shows_the_default_one() -> void:
+	var default_biome: BiomeConfig = BiomeLibrary.new().read(BiomeLibrary.DEFAULT).biome
+
+	_level.show_biome(&"nowhere")
+
+	assert_str(_level.biome.resource_name).is_equal(default_biome.resource_name)
+
+
 func test_the_camera_frames_the_course() -> void:
 	var rig: CameraRig = _level.get_node("%CameraRig")
 
