@@ -1,8 +1,9 @@
 class_name ShotHudConfig
 extends EditableConfig
-## The look of the shot HUD: cancel circle, drag line and dot, direction arrow and power arc,
-## read by ShotHud and its parts. Sizes are in metres on the ball's plane. SHOT-04, SHOT-05,
-## SHOT-06, SHOT-07, and the pop on the ball when a shot is fired (ART-04).
+## The look of the shot HUD: cancel circle, drag line and dot, direction arrow, power arc
+## and the start gauge where the finger went down, read by ShotHud and its parts. Sizes are in
+## metres on the ball's plane. SHOT-04, SHOT-05, SHOT-06, SHOT-07, SHOT-09, and the pop on the
+## ball when a shot is fired (ART-04).
 
 @export_group("General")
 ## Colour of every part of the HUD: its own, not the biome's (ART-01).
@@ -27,11 +28,12 @@ extends EditableConfig
 ## Time the HUD takes to disappear.
 @export_range(0.0, 1.0, 0.01, "suffix:s") var fade_out_time: float = 0.2
 
-## Time the HUD takes to turn from faint to solid, and back, as the pull crosses the circle.
+## Time the HUD takes to turn from faint to solid, and back, as the pull crosses the circle,
+## and the start gauge's outer ring from dotted to solid at full power.
 @export_range(0.0, 1.0, 0.01, "suffix:s") var arm_blend_time: float = 0.1
 
 @export_group("Cancel circle")
-## Width of the circle's line.
+## Width of the circle's line, and of the ring round the start gauge's cancel area.
 @export_range(0.0, 0.05, 0.0005, "suffix:m") var circle_width: float = 0.006
 ## Opacity of the circle while a release would cancel the shot.
 @export_range(0.0, 1.0, 0.01) var circle_opacity_idle: float = 0.3
@@ -64,7 +66,7 @@ extends EditableConfig
 @export_range(0.0, 1.0, 0.01) var dot_opacity_idle: float = 0.6
 ## Opacity of the dot once a release would shoot.
 @export_range(0.0, 1.0, 0.01) var dot_opacity_armed: float = 1.0
-## Radius of the dot under the finger.
+## Radius of the dot under the finger, and of the dot at the centre of the start gauge.
 @export_range(0.0, 0.05, 0.0005, "suffix:m") var dot_radius: float = 0.008
 
 @export_group("Arrow")
@@ -82,6 +84,38 @@ extends EditableConfig
 @export_group("Power arc")
 ## Width of the power arc.
 @export_range(0.0, 0.05, 0.0005, "suffix:m") var arc_width: float = 0.008
+
+@export_group("Start gauge")
+## The gauge shows only when the drag starts this far from the ball or further: closer, the
+## HUD round the ball is enough.
+@export_range(0.0, 2.0, 0.01, "suffix:m") var gauge_hide_distance: float = 0.22
+## Size of the gauge's circles against the distances they stand for. The gauge is flat to the
+## screen and the pull is measured on the ground, seen from above at an angle: at 1 a pull
+## across the screen crosses the circles where the shot arms and where power is full, and at
+## 0.7 a pull up or down the screen does, with the camera 45° up.
+@export_range(0.1, 1.5, 0.01) var gauge_scale: float = 0.7
+## Opacity of the filled cancel area while a release would cancel the shot. It is gone once a
+## release would shoot.
+@export_range(0.0, 1.0, 0.01) var gauge_area_opacity: float = 0.22
+## Opacity of that ring while a release would cancel the shot, and of the dot at the centre
+## and the ripple always.
+@export_range(0.0, 1.0, 0.01) var gauge_ring_opacity_idle: float = 0.75
+## Opacity of that ring once a release would shoot.
+@export_range(0.0, 1.0, 0.01) var gauge_ring_opacity_armed: float = 0.35
+## How far the ripple runs from the cancel area when the pull crosses it, outwards on the way
+## out and inwards on the way in, and how far the pulse runs out from the outer ring at full
+## power.
+@export_range(0.0, 0.2, 0.001, "suffix:m") var gauge_ripple_travel: float = 0.04
+## Time the ripple, and the pulse, take to run and fade.
+@export_range(0.0, 2.0, 0.01, "suffix:s") var gauge_ripple_time: float = 0.45
+## Width of the outer ring, at the max-power distance, and of its dots.
+@export_range(0.0, 0.05, 0.0005, "suffix:m") var gauge_power_ring_width: float = 0.005
+## From one dot of the outer ring to the next, about: the dots are spread evenly round it.
+@export_range(0.002, 0.2, 0.001, "suffix:m") var gauge_power_dot_spacing: float = 0.02
+## Opacity of the outer ring below full power.
+@export_range(0.0, 1.0, 0.01) var gauge_power_ring_opacity: float = 0.4
+## Opacity of the outer ring at full power.
+@export_range(0.0, 1.0, 0.01) var gauge_power_ring_opacity_full: float = 0.9
 
 @export_group("Hit pop")
 ## How many particles pop out round the ball when it is shot: even, so long and short ones

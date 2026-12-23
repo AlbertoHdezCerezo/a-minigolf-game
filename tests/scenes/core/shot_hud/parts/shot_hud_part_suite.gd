@@ -15,6 +15,7 @@ func before_test() -> void:
 	_config.arm_blend_time = 0.0
 	_config.arrow_pop_time = 0.0
 	_config.wave_time = 0.0
+	_config.gauge_ripple_time = 0.0
 	_unarmed = _layout_of(Vector2(0.03, 0.04), false)
 	_armed = _layout_of(Vector2(0.18, 0.24), true)
 

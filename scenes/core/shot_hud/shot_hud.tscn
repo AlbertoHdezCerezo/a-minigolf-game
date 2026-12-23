@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://scenes/core/shot_hud/parts/shot_hud_drag_line.tscn" id="7_line"]
 [ext_resource type="PackedScene" path="res://scenes/core/shot_hud/parts/shot_hud_drag_dot.tscn" id="8_dot"]
 [ext_resource type="PackedScene" path="res://scenes/core/shot_hud/hit_pop/shot_hud_hit_pop.tscn" id="12_pop"]
+[ext_resource type="PackedScene" path="res://scenes/core/shot_hud/parts/shot_hud_start_gauge.tscn" id="13_gauge"]
 
 [ext_resource type="AudioStream" path="res://assets/audio/shot_hud/show.ogg" id="9_show"]
 [ext_resource type="AudioStream" path="res://assets/audio/shot_hud/arm.ogg" id="10_arm"]
@@ -34,6 +35,8 @@ is_shadow = true
 
 [node name="DragDot" parent="Shadows" instance=ExtResource("8_dot")]
 is_shadow = true
+
+[node name="StartGauge" parent="." instance=ExtResource("13_gauge")]
 
 [node name="CancelCircle" parent="." instance=ExtResource("4_circle")]
 
