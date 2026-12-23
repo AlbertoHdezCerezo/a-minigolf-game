@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## LevelGameHudConfig: it picks the inks that read over a background, light ones over a dark
-## background and dark ones over a light one, and tints the glass with the other ink. HUD-01,
-## ART-01.
+## background and dark ones over a light one, tints the glass with the other ink, and writes
+## the zoom as a percentage in steps. HUD-01, HUD-02, ART-01.
 
 const TOLERANCE: float = 0.0001
 const DARK_SKY: Color = Color("#3A3647")
@@ -35,3 +35,12 @@ func test_the_luminance_that_counts_as_light_is_tuned() -> void:
 	_config.light_background_luminance = 0.1
 
 	assert_object(_config.ink_on(DARK_SKY)).is_equal(_config.dark_ink)
+
+
+func test_the_zoom_is_a_percentage_to_the_nearest_step() -> void:
+	_config.zoom_step = 5
+
+	assert_int(_config.zoom_percent(1.0)).is_equal(100)
+	assert_int(_config.zoom_percent(1.52)).is_equal(150)
+	assert_int(_config.zoom_percent(1.53)).is_equal(155)
+	assert_int(_config.zoom_percent(3.0)).is_equal(300)

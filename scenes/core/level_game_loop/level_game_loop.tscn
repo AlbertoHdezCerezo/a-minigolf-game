@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://scenes/core/level/level.tscn" id="5_level"]
 [ext_resource type="Script" path="res://scenes/core/level_game_loop/level_game_controller.gd" id="6_controller"]
 [ext_resource type="PackedScene" path="res://scenes/core/level_game_hud/level_game_hud.tscn" id="7_hud"]
+[ext_resource type="Script" path="res://utils/nodes/pinch_detector.gd" id="8_pinches"]
 
 [node name="LevelGameLoop" type="Node" node_paths=PackedStringArray("controller")]
 script = ExtResource("4_loop")
@@ -25,6 +26,11 @@ tap_detector = NodePath("../TapDetector")
 [node name="TapDetector" type="Node" parent="LevelGameController"]
 unique_name_in_owner = true
 script = ExtResource("3_taps")
+config = ExtResource("2_config")
+
+[node name="PinchDetector" type="Node" parent="LevelGameController"]
+unique_name_in_owner = true
+script = ExtResource("8_pinches")
 config = ExtResource("2_config")
 
 [node name="Level" parent="." instance=ExtResource("5_level")]
