@@ -21,7 +21,10 @@ const TILESET: CourseTileset = preload("res://resources/core/tilesets/course_til
 ## What the editor is working on.
 var session: LevelEditorSession = LevelEditorSession.new(TILESET)
 ## The editor's tools, in the order of their buttons.
-var tools: Array[LevelEditorTool] = [LevelEditorAreaTool.new(session)]
+var tools: Array[LevelEditorTool] = [
+	LevelEditorAreaTool.new(session),
+	LevelEditorPencilTool.new(session),
+]
 ## The tool the pointer works with.
 var active_tool: LevelEditorTool = tools[0]
 
@@ -61,6 +64,7 @@ func _ready() -> void:
 	_controller.pointer_pressed.connect(_on_pointer_pressed)
 	_controller.pointer_moved.connect(_on_pointer_moved)
 	_controller.pointer_released.connect(_on_pointer_released)
+	_controller.rotate_requested.connect(func() -> void: active_tool.rotate())
 	_hud.tool_picked.connect(pick_tool)
 	_hud.undo_requested.connect(session.undo)
 	_hud.redo_requested.connect(session.redo)
