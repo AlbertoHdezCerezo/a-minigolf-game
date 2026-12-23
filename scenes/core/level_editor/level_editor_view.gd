@@ -218,6 +218,13 @@ static func grid_opacity(sky: Color, ink: Color) -> float:
 	return GRID_OPACITY_STRONG
 
 
+## Whether the middle of [param cell] on [param layer] shows inside the phone frame, the
+## way the view is turned now.
+func is_in_phone(cell: Vector2i, layer: int) -> bool:
+	var on_screen: Vector2 = screen_position(cell_position(cell, layer))
+	return phone_rect(_screen_size()).has_point(on_screen)
+
+
 ## The biome the level is shown in, or null before it is read.
 func get_biome() -> BiomeConfig:
 	return _biome.config
