@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://scenes/core/camera_rig/camera_rig.tscn" id="6_rig"]
 [ext_resource type="PackedScene" path="res://scenes/core/shot_controller/shot_controller.tscn" id="7_shot"]
 [ext_resource type="PackedScene" path="res://scenes/core/shot_hud/shot_hud.tscn" id="8_hud"]
+[ext_resource type="PackedScene" path="res://utils/nodes/shader_warm_up.tscn" id="9_warm_up"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_out"]
 size = Vector3(200, 20, 200)
@@ -43,3 +44,6 @@ ball = NodePath("../Ball")
 [node name="ShotHud" parent="." node_paths=PackedStringArray("shot", "sun") instance=ExtResource("8_hud")]
 shot = NodePath("../ShotController")
 sun = NodePath("../Biome/Sun")
+
+[node name="ShaderWarmUp" parent="." instance=ExtResource("9_warm_up")]
+unique_name_in_owner = true
