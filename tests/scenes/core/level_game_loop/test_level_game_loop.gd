@@ -92,6 +92,8 @@ func test_the_loop_starts_ready_with_the_ball_at_rest_on_the_tee() -> void:
 	assert_int(_loop.get_status()).is_equal(LevelGameState.Status.READY)
 	assert_vector(_ball.global_position).is_equal_approx(_on_the_tee(), _within())
 	assert_bool(_ball.is_at_rest).is_true()
+	# The game opens without a ready pulse.
+	assert_bool(_ready_pulse().is_playing()).is_false()
 
 
 func test_a_slow_shot_into_the_cup_is_holed_once_with_the_cups_thud() -> void:
@@ -149,10 +151,6 @@ func test_a_shot_that_stops_on_the_course_is_ready_again() -> void:
 	assert_int(_loop.get_status()).is_equal(LevelGameState.Status.READY)
 	assert_array(_changes).is_equal([LevelGameState.Status.ROLLING, LevelGameState.Status.READY])
 	assert_array(_falls).is_empty()
-
-
-func test_the_game_opens_without_a_ready_pulse() -> void:
-	assert_bool(_ready_pulse().is_playing()).is_false()
 
 
 func test_a_shot_that_stops_on_the_course_shows_the_ready_pulse() -> void:
@@ -278,6 +276,22 @@ func test_starting_the_loop_again_puts_the_ball_on_the_tee_ready() -> void:
 	assert_int(_loop.get_status()).is_equal(LevelGameState.Status.READY)
 	assert_vector(_ball.global_position).is_equal_approx(_on_the_tee(), _within())
 	assert_bool(_ball.is_at_rest).is_true()
+
+
+func test_started_with_a_level_the_loop_plays_that_level() -> void:
+	var other := LevelData.new()
+	other.set_tile(0, Vector2i(8, 0), LevelTile.new(&"tee"))
+	other.set_tile(0, Vector2i(9, 0), LevelTile.new(&"floor"))
+	other.set_tile(0, Vector2i(10, 0), LevelTile.new(&"cup", 0, GridSide.EAST))
+
+	_loop.start({LevelGameLoop.LEVEL: other})
+	await get_tree().physics_frame
+	_ball.shoot(Vector3.RIGHT * SLOW * 1.4)
+	await _step_until_rest()
+
+	# The cup of the new hole is the one that counts.
+	assert_float(_level.course.tee.global_position.x).is_equal_approx(2.0, TOLERANCE)
+	assert_int(_loop.get_status()).is_equal(LevelGameState.Status.HOLED)
 
 
 ## Presses the key of the reset action, as the keyboard would.

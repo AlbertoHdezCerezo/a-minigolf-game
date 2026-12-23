@@ -7,16 +7,25 @@ extends Node3D
 
 ## The ball dropped below the course's out-of-bounds height (FLOW-04).
 signal ball_fell_out
+## The hole changed: another course is in place, with another tee and cup.
+signal course_changed
 
-## The hole to play.
+## The tiles a level file is built from.
+const TILESET: CourseTileset = preload("res://resources/core/tilesets/course_tiles.tres")
+
+## The hole to play, as a scene. Used when no level file is named.
 @export var course_scene: PackedScene
+## The hole to play, as a level file of tiles (see LevelFile). It takes the place of
+## `course_scene`, and the hole shows the biome the level names.
+@export_file("*.json") var level_path: String
 ## The place around the hole.
 @export var biome: BiomeConfig
 ## The place around the hole as the id of a biome file (see BiomeLibrary), used when `biome`
 ## is empty. The file is watched: a change to it shows in the running game at once.
 @export var biome_id: StringName
 
-## The hole in play, made from `course_scene` at start.
+## The hole in play: made from `course_scene` or the level file at start, or the level
+## last opened.
 var course: Course:
 	get:
 		return _course
@@ -37,29 +46,39 @@ var _course: Course
 
 
 func _ready() -> void:
-	_course = course_scene.instantiate() as Course if course_scene != null else null
-	if _course == null:
-		push_error("Level: course_scene is not a Course: %s" % get_path())
-		return
-	add_child(_course)
 	_biome_watcher.biome_changed.connect(apply_biome)
 	_biome_watcher.biome_refused.connect(_on_biome_watcher_biome_refused)
+	_out_of_bounds.body_entered.connect(_on_out_of_bounds_body_entered)
+	if not level_path.is_empty():
+		var file: LevelFile = LevelFile.read(level_path)
+		if file.level == null:
+			push_error("Level: %s is not a level. %s" % [level_path, file.error])
+			return
+		open_level(file.level)
+		return
+	var made: Course = course_scene.instantiate() as Course if course_scene != null else null
+	if made == null:
+		push_error("Level: course_scene is not a Course: %s" % get_path())
+		return
+	_open(made)
 	if biome == null and not biome_id.is_empty():
 		show_biome(biome_id)
 	else:
 		apply_biome(biome)
-	_camera_rig.frame(_course.playing_bounds)
-	_place_out_of_bounds()
-	_out_of_bounds.body_entered.connect(_on_out_of_bounds_body_entered)
-	_course.cup.ball_entered.connect(_on_cup_ball_entered.unbind(1))
-	_course.cup.ball_left.connect(_on_cup_ball_left.unbind(1))
-	reset()
+
+
+## Plays `level`: its tiles are baked into a course that takes the place of the hole in play,
+## in the biome the level names, with the ball on its tee.
+func open_level(level: LevelData) -> void:
+	_open(LevelCourseBuilder.new(TILESET).build(level))
+	show_biome(level.biome)
 
 
 ## Puts the ball back on the tee, at rest, and drops any shot being aimed (FLOW-01, FLOW-03).
 func reset() -> void:
 	_shot_controller.cancel()
-	_ball.place_at(_course.tee.ball_position(_ball.config.radius))
+	if _course != null and _course.tee != null:
+		_ball.place_at(_course.tee.ball_position(_ball.config.radius))
 
 
 ## Lets the player shoot, or not: off, no pull-back aims or shoots, and the shot being aimed
@@ -87,6 +106,24 @@ func show_biome(id: StringName) -> void:
 		path = library.path_of(BiomeLibrary.DEFAULT)
 	biome_id = id
 	_biome_watcher.watch(path)
+
+
+## Puts `another` course in place of the hole in play, frames it and sets the ball on its
+## tee. A course without a tee or a cup can be shown, not played.
+func _open(another: Course) -> void:
+	if _course != null:
+		remove_child(_course)
+		_course.queue_free()
+	_course = another
+	add_child(_course)
+	_camera_rig.frame(_course.playing_bounds)
+	_place_out_of_bounds()
+	_ball.set_cutout_enabled(true)
+	if _course.cup != null:
+		_course.cup.ball_entered.connect(_on_cup_ball_entered.unbind(1))
+		_course.cup.ball_left.connect(_on_cup_ball_left.unbind(1))
+	reset()
+	course_changed.emit()
 
 
 ## Lays the sensor under the hole, its top at the course's out-of-bounds height. Its box is far
