@@ -1,9 +1,9 @@
 class_name LevelData
 extends RefCounted
-## A level as data: layers of tiles on the grid, where the ground under them is left out, how
-## deep the ground goes, and the level's name and biome. One layer is one height step: a tile
-## on layer 3 has its floor three steps up. LevelFile saves it; the course builder turns it
-## into a course.
+## A level as data: layers of tiles on the grid, the flexible ramps between them, where the
+## ground under them is left out, how deep the ground goes, and the level's name and biome.
+## One layer is one height step: a tile on layer 3 has its floor three steps up. LevelFile
+## saves it; the course builder turns it into a course.
 
 ## The name people read.
 var name: String = ""
@@ -16,6 +16,8 @@ var layers: Array[LevelLayer] = [LevelLayer.new()]
 ## The cells (x, z) with no ground under their tiles: they float, as bridges do. Every other
 ## cell stands on solid ground.
 var open_ground: Dictionary[Vector2i, bool] = {}
+## The flexible ramps, in the order they were made.
+var ramps: Array[LevelRamp] = []
 
 
 ## Returns the tile placed on [param cell] of [param layer], or null.

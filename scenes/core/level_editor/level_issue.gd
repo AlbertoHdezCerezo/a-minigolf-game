@@ -15,6 +15,8 @@ const SEVERAL_CUPS: StringName = &"several_cups"
 const UNKNOWN_TILE: StringName = &"unknown_tile"
 ## Two tiles cover the same cell of the same layer.
 const OVERLAP: StringName = &"overlap"
+## A flexible ramp does not join a free side of tiles at both ends.
+const LOOSE_RAMP: StringName = &"loose_ramp"
 ## The ball cannot get from the tee to the cup.
 const CUP_UNREACHABLE: StringName = &"cup_unreachable"
 ## Tiles the ball cannot get to from the tee.

@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## A course baked from tiles, played without a screen: the ball rolls across the joins of
-## tiles, up a ramp, along a wall that runs from tile to tile, through a gate and into the
-## cup, without catching on a seam.
+## tiles, up a ramp, up and round a flexible ramp, along a wall that runs from tile to tile,
+## through a gate and into the cup, without catching on a seam.
 
 const TILESET: CourseTileset = preload("res://resources/core/tilesets/course_tiles.tres")
 const BALL_SCENE: PackedScene = preload("res://scenes/core/ball/ball.tscn")
@@ -101,6 +101,113 @@ func test_the_ball_climbs_a_ramp_onto_the_next_deck() -> void:
 	assert_float(_ball.global_position.x).is_greater(2.5 * TILE)
 	assert_float(_ball.global_position.y).is_equal_approx(STEP + _ball.config.radius, HOP_TOLERANCE)
 	assert_float(_ball.global_position.z).is_equal_approx(0.0, DRIFT_TOLERANCE)
+
+
+func test_the_ball_climbs_a_flexible_ramp_onto_a_higher_deck() -> void:
+	var level: LevelData = _lane(2)
+	for layer: int in 3:
+		level.layers.append(LevelLayer.new())
+	for x: int in range(6, 12):
+		level.set_tile(3, Vector2i(x, 0), LevelTile.new(&"floor"))
+	level.ramps.append(
+		LevelRamp.new(
+			LevelRampEnd.new(0, Rect2i(1, 0, 1, 1), GridSide.EAST),
+			LevelRampEnd.new(3, Rect2i(6, 0, 1, 1), GridSide.WEST)
+		)
+	)
+	await _play(level)
+
+	_shoot(Vector3.ZERO, Vector3.RIGHT * 2.3)
+	await _step_until_rest()
+
+	assert_float(_ball.global_position.x).is_greater(6 * TILE)
+	assert_float(_ball.global_position.y).is_equal_approx(
+		3 * STEP + _ball.config.radius, HOP_TOLERANCE
+	)
+	assert_float(_ball.global_position.z).is_equal_approx(0.0, DRIFT_TOLERANCE)
+	assert_int(_wall_hits).is_equal(0)
+
+
+@warning_ignore("unused_parameter")
+func test_the_ball_rolls_onto_a_flexible_ramp_of_any_width_without_a_hop(
+	side: int, width: float, _test_parameters := [[1, 0.5], [1, 0.75], [3, 2.0], [3, 3.0]]
+) -> void:
+	# Two decks on one layer, each `side` tiles wide, and a level ramp between them: only
+	# the joins are in the ball's way.
+	var level := LevelData.new()
+	for z: int in side:
+		for x: int in [0, 1, 6, 7, 8, 9]:
+			level.set_tile(0, Vector2i(x, z), LevelTile.new(&"floor"))
+	var ramp := LevelRamp.new(
+		LevelRampEnd.new(0, Rect2i(1, 0, 1, side), GridSide.EAST),
+		LevelRampEnd.new(0, Rect2i(6, 0, 1, side), GridSide.WEST)
+	)
+	ramp.width = width
+	level.ramps.append(ramp)
+	await _play(level)
+	var middle: float = (side - 1) * 0.5 * TILE
+	var highest: float = -INF
+
+	_shoot(Vector3(0.0, 0.0, middle), Vector3.RIGHT * 1.6)
+	for step: int in MAX_STEPS:
+		if not await _step_while_moving():
+			break
+		highest = maxf(highest, _ball.global_position.y)
+
+	assert_float(_ball.global_position.x).is_greater(6 * TILE)
+	assert_float(_ball.global_position.z).is_equal_approx(middle, DRIFT_TOLERANCE)
+	assert_float(highest).is_less(_ball.config.radius + HOP_TOLERANCE)
+	assert_int(_landings).is_equal(0)
+
+
+func test_a_slow_ball_rolls_off_a_deck_down_a_narrow_flexible_ramp() -> void:
+	var level: LevelData = _lane(2)
+	level.tile_at(0, Vector2i(0, 0)).walls = GridSide.WEST
+	for layer: int in 3:
+		level.layers.append(LevelLayer.new())
+	for x: int in range(6, 9):
+		level.set_tile(3, Vector2i(x, 0), LevelTile.new(&"floor"))
+	var ramp := LevelRamp.new(
+		LevelRampEnd.new(0, Rect2i(1, 0, 1, 1), GridSide.EAST),
+		LevelRampEnd.new(3, Rect2i(6, 0, 1, 1), GridSide.WEST)
+	)
+	ramp.width = 0.75
+	level.ramps.append(ramp)
+	await _play(level)
+
+	# From just above the ramp, at walking pace: the lip must not hold it.
+	_shoot(Vector3(6.3 * TILE, 3 * STEP, 0.0), Vector3.LEFT * 0.5)
+	await _step_until_rest()
+
+	assert_float(_ball.global_position.x).is_less(1.5 * TILE)
+	assert_float(_ball.global_position.y).is_equal_approx(_ball.config.radius, HOP_TOLERANCE)
+
+
+func test_the_ball_follows_the_bend_of_a_flexible_ramp_between_its_walls() -> void:
+	var level: LevelData = _lane(2)
+	level.layers.append(LevelLayer.new())
+	level.layers.append(LevelLayer.new())
+	# A deck to the south-east, two steps up, joined on its north side.
+	for y: int in range(4, 9):
+		level.set_tile(2, Vector2i(5, y), LevelTile.new(&"floor", 0, GridSide.EAST | GridSide.WEST))
+	level.ramps.append(
+		LevelRamp.new(
+			LevelRampEnd.new(0, Rect2i(1, 0, 1, 1), GridSide.EAST),
+			LevelRampEnd.new(2, Rect2i(5, 4, 1, 1), GridSide.NORTH)
+		)
+	)
+	await _play(level)
+
+	_shoot(Vector3.ZERO, Vector3.RIGHT * 2.4)
+	await _step_until_rest()
+
+	# It left the first lane heading east and is now on the deck, having turned south.
+	assert_float(_ball.global_position.z).is_greater(3.5 * TILE)
+	assert_float(_ball.global_position.x).is_between(4.5 * TILE, 5.5 * TILE)
+	assert_float(_ball.global_position.y).is_equal_approx(
+		2 * STEP + _ball.config.radius, HOP_TOLERANCE
+	)
+	assert_int(_wall_hits).is_greater(0)
 
 
 func test_the_ball_rolls_down_a_ramp_without_leaving_the_floor() -> void:

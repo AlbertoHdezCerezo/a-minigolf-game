@@ -5,6 +5,8 @@ extends GdUnitTestSuite
 const SAVED: String = "user://test_level_file/level.json"
 const MINIMAL: String = '{ "version": 1, "layers": [ { "tiles": [%s] } ] }'
 const GROUND: String = '{ "version": 1, "layers": [ { "tiles": [] } ], "ground": [ %s ] }'
+const RAMPS: String = '{ "version": 1, "layers": [ { "tiles": [] } ], "ramps": [ %s ] }'
+const END: String = '{ "layer": 0, "rect": [0, 0, 0, 0], "side": "east" }'
 
 
 func after_test() -> void:
@@ -123,7 +125,7 @@ func test_a_broken_text_is_refused_with_a_message(
 		[MINIMAL % '{ "x": 3.000001, "y": 0, "tile": "floor" }', "x and y"],
 		[MINIMAL % '{ "x": 0, "y": 0, "tile": "floor\\n" }', "id of a tile"],
 		[MINIMAL % '{ "x": 0, "y": 0, "tile": "floor", "rotation": 1 }', "a tile holds only"],
-		['{ "version": 1, "layers": [ { "tiles": [] } ], "ramps": [] }', "A level holds only"],
+		['{ "version": 1, "layers": [ { "tiles": [] } ], "holes": [] }', "A level holds only"],
 		[GROUND % '{ "rect": [-1e300, 0, 0, 0], "mode": "none" }', "whole numbers"],
 		[GROUND % '{ "rect": [-512, -512, 512, 512], "mode": "none" }', "at most"],
 		[MINIMAL % '{ "x": 0, "y": 0, "tile": "../floor" }', "id of a tile"],
@@ -169,6 +171,88 @@ func test_more_tiles_than_the_limit_are_refused() -> void:
 
 	assert_object(file.level).is_null()
 	assert_str(file.error).contains("at most")
+
+
+func test_ramps_are_written_one_a_line_and_read_back_as_they_were() -> void:
+	var level: LevelData = _sample()
+	var ramp := LevelRamp.new(
+		LevelRampEnd.new(0, Rect2i(1, 0, 1, 2), GridSide.EAST),
+		LevelRampEnd.new(2, Rect2i(3, -1, 1, 1), GridSide.SOUTH)
+	)
+	ramp.curve = 0.35
+	ramp.slope = 1.0
+	ramp.width = 1.5
+	level.ramps.append(ramp)
+	level.ramps.append(LevelRamp.new(ramp.to.duplicate(), ramp.from.duplicate()))
+
+	var text: String = LevelFile.to_text(level)
+	var read: LevelData = LevelFile.parse(text).level
+
+	(
+		assert_str(text)
+		. contains(
+			(
+				'\t\t{ "from": { "layer": 0, "rect": [1, 0, 1, 1], "side": "east" }, "to": { "layer": 2,'
+				+ ' "rect": [3, -1, 3, -1], "side": "south" }, "curve": 0.35, "slope": 1, "width": 1.5 },\n'
+			)
+		)
+	)
+	assert_int(read.ramps.size()).is_equal(2)
+	assert_bool(read.ramps[0].equals(ramp)).is_true()
+	assert_bool(read.ramps[1].equals(level.ramps[1])).is_true()
+	assert_str(LevelFile.to_text(read)).is_equal(text)
+	# A level without ramps is written without the list, as it was before ramps.
+	assert_str(LevelFile.to_text(_sample())).not_contains("ramps")
+
+
+@warning_ignore("unused_parameter")
+func test_a_broken_ramp_is_refused_with_a_message(
+	ramp: String,
+	message: String,
+	_test_parameters := [
+		['"none"', "a ramp holds"],
+		['{ "from": END, "to": END, "colour": 1 }', "a ramp holds"],
+		['{ "from": END }', "an end holds"],
+		['{ "from": END, "to": { "layer": 5, "rect": [0, 0, 0, 0], "side": "east" } }', "end"],
+		['{ "from": END, "to": { "layer": 0, "rect": [0, 0, 0], "side": "east" } }', "end"],
+		['{ "from": END, "to": { "layer": 0, "rect": [0, 0, 0, 0], "side": "up" } }', "end"],
+		['{ "from": END, "to": { "layer": 0, "rect": [0, 0, 40, 0], "side": "east" } }', "end"],
+		['{ "from": END, "to": { "layer": 0, "rect": [90, 0, 90, 0], "side": "east" } }', "apart"],
+		['{ "from": END, "to": END, "curve": 2 }', "curve is from 0"],
+		['{ "from": END, "to": END, "slope": "steep" }', "curve is from 0"],
+		['{ "from": END, "to": END, "width": 3 }', "curve is from 0"],
+	]
+) -> void:
+	# END stands for a good end.
+	var file: LevelFile = LevelFile.parse(RAMPS % ramp.replace("END", END))
+
+	assert_object(file.level).is_null()
+	assert_str(file.error).contains(message)
+
+
+func test_a_ramp_is_read_in_the_steps_it_is_kept_in_and_its_rect_either_way_round() -> void:
+	var far: String = '{ "layer": 0, "rect": [4, 2, 3, 0], "side": "west" }'
+	var written: String = '{ "from": END, "to": %s, "curve": 0.333, "width": 1.6 }' % far
+
+	var level: LevelData = LevelFile.parse(RAMPS % written.replace("END", END)).level
+
+	assert_that(level.ramps[0].to.cells).is_equal(Rect2i(3, 0, 2, 3))
+	assert_float(level.ramps[0].curve).is_equal_approx(0.33, 0.00001)
+	assert_float(level.ramps[0].width).is_equal(1.5)
+	# What is written back is what was read.
+	var again: LevelData = LevelFile.parse(LevelFile.to_text(level)).level
+	assert_bool(again.ramps[0].equals(level.ramps[0])).is_true()
+
+
+func test_more_ramps_than_the_limit_are_refused() -> void:
+	var ramps := PackedStringArray()
+	for index: int in LevelFile.MAX_RAMPS + 1:
+		ramps.append('{ "from": %s, "to": %s }' % [END, END])
+
+	var file: LevelFile = LevelFile.parse(RAMPS % ", ".join(ramps))
+
+	assert_object(file.level).is_null()
+	assert_str(file.error).contains("at most %d ramps" % LevelFile.MAX_RAMPS)
 
 
 func _sample() -> LevelData:

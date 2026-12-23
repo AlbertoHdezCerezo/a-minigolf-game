@@ -32,6 +32,13 @@ const USAGE: Dictionary[String, String] = {
 	"remove": "remove <x> <y>",
 	"wall": "wall <x> <y> <north|east|south|west> [on|off]",
 	"ground": "ground <x1> <y1> <x2> <y2> <none|solid> | ground depth <steps>",
+	"ramp":
+	(
+		"ramp add <layer> <x1> <y1> <x2> <y2> <side> to <layer> <x1> <y1> <x2> <y2> <side>"
+		+ " [curve=<0 to 0.9>] [slope=<0 to 1>] [width=<0.5 to the longer side, in tiles>]"
+		+ " | ramp set <n> curve=<…> slope=<…> width=<…> (any of them)"
+		+ " | ramp remove <n> | ramp list"
+	),
 	"move": "move <dx> <dy>",
 	"centre": "centre",
 	"check": "check",
@@ -68,6 +75,7 @@ func _init(session: LevelEditorSession) -> void:
 		"remove": _remove,
 		"wall": _wall,
 		"ground": _ground,
+		"ramp": _ramp,
 		"move": _move,
 		"centre": _centre,
 		"check": _check,
@@ -316,6 +324,109 @@ func _ground(args: PackedStringArray) -> String:
 	return _edit(
 		"Solid ground" if is_solid else "No ground",
 		func(edit: LevelEdit) -> void: LevelEditorGroundTool.set_area(edit, area, is_solid)
+	)
+
+
+func _ramp(args: PackedStringArray) -> String:
+	var ramps: Array[LevelRamp] = _session.level.ramps
+	var action: String = args[0] if not args.is_empty() else ""
+	if action == "list" and args.size() == 1:
+		var lines := PackedStringArray()
+		for index: int in ramps.size():
+			lines.append("%d: %s" % [index, _ramp_text(ramps[index])])
+		return _ok("no ramps" if lines.is_empty() else "\n".join(lines))
+	if action == "add" and args.size() >= 14 and args[7] == "to":
+		return _add_ramp(args)
+	var is_about_one: bool = (action == "set" or action == "remove") and args.size() >= 2
+	var index: int = args[1].to_int() if is_about_one and args[1].is_valid_int() else -1
+	if is_about_one and (index < 0 or index >= ramps.size()):
+		return _error("there is no ramp %s: see ramp list" % args[1])
+	if action == "remove" and args.size() == 2:
+		return _edit("Remove ramp", func(edit: LevelEdit) -> void: edit.remove_ramp(index))
+	if action == "set" and args.size() >= 3:
+		var tuned: LevelRamp = ramps[index].duplicate()
+		if _tune(tuned, args.slice(2)):
+			return _edit("Tune ramp", func(edit: LevelEdit) -> void: edit.set_ramp(index, tuned))
+	return _usage("ramp")
+
+
+func _add_ramp(args: PackedStringArray) -> String:
+	var from: LevelRampEnd = _ramp_end(args, 1)
+	var to: LevelRampEnd = _ramp_end(args, 8)
+	if from == null or to == null:
+		return _usage("ramp")
+	var ramp := LevelRamp.new(from, to)
+	if not _tune(ramp, args.slice(14)):
+		return _usage("ramp")
+	if _session.level.ramps.size() >= LevelFile.MAX_RAMPS:
+		return _error("a level has at most %d ramps" % LevelFile.MAX_RAMPS)
+	if not ramp.fits(_session.level.layers.size()):
+		return _error("the two ends of a ramp are at most %d tiles apart" % LevelRamp.MAX_REACH)
+	return _edit("Add ramp", func(edit: LevelEdit) -> void: edit.add_ramp(ramp))
+
+
+## The end of a ramp the six words of [param args] from [param from] give (a layer, two
+## corners of a rectangle of tiles and a side), or null when they do not.
+func _ramp_end(args: PackedStringArray, from: int) -> LevelRampEnd:
+	var numbers: PackedInt32Array = _numbers(args, from, 5)
+	var side: int = GridSide.from_name(args[from + 5]) if args.size() > from + 5 else 0
+	if numbers.is_empty() or side == 0:
+		return null
+	var area: Rect2i = _area(args.slice(from + 1, from + 5))
+	var limit: int = LevelFile.MAX_RAMP_SIDE
+	var is_layer: bool = numbers[0] >= 0 and numbers[0] < _session.level.layers.size()
+	if not is_layer or area.size == Vector2i.ZERO or area.size.x > limit or area.size.y > limit:
+		return null
+	return LevelRampEnd.new(numbers[0], area, side)
+
+
+## Gives [param ramp] what each of [param options] says, written as curve=0.5, slope=1 or
+## width=1.5. False when one of them is something else, is said twice, or is more or less
+## than a ramp can have.
+func _tune(ramp: LevelRamp, options: PackedStringArray) -> bool:
+	var highest: Dictionary[String, float] = {
+		"curve": LevelRamp.MAX_CURVE, "slope": 1.0, "width": ramp.widest()
+	}
+	var said: Dictionary[String, float] = {}
+	for option: String in options:
+		var parts: PackedStringArray = option.split("=")
+		var is_known: bool = parts.size() == 2 and highest.has(parts[0])
+		if not is_known or said.has(parts[0]) or not parts[1].is_valid_float():
+			return false
+		var lowest: float = LevelRamp.MIN_WIDTH if parts[0] == "width" else 0.0
+		said[parts[0]] = parts[1].to_float()
+		if said[parts[0]] < lowest or said[parts[0]] > highest[parts[0]]:
+			return false
+	ramp.curve = said.get("curve", ramp.curve)
+	ramp.slope = said.get("slope", ramp.slope)
+	ramp.width = said.get("width", ramp.width)
+	ramp.tidy()
+	return true
+
+
+func _ramp_text(ramp: LevelRamp) -> String:
+	var ends := PackedStringArray()
+	for end: LevelRampEnd in [ramp.from, ramp.to]:
+		var last: Vector2i = end.cells.end - Vector2i.ONE
+		(
+			ends
+			. append(
+				(
+					"layer %d (%d, %d) to (%d, %d) %s"
+					% [
+						end.layer,
+						end.cells.position.x,
+						end.cells.position.y,
+						last.x,
+						last.y,
+						GridSide.name_of(end.side),
+					]
+				)
+			)
+		)
+	return (
+		"%s -> %s, curve %.2f, slope %.2f, width %.2f"
+		% [ends[0], ends[1], ramp.curve, ramp.slope, ramp.width]
 	)
 
 

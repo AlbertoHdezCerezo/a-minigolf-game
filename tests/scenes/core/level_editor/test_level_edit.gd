@@ -225,6 +225,106 @@ func test_a_layer_the_level_does_not_have_is_an_error_and_changes_nothing() -> v
 	assert_bool(edit.is_empty()).is_true()
 
 
+func test_a_ramp_is_added_tuned_and_removed_and_each_is_taken_back() -> void:
+	var add: LevelEdit = _edit()
+	var ramp: LevelRamp = _ramp()
+	add.add_ramp(ramp)
+	assert_int(_level.ramps.size()).is_equal(1)
+	assert_bool(_level.ramps[0].equals(ramp)).is_true()
+	# The level keeps a ramp of its own: the one it was given can change without it.
+	assert_object(_level.ramps[0]).is_not_same(ramp)
+	assert_bool(add.is_empty()).is_false()
+
+	var tune: LevelEdit = _edit()
+	ramp.curve = 0.1
+	ramp.width = 9.0
+	tune.set_ramp(0, ramp)
+	assert_float(_level.ramps[0].curve).is_equal(0.1)
+	assert_float(_level.ramps[0].width).is_equal(1.0)
+	tune.revert()
+	assert_float(_level.ramps[0].curve).is_equal(0.5)
+	tune.apply()
+	assert_float(_level.ramps[0].curve).is_equal(0.1)
+
+	var remove: LevelEdit = _edit()
+	remove.remove_ramp(0)
+	assert_int(_level.ramps.size()).is_equal(0)
+	remove.revert()
+	assert_float(_level.ramps[0].curve).is_equal(0.1)
+	add.revert()
+	assert_int(_level.ramps.size()).is_equal(0)
+	assert_int(_changes).is_equal(7)
+
+
+func test_a_ramp_change_that_changes_nothing_is_an_empty_edit() -> void:
+	_level.ramps.append(_ramp())
+	var edit: LevelEdit = _edit()
+
+	edit.set_ramp(0, _ramp())
+	edit.set_ramp(3, _ramp())
+	edit.remove_ramp(-1)
+	edit.slide_ramps(Vector2i.ZERO)
+	# A ramp to a layer the level does not have is refused: it could not be saved.
+	var lost: LevelRamp = _ramp()
+	lost.to.layer = _level.layers.size()
+	await (
+		assert_error(func() -> void: edit.add_ramp(lost))
+		. is_push_error("LevelEdit: the level cannot hold that ramp.")
+	)
+	await (
+		assert_error(func() -> void: edit.set_ramp(0, lost))
+		. is_push_error("LevelEdit: the level cannot hold that ramp.")
+	)
+
+	assert_bool(edit.is_empty()).is_true()
+	assert_int(_changes).is_equal(0)
+
+
+func test_ramps_follow_their_layers_and_go_with_a_layer_that_is_removed() -> void:
+	_level.layers.append(LevelLayer.new())
+	_level.layers.append(LevelLayer.new())
+	var ramp: LevelRamp = _ramp()
+	ramp.to.layer = 2
+	_level.ramps.append(ramp)
+
+	var add: LevelEdit = _edit()
+	add.add_layer(1)
+	assert_int(_level.ramps[0].from.layer).is_equal(0)
+	assert_int(_level.ramps[0].to.layer).is_equal(3)
+	var move: LevelEdit = _edit()
+	move.move_layer(3, 1)
+	assert_int(_level.ramps[0].to.layer).is_equal(1)
+	move.revert()
+	assert_int(_level.ramps[0].to.layer).is_equal(3)
+	var remove: LevelEdit = _edit()
+	remove.remove_layer(3)
+	assert_int(_level.ramps.size()).is_equal(0)
+	remove.revert()
+	assert_int(_level.ramps[0].to.layer).is_equal(3)
+	add.revert()
+	assert_int(_level.ramps[0].to.layer).is_equal(2)
+
+
+func test_ramps_slide_with_the_level() -> void:
+	_level.ramps.append(_ramp())
+	var edit: LevelEdit = _edit()
+
+	edit.slide_ramps(Vector2i(2, -1))
+
+	assert_that(_level.ramps[0].from.cells).is_equal(Rect2i(2, -1, 1, 1))
+	assert_that(_level.ramps[0].to.cells).is_equal(Rect2i(6, 1, 1, 1))
+	edit.reset()
+	assert_that(_level.ramps[0].from.cells).is_equal(Rect2i(0, 0, 1, 1))
+	assert_bool(edit.is_empty()).is_true()
+
+
+func _ramp() -> LevelRamp:
+	return LevelRamp.new(
+		LevelRampEnd.new(0, Rect2i(0, 0, 1, 1), GridSide.EAST),
+		LevelRampEnd.new(0, Rect2i(4, 2, 1, 1), GridSide.WEST)
+	)
+
+
 func _edit() -> LevelEdit:
 	var edit := LevelEdit.new(_level, "Test")
 	edit.changed.connect(func() -> void: _changes += 1)

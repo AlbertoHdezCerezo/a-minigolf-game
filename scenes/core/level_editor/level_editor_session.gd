@@ -123,7 +123,8 @@ func set_layer_hidden(index: int, is_hidden: bool) -> void:
 	hidden_layers_changed.emit()
 
 
-## The level as the view shows it: the same layers, the hidden ones without their tiles.
+## The level as the view shows it: the same layers, the hidden ones without their tiles,
+## and the ramps that join two layers that show.
 func visible_level() -> LevelData:
 	var shown := LevelData.new()
 	shown.name = _level.name
@@ -133,6 +134,9 @@ func visible_level() -> LevelData:
 	shown.layers.clear()
 	for layer: LevelLayer in _level.layers:
 		shown.layers.append(LevelLayer.new() if _hidden.has(layer) else layer)
+	for ramp: LevelRamp in _level.ramps:
+		if not (is_layer_hidden(ramp.from.layer) or is_layer_hidden(ramp.to.layer)):
+			shown.ramps.append(ramp)
 	return shown
 
 

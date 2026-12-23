@@ -121,6 +121,32 @@ func test_a_hidden_layer_is_left_out_of_what_the_view_shows_and_stays_in_the_lev
 	assert_object(_session.level.tile_at(1, Vector2i.ZERO)).is_not_null()
 
 
+func test_a_ramp_shows_while_both_its_layers_do() -> void:
+	_add_layers(2)
+	var edit: LevelEdit = _session.begin("Ramps")
+	edit.add_ramp(
+		LevelRamp.new(
+			LevelRampEnd.new(0, Rect2i(0, 0, 1, 1), GridSide.EAST),
+			LevelRampEnd.new(1, Rect2i(3, 0, 1, 1), GridSide.WEST)
+		)
+	)
+	edit.add_ramp(
+		LevelRamp.new(
+			LevelRampEnd.new(0, Rect2i(0, 0, 1, 1), GridSide.WEST),
+			LevelRampEnd.new(2, Rect2i(-3, 0, 1, 1), GridSide.EAST)
+		)
+	)
+	_session.commit(edit)
+	assert_int(_session.visible_level().ramps.size()).is_equal(2)
+
+	_session.set_layer_hidden(2, true)
+
+	var shown: Array[LevelRamp] = _session.visible_level().ramps
+	assert_int(shown.size()).is_equal(1)
+	assert_int(shown[0].to.layer).is_equal(1)
+	assert_int(_session.level.ramps.size()).is_equal(2)
+
+
 func test_a_hidden_layer_stays_hidden_when_layers_change_places() -> void:
 	_add_layers(1)
 	_session.set_layer_hidden(1, true)

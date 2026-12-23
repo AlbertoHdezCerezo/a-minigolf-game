@@ -113,6 +113,17 @@ func _add_top(outline: PackedVector2Array, tops: PackedFloat64Array, tag: String
 		add_triangle(tag, corners[0], corners[1], corners[2], Vector3.UP)
 
 
+## Adds a standing face of its own to [param tag], from [param from] to [param to] on the
+## ground (x, z), each end with its bottom (x) and top (y) heights. It is seen from the right
+## of the way it runs, and on a grid line it is clipped as the sides of blocks are. For the
+## shapes that are no prism: the edges of a strip that bends.
+func add_side(
+	from: Vector2, to: Vector2, from_heights: Vector2, to_heights: Vector2, tag: StringName
+) -> void:
+	_is_clipped = false
+	_add_side(from, to, from_heights, to_heights, tag)
+
+
 ## Keeps one side of a block, from [param from] to [param to] on the ground, each end with
 ## its bottom (x) and top (y) heights. The outline runs anticlockwise, so outside is to the
 ## right of the way it runs.
