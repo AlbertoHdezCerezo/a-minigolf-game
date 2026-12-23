@@ -28,6 +28,7 @@ func before_test() -> void:
 	)
 	_controller.pointer_released.connect(func() -> void: _asked.append("release"))
 	_controller.rotate_requested.connect(func() -> void: _asked.append("rotate"))
+	_controller.save_requested.connect(func() -> void: _asked.append("save"))
 
 
 func test_the_wheel_zooms_in_and_out() -> void:
@@ -71,6 +72,7 @@ func test_the_shortcuts_ask_for_undo_redo_and_to_leave(
 	has_shift: bool,
 	asked: String,
 	_test_parameters := [
+		[KEY_S, true, false, "save"],
 		[KEY_Z, true, false, "undo"],
 		[KEY_Z, true, true, "redo"],
 		[KEY_Y, true, false, "redo"],

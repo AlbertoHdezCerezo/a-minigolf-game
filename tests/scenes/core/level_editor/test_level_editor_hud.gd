@@ -36,9 +36,10 @@ func test_undo_and_redo_show_what_they_would_do_and_whether_the_level_is_saved()
 	var level := LevelData.new()
 	var history := LevelEditHistory.new()
 
-	_hud.show_history(history)
+	_hud.show_history(history, "first-tiles.json")
 	assert_bool(_button("TopRight/Undo").disabled).is_true()
-	assert_str(_status()).is_equal("")
+	assert_str(_status()).is_equal("Saved · first-tiles.json")
+	assert_bool(_unsaved_dot().visible).is_false()
 
 	var edit := LevelEdit.new(level, "Place tiles")
 	edit.set_tile(0, Vector2i.ZERO, LevelTile.new(&"floor"))
@@ -49,6 +50,7 @@ func test_undo_and_redo_show_what_they_would_do_and_whether_the_level_is_saved()
 	assert_bool(_button("TopRight/Redo").disabled).is_true()
 	assert_str(_button("TopRight/Undo").tooltip_text).is_equal("Undo: place tiles (Ctrl + Z)")
 	assert_str(_status()).is_equal("Unsaved changes")
+	assert_bool(_unsaved_dot().visible).is_true()
 
 
 func test_the_zoom_slider_follows_the_view_without_asking_again() -> void:
@@ -68,6 +70,96 @@ func test_the_ink_is_dark_over_a_light_sky_and_white_over_a_dark_one() -> void:
 	_hud.show_over(Color("#42405A"))
 	assert_bool(_hud.ink.is_equal_approx(LevelEditorLook.INK)).is_true()
 	assert_bool(_hud.phone_frame.ink.is_equal_approx(LevelEditorLook.INK)).is_true()
+
+
+func test_save_and_the_name_ask_for_their_change() -> void:
+	var asked: Array[String] = []
+	_hud.save_requested.connect(func() -> void: asked.append("save"))
+	_hud.name_changed.connect(func(text: String) -> void: asked.append("name %s" % text))
+	var field: LineEdit = _hud.get_node("Top/Name")
+
+	_button("TopRight/Save").pressed.emit()
+	field.text_submitted.emit("  Second hole ")
+
+	assert_array(asked).is_equal(["save", "name Second hole"])
+	_hud.show_name("First tiles")
+	assert_str(field.text).is_equal("First tiles")
+
+
+func test_the_name_has_a_line_of_the_designs_width_and_no_pencil_while_it_is_typed() -> void:
+	var field: LineEdit = _hud.get_node("Top/Name")
+
+	field.grab_focus()
+
+	assert_float(field.custom_minimum_size.x).is_equal(LevelEditorHud.NAME_EDIT_WIDTH)
+	assert_bool(_button("Top/Rename").visible).is_false()
+
+	field.release_focus()
+
+	assert_bool(_button("Top/Rename").visible).is_true()
+
+
+func test_escape_in_the_name_puts_the_old_name_back() -> void:
+	var names: Array[String] = []
+	_hud.name_changed.connect(func(text: String) -> void: names.append(text))
+	var field: LineEdit = _hud.get_node("Top/Name")
+	_hud.show_name("First tiles")
+	field.grab_focus()
+	field.text = "Half"
+	var escape := InputEventKey.new()
+	escape.keycode = KEY_ESCAPE
+	escape.pressed = true
+
+	field.gui_input.emit(escape)
+
+	assert_bool(field.has_focus()).is_false()
+	assert_str(field.text).is_equal("First tiles")
+	assert_array(names).is_equal(["First tiles"])
+
+	field.grab_focus()
+	field.text = "Second hole"
+	field.text_submitted.emit(field.text)
+
+	assert_array(names).is_equal(["First tiles", "Second hole"])
+
+
+func test_the_issues_are_listed_under_a_count_and_a_click_picks_one() -> void:
+	var picked: Array[int] = []
+	_hud.issue_picked.connect(func(index: int) -> void: picked.append(index))
+
+	_hud.show_history(LevelEditHistory.new(), "first-tiles.json")
+	_hud.show_issues(["The level has no tee.", "The level has no cup."], 1)
+
+	assert_int(_hud.get_node("Issues").get_child_count()).is_equal(3)
+	assert_str(_button("Issues/Issue0").text).is_equal("The level has no tee.")
+	assert_bool(_button("Issues/Issue0").dot.is_equal_approx(LevelEditorLook.REMOVE)).is_true()
+	assert_bool(_button("Issues/Issue1").button_pressed).is_true()
+	assert_str(_status()).is_equal("Saved, not playable yet")
+	_button("Issues/Issue0").pressed.emit()
+	assert_array(picked).is_equal([0])
+
+	_hud.show_issues([])
+	await get_tree().process_frame
+	assert_int(_hud.get_node("Issues").get_child_count()).is_equal(0)
+
+
+func test_a_save_that_failed_says_so() -> void:
+	_hud.show_save_failed("the name is taken")
+
+	assert_str(_status()).is_equal("Not saved: the name is taken")
+	# The issues are listed after every save: they leave the reason where it is.
+	_hud.show_issues(["The level has no tee."])
+	assert_str(_status()).is_equal("Not saved: the name is taken")
+
+	_hud.show_history(LevelEditHistory.new(), "first-tiles.json")
+
+	assert_str(_status()).is_equal("Saved, not playable yet")
+
+
+func test_a_level_in_no_file_is_not_called_saved() -> void:
+	_hud.show_history(LevelEditHistory.new())
+
+	assert_str(_status()).is_equal("Not saved yet")
 
 
 func test_the_tools_are_a_column_of_round_buttons_with_the_picked_one_down() -> void:
@@ -128,6 +220,10 @@ func test_a_whole_picker_stands_further_from_the_tools_than_a_few_options() -> v
 
 func _button(path: String) -> LevelEditorButton:
 	return _hud.get_node(path)
+
+
+func _unsaved_dot() -> Control:
+	return _hud.get_node("TopRight/Save/Unsaved")
 
 
 func _status() -> String:

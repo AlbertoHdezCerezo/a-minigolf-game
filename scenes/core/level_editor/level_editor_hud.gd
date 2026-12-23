@@ -8,6 +8,11 @@ extends Control
 ## bottom left. It shows what it is told and asks for what the person clicks; the editor's
 ## loop decides what to do.
 
+signal save_requested
+## The level's name was typed anew.
+signal name_changed(text: String)
+## The issue at [param index] of the issues shown was clicked.
+signal issue_picked(index: int)
 signal undo_requested
 signal redo_requested
 signal grid_toggled(is_shown: bool)
@@ -19,11 +24,16 @@ signal zoom_changed(zoom: float)
 const MARGIN: float = 24.0
 const TOP: float = 12.0
 const BAR_GAP: int = 10
+const NAME_MIN_WIDTH: float = 60.0
+## How wide the line the level's name is typed on is.
+const NAME_EDIT_WIDTH: float = 190.0
 ## How far the picked tool's options are from the tools, and below the top of its button.
 const OPTIONS_GAP: float = 12.0
 ## How far a tool's whole picker is from the tools.
 const PICKER_GAP: float = 24.0
 const OPTIONS_DROP: float = 4.0
+const ISSUES_DROP: float = 42.0
+const UNSAVED_DOT: float = 9.0
 
 ## The layers of the level: the editor's loop listens to what it asks.
 var layer_stack: LevelEditorLayerStack
@@ -40,12 +50,24 @@ var surface: Color = LevelEditorLook.GLASS_SURFACE
 var _top_left: BoxContainer
 var _top_right: BoxContainer
 var _bottom_left: BoxContainer
+var _top: BoxContainer
+var _name: LineEdit
+var _shown_issues: PackedStringArray = []
+var _shown_pick: int = -1
+var _issues: BoxContainer
+var _rename: LevelEditorButton
 var _tools: BoxContainer
 var _picked_tool: int = -1
 var _are_options_centred: bool = false
 var _undo: LevelEditorButton
 var _redo: LevelEditorButton
+var _save: LevelEditorButton
+var _unsaved: Control
 var _status: Label
+var _is_saved: bool = true
+var _file_name: String = ""
+## Why the last save was refused, until the level changes or is saved.
+var _save_failure: String = ""
 var _grid: LevelEditorButton
 var _phone: LevelEditorButton
 var _zoom: HSlider
@@ -63,6 +85,7 @@ func _ready() -> void:
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(overlay)
 	_add_top_left()
+	_add_top()
 	_add_top_right()
 	_add_bottom_left()
 	_add_tools()
@@ -70,12 +93,16 @@ func _ready() -> void:
 
 
 ## Shows what undo and redo would do, and whether the level has changes not yet saved.
-func show_history(history: LevelEditHistory) -> void:
+## [param file_name] is the file the level is saved in, when it has one.
+func show_history(history: LevelEditHistory, file_name: String = "") -> void:
 	_undo.disabled = not history.can_undo()
 	_redo.disabled = not history.can_redo()
 	_undo.tooltip_text = _shortcut_hint("Undo", history.undo_label(), "Ctrl + Z")
 	_redo.tooltip_text = _shortcut_hint("Redo", history.redo_label(), "Ctrl + Shift + Z")
-	_status.text = "" if history.is_saved() else "Unsaved changes"
+	_is_saved = history.is_saved()
+	_file_name = file_name
+	_save_failure = ""
+	_refresh_status()
 
 
 ## Shows one round button per tool, by its label and its hint, with the one at
@@ -122,6 +149,51 @@ func clear_options() -> void:
 		child.queue_free()
 
 
+## Shows the level's name. A name being typed is left alone.
+func show_name(text: String) -> void:
+	if _name.text != text and not _name.has_focus():
+		_name.text = text
+
+
+## Takes the name being typed, if one is, as the level's name.
+func commit_name() -> void:
+	if _name.has_focus():
+		_name.release_focus()
+
+
+## Lists what is wrong with the level under the Save button, one pill each, with the one
+## at [param picked] down, or none when it is -1. An empty list shows nothing.
+func show_issues(messages: PackedStringArray, picked: int = -1) -> void:
+	# A drag asks again and again with the same list: its buttons are kept.
+	if messages == _shown_issues and picked == _shown_pick:
+		return
+	_shown_issues = messages
+	_shown_pick = picked
+	for child: Node in _issues.get_children():
+		_issues.remove_child(child)
+		child.queue_free()
+	if not messages.is_empty():
+		_issues.add_child(_issues_heading(messages.size()))
+	for index: int in messages.size():
+		var line: LevelEditorButton = LevelEditorWidgets.toggle(
+			messages[index], "Show the tiles this is about", &"", true
+		)
+		line.name = "Issue%d" % index
+		line.dot = LevelEditorLook.REMOVE
+		line.size_flags_horizontal = Control.SIZE_SHRINK_END
+		line.set_pressed_no_signal(index == picked)
+		line.pressed.connect(func() -> void: issue_picked.emit(index))
+		_issues.add_child(line)
+	_refresh_status()
+
+
+## Says the level could not be saved, in place of the saved status, until the level changes
+## or is saved.
+func show_save_failed(reason: String) -> void:
+	_save_failure = reason
+	_refresh_status()
+
+
 ## Shows the zoom of the view on the slider, within the view's limits.
 func show_zoom(zoom: float) -> void:
 	_zoom.set_value_no_signal(zoom)
@@ -153,6 +225,44 @@ func _add_top_left() -> void:
 	layer_stack.visibility_changed.connect(func() -> void: holder.visible = layer_stack.visible)
 
 
+func _add_top() -> void:
+	_top = _corner(&"Top", Control.PRESET_CENTER_TOP, false, 4)
+	_top.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_top.custom_minimum_size.y = LevelEditorWidgets.BAR_SIZE
+	_name = LevelEditorWidgets.field("Name the level", false, true)
+	_name.name = &"Name"
+	_name.tooltip_text = "Rename the level"
+	_name.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_name.expand_to_text_length = true
+	_name.custom_minimum_size = Vector2(NAME_MIN_WIDTH, LevelEditorWidgets.FIELD_HEIGHT)
+	_name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_name.max_length = LevelFile.MAX_NAME_LENGTH
+	_name.add_theme_font_size_override(&"font_size", LevelEditorLook.TITLE_SIZE)
+	_name.add_theme_font_override(&"font", LevelEditorLook.font())
+	# The name is plain text until it is typed in: only then does it have its line.
+	_name.draw.connect(
+		func() -> void:
+			if _name.has_focus():
+				LevelEditorWidgets.underline(_name)
+	)
+	_name.text_submitted.connect(_on_name_submitted)
+	_name.focus_exited.connect(func() -> void: _on_name_submitted(_name.text))
+	_name.focus_entered.connect(_show_naming.bind(true))
+	_name.focus_exited.connect(_show_naming.bind(false))
+	_top.add_child(_name)
+	var rename: LevelEditorButton = LevelEditorWidgets.bare(
+		LevelEditorIcons.EDIT, "Rename the level", Vector2(16.0, 28.0), 13.0
+	)
+	rename.name = &"Rename"
+	_rename = rename
+	rename.pressed.connect(
+		func() -> void:
+			_name.grab_focus()
+			_name.select_all()
+	)
+	_top.add_child(rename)
+
+
 func _add_top_right() -> void:
 	_top_right = _corner(&"TopRight", Control.PRESET_TOP_RIGHT, false, BAR_GAP)
 	_top_right.custom_minimum_size.y = LevelEditorWidgets.BAR_SIZE
@@ -165,6 +275,22 @@ func _add_top_right() -> void:
 	_top_right.add_child(space)
 	_undo = _bar_button(&"Undo", LevelEditorIcons.UNDO, "Undo (Ctrl + Z)", undo_requested)
 	_redo = _bar_button(&"Redo", LevelEditorIcons.REDO, "Redo (Ctrl + Shift + Z)", redo_requested)
+	_save = _bar_button(&"Save", LevelEditorIcons.SAVE, "Save (Ctrl + S)", save_requested)
+	_unsaved = Control.new()
+	_unsaved.name = &"Unsaved"
+	_unsaved.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_unsaved.size = Vector2.ONE * UNSAVED_DOT
+	_unsaved.position = Vector2(LevelEditorWidgets.BAR_SIZE - UNSAVED_DOT + 1.0, -1.0)
+	_unsaved.draw.connect(_draw_unsaved)
+	_unsaved.visible = false
+	_save.add_child(_unsaved)
+	_issues = _corner(&"Issues", Control.PRESET_TOP_RIGHT, true, 4)
+	_issues.offset_top = TOP + ISSUES_DROP
+	# Under the Save button: its right side is one button and one gap in from the margin.
+	var inset: float = MARGIN + LevelEditorWidgets.BAR_SIZE + BAR_GAP
+	_issues.offset_left -= inset - MARGIN
+	_issues.offset_right = -inset
+	_issues.alignment = BoxContainer.ALIGNMENT_BEGIN
 
 
 func _add_bottom_left() -> void:
@@ -230,6 +356,14 @@ func _add_tools() -> void:
 	add_child(options)
 
 
+## While the name is typed it has a line of the design's width and no pencil beside it.
+func _show_naming(is_naming: bool) -> void:
+	_name.expand_to_text_length = not is_naming
+	_name.custom_minimum_size.x = NAME_EDIT_WIDTH if is_naming else NAME_MIN_WIDTH
+	_rename.visible = not is_naming
+	_name.queue_redraw()
+
+
 func _corner(
 	corner_name: StringName, preset: Control.LayoutPreset, is_vertical: bool, gap: int
 ) -> BoxContainer:
@@ -265,6 +399,48 @@ func _bar_button(
 	return button
 
 
+func _issues_heading(count: int) -> Control:
+	var heading: BoxContainer = LevelEditorWidgets.box(false, 6)
+	heading.name = &"Heading"
+	heading.size_flags_horizontal = Control.SIZE_SHRINK_END
+	heading.custom_minimum_size.y = 20.0
+	heading.add_child(LevelEditorWidgets.picture(LevelEditorIcons.WARNING, 13.0))
+	var text: Label = LevelEditorWidgets.label(
+		"%d %s to fix before playing" % [count, "issue" if count == 1 else "issues"]
+	)
+	text.add_theme_font_size_override(&"font_size", LevelEditorLook.NOTE_SIZE)
+	heading.add_child(text)
+	return heading
+
+
+func _refresh_status() -> void:
+	_unsaved.visible = not _is_saved
+	if not _save_failure.is_empty():
+		_status.text = "Not saved: %s" % _save_failure
+	elif not _is_saved:
+		_status.text = "Unsaved changes"
+	elif _file_name.is_empty():
+		_status.text = "Not saved yet"
+	elif not _shown_issues.is_empty():
+		_status.text = "Saved, not playable yet"
+	else:
+		_status.text = "Saved · %s" % _file_name
+
+
+## The dot on the Save button that says there are changes not saved.
+func _draw_unsaved() -> void:
+	var centre: Vector2 = _unsaved.size * 0.5
+	_unsaved.draw_circle(centre, UNSAVED_DOT * 0.5, surface, true, -1.0, true)
+	_unsaved.draw_circle(
+		centre,
+		UNSAVED_DOT * 0.5 - LevelEditorLook.OUTLINE,
+		LevelEditorLook.REMOVE,
+		true,
+		-1.0,
+		true
+	)
+
+
 ## Puts the options to the left of the picked tool's button, their tops a little below
 ## its top, or halfway down the screen for a tool with a whole picker.
 func _place_options() -> void:
@@ -286,6 +462,13 @@ func _on_option_added(option: Node) -> void:
 	var control: Control = option as Control
 	if control != null:
 		control.size_flags_horizontal = Control.SIZE_SHRINK_END
+
+
+func _on_name_submitted(text: String) -> void:
+	if _name.has_focus():
+		_name.release_focus()  # leaving the line is what renames
+	else:
+		name_changed.emit(text.strip_edges())
 
 
 func _shortcut_hint(verb: String, what: String, shortcut: String) -> String:

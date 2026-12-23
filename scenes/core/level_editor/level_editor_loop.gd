@@ -27,6 +27,10 @@ var tools: Array[LevelEditorTool] = [
 	LevelEditorMoveTool.new(session),
 	LevelEditorGroundTool.new(session),
 ]
+## Where the editor saves levels.
+var store: LevelStore = LevelStore.new()
+## What is wrong with the level, as last checked: empty when it can be played.
+var issues: Array[LevelIssue] = []
 ## The tool the pointer works with.
 var active_tool: LevelEditorTool = tools[0]
 
@@ -34,6 +38,12 @@ var _window_size_before: Vector2i
 var _design_size_before: Vector2i
 var _is_pressing: bool = false
 var _are_marks_stale: bool = false
+## Whether the issues are listed: from a save or a play-test that found some, until the
+## level has none.
+var _lists_issues: bool = false
+var _are_issues_stale: bool = false
+## The issue whose tiles are marked, or -1.
+var _picked_issue: int = -1
 ## The point of the grid under the pointer, or null when the pointer has not been seen yet.
 var _hovered: Variant = null
 
@@ -47,6 +57,7 @@ func _ready() -> void:
 	for tool: LevelEditorTool in tools:
 		tool.view = _view
 	session.level_changed.connect(_marks_changed)
+	session.level_changed.connect(_on_level_changed)
 	session.hidden_layers_changed.connect(_marks_changed)
 	_view.view_changed.connect(_marks_changed)
 	session.active_layer_changed.connect(_marks_changed)
@@ -62,6 +73,10 @@ func _ready() -> void:
 	_controller.undo_requested.connect(session.undo)
 	_controller.redo_requested.connect(session.redo)
 	_controller.close_requested.connect(_on_close_requested)
+	_controller.save_requested.connect(save)
+	_hud.save_requested.connect(save)
+	_hud.name_changed.connect(rename)
+	_hud.issue_picked.connect(pick_issue)
 	_controller.gesture_cancelled.connect(_on_gesture_cancelled)
 	_controller.pointer_pressed.connect(_on_pointer_pressed)
 	_controller.pointer_moved.connect(_on_pointer_moved)
@@ -84,6 +99,9 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	if _are_issues_stale:
+		_are_issues_stale = false
+		_refresh_issues()
 	if _are_marks_stale:
 		_are_marks_stale = false
 		_refresh_marks()
@@ -128,6 +146,44 @@ func close() -> void:
 	end(CLOSED)
 
 
+## Saves the level in its file, whether or not it can be played yet, and lists what is
+## wrong with it.
+func save() -> Error:
+	_hud.commit_name()
+	active_tool.cancel()
+	_is_pressing = false
+	var error: Error = store.save(session.level)
+	if error == OK:
+		session.history.mark_saved()
+	else:
+		_hud.show_save_failed(error_string(error))
+	check()
+	return error
+
+
+## Checks the level and lists what is wrong with it under the Save button. The list
+## follows the level until nothing is wrong. Returns whether the level can be played.
+func check() -> bool:
+	_lists_issues = true
+	_refresh_issues()
+	return issues.is_empty()
+
+
+## Gives the level the name [param text], as one step of undo.
+func rename(text: String) -> void:
+	var edit: LevelEdit = session.begin("Rename level")
+	edit.set_name(text)
+	session.commit(edit)
+
+
+## Marks the tiles of the issue at [param index] of `issues`, or stops marking them when it
+## is picked again.
+func pick_issue(index: int) -> void:
+	_picked_issue = -1 if index == _picked_issue else index
+	_show_issues()
+	_refresh_marks()
+
+
 ## Works with the tool at [param index] of `tools`.
 func pick_tool(index: int) -> void:
 	active_tool.cancel()
@@ -169,7 +225,7 @@ func move_layer(from: int, to: int) -> void:
 
 
 func _refresh_history() -> void:
-	_hud.show_history(session.history)
+	_hud.show_history(session.history, store.path_of(session.level.name).get_file())
 
 
 func _refresh_layers() -> void:
@@ -195,16 +251,23 @@ func _marks_changed() -> void:
 	_are_marks_stale = true
 
 
+## Marks the tiles of the picked issue, or else what the picked tool wants marked.
 func _refresh_marks() -> void:
 	var cells: Array[Vector3i] = active_tool.marked_cells()
 	var color: Color = active_tool.get_mark_color()
 	var note: String = active_tool.get_mark_note(cells.size())
+	if _picked_issue >= 0 and _picked_issue < issues.size():
+		cells = issues[_picked_issue].cells
+		color = LevelEditorLook.REMOVE
+		note = issues[_picked_issue].message
 	var outlines: Array[PackedVector2Array] = []
 	for cell: Vector3i in cells:
 		outlines.append(_view.cell_outline(Vector2i(cell.x, cell.y), cell.z))
 	var place: LevelEditorOverlay.NotePlace = active_tool.get_mark_note_place()
 	if place == LevelEditorOverlay.NotePlace.CHIP:
 		color = _hud.ink
+	if _picked_issue >= 0 and _picked_issue < issues.size():
+		place = LevelEditorOverlay.NotePlace.BESIDE
 	_hud.overlay.show_marks(outlines, color, note, place)
 	_refresh_selection()
 
@@ -234,6 +297,33 @@ func _refresh_selection() -> void:
 	_hud.overlay.show_selection(
 		corners, lines, active_tool.gesture_note, active_tool.is_gesture_removing
 	)
+
+
+func _refresh_issues() -> void:
+	var picked: StringName = issues[_picked_issue].kind if _picked_issue >= 0 else &""
+	issues = LevelChecks.run(session.level, session.tileset)
+	_picked_issue = -1
+	for index: int in issues.size():
+		if issues[index].kind == picked:
+			_picked_issue = index
+	if issues.is_empty():
+		_lists_issues = false
+	_show_issues()
+	_marks_changed()
+
+
+func _show_issues() -> void:
+	var messages := PackedStringArray()
+	if _lists_issues:
+		for issue: LevelIssue in issues:
+			messages.append(issue.message)
+	_hud.show_issues(messages, _picked_issue)
+
+
+func _on_level_changed() -> void:
+	_hud.show_name(session.level.name)
+	if _lists_issues:
+		_are_issues_stale = true
 
 
 func _refresh_cursor() -> void:
