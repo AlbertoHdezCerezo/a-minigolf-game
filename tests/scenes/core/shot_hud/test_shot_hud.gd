@@ -3,7 +3,7 @@ extends GdUnitTestSuite
 ## the first move shows the HUD at the ball's centre, it hides on a cancel and its shapes hide
 ## on a shot where the shot was taken, a new aim starts faint, and a change of its config
 ## shows at once. Fade and dive times are zero, so every change lands at once. SHOT-04,
-## SHOT-07, DBG-01, ARC-13.
+## SHOT-07, SHOT-09, DBG-01, ARC-13.
 
 const RouterFixture := preload("res://tests/lib/drag_input/test_drag_input_router_fixture.gd")
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
@@ -34,6 +34,7 @@ func before_test() -> void:
 	_hud.config.arm_blend_time = 0.0
 	_hud.config.arrow_pop_time = 0.0
 	_hud.config.wave_time = 0.0
+	_hud.config.gauge_ripple_time = 0.0
 	_screen.add_child(_level)
 	var router: RouterFixture = auto_free(RouterFixture.new())
 	router.config = InputConfig.new()
@@ -174,6 +175,29 @@ func test_a_changed_config_value_shows_at_once() -> void:
 
 	assert_float(_read(_part(^"CancelCircle"), &"width")).is_equal(0.02)
 	assert_float(_part(^"DragDot").scale.x).is_equal_approx(0.06, TOLERANCE)
+
+
+func test_a_drag_that_starts_far_from_the_ball_shows_the_gauge_where_it_started() -> void:
+	_hud.config.gauge_hide_distance = 0.2
+	var away: Vector3 = _level.ball.global_position + Vector3(0.3, 0.0, 0.0)
+
+	_touch.press(FINGER, _on_screen(away))
+	_touch.drag(FINGER, _on_screen(away + Vector3.RIGHT * 0.03))
+
+	var gauge: ShotHudPart = _part(^"StartGauge")
+	assert_float(_read(gauge, &"opacity")).is_equal(1.0)
+	assert_vector(gauge.global_position).is_equal_approx(
+		away + Vector3.UP * _hud.config.height_offset, Vector3(0.01, 0.01, 0.01)
+	)
+
+
+func test_a_drag_that_starts_close_to_the_ball_shows_no_gauge() -> void:
+	_hud.config.gauge_hide_distance = 0.2
+
+	_pull_back(Vector3.RIGHT * 0.03)
+
+	assert_bool(_hud.visible).is_true()
+	assert_float(_read(_part(^"StartGauge"), &"opacity")).is_equal(0.0)
 
 
 ## Presses on the ball and drags to `pull` metres from its centre, on its horizontal plane.

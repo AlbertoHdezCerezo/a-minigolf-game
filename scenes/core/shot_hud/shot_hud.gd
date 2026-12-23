@@ -1,13 +1,14 @@
 class_name ShotHud
 extends Node3D
 ## The aiming HUD around the ball: cancel circle, drag dot and dashed line, direction arrow and
-## power arc, flat in a horizontal plane through the ball's centre. It places its parts and
-## fades them; each part draws and animates itself. A press shows nothing until the pull is
-## long enough to be one, and the HUD fades out where the shot was taken. On a release the dot
-## and its line stay solid and dive into the ball, and a pop marks the hit when the ball is
-## shot. It plays a sound when it shows and each time the pull crosses the cancel circle. A
-## shadow copy of each part can be drawn flat on the ground where the sun would throw it.
-## SHOT-04, SHOT-05, SHOT-06, SHOT-07, SHOT-08, ARC-13.
+## power arc, flat in a horizontal plane through the ball's centre, and the start gauge on
+## that plane where the finger went down. It places its parts and fades them; each part draws
+## and animates itself. A press shows nothing until the pull is long enough to be one, and the
+## HUD fades out where the shot was taken. On a release the dot and its line stay solid and
+## dive into the ball, and a pop marks the hit when the ball is shot. It plays a sound when it
+## shows and each time the pull crosses the cancel circle. A shadow copy of each part but the
+## start gauge can be drawn flat on the ground where the sun would throw it.
+## SHOT-04, SHOT-05, SHOT-06, SHOT-07, SHOT-08, SHOT-09, ARC-13.
 
 ## The look of every part, applied again whenever it changes (DBG-01).
 @export var config: ShotHudConfig

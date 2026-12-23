@@ -2,7 +2,8 @@ extends GdUnitTestSuite
 ## ShotHudLayout: where the parts of the HUD go for an aim. Unarmed inside the circle; past it
 ## the line starts on the circle, the arrow's tip mirrors the pointer up to a cap, and the arc runs
 ## from nothing to a full turn. A dive moves the pointer to the ball and shortens the line.
-## SHOT-04, SHOT-05, SHOT-06, SHOT-08, ARC-13.
+## The start gauge sits where the finger went down, hidden when that is close to the ball.
+## SHOT-04, SHOT-05, SHOT-06, SHOT-08, SHOT-09, ARC-13.
 
 const TOLERANCE: float = 0.0001
 
@@ -126,6 +127,51 @@ func test_a_dive_moves_the_pointer_to_the_ball_and_shortens_the_line() -> void:
 
 	assert_vector(_layout.pointer).is_equal_approx(Vector2.ZERO, _within())
 	assert_float(_layout.line_length).is_equal(0.0)
+
+
+func test_the_gauge_is_where_the_finger_went_down_from_the_ball() -> void:
+	var aim: AimData = _aim(Vector3(0.2, 0.0, 0.0))
+	aim.ball_position = Vector3(1.0, 0.5, 2.0)
+	aim.anchor_position = Vector3(1.3, 0.5, 1.6)
+
+	_layout.update(aim, _shot_config, _config)
+
+	assert_vector(_layout.anchor).is_equal_approx(Vector2(0.3, -0.4), _within())
+	assert_float(_layout.max_power_radius).is_equal(0.5)
+
+
+func test_the_gauge_shows_when_the_drag_starts_far_from_the_ball() -> void:
+	_config.gauge_hide_distance = 0.4
+	var aim: AimData = _aim(Vector3(0.2, 0.0, 0.0))
+	aim.anchor_position = Vector3(0.3, 0.0, -0.4)
+
+	_layout.update(aim, _shot_config, _config)
+
+	assert_bool(_layout.is_anchor_shown).is_true()
+
+
+func test_the_gauge_is_hidden_when_the_drag_starts_close_to_the_ball() -> void:
+	_config.gauge_hide_distance = 0.6
+	var aim: AimData = _aim(Vector3(0.2, 0.0, 0.0))
+	aim.anchor_position = Vector3(0.3, 0.0, -0.4)
+
+	_layout.update(aim, _shot_config, _config)
+
+	assert_bool(_layout.is_anchor_shown).is_false()
+
+
+func test_a_pull_short_of_the_max_power_distance_is_not_at_full_power() -> void:
+	_layout.update(_aim(Vector3(0.49, 0.0, 0.0)), _shot_config, _config)
+
+	assert_bool(_layout.is_full_power).is_false()
+
+
+func test_a_pull_at_the_max_power_distance_or_past_it_is_at_full_power() -> void:
+	_layout.update(_aim(Vector3(0.5, 0.0, 0.0)), _shot_config, _config)
+	assert_bool(_layout.is_full_power).is_true()
+
+	_layout.update(_aim(Vector3(0.0, 0.0, 2.0)), _shot_config, _config)
+	assert_bool(_layout.is_full_power).is_true()
 
 
 ## The aim of a pull of `pull` metres from the ball, as the ShotController fills it in.
