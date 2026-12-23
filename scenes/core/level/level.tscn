@@ -8,6 +8,8 @@
 [ext_resource type="PackedScene" path="res://scenes/core/camera_rig/camera_rig.tscn" id="6_rig"]
 [ext_resource type="PackedScene" path="res://scenes/core/shot_controller/shot_controller.tscn" id="7_shot"]
 [ext_resource type="PackedScene" path="res://scenes/core/shot_hud/shot_hud.tscn" id="8_hud"]
+[ext_resource type="PackedScene" path="res://scenes/core/level_environment/level_environment.tscn" id="9_environment"]
+[ext_resource type="Resource" path="res://resources/core/levels/prototype_level_environment.tres" id="10_environment"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_out"]
 size = Vector3(200, 20, 200)
@@ -16,8 +18,12 @@ size = Vector3(200, 20, 200)
 script = ExtResource("1_level")
 course_scene = ExtResource("2_course")
 biome = ExtResource("3_biome")
+environment = ExtResource("10_environment")
 
 [node name="Biome" parent="." instance=ExtResource("4_biome")]
+unique_name_in_owner = true
+
+[node name="LevelEnvironment" parent="." instance=ExtResource("9_environment")]
 unique_name_in_owner = true
 
 [node name="Ball" parent="." instance=ExtResource("5_ball")]
@@ -42,4 +48,4 @@ ball = NodePath("../Ball")
 
 [node name="ShotHud" parent="." node_paths=PackedStringArray("shot", "sun") instance=ExtResource("8_hud")]
 shot = NodePath("../ShotController")
-sun = NodePath("../Biome/Sun")
+sun = NodePath("../LevelEnvironment/Sun")

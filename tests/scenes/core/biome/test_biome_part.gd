@@ -24,7 +24,7 @@ func test_apply_shows_the_settings_it_picks() -> void:
 
 
 func test_apply_leaves_the_part_out_of_a_biome_without_its_settings() -> void:
-	_biome.sun = null
+	_biome.depth = null
 
 	_part.apply(_biome)
 
@@ -43,7 +43,7 @@ func test_apply_leaves_the_part_out_of_no_biome() -> void:
 func test_a_change_of_its_settings_shows_them_again() -> void:
 	_part.apply(_biome)
 
-	_biome.sun.set_value(&"shadow_blur", 0.5)
+	_biome.depth.set_value(&"strength", 0.5)
 
 	assert_int(_part.refresh_count).is_equal(2)
 
@@ -58,12 +58,12 @@ func test_a_change_of_other_settings_is_ignored() -> void:
 
 func test_settings_that_were_replaced_are_no_longer_listened_to() -> void:
 	_part.apply(_biome)
-	var old_sun: SunConfig = _biome.sun
-	_biome.sun = SunConfig.new()
+	var old_depth: DepthConfig = _biome.depth
+	_biome.depth = DepthConfig.new()
 
 	_part.apply(_biome)
 
-	assert_array(old_sun.changed.get_connections()).is_empty()
+	assert_array(old_depth.changed.get_connections()).is_empty()
 
 
 func test_a_part_that_was_left_out_shows_again() -> void:
@@ -101,7 +101,6 @@ func _full_biome() -> BiomeConfig:
 	biome.sky = SkyConfig.new()
 	biome.ambient = AmbientConfig.new()
 	biome.depth = DepthConfig.new()
-	biome.sun = SunConfig.new()
 	biome.palette = PaletteConfig.new()
 	biome.fog = FogConfig.new()
 	return biome

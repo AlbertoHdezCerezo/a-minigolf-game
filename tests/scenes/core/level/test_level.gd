@@ -1,10 +1,12 @@
 extends GdUnitTestSuite
-## Level: opens any hole with the ball resting on the tee, in its biome, framed by the camera;
+## Level: opens any hole with the ball resting on the tee, in its biome and under its own sun
+## and wind, which no biome changes, framed by the camera;
 ## reset() puts the ball back on the tee; it says once when the ball has fallen out of the
 ## hole; and the ball's occlusion cutout is off while the ball is in the cup. LVL-01, FLOW-01,
-## FLOW-03, FLOW-04, SCN-07, ARC-10.
+## FLOW-03, FLOW-04, SCN-05, SCN-07, ARC-10.
 
 const LEVEL_SCENE: PackedScene = preload("res://scenes/core/level/level.tscn")
+const Parameters = preload("res://scenes/core/biome/biome_shader_parameters.gd")
 const TEE_SCENE: PackedScene = preload("res://scenes/core/tee/tee.tscn")
 const CUP_SCENE: PackedScene = preload("res://scenes/core/cup/cup.tscn")
 const TOLERANCE: float = 0.0001
@@ -41,6 +43,38 @@ func test_the_camera_frames_the_course() -> void:
 	assert_vector(rig.global_position).is_equal_approx(
 		_level.course.playing_bounds.get_center(), _within()
 	)
+
+
+func test_the_hole_opens_in_its_environment() -> void:
+	var environment: LevelEnvironment = _level.get_node("%LevelEnvironment")
+
+	assert_object(_level.environment).is_not_null()
+	assert_object(environment.config).is_same(_level.environment)
+
+
+func test_another_environment_is_shown_when_applied() -> void:
+	var environment: LevelEnvironment = _level.get_node("%LevelEnvironment")
+	var other: LevelEnvironmentConfig = LevelEnvironmentConfig.new()
+
+	_level.apply_environment(other)
+
+	assert_object(_level.environment).is_same(other)
+	assert_object(environment.config).is_same(other)
+
+
+func test_another_biome_leaves_the_sun_and_the_wind_as_they_are() -> void:
+	var windy: LevelEnvironmentConfig = LevelEnvironmentConfig.new()
+	windy.sun = SunConfig.new()
+	windy.sun.direction_degrees = 30.0
+	windy.wind = WindConfig.new()
+	windy.wind.strength = 2.0
+	_level.apply_environment(windy)
+	var sun: Vector3 = Parameters.read(Parameters.SUN_DIRECTION)
+
+	_level.apply_biome(BiomeConfig.new())
+
+	assert_vector(Parameters.read(Parameters.SUN_DIRECTION)).is_equal(sun)
+	assert_float(Parameters.read(Parameters.WIND_STRENGTH)).is_equal(2.0)
 
 
 func test_another_biome_is_shown_when_applied() -> void:
