@@ -2,7 +2,7 @@
 
 [ext_resource type="Resource" path="res://resources/core/sound/tones/cup_knock.tres" id="1_5pyad"]
 [ext_resource type="Resource" path="res://resources/core/sound/tones/cup_roll.tres" id="2_6ggpm"]
-[ext_resource type="Script" path="res://utils/resources/material_contact_sounds.gd" id="3_dsamk"]
+[ext_resource type="Script" path="res://lib/contact_sound/material_contact_sounds.gd" id="3_dsamk"]
 [ext_resource type="Resource" path="res://resources/core/sound/tones/cup_thud.tres" id="4_5n6an"]
 
 [resource]

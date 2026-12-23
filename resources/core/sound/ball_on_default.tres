@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="MaterialContactSounds" format=3]
 
-[ext_resource type="Script" path="res://utils/resources/material_contact_sounds.gd" id="1_script"]
+[ext_resource type="Script" path="res://lib/contact_sound/material_contact_sounds.gd" id="1_script"]
 [ext_resource type="Resource" path="res://resources/core/sound/tones/ball_roll.tres" id="2_roll"]
 [ext_resource type="Resource" path="res://resources/core/sound/tones/ball_knock.tres" id="3_knock"]
 [ext_resource type="Resource" path="res://resources/core/sound/tones/ball_thud.tres" id="4_thud"]
