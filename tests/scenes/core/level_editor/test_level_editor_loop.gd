@@ -199,6 +199,25 @@ func test_a_drag_of_the_move_tool_slides_the_level_and_marks_what_leaves_the_pho
 	assert_int(_hud().overlay.get_note_place()).is_equal(LevelEditorOverlay.NotePlace.BAR)
 
 
+func test_a_drag_of_the_ground_tool_leaves_the_ground_out_and_marks_the_cells() -> void:
+	_loop.start({LevelEditorLoop.LEVEL: LevelData.new()})
+	_hud().tool_picked.emit(3)
+
+	_pointer(Vector2i(0, 0), true)
+	_pointer(Vector2i(1, 0))
+	await get_tree().process_frame
+	assert_int(_hud().overlay.get_selection().size()).is_equal(4)
+	assert_str(_hud().overlay.get_selection_note()).is_equal("No ground 2 × 1")
+	_release()
+	await get_tree().process_frame
+
+	assert_bool(_loop.session.level.has_ground(Vector2i(1, 0))).is_false()
+	assert_int(_hud().overlay.get_marks().size()).is_equal(2)
+	assert_str(_hud().overlay.get_note()).is_equal("No ground")
+	assert_int(_hud().overlay.get_note_place()).is_equal(LevelEditorOverlay.NotePlace.CHIP)
+	assert_int(_hud().overlay.get_selection().size()).is_equal(0)
+
+
 func test_escape_calls_off_a_drag_before_it_leaves_the_editor() -> void:
 	_loop.start({LevelEditorLoop.LEVEL: LevelData.new()})
 	_pointer(Vector2i(0, 0), true)
