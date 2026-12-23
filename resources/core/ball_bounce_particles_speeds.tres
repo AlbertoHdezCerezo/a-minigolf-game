@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="FeedbackSpeeds" format=3]
+
+[ext_resource type="Script" path="res://lib/feedback/core/feedback_speeds.gd" id="1_speeds"]
+
+[resource]
+script = ExtResource("1_speeds")
+min_speed = 0.8

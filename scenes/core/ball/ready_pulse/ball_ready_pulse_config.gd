@@ -1,8 +1,8 @@
 class_name BallReadyPulseConfig
 extends EditableConfig
-## The cue that the ball can be hit again, read by BallReadyPulse: the ball swells and settles
-## back with a small bounce, and a faint echo of it grows out of the ball and fades. It also
-## says how big the pop and the echo are at any point of the cue. BALL-09, ART-03.
+## The cue that the ball can be hit again, read by its feedback channel: the ball swells and
+## settles back with a small bounce, and a faint echo of it grows out of the ball and fades.
+## It also says how big the pop and the echo are at any point of the cue. BALL-09, ART-03.
 
 ## How late in the cue the pop is eased onto the ball's own size: higher is later.
 const _SETTLE_SHARPNESS: float = 4.0

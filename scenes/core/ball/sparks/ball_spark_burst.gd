@@ -23,11 +23,11 @@ func _ready() -> void:
 	set_process(is_showing())
 
 
-## Shows the burst on the collision: one drop per layout.
-func fire(collision: Collision3D, layouts: Array[BallSparkLayout]) -> void:
-	position = collision.point
+## Shows the burst at `point`, off a wall that faces `hit_normal`: one drop per layout.
+func fire(point: Vector3, hit_normal: Vector3, layouts: Array[BallSparkLayout]) -> void:
+	position = point
 	_age = 0.0
-	_show_sparks(layouts, collision.normal)
+	_show_sparks(layouts, hit_normal)
 	set_process(true)
 
 

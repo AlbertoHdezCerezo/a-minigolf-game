@@ -1,8 +1,9 @@
-class_name BallBounceParticles
-extends Node3D
+class_name BallBounceParticlesFeedbackChannel
+extends FeedbackChannel
 ## The sparks where the ball hits a wall: a few water drops that pop out of the hit, fly a short
-## way and fade as they drift on. A harder hit makes a bigger burst; a hit slower than the
-## config's minimum makes none. BALL-07, ARC-09.
+## way and fade as they drift on. A channel of the ball's wall hits: it shows one burst for
+## each cue it is played, bigger the stronger. Which hits are fast enough, and how strong they
+## are, are its `speeds`. BALL-07, ARC-09, ARC-18.
 ##
 ## A pool of BURSTS bursts takes the hits in turn, so a new hit cuts a burst still showing short
 ## only when it is the fourth within one lifetime: then it takes the oldest. The parts are in
@@ -30,15 +31,10 @@ func _ready() -> void:
 	_render_bursts()
 
 
-## Fires a burst at the collision's point. Connected to the ball's `wall_hit`.
-func burst(collision: Collision3D) -> void:
-	if collision.speed < config.min_impact_speed:
-		return
-	var burst_strength: float = _burst_strength_of(collision.speed)
-	var layouts: Array[BallSparkLayout] = BallSparkLayout.from_config(
-		config, burst_strength, _random
-	)
-	_next_burst().fire(collision, layouts)
+## Fires a burst on the cue's point, off a wall that faces the cue's direction.
+func _play(feedback_cue: FeedbackCue, strength: float) -> void:
+	var layouts: Array[BallSparkLayout] = BallSparkLayout.from_config(config, strength, _random)
+	_next_burst().fire(feedback_cue.point, feedback_cue.direction, layouts)
 
 
 ## Whether any burst is still showing.
@@ -72,14 +68,6 @@ func _render_burst() -> BallSparkBurst:
 	var spark_burst: BallSparkBurst = BallSparkBurst.new(config, _materials)
 	add_child(spark_burst)
 	return spark_burst
-
-
-## 0 for a hit at the minimum speed, 1 for one at the full speed or faster.
-func _burst_strength_of(speed: float) -> float:
-	if is_equal_approx(config.min_impact_speed, config.full_impact_speed):
-		return 1.0  # no range to place the speed in: every burst is a full one
-	var strength: float = inverse_lerp(config.min_impact_speed, config.full_impact_speed, speed)
-	return clampf(strength, 0.0, 1.0)
 
 
 ## The bursts in turn, so the one taken is always the oldest.
