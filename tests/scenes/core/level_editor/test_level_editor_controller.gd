@@ -29,6 +29,7 @@ func before_test() -> void:
 	_controller.pointer_released.connect(func() -> void: _asked.append("release"))
 	_controller.rotate_requested.connect(func() -> void: _asked.append("rotate"))
 	_controller.save_requested.connect(func() -> void: _asked.append("save"))
+	_controller.levels_requested.connect(func() -> void: _asked.append("levels"))
 	_controller.play_requested.connect(func() -> void: _asked.append("play"))
 
 
@@ -74,6 +75,7 @@ func test_the_shortcuts_ask_for_undo_redo_and_to_leave(
 	asked: String,
 	_test_parameters := [
 		[KEY_S, true, false, "save"],
+		[KEY_O, true, false, "levels"],
 		[KEY_ENTER, true, false, "play"],
 		[KEY_Z, true, false, "undo"],
 		[KEY_Z, true, true, "redo"],
@@ -93,6 +95,21 @@ func test_a_plain_letter_asks_for_nothing() -> void:
 	_key(KEY_Z, false, false)
 
 	assert_array(_asked).is_empty()
+
+
+func test_under_a_play_test_only_the_keys_that_stop_it_are_read() -> void:
+	_controller.is_behind_game = true
+
+	_key(KEY_R, false, false)
+	_key(KEY_Z, true, false)
+	_key(KEY_LEFT, false, false)
+	_button(MOUSE_BUTTON_WHEEL_UP, true)
+	_button(MOUSE_BUTTON_LEFT, true)
+	assert_array(_asked).is_empty()
+
+	_key(KEY_ENTER, true, false)
+	_key(KEY_ESCAPE, false, false)
+	assert_array(_asked).is_equal(["play", "close"])
 
 
 func test_losing_the_window_calls_the_gesture_off_and_stops_the_turn() -> void:

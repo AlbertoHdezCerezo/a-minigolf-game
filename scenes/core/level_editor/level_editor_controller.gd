@@ -19,6 +19,8 @@ signal pointer_released
 ## The picked piece is asked to turn a quarter turn.
 signal rotate_requested
 signal save_requested
+## The person asked for the levels window.
+signal levels_requested
 ## The person asked to play the level.
 signal play_requested
 signal undo_requested
@@ -34,10 +36,28 @@ const TURN_DEGREES_PER_PIXEL: float = 0.4
 ## How far an arrow key turns the view.
 const KEY_TURN_DEGREES: float = 45.0
 
+## Whether a window is over the editor: then only the way out is read.
+var is_behind_window: bool = false:
+	set(value):
+		is_behind_window = value
+		_is_turning = false
+## Whether the level is being played in the editor: then only the keys that stop it are
+## read, and the rest of the keyboard and the mouse are the game's.
+var is_behind_game: bool = false:
+	set(value):
+		is_behind_game = value
+		_is_turning = false
+
 var _is_turning: bool = false
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if is_behind_window or is_behind_game:
+		if event.is_pressed() and event is InputEventKey and not event.is_echo():
+			var pressed: InputEventKey = event
+			if _read_key_of_the_way_out(pressed):
+				get_viewport().set_input_as_handled()
+		return
 	if event is InputEventMouseButton:
 		var button: InputEventMouseButton = event
 		_read_button(button)
@@ -74,6 +94,19 @@ func _read_button(button: InputEventMouseButton) -> void:
 			pass
 
 
+## Returns whether [param key] was one of the few read while something is over the editor:
+## Esc, and under a play-test the shortcut that stops it.
+func _read_key_of_the_way_out(key: InputEventKey) -> bool:
+	if key.keycode == KEY_ESCAPE:
+		close_requested.emit()
+		return true
+	var is_play_key: bool = key.keycode == KEY_ENTER or key.keycode == KEY_KP_ENTER
+	if is_behind_game and is_play_key and key.is_command_or_control_pressed():
+		play_requested.emit()
+		return true
+	return false
+
+
 ## Returns whether [param key] was a shortcut of the editor.
 func _read_key(key: InputEventKey) -> bool:
 	var has_command: bool = key.is_command_or_control_pressed()
@@ -82,6 +115,8 @@ func _read_key(key: InputEventKey) -> bool:
 			play_requested.emit()
 		KEY_S when has_command:
 			save_requested.emit()
+		KEY_O when has_command:
+			levels_requested.emit()
 		KEY_Z when has_command and key.shift_pressed:
 			redo_requested.emit()
 		KEY_Y when has_command:

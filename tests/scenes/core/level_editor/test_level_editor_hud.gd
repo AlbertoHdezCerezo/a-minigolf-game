@@ -99,18 +99,20 @@ func test_a_play_test_puts_the_controls_away_but_for_the_phone_and_the_way_back(
 	assert_bool((_hud.get_node("TopRight") as Control).visible).is_true()
 
 
-func test_save_play_and_the_name_ask_for_their_change() -> void:
+func test_save_play_levels_and_the_name_ask_for_their_change() -> void:
 	var asked: Array[String] = []
 	_hud.save_requested.connect(func() -> void: asked.append("save"))
 	_hud.play_requested.connect(func() -> void: asked.append("play"))
+	_hud.levels_requested.connect(func() -> void: asked.append("levels"))
 	_hud.name_changed.connect(func(text: String) -> void: asked.append("name %s" % text))
 	var field: LineEdit = _hud.get_node("Top/Name")
 
 	_button("TopRight/Save").pressed.emit()
 	_button("TopRight/Play").pressed.emit()
+	_button("Top/Levels").pressed.emit()
 	field.text_submitted.emit("  Second hole ")
 
-	assert_array(asked).is_equal(["save", "play", "name Second hole"])
+	assert_array(asked).is_equal(["save", "play", "levels", "name Second hole"])
 	_hud.show_name("First tiles")
 	assert_str(field.text).is_equal("First tiles")
 

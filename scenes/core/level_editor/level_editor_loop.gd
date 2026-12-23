@@ -3,7 +3,7 @@ extends Loop
 ## The level editor: a loop of the game, for the desktop, that shows one level in one 3D
 ## view and changes it. Every change goes through the session as an edit, so the buttons,
 ## the keyboard and the text commands share one undo. It ends with CLOSED when the person
-## goes back to the game.
+## goes back to the game, after asking about changes not yet saved.
 
 ## The outcome the editor ends with.
 const CLOSED: StringName = &"closed"
@@ -14,7 +14,8 @@ const LEVEL: StringName = &"level"
 const PLAY_SHADE: float = 0.35
 const TILESET: CourseTileset = preload("res://resources/core/tilesets/course_tiles.tres")
 
-## The level file the editor opens when it is started without a level.
+## The level file the editor opens when it is started without a level: the person's own
+## copy of it, when they saved one.
 @export_file("*.json") var level_path: String
 ## The size the window takes while the editor is open, or zero to leave it as it is. The
 ## game's own window has the shape of a phone.
@@ -29,8 +30,8 @@ var tools: Array[LevelEditorTool] = [
 	LevelEditorMoveTool.new(session),
 	LevelEditorGroundTool.new(session),
 ]
-## Where the editor saves levels.
-var store: LevelStore = LevelStore.new()
+## The editor's levels as files: the one being edited, and the levels window's work.
+var documents: LevelEditorDocuments = LevelEditorDocuments.new(session)
 ## What is wrong with the level, as last checked: empty when it can be played.
 var issues: Array[LevelIssue] = []
 ## The tool the pointer works with.
@@ -53,6 +54,7 @@ var _hovered: Variant = null
 @onready var _hud: LevelEditorHud = %LevelEditorHud
 @onready var _controller: LevelEditorController = %LevelEditorController
 @onready var _play_test: LevelEditorPlayTest = %LevelEditorPlayTest
+@onready var _levels: LevelEditorLevelsWindow = %LevelEditorLevelsWindow
 
 
 func _ready() -> void:
@@ -65,7 +67,7 @@ func _ready() -> void:
 	_view.view_changed.connect(_marks_changed)
 	session.active_layer_changed.connect(_marks_changed)
 	_view.view_changed.connect(_refresh_view_controls)
-	get_viewport().size_changed.connect(_refresh_view_controls)
+	get_viewport().size_changed.connect(_on_size_changed)
 	session.history.changed.connect(_refresh_history)
 	session.level_changed.connect(_refresh_layers)
 	session.active_layer_changed.connect(_refresh_layers)
@@ -81,6 +83,13 @@ func _ready() -> void:
 	_hud.save_requested.connect(save)
 	_hud.play_requested.connect(play)
 	_play_test.finished.connect(_on_play_test_finished)
+	session.level_opened.connect(_on_level_opened)
+	_controller.levels_requested.connect(show_levels)
+	_hud.levels_requested.connect(show_levels)
+	documents.show_in(_levels)
+	documents.window_shown.connect(_on_levels_shown)
+	_levels.closed.connect(func() -> void: _controller.is_behind_window = false)
+	documents.save_failed.connect(_hud.show_save_failed)
 	_hud.name_changed.connect(rename)
 	_hud.issue_picked.connect(pick_issue)
 	_controller.gesture_cancelled.connect(_on_gesture_cancelled)
@@ -118,13 +127,10 @@ func _start(data: Dictionary) -> void:
 	var given: Variant = data.get(LEVEL)
 	if given is LevelData:
 		var level: LevelData = given
+		documents.path = ""
 		session.open(level)
 	elif not level_path.is_empty():
-		var file: LevelFile = LevelFile.read(level_path)
-		if file.level == null:
-			push_error("LevelEditorLoop: %s is not a level. %s" % [level_path, file.error])
-		else:
-			session.open(file.level)
+		documents.open_file(documents.store.own_copy_of(level_path))
 	if window_size != Vector2i.ZERO:
 		_take_the_window()
 
@@ -148,9 +154,15 @@ func _take_the_window() -> void:
 		get_window().content_scale_size = window_size
 
 
-## Leaves the editor for the game.
+## Leaves the editor for the game, after asking about changes not yet saved.
 func close() -> void:
-	end(CLOSED)
+	documents.leave(end.bind(CLOSED))
+
+
+## Opens the levels window: where levels are opened, started, copied and deleted.
+func show_levels() -> void:
+	if not is_playing():
+		documents.show_levels()
 
 
 ## Saves the level in its file, whether or not it can be played yet, and lists what is
@@ -159,11 +171,7 @@ func save() -> Error:
 	_hud.commit_name()
 	active_tool.cancel()
 	_is_pressing = false
-	var error: Error = store.save(session.level)
-	if error == OK:
-		session.history.mark_saved()
-	else:
-		_hud.show_save_failed(error_string(error))
+	var error: Error = documents.save()
 	check()
 	return error
 
@@ -184,6 +192,8 @@ func play() -> bool:
 	var phone: Rect2 = _view.phone_rect(_hud.size, 1.0)
 	_hud.phone_frame.phone = phone
 	_play_test.start(session.level, phone)
+	# The keyboard and the mouse are the game's now, but for the keys that stop it.
+	_controller.is_behind_game = true
 	return true
 
 
@@ -214,6 +224,8 @@ func rename(text: String) -> void:
 ## Marks the tiles of the issue at [param index] of `issues`, or stops marking them when it
 ## is picked again.
 func pick_issue(index: int) -> void:
+	if index < 0 or index >= issues.size():
+		return
 	_picked_issue = -1 if index == _picked_issue else index
 	_show_issues()
 	_refresh_marks()
@@ -260,7 +272,7 @@ func move_layer(from: int, to: int) -> void:
 
 
 func _refresh_history() -> void:
-	_hud.show_history(session.history, store.path_of(session.level.name).get_file())
+	_hud.show_history(session.history, documents.path.get_file())
 
 
 func _refresh_layers() -> void:
@@ -273,7 +285,9 @@ func _refresh_layers() -> void:
 func _refresh_view_controls() -> void:
 	_refresh_cursor()
 	_hud.show_zoom(_view.zoom)
-	_hud.phone_frame.phone = _view.phone_rect(_hud.size)
+	# While the level is played the frame is the game's, at its own size.
+	if not _play_test.is_playing():
+		_hud.phone_frame.phone = _view.phone_rect(_hud.size)
 	var biome: BiomeConfig = _view.get_biome()
 	if biome != null and biome.sky != null:
 		_hud.show_over(biome.sky.center_color)
@@ -355,6 +369,23 @@ func _show_issues() -> void:
 	_hud.show_issues(messages, _picked_issue)
 
 
+## The levels window has the screen: the gesture in progress is called off, and the keys
+## are the window's.
+func _on_levels_shown() -> void:
+	active_tool.cancel()
+	_is_pressing = false
+	_controller.is_behind_window = true
+
+
+## Another level is in the editor: nothing said about the one before holds.
+func _on_level_opened() -> void:
+	issues = []
+	_picked_issue = -1
+	_lists_issues = false
+	_show_issues()
+	_hud.show_name(session.level.name)
+
+
 func _on_level_changed() -> void:
 	_hud.show_name(session.level.name)
 	if _lists_issues:
@@ -409,12 +440,21 @@ func _on_pointer_released() -> void:
 		_marks_changed()
 
 
+func _on_size_changed() -> void:
+	if _play_test.is_playing():
+		var phone: Rect2 = _view.phone_rect(_hud.size, 1.0)
+		_hud.phone_frame.phone = phone
+		_play_test.place(phone)
+	_refresh_view_controls()
+
+
 func _on_play_test_finished() -> void:
 	_view.visible = true
 	# The game painted its own sky: the editor's is put back.
 	_view.is_sky_round = true
 	_hud.show_playing(false)
 	_refresh_view_controls()
+	_controller.is_behind_game = false
 
 
 ## The colour round the phone while the level is played: the rim of the biome's sky, darker.
@@ -426,10 +466,13 @@ func _shade_round_the_phone() -> Color:
 	return rim.lerp(Color.BLACK, PLAY_SHADE)
 
 
-## Esc stops a play-test, or calls off the gesture in progress, or leaves the editor when
-## there is neither.
+## Esc calls off the question the levels window asks, or closes that window, or stops a
+## play-test, or calls off the gesture in progress, or leaves the editor when there is none
+## of them.
 func _on_close_requested() -> void:
-	if is_playing():
+	if _levels.visible:
+		_levels.go_back()
+	elif is_playing():
 		stop_playing()
 	elif active_tool.is_busy():
 		_is_pressing = false
