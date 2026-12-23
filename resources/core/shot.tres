@@ -4,3 +4,5 @@
 
 [resource]
 script = ExtResource("1_config")
+cancel_distance = 0.06
+max_power_distance = 0.19
