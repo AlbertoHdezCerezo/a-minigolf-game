@@ -297,8 +297,9 @@ A small pill in the top left corner of the screen shows the shots taken and the 
 
 While the view is zoomed in (SCN-08), the zoom shows as a percentage, such as `150%`, right of the pill and outside it.
 
-- **Quiet.** It has no glass of its own: only the number, in the pill's ink and font. At 100% it fades away, so the HUD is only the pill until the player zooms.
-- **Numbers.** Its digits change like the pill's: the ones that change slide, the others stay. The number moves in steps, so it rolls instead of flickering during a pinch.
+- **Its own glass.** A small pill of the same glass as the pill's, as tall as it, with a magnifier icon before the number, in the pill's ink and font and a little fainter. At 100% it fades away, glass and all, so the HUD is only the pill until the player zooms.
+- **Numbers.** The number changes at once, with no slide: a pinch changes it faster than a digit can slide, and sliding digits would show numbers the zoom never had. Every digit is as wide as the widest, and the number moves in steps, so it stays steady during a pinch.
+- **Less motion.** When the device asks for less motion, the zoom comes and goes at once, without fading.
 
 ## 3 · Art direction
 
@@ -1329,7 +1330,7 @@ func place_in(safe_area: Rect2) -> void
 - **Ink.** The loop gives the HUD the top colour of the biome's sky, and `LevelGameHudConfig` picks the ink by how bright it is. No biome file says which ink to use.
 - **Place.** The HUD asks `DeviceScreen` for the safe area and puts the pill in its corner, again when the window changes (PLAT-07).
 - **Digits.** `RollingText` (in `utils/nodes/`) shows a text as one `RollingTextCell` per character, and only the characters that change slide. Every digit takes the width of the widest one, so the pill does not shake as the time runs.
-- **Zoom.** A `RollingText` right of the pill, in no container of the pill's, so the glass keeps its size. It shows the zoom the view is heading for, rounded to `LevelGameHudConfig.zoom_step` (`zoom_percent`), and fades in and out over `zoom_fade_time` (HUD-02). Faded out, it keeps its last number, so it never rolls down to 100% on its way out.
+- **Zoom.** A second, small pill right of the first, in no container of the pill's, so the pill keeps its size: its own glass (the same shader, with its own copy of the screen behind it), an icon and a `RollingText`, which is never animated here and gives the digits their even width. It shows the zoom the view is heading for, rounded to `LevelGameHudConfig.zoom_step` (`zoom_percent`), and fades in and out over `zoom_fade_time` (HUD-02). The glass draws what is behind it whatever its node is tinted with, so the fade also sets the shader's `opacity`. Faded out, it is hidden, so nothing is copied for it, and it keeps its last number, so it never counts down to 100% on its way out.
 - **Font.** Jost Light, in `assets/fonts/`, under the Open Font License (PLAT-09).
 - **Tuned live.** Inks, glass, margins and the slide time are in `LevelGameHudConfig` (ARC-03).
 
