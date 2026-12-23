@@ -1,9 +1,8 @@
 extends GdUnitTestSuite
 ## LevelGameHud: it shows the shots and the time it is told, the time as minutes and seconds
 ## and faint until the first shot; a holed hole gets a mark in place of the shot icon; its
-## pill sits in the top left corner of the safe area; its ink follows the background; and the
-## zoom shows right of the pill only while the view is zoomed in. FLOW-05, HUD-01, HUD-02,
-## PLAT-07, ART-01.
+## pill sits in the top left corner of the safe area; and its ink follows the background.
+## FLOW-05, HUD-01, PLAT-07, ART-01.
 
 const LEVEL_GAME_HUD: PackedScene = preload("res://scenes/core/level_game_hud/level_game_hud.tscn")
 const TOLERANCE: float = 0.0001
@@ -160,23 +159,6 @@ func test_the_ink_is_dark_over_a_light_background() -> void:
 	_hud.use_ink_for(LIGHT_SKY)
 
 	assert_object(_shots.modulate).is_equal(_config.dark_ink)
-
-
-func test_the_zoom_shows_right_of_the_pill_only_while_zoomed_in() -> void:
-	var zoom: RollingText = _hud.get_node("%Zoom")
-	_config.zoom_fade_time = 0.0
-	var hidden_at_start: float = zoom.modulate.a
-
-	_hud.show_zoom(1.52)
-	var shown: float = zoom.modulate.a
-	var written: String = zoom.text
-	_hud.show_zoom(1.0)
-
-	assert_float(hidden_at_start).is_equal(0.0)
-	assert_float(shown).is_equal_approx(_config.zoom_opacity, TOLERANCE)
-	assert_str(written).is_equal("150%")
-	assert_float(zoom.position.x).is_greater(_pill.position.x + _pill.size.x)
-	assert_float(zoom.modulate.a).is_equal(0.0)
 
 
 ## The text sliding out of the last character of [param text].

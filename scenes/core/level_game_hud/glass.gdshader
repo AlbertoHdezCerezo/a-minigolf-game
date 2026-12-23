@@ -1,8 +1,8 @@
-// The glass of the level game HUD's pill: it shows what is behind it blurred and a little
-// more vivid, tinted, with a hairline around it. The blur reads the screen from a smaller
-// copy of it, a few times around each pixel, which is cheap enough for the Compatibility
-// renderer. It is measured in the pill's own pixels, so it looks the same on a dense screen.
-// LevelGameHud sets the values from its config (HUD-01, PLAT-06).
+// The glass of the level game HUD's pill, and of its zoom: it shows what is behind it
+// blurred and a little more vivid, tinted, with a hairline around it. The blur reads the
+// screen from a smaller copy of it, a few times around each pixel, which is cheap enough for
+// the Compatibility renderer. It is measured in the pill's own pixels, so it looks the same
+// on a dense screen. LevelGameHud sets the values from its config (HUD-01, HUD-02, PLAT-06).
 shader_type canvas_item;
 
 // How far from the pixel the screen is read again, in pixels of the smaller copy.
@@ -21,6 +21,8 @@ uniform vec4 tint : source_color = vec4(0.0);
 uniform vec4 rim_color : source_color = vec4(1.0, 1.0, 1.0, 0.35);
 // The hairline's width in pixels.
 uniform float rim_width = 1.0;
+// How solid the whole glass is: 0 is no glass at all.
+uniform float opacity : hint_range(0.0, 1.0) = 1.0;
 
 // Returns the distance from the pill's edge in pixels: negative inside.
 float pill_distance(vec2 uv) {
@@ -52,5 +54,5 @@ void fragment() {
 	glass = mix(glass, tint.rgb, tint.a);
 	float on_rim = clamp(0.5 + (edge_distance + rim_width) / pixel, 0.0, 1.0);
 	glass = mix(glass, rim_color.rgb, on_rim * rim_color.a);
-	COLOR = vec4(glass, inside);
+	COLOR = vec4(glass, inside * opacity);
 }

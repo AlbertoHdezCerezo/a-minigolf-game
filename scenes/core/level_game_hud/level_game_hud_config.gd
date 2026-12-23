@@ -50,13 +50,13 @@ const PERCENT: float = 100.0
 @export_range(0.0, 0.9, 0.01, "suffix:s") var slide_time: float = 0.5
 
 @export_group("Zoom")
-## Space between the pill and the zoom.
+## Space between the pill and the zoom's own glass.
 @export_range(0.0, 32.0, 1.0, "suffix:px") var zoom_gap: float = 8.0
-## The zoom is shown to the nearest of these, so it rolls instead of flickering in a pinch.
+## The zoom is shown to the nearest of these, so its number is steady in a pinch.
 @export_range(1, 50, 1, "suffix:%") var zoom_step: int = 5
 ## Time the zoom takes to fade in when the view zooms in, and out at the whole hole.
 @export_range(0.0, 1.0, 0.01, "suffix:s") var zoom_fade_time: float = 0.25
-## Opacity of the zoom, so it stays quieter than the pill.
+## Opacity of the zoom's icon and number, so they stay quieter than the pill's.
 @export_range(0.0, 1.0, 0.01) var zoom_opacity: float = 0.75
 
 
