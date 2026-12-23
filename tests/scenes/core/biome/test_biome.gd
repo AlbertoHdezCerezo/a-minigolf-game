@@ -73,3 +73,12 @@ func test_a_biome_that_was_replaced_is_no_longer_listened_to() -> void:
 
 	assert_array(_config.changed.get_connections()).is_empty()
 	assert_array(_config.sun.changed.get_connections()).is_empty()
+
+
+func test_a_round_sky_is_passed_on_to_the_sky_part() -> void:
+	var sky: BiomeSky = _biome.get_node(^"Sky")
+
+	_biome.sky_roundness = 1.0
+
+	assert_float(sky.roundness).is_equal(1.0)
+	_biome.sky_roundness = 0.0

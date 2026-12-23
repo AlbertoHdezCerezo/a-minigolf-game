@@ -18,6 +18,15 @@ const UNIFORMS: Array[StringName] = [
 	&"center_height",
 ]
 
+## How the sky is painted: 0 in bands by height, as the game shows it, and 1 as a glow
+## round the middle of the screen, as the level editor shows it. It is a way of looking at
+## a biome, not one of its settings.
+var roundness: float = 0.0:
+	set(value):
+		roundness = clampf(value, 0.0, 1.0)
+		if _settings != null and is_node_ready():
+			Parameters.write(Parameters.SKY_ROUNDNESS, roundness)
+
 @onready var _world_environment: WorldEnvironment = $WorldEnvironment
 @onready var _material: ShaderMaterial = ENVIRONMENT.sky.sky_material as ShaderMaterial
 
@@ -43,6 +52,7 @@ func _refresh() -> void:
 	Parameters.write(Parameters.SKY_CENTER_COLOR, _as_numbers(sky.center_color))
 	Parameters.write(Parameters.SKY_BOTTOM_COLOR, _as_numbers(sky.bottom_color))
 	Parameters.write(Parameters.SKY_CENTER_HEIGHT, sky.center_height)
+	Parameters.write(Parameters.SKY_ROUNDNESS, roundness)
 
 
 ## A colour as three plain numbers, so the world shaders blend the sky's colours exactly as

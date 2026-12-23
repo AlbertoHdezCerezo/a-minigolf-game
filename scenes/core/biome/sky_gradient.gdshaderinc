@@ -18,3 +18,24 @@ vec3 sky_gradient(vec3 bottom, vec3 center, vec3 top, float center_height, float
 float sky_height(vec2 screen_uv) {
 	return 1.0 - screen_uv.y;
 }
+
+// The same colours as a glow round the middle of the screen, the way the level editor shows
+// a biome: the centre colour a little lighter in the middle, the centre colour as picked
+// nearly halfway out, and at the rim the top and bottom colours, by height.
+vec3 sky_glow(vec3 bottom, vec3 center, vec3 top, vec2 screen_uv) {
+	// 0 in the middle of the screen, 1 on an ellipse a little wider than the screen is high.
+	float from_middle = min(length((screen_uv - 0.5) / vec2(0.7, 0.6)), 1.0);
+	vec3 rim = mix(bottom, top, sky_height(screen_uv));
+	vec3 middle = mix(center, vec3(1.0), 0.1);
+	vec3 inner = mix(middle, center, clamp(from_middle / 0.45, 0.0, 1.0));
+	return mix(inner, rim, clamp((from_middle - 0.45) / 0.55, 0.0, 1.0));
+}
+
+// The sky behind a pixel of the screen. roundness picks the look: 0 is the game's bands by
+// height, 1 the editor's glow round the middle.
+vec3 sky_at(
+		vec3 bottom, vec3 center, vec3 top, float center_height, float roundness,
+		vec2 screen_uv) {
+	vec3 bands = sky_gradient(bottom, center, top, center_height, sky_height(screen_uv));
+	return mix(bands, sky_glow(bottom, center, top, screen_uv), roundness);
+}

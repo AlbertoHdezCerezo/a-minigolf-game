@@ -61,6 +61,7 @@ global uniform vec3 sky_top_color;
 global uniform vec3 sky_center_color;
 global uniform vec3 sky_bottom_color;
 global uniform float sky_center_height;
+global uniform float sky_roundness;
 
 // How much a face points up: 1 for a floor, 0 for a wall or a ceiling, between on a slope.
 float facing_up(vec3 normal) {
@@ -133,9 +134,9 @@ float fog_amount(float height) {
 
 // The sky behind a pixel: the same gradient the sky shader paints there.
 vec3 sky_behind(vec2 screen_uv) {
-	return sky_gradient(
+	return sky_at(
 			sky_bottom_color, sky_center_color, sky_top_color,
-			sky_center_height, sky_height(screen_uv));
+			sky_center_height, sky_roundness, screen_uv);
 }
 
 // The part of a surface that the sun's shadow takes away, thinned by the fog.

@@ -10,6 +10,13 @@ extends Node3D
 @export var config: BiomeConfig:
 	set = apply
 
+## How the sky is painted: 0 in bands by height, 1 as a glow round the middle of the screen.
+## See [member BiomeSky.roundness].
+var sky_roundness: float = 0.0:
+	set(value):
+		sky_roundness = value
+		_round_the_sky()
+
 var _parts: Array[BiomePart] = []
 
 
@@ -19,6 +26,7 @@ func _ready() -> void:
 			_parts.append(child as BiomePart)
 	# Inspector edits send no changed, so the editor applies the biome on every frame instead.
 	set_process(Engine.is_editor_hint())
+	_round_the_sky()
 	_apply_to_parts()
 
 
@@ -34,6 +42,12 @@ func apply(biome: BiomeConfig) -> void:
 	if config:
 		config.changed.connect(_apply_to_parts)
 	_apply_to_parts()
+
+
+func _round_the_sky() -> void:
+	for part: BiomePart in _parts:
+		if part is BiomeSky:
+			(part as BiomeSky).roundness = sky_roundness
 
 
 func _apply_to_parts() -> void:
