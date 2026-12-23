@@ -4,7 +4,7 @@
 [ext_resource type="PackedScene" path="res://utils/nodes/occlusion_cutout.tscn" id="2_cutout"]
 [ext_resource type="Resource" path="res://resources/core/ball_occlusion_cutout.tres" id="3_cutout_config"]
 
-[ext_resource type="Script" path="res://utils/nodes/occlusion_probe.gd" id="4_probe"]
+[ext_resource type="Script" path="res://utils/nodes/grid_occlusion_probe.gd" id="4_probe"]
 [ext_resource type="Shader" path="res://scenes/core/ball/ball.gdshader" id="5_shader"]
 [ext_resource type="Script" path="res://scenes/core/ball/ball_bounce_particles.gd" id="6_particles"]
 [ext_resource type="Resource" path="res://resources/core/ball_bounce_particles.tres" id="7_particles_config"]
@@ -86,6 +86,7 @@ unique_name_in_owner = true
 script = ExtResource("10_player")
 
 [node name="OcclusionProbe" type="Node3D" parent="." node_paths=PackedStringArray("target")]
+unique_name_in_owner = true
 script = ExtResource("4_probe")
 target = NodePath("../Mesh")
 occluder_mask = 3

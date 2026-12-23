@@ -29,6 +29,13 @@ func test_the_hole_opens_with_the_ball_at_rest_on_the_tee() -> void:
 	assert_bool(_level.ball.is_at_rest).is_true()
 
 
+func test_a_hole_not_built_on_the_grid_leaves_what_hides_the_ball_to_the_physics() -> void:
+	var probe: GridOcclusionProbe = _level.ball.get_node("%OcclusionProbe")
+
+	assert_object(_level.course.occlusion_grid).is_null()
+	assert_object(probe.grid).is_null()
+
+
 func test_the_hole_opens_in_its_biome() -> void:
 	var biome: Biome = _level.get_node("%Biome")
 
@@ -76,6 +83,10 @@ func test_another_level_takes_the_place_of_the_hole_in_play() -> void:
 	assert_int(changes.size()).is_equal(1)
 	assert_object(_level.course).is_not_same(tower_stair)
 	assert_bool(tower_stair.is_inside_tree()).is_false()
+	# A hole built from tiles tells the ball what stands on each of its cells.
+	var probe: GridOcclusionProbe = _level.ball.get_node("%OcclusionProbe")
+	assert_object(probe.grid).is_same(_level.course.occlusion_grid)
+	assert_object(probe.grid_space).is_same(_level.course)
 	assert_vector(_level.ball.global_position).is_equal_approx(_on_the_tee(), _within())
 	assert_float(_level.ball.global_position.x).is_equal_approx(2.0, TOLERANCE)
 

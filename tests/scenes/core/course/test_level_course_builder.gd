@@ -79,6 +79,13 @@ func test_a_tile_stands_on_its_cell_at_the_height_of_its_layer() -> void:
 
 	var top: Vector3 = _floor_below(course, Vector3(3 * TILE, 1.0, -TILE))
 	assert_float(top.y).is_equal_approx(2 * STEP, TOLERANCE)
+	# The occlusion grid knows the same: a line straight up from just under the floor is
+	# cut, one from just over it is not, and beside the tile nothing stands.
+	var occluders: OcclusionGrid = course.occlusion_grid
+	var on_top := Vector3(3 * TILE, 2 * STEP, -TILE)
+	assert_bool(occluders.hides(on_top + Vector3.DOWN * 0.005, Vector3.UP, -1.0)).is_true()
+	assert_bool(occluders.hides(on_top + Vector3.UP * 0.005, Vector3.UP, -1.0)).is_false()
+	assert_bool(occluders.hides(Vector3(4 * TILE, -0.5, -TILE), Vector3.UP, -1.0)).is_false()
 	assert_bool(_has_floor_below(course, Vector3(3 * TILE + TILE * 0.6, 1.0, -TILE))).is_false()
 
 
@@ -150,9 +157,15 @@ func test_a_tile_without_ground_is_a_slab_one_step_thick() -> void:
 	var level: LevelData = _row(1)
 	level.set_ground(Vector2i.ZERO, false)
 
-	var mesh: MeshInstance3D = _build(level).get_node(^"Floor")
+	var slab: Course = auto_free(_build(level))
+	var mesh: MeshInstance3D = slab.get_node(^"Floor")
 
 	assert_float(mesh.get_aabb().position.y).is_equal_approx(-STEP, TOLERANCE)
+	# A line of sight passes under the slab, and not through a tile standing on ground.
+	var under := Vector3(0.0, -2.0 * STEP, 0.0)
+	assert_bool(slab.occlusion_grid.hides(under, Vector3.RIGHT, -1.0)).is_false()
+	var block: Course = auto_free(_build(_row(1)))
+	assert_bool(block.occlusion_grid.hides(under, Vector3.RIGHT, -1.0)).is_true()
 
 
 @warning_ignore("unused_parameter")
@@ -179,6 +192,12 @@ func test_a_ramp_climbs_along_the_way_it_is_turned(
 
 	var floor_point: Vector3 = _floor_below(course, Vector3(above.x, 1.0, above.y))
 	assert_float(floor_point.y).is_equal_approx(height, TOLERANCE)
+	# The occlusion grid follows the slope: a line straight up is cut from just under the
+	# floor, and not from just over it.
+	var on_floor := Vector3(above.x, height, above.y)
+	var occluders: OcclusionGrid = course.occlusion_grid
+	assert_bool(occluders.hides(on_floor + Vector3.DOWN * 0.002, Vector3.UP, -1.0)).is_true()
+	assert_bool(occluders.hides(on_floor + Vector3.UP * 0.002, Vector3.UP, -1.0)).is_false()
 
 
 func test_a_walled_edge_stops_the_ball_and_an_open_one_does_not() -> void:
@@ -192,6 +211,13 @@ func test_a_walled_edge_stops_the_ball_and_an_open_one_does_not() -> void:
 	assert_bool(_hits_wall(course, start, Vector3.RIGHT * TILE)).is_true()
 	assert_bool(_hits_wall(course, start, Vector3.BACK * TILE)).is_false()
 	assert_bool(_hits_wall(course, start, Vector3.LEFT * TILE)).is_false()
+	# The occlusion grid has the walls where they stand, and none on the open edges.
+	var occluders: OcclusionGrid = course.occlusion_grid
+	var low := Vector3(0.0, WALL * 0.5, 0.0)
+	assert_bool(occluders.hides(low, Vector3.FORWARD, -0.01)).is_true()
+	assert_bool(occluders.hides(low, Vector3.RIGHT, -0.01)).is_true()
+	assert_bool(occluders.hides(low, Vector3.BACK, -0.01)).is_false()
+	assert_bool(occluders.hides(low, Vector3.LEFT, -0.01)).is_false()
 	# An edge that cannot carry a wall has none: a ramp is open at its ends.
 	var ramp := LevelData.new()
 	ramp.set_tile(0, Vector2i.ZERO, LevelTile.new(&"ramp_1", 0, GridSide.EAST))

@@ -41,6 +41,7 @@ var _ground_body: Object
 @onready var _audio: BallAudio = %Audio
 @onready var _ready_pulse: BallReadyPulse = %ReadyPulse
 @onready var _cutout: OcclusionCutout = %OcclusionCutout
+@onready var _probe: GridOcclusionProbe = %OcclusionProbe
 
 
 func _ready() -> void:
@@ -122,6 +123,13 @@ func show_ready() -> void:
 	if not is_at_rest:
 		return
 	_ready_pulse.play()
+
+
+## Tells the ball what can hide it: [param grid] says what stands on each cell of the hole,
+## in the space of [param space]. Without a grid the physics is asked.
+func set_occluders(grid: OcclusionGrid, space: Node3D) -> void:
+	_probe.grid = grid
+	_probe.grid_space = space
 
 
 ## Lets what hides the ball be cut away, or not: off, the cutout closes with its fade (SCN-07).
