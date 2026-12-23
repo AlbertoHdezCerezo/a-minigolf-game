@@ -3,8 +3,9 @@ extends Node3D
 ## One hole in play: places the course, its biome, its sun and wind, the ball, the camera,
 ## the shot and its HUD, and wires them. A wide sensor below the course says when the ball has
 ## fallen out. No rules of its own: what the hole's status is and what happens next belong to
-## LevelGameLoop. A ball in the cup gets no occlusion cutout. LVL-01, FLOW-01, FLOW-03,
-## FLOW-04, SCN-05, SCN-07, ARC-10.
+## LevelGameLoop. A ball in the cup gets no occlusion cutout. Before play it draws everything
+## once, out of sight, so nothing hitches when it first appears. LVL-01, FLOW-01, FLOW-03,
+## FLOW-04, SCN-05, SCN-07, PLAT-08, ARC-10.
 
 ## The ball dropped below the course's out-of-bounds height (FLOW-04).
 signal ball_fell_out
@@ -34,6 +35,7 @@ var _course: Course
 @onready var _shot_controller: ShotController = %ShotController
 @onready var _out_of_bounds: Area3D = %OutOfBounds
 @onready var _out_of_bounds_shape: CollisionShape3D = %OutOfBoundsShape
+@onready var _shader_warm_up: ShaderWarmUp = %ShaderWarmUp
 
 
 func _ready() -> void:
@@ -50,6 +52,7 @@ func _ready() -> void:
 	_course.cup.ball_entered.connect(_on_cup_ball_entered.unbind(1))
 	_course.cup.ball_left.connect(_on_cup_ball_left.unbind(1))
 	reset()
+	_shader_warm_up.warm_up(self)
 
 
 ## Puts the ball back on the tee, at rest, and drops any shot being aimed (FLOW-01, FLOW-03).
