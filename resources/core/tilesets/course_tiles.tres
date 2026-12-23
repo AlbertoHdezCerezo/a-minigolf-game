@@ -1,0 +1,170 @@
+[gd_resource type="Resource" script_class="CourseTileset" format=3]
+
+[ext_resource type="Script" path="res://scenes/core/tileset/course_grid_data.gd" id="1_eo62p"]
+[ext_resource type="Script" path="res://scenes/core/tileset/course_tileset.gd" id="2_tf600"]
+[ext_resource type="Script" path="res://scenes/core/tileset/course_tile.gd" id="3_d2786"]
+
+[sub_resource type="Resource" id="Resource_da55p"]
+script = ExtResource("1_eo62p")
+
+[sub_resource type="Resource" id="Resource_42bvc"]
+script = ExtResource("3_d2786")
+id = &"floor"
+display_name = "Floor"
+description = "One square of floor. Each edge can carry a wall."
+wall_sides = 15
+wall_variants = Dictionary[String, int]({
+"Closed": 15,
+"Corner": 6,
+"End": 7,
+"Lane": 5,
+"One side": 1,
+"Open": 0
+})
+
+[sub_resource type="Resource" id="Resource_8yjeh"]
+script = ExtResource("3_d2786")
+id = &"tee"
+display_name = "Tee"
+description = "Where the ball starts. One per hole."
+marker = 1
+wall_sides = 15
+wall_variants = Dictionary[String, int]({
+"Closed": 15,
+"Corner": 6,
+"End": 7,
+"Lane": 5,
+"One side": 1,
+"Open": 0
+})
+
+[sub_resource type="Resource" id="Resource_e1ouh"]
+script = ExtResource("3_d2786")
+id = &"cup"
+display_name = "Cup"
+description = "The cup the ball must drop into. One per hole."
+marker = 2
+wall_sides = 15
+wall_variants = Dictionary[String, int]({
+"Closed": 15,
+"Corner": 6,
+"End": 7,
+"Lane": 5,
+"One side": 1,
+"Open": 0
+})
+
+[sub_resource type="Resource" id="Resource_pjygg"]
+script = ExtResource("3_d2786")
+id = &"ramp_1"
+display_name = "Ramp, 1 step"
+description = "Climbs one step over one tile."
+kind = 2
+rise = 1
+wall_sides = 5
+wall_variants = Dictionary[String, int]({
+"Lane": 5,
+"Left wall": 1,
+"Open": 0,
+"Right wall": 4
+})
+
+[sub_resource type="Resource" id="Resource_jhjjx"]
+script = ExtResource("3_d2786")
+id = &"ramp_2"
+display_name = "Ramp, 2 steps"
+description = "Climbs two steps over one tile."
+kind = 2
+rise = 2
+wall_sides = 5
+wall_variants = Dictionary[String, int]({
+"Lane": 5,
+"Left wall": 1,
+"Open": 0,
+"Right wall": 4
+})
+
+[sub_resource type="Resource" id="Resource_7ag8d"]
+script = ExtResource("3_d2786")
+id = &"ramp_long"
+display_name = "Ramp, long"
+description = "Climbs one step over two tiles."
+kind = 2
+size = Vector2i(2, 1)
+rise = 1
+wall_sides = 5
+wall_variants = Dictionary[String, int]({
+"Lane": 5,
+"Left wall": 1,
+"Open": 0,
+"Right wall": 4
+})
+
+[sub_resource type="Resource" id="Resource_bwfxl"]
+script = ExtResource("3_d2786")
+id = &"bank_corner"
+display_name = "Bank corner"
+description = "A square turn with a 45° wall across the outer corner: one bounce sends the ball round."
+kind = 1
+wall_sides = 9
+wall_variants = Dictionary[String, int]({
+"Bank wall": 0
+})
+blocks = Array[PackedVector2Array]([PackedVector2Array(0.125, -0.125, 0.125, 0.125, -0.125, 0.125, -0.125, 0.091, -0.0141, 0.091, 0.091, -0.0141, 0.091, -0.125)])
+
+[sub_resource type="Resource" id="Resource_ljp5b"]
+script = ExtResource("3_d2786")
+id = &"gate"
+display_name = "Gate"
+description = "Two posts across the fairway with a narrow opening."
+kind = 3
+wall_sides = 5
+wall_variants = Dictionary[String, int]({
+"Lane": 5,
+"Open": 0
+})
+blocks = Array[PackedVector2Array]([PackedVector2Array(-0.017, -0.125, 0.017, -0.125, 0.017, -0.0485, -0.017, -0.0485), PackedVector2Array(-0.017, 0.0485, 0.017, 0.0485, 0.017, 0.125, -0.017, 0.125)])
+
+[sub_resource type="Resource" id="Resource_otdqh"]
+script = ExtResource("3_d2786")
+id = &"funnel"
+display_name = "Funnel"
+description = "Narrows the fairway to a narrow opening at its east end."
+kind = 3
+wall_variants = Dictionary[String, int]({
+"Both sides": 0
+})
+blocks = Array[PackedVector2Array]([PackedVector2Array(-0.125, -0.125, 0.125, -0.125, 0.125, -0.0485, -0.125, -0.091), PackedVector2Array(-0.125, 0.091, 0.125, 0.0485, 0.125, 0.125, -0.125, 0.125)])
+
+[sub_resource type="Resource" id="Resource_xewsk"]
+script = ExtResource("3_d2786")
+id = &"narrow_hall"
+display_name = "Narrow hall"
+description = "A narrow fairway the length of the tile."
+kind = 3
+wall_variants = Dictionary[String, int]({
+"Both sides": 0
+})
+blocks = Array[PackedVector2Array]([PackedVector2Array(-0.125, -0.125, 0.125, -0.125, 0.125, -0.0485, -0.125, -0.0485), PackedVector2Array(-0.125, 0.0485, 0.125, 0.0485, 0.125, 0.125, -0.125, 0.125)])
+
+[sub_resource type="Resource" id="Resource_mnytj"]
+script = ExtResource("3_d2786")
+id = &"bumper_post"
+display_name = "Bumper post"
+description = "A round post in the middle of the tile."
+kind = 3
+wall_sides = 15
+wall_variants = Dictionary[String, int]({
+"Closed": 15,
+"Corner": 6,
+"End": 7,
+"Lane": 5,
+"One side": 1,
+"Open": 0
+})
+blocks = Array[PackedVector2Array]([PackedVector2Array(0.025, 0, 0.02415, 0.00647, 0.02165, 0.0125, 0.01768, 0.01768, 0.0125, 0.02165, 0.00647, 0.02415, 0, 0.025, -0.00647, 0.02415, -0.0125, 0.02165, -0.01768, 0.01768, -0.02165, 0.0125, -0.02415, 0.00647, -0.025, 0, -0.02415, -0.00647, -0.02165, -0.0125, -0.01768, -0.01768, -0.0125, -0.02165, -0.00647, -0.02415, 0, -0.025, 0.00647, -0.02415, 0.0125, -0.02165, 0.01768, -0.01768, 0.02165, -0.0125, 0.02415, -0.00647)])
+
+[resource]
+script = ExtResource("2_tf600")
+grid = SubResource("Resource_da55p")
+tiles = Array[ExtResource("3_d2786")]([SubResource("Resource_42bvc"), SubResource("Resource_8yjeh"), SubResource("Resource_e1ouh"), SubResource("Resource_pjygg"), SubResource("Resource_jhjjx"), SubResource("Resource_7ag8d"), SubResource("Resource_bwfxl"), SubResource("Resource_ljp5b"), SubResource("Resource_otdqh"), SubResource("Resource_xewsk"), SubResource("Resource_mnytj")])
