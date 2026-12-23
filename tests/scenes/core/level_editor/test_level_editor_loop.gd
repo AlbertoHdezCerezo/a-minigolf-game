@@ -172,6 +172,19 @@ func test_the_cursor_is_the_edge_under_the_pointer_in_the_pencils_edges_mode() -
 	assert_int(_hud().overlay.cursor.size()).is_equal(2)
 
 
+func test_a_drag_of_the_ramp_tool_places_a_ramp_that_climbs_the_way_of_the_drag() -> void:
+	_loop.start({LevelEditorLoop.LEVEL: LevelData.new()})
+	_hud().tool_picked.emit(2)
+
+	_pointer(Vector2i(0, 0), true)
+	_pointer(Vector2i(0, 3))
+	_release()
+
+	var ramp: LevelTile = _loop.session.level.tile_at(0, Vector2i(0, 1))
+	assert_str(ramp.tile).is_equal("ramp_1")
+	assert_int(ramp.turns).is_equal(1)
+
+
 func test_escape_calls_off_a_drag_before_it_leaves_the_editor() -> void:
 	_loop.start({LevelEditorLoop.LEVEL: LevelData.new()})
 	_pointer(Vector2i(0, 0), true)
