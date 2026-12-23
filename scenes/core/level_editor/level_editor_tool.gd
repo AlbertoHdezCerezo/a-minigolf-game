@@ -80,6 +80,17 @@ func is_busy() -> bool:
 	return _edit != null
 
 
+## The tool's picked piece is asked to turn a quarter turn (R). Most tools have none.
+func rotate() -> void:
+	pass
+
+
+## The side of its cell the tool would act on at [param point], as a GridSide, or 0 when the
+## tool acts on whole cells. The cursor shows that edge.
+func edge_under(_point: Vector2) -> int:
+	return 0
+
+
 ## Adds the tool's options to [param host], a column beside the tools.
 func add_options(_host: Control) -> void:
 	pass

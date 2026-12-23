@@ -136,6 +136,42 @@ func test_a_drag_of_the_area_tool_places_tiles_where_the_pointer_goes() -> void:
 	assert_int(_loop.session.level.layers[0].tiles.size()).is_equal(0)
 
 
+func test_clicks_of_the_pencil_place_replace_and_remove_a_tile() -> void:
+	_loop.start({LevelEditorLoop.LEVEL: LevelData.new()})
+	_hud().tool_picked.emit(1)
+	var pencil: LevelEditorPencilTool = _loop.active_tool
+
+	_pointer(Vector2i(1, 1), true)
+	_release()
+	pencil.pick(&"cup")
+	_key(KEY_R, false, false)
+	_pointer(Vector2i(1, 1), true)
+	_release()
+
+	(
+		assert_bool(_loop.session.level.tile_at(0, Vector2i(1, 1)).equals(LevelTile.new(&"cup", 1)))
+		. is_true()
+	)
+	_pointer(Vector2i(1, 1), true, true)
+	_release()
+	assert_object(_loop.session.level.tile_at(0, Vector2i(1, 1))).is_null()
+	_hud().undo_requested.emit()
+	_hud().undo_requested.emit()
+	assert_str(_loop.session.level.tile_at(0, Vector2i(1, 1)).tile).is_equal("floor")
+
+
+func test_the_cursor_is_the_edge_under_the_pointer_in_the_pencils_edges_mode() -> void:
+	_loop.start({LevelEditorLoop.LEVEL: LevelData.new()})
+	_hud().tool_picked.emit(1)
+	var pencil: LevelEditorPencilTool = _loop.active_tool
+	assert_int(_hud().options.get_child_count()).is_greater(0)
+
+	pencil.is_edge_mode = true
+	_pointer(Vector2i(0, 0))
+
+	assert_int(_hud().overlay.cursor.size()).is_equal(2)
+
+
 func test_escape_calls_off_a_drag_before_it_leaves_the_editor() -> void:
 	_loop.start({LevelEditorLoop.LEVEL: LevelData.new()})
 	_pointer(Vector2i(0, 0), true)

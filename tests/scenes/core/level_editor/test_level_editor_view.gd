@@ -86,6 +86,9 @@ func test_a_point_of_the_screen_is_a_point_of_the_grid_and_a_cell_has_four_corne
 	assert_vector(_view.grid_point_at(outline[0])).is_equal_approx(
 		Vector2(0.5, 1.5), Vector2.ONE * TOLERANCE
 	)
+	assert_array(_view.edge_outline(Vector2i(1, 2), 0, GridSide.EAST)).is_equal(
+		PackedVector2Array([outline[1], outline[2]])
+	)
 
 
 func test_the_level_is_built_again_when_it_changes_and_hidden_layers_are_left_out() -> void:

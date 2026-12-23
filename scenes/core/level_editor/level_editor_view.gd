@@ -136,7 +136,15 @@ func grid_point_at(screen_point: Vector2) -> Vector2:
 	return Vector2(point.x, point.z) / _session.tileset.grid.tile_size
 
 
-## The four corners of [param cell] on [param layer], as points of the viewport.
+## The two ends of the edge of [param cell] on [param side], as points of the viewport.
+func edge_outline(cell: Vector2i, layer: int, side: int) -> PackedVector2Array:
+	var corners: PackedVector2Array = cell_outline(cell, layer)
+	var first: int = GridSide.SIDES.find(side)
+	return PackedVector2Array([corners[first], corners[(first + 1) % corners.size()]])
+
+
+## The four corners of [param cell] on [param layer], as points of the viewport, clockwise
+## from the north-west one.
 func cell_outline(cell: Vector2i, layer: int) -> PackedVector2Array:
 	var half: float = _session.tileset.grid.tile_size * 0.5
 	var middle: Vector3 = cell_position(cell, layer)

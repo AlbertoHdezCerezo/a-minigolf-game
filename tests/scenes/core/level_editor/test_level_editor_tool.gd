@@ -25,6 +25,12 @@ func test_the_area_between_two_cells_holds_both_whichever_comes_first() -> void:
 	assert_vector(area.size).is_equal(Vector2i(3, 4))
 
 
+func test_a_tool_without_a_piece_to_turn_or_edges_ignores_both() -> void:
+	_tool.rotate()
+
+	assert_int(_tool.edge_under(Vector2(0.4, 0.0))).is_equal(0)
+
+
 func test_a_gesture_is_kept_on_release_as_one_step_of_undo() -> void:
 	_tool.press(Vector2.ZERO, false)
 	_tool.drag(Vector2(2.0, 0.0), false)

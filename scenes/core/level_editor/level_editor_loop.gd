@@ -21,13 +21,16 @@ const TILESET: CourseTileset = preload("res://resources/core/tilesets/course_til
 ## What the editor is working on.
 var session: LevelEditorSession = LevelEditorSession.new(TILESET)
 ## The editor's tools, in the order of their buttons.
-var tools: Array[LevelEditorTool] = [LevelEditorAreaTool.new(session)]
+var tools: Array[LevelEditorTool] = [
+	LevelEditorAreaTool.new(session),
+	LevelEditorPencilTool.new(session),
+]
 ## The tool the pointer works with.
 var active_tool: LevelEditorTool = tools[0]
 
 var _window_size_before: Vector2i
 var _is_pressing: bool = false
-## The cell under the pointer, or null when the pointer has not been seen yet.
+## The point of the grid under the pointer, or null when the pointer has not been seen yet.
 var _hovered: Variant = null
 
 @onready var _view: LevelEditorView = %LevelEditorView
@@ -53,6 +56,7 @@ func _ready() -> void:
 	_controller.pointer_pressed.connect(_on_pointer_pressed)
 	_controller.pointer_moved.connect(_on_pointer_moved)
 	_controller.pointer_released.connect(_on_pointer_released)
+	_controller.rotate_requested.connect(func() -> void: active_tool.rotate())
 	_hud.tool_picked.connect(pick_tool)
 	_hud.undo_requested.connect(session.undo)
 	_hud.redo_requested.connect(session.redo)
@@ -165,8 +169,14 @@ func _refresh_view_controls() -> void:
 
 
 func _refresh_cursor() -> void:
-	if _hovered is Vector2i:
-		var cell: Vector2i = _hovered
+	if _hovered is not Vector2:
+		return
+	var point: Vector2 = _hovered
+	var cell: Vector2i = LevelEditorTool.cell_of(point)
+	var side: int = active_tool.edge_under(point)
+	if side != 0:
+		_hud.overlay.cursor = _view.edge_outline(cell, session.active_layer, side)
+	else:
 		_hud.overlay.cursor = _view.cell_outline(cell, session.active_layer)
 
 
@@ -185,7 +195,7 @@ func _on_gesture_cancelled() -> void:
 
 
 func _on_pointer_moved(at: Vector2, is_alternate: bool) -> void:
-	_hovered = _view.cell_at(at)
+	_hovered = _view.grid_point_at(at)
 	_refresh_cursor()
 	if _is_pressing:
 		active_tool.drag(_view.grid_point_at(at), is_alternate)

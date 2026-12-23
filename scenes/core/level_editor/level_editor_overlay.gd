@@ -6,12 +6,14 @@ extends Control
 
 const CURSOR_COLOR: Color = Color(1.0, 1.0, 1.0, 0.95)
 const CURSOR_WIDTH: float = 2.0
+const EDGE_WIDTH: float = 5.0
 const MARK_WIDTH: float = 2.0
 const DASH: float = 6.0
 const NOTE_FONT_SIZE: int = 13
 const NOTE_OFFSET: Vector2 = Vector2(10.0, -10.0)
 
-## The cell under the pointer, as its corners on the screen, or empty for none.
+## The cell under the pointer, as its corners on the screen, or the edge under it as its two
+## ends, or empty for none.
 var cursor: PackedVector2Array:
 	set(value):
 		cursor = value
@@ -59,7 +61,9 @@ func _draw() -> void:
 			NOTE_FONT_SIZE,
 			_mark_color
 		)
-	if cursor.size() > 2:
+	if cursor.size() == 2:
+		draw_line(cursor[0], cursor[1], CURSOR_COLOR, EDGE_WIDTH, true)
+	elif cursor.size() > 2:
 		var closed: PackedVector2Array = cursor.duplicate()
 		closed.append(cursor[0])
 		draw_polyline(closed, CURSOR_COLOR, CURSOR_WIDTH, true)
