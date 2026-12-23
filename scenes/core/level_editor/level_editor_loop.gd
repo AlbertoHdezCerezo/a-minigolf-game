@@ -25,6 +25,7 @@ var tools: Array[LevelEditorTool] = [
 	LevelEditorAreaTool.new(session),
 	LevelEditorPencilTool.new(session),
 	LevelEditorMoveTool.new(session),
+	LevelEditorGroundTool.new(session),
 ]
 ## The tool the pointer works with.
 var active_tool: LevelEditorTool = tools[0]
