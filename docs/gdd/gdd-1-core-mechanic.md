@@ -654,7 +654,7 @@ extends Node3D
 - **A fixed interface.** The rest of the game only uses `Course`, never the nodes inside it. A later tile system can build the same scene from tiles, merging them into as few shapes as possible, without changing anything else.
 - **The cup is real geometry.** A slow ball loses its support over the hole and falls in; a fast one crosses it and catches the far rim (BALL-05). `Cup.holds(point)` says whether a point is inside the cup. A sensor in the lower half of the pocket sees the ball: the cup sends `ball_entered` and `ball_left`. A ball that only dips over the rim never reaches the sensor.
 - **The cup sounds like a cup.** A thin liner lines the lower half of the pocket, where the sensor is, on a physics layer of its own, `cup`, and carries the cup's sound material. A ball that has fallen in touches the liner, not the floor, so its landing is the drop, and its knocks and its roll down there sound hollow (BALL-06, ARC-09). A ball that lips out only reaches the upper half, so it never meets the liner: it bounces and sounds as on the floor.
-- **The flag shows the wind.** Its shader reads the global parameters `wind_direction` and `wind_strength`, which the level's wind writes (ARC-10): the cloth points the way the wind blows and waves more the stronger it is, and hangs still at 0. The flag is how the player reads the wind.
+- **The flag shows the wind.** Its shader reads the global parameters `wind_direction` and `wind_strength`, which the level's wind writes (ARC-10): the cloth points the way the wind blows, hangs down the pole in still air, lifts as the wind picks up until a steady breeze holds it level, and waves more the harder it blows. The flag is how the player reads the wind.
 
 #### ARC-06 · Camera rig
 
