@@ -1,5 +1,5 @@
 extends BiomePart
-## A biome part for the BiomePart spec: it takes the biome's sun settings and counts what the
+## A biome part for the BiomePart spec: it takes the biome's depth settings and counts what the
 ## base class asks of it.
 
 var refresh_count: int = 0
@@ -11,7 +11,7 @@ func _leave_out() -> void:
 
 
 func _pick(biome: BiomeConfig) -> EditableConfig:
-	return biome.sun
+	return biome.depth
 
 
 func _refresh() -> void:

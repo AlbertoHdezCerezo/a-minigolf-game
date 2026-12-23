@@ -6,7 +6,6 @@
 [ext_resource type="Script" path="res://scenes/core/biome/depth_config.gd" id="2_xkbb5"]
 [ext_resource type="Script" path="res://scenes/core/biome/biome_config.gd" id="3_xkbb5"]
 [ext_resource type="Script" path="res://scenes/core/biome/sky_config.gd" id="4_ol0lb"]
-[ext_resource type="Script" path="res://scenes/core/biome/sun_config.gd" id="5_v7445"]
 
 [sub_resource type="Resource" id="Resource_xkbb5"]
 script = ExtResource("1_0h0x7")
@@ -27,14 +26,10 @@ tee_color = Color(0.96, 0.95, 0.92, 1)
 [sub_resource type="Resource" id="Resource_vs0pk"]
 script = ExtResource("4_ol0lb")
 
-[sub_resource type="Resource" id="Resource_s1076"]
-script = ExtResource("5_v7445")
-
 [resource]
 script = ExtResource("3_xkbb5")
 sky = SubResource("Resource_vs0pk")
 ambient = SubResource("Resource_xkbb5")
 depth = SubResource("Resource_ol0lb")
-sun = SubResource("Resource_s1076")
 palette = SubResource("Resource_1ds7g")
 fog = SubResource("Resource_v7445")

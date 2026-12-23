@@ -1,9 +1,10 @@
 class_name Level
 extends Node3D
-## One hole in play: places the course, its biome, the ball, the camera, the shot and its HUD,
-## and wires them. A wide sensor below the course says when the ball has fallen out. No rules
-## of its own: what the hole's status is and what happens next belong to LevelGameLoop. A ball
-## in the cup gets no occlusion cutout. LVL-01, FLOW-01, FLOW-03, FLOW-04, SCN-07, ARC-10.
+## One hole in play: places the course, its biome, its sun and wind, the ball, the camera,
+## the shot and its HUD, and wires them. A wide sensor below the course says when the ball has
+## fallen out. No rules of its own: what the hole's status is and what happens next belong to
+## LevelGameLoop. A ball in the cup gets no occlusion cutout. LVL-01, FLOW-01, FLOW-03,
+## FLOW-04, SCN-05, SCN-07, ARC-10.
 
 ## The ball dropped below the course's out-of-bounds height (FLOW-04).
 signal ball_fell_out
@@ -12,6 +13,8 @@ signal ball_fell_out
 @export var course_scene: PackedScene
 ## The place around the hole.
 @export var biome: BiomeConfig
+## The hole's sun and wind, the same under any biome.
+@export var environment: LevelEnvironmentConfig
 
 ## The hole in play, made from `course_scene` at start.
 var course: Course:
@@ -25,6 +28,7 @@ var ball: Ball:
 var _course: Course
 
 @onready var _biome: Biome = %Biome
+@onready var _environment: LevelEnvironment = %LevelEnvironment
 @onready var _ball: Ball = %Ball
 @onready var _camera_rig: CameraRig = %CameraRig
 @onready var _shot_controller: ShotController = %ShotController
@@ -39,6 +43,7 @@ func _ready() -> void:
 		return
 	add_child(_course)
 	apply_biome(biome)
+	apply_environment(environment)
 	_camera_rig.frame(_course.playing_bounds)
 	_place_out_of_bounds()
 	_out_of_bounds.body_entered.connect(_on_out_of_bounds_body_entered)
@@ -63,6 +68,12 @@ func set_shooting_enabled(is_enabled: bool) -> void:
 func apply_biome(config: BiomeConfig) -> void:
 	biome = config
 	_biome.apply(config)
+
+
+## Shows `config` as the hole's sun and wind.
+func apply_environment(config: LevelEnvironmentConfig) -> void:
+	environment = config
+	_environment.apply(config)
 
 
 ## Lays the sensor under the hole, its top at the course's out-of-bounds height. Its box is far

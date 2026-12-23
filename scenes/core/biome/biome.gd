@@ -1,8 +1,8 @@
 @tool
 class_name Biome
 extends Node3D
-## The place around the course, taken from a BiomeConfig: sky, ambient light, depth, sun,
-## palette and fog.
+## The place around the course, taken from a BiomeConfig: sky, ambient light, depth, palette
+## and fog.
 ## Each child BiomePart applies one feature; add a part to add a feature. ARC-04, SCN-05,
 ## SCN-06, ART-01.
 

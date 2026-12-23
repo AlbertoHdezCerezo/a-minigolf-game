@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="LevelEnvironmentConfig" format=3]
+
+[ext_resource type="Script" path="res://scenes/core/level_environment/level_environment_config.gd" id="1_config"]
+[ext_resource type="Script" path="res://scenes/core/level_environment/sun_config.gd" id="2_sun"]
+[ext_resource type="Script" path="res://scenes/core/level_environment/wind_config.gd" id="3_wind"]
+
+[sub_resource type="Resource" id="Resource_sun"]
+script = ExtResource("2_sun")
+
+[sub_resource type="Resource" id="Resource_wind"]
+script = ExtResource("3_wind")
+
+[resource]
+script = ExtResource("1_config")
+sun = SubResource("Resource_sun")
+wind = SubResource("Resource_wind")

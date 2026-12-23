@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/level_environment/level_environment.gd" id="1_environment"]
+[ext_resource type="Resource" path="res://resources/core/levels/prototype_level_environment.tres" id="2_config"]
+[ext_resource type="Script" path="res://scenes/core/level_environment/level_sun.gd" id="3_sun"]
+[ext_resource type="Script" path="res://scenes/core/level_environment/level_wind.gd" id="4_wind"]
+
+[node name="LevelEnvironment" type="Node3D"]
+script = ExtResource("1_environment")
+config = ExtResource("2_config")
+
+[node name="Sun" type="Node3D" parent="."]
+script = ExtResource("3_sun")
+
+[node name="ShadowCaster" type="DirectionalLight3D" parent="Sun"]
+shadow_enabled = true
+directional_shadow_mode = 0
+directional_shadow_max_distance = 40.0
+
+[node name="Wind" type="Node3D" parent="."]
+script = ExtResource("4_wind")

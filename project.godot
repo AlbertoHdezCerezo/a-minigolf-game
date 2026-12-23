@@ -103,9 +103,9 @@ ambient_shade_side_tint={
 "type": "color",
 "value": Color(0.6, 0.627451, 0.913725, 1)
 }
-ambient_light_direction={
-"type": "vec2",
-"value": Vector2(1, 0)
+sun_direction={
+"type": "vec3",
+"value": Vector3(0.707107, 0.707107, 0)
 }
 depth_strength={
 "type": "float",
@@ -123,7 +123,7 @@ depth_distance={
 "type": "float",
 "value": 6.0
 }
-sun_shadow_tint={
+ambient_shadow_tint={
 "type": "color",
 "value": Color(0.423529, 0.45098, 0.65098, 1)
 }

@@ -18,30 +18,32 @@
 //   ALBEDO = out_of_fog(ALBEDO, fog);
 //   EMISSION = into_fog(EMISSION, fog, SCREEN_UV);
 //
-// It expects one directional light, the biome's sun: a second one would brighten the floors
-// past their painted colour.
+// It expects one directional light, the shadow caster of the level's sun: a second one would
+// brighten the floors past their painted colour.
 //
-// BiomeAmbient writes the ambient parameters, BiomeDepth the depth's, BiomeSun the sun's,
-// BiomeFog the fog's and BiomeSky the sky's (ARC-16).
+// BiomeAmbient writes the ambient parameters, BiomeDepth the depth's, BiomeFog the fog's,
+// BiomeSky the sky's and LevelSun the sun's (ARC-16).
 
 #include "res://scenes/core/biome/sky_gradient.gdshaderinc"
 
-// Tones by the way a face points. Each one multiplies the surface's colour.
+// Tones by the way a face points, and the tone of a floor in the sun's shadow. Each one
+// multiplies the surface's colour.
 global uniform vec4 ambient_top_tint : source_color;
 global uniform vec4 ambient_light_side_tint : source_color;
 global uniform vec4 ambient_shade_side_tint : source_color;
-// Where the light comes from, flat on the ground (x, z), length 1.
-global uniform vec2 ambient_light_direction;
+global uniform vec4 ambient_shadow_tint : source_color;
+
+// Where the level's sun stands: a vector of length 1 pointing at it. Its flat part picks the
+// walls on the light side. The sun only casts shadows; a strength of 0 means no sun, or no
+// visible shadows.
+global uniform vec3 sun_direction;
+global uniform float sun_shadow_strength;
 
 // The soft darkening of walls towards their base. A strength of 0 switches it off.
 global uniform float depth_strength;
 global uniform vec4 depth_tint : source_color;
 global uniform float depth_top_height;
 global uniform float depth_distance;
-
-// The sun only casts shadows. A strength of 0 means no sun, or no visible shadows.
-global uniform vec4 sun_shadow_tint : source_color;
-global uniform float sun_shadow_strength;
 
 // The fog under the hole: none at its top and above, complete at its bottom and below. A
 // strength of 0 switches it off.
@@ -68,9 +70,12 @@ float facing_up(vec3 normal) {
 vec3 tone(vec3 normal) {
 	vec2 flat_normal = normal.xz;
 	float flat_length = length(flat_normal);
+	vec2 flat_light = sun_direction.xz;
+	float light_length = length(flat_light);
 	// A face that points straight up or down has no side: it counts as shade below the top.
-	float facing_light = flat_length > 0.001
-			? clamp(dot(flat_normal / flat_length, ambient_light_direction), 0.0, 1.0)
+	// So does every wall under a sun straight overhead.
+	float facing_light = flat_length > 0.001 && light_length > 0.001
+			? clamp(dot(flat_normal / flat_length, flat_light / light_length), 0.0, 1.0)
 			: 0.0;
 	// A face that points down goes to the shade tone the more it does, so the underside of a
 	// ball has no sudden edge.
@@ -102,7 +107,7 @@ float sun_shadow_share(vec3 normal) {
 
 // The part of a painted colour that the sun's shadow takes away.
 vec3 lit_by_sun(vec3 color, float shadow_share) {
-	return color * shadow_share * (vec3(1.0) - sun_shadow_tint.rgb);
+	return color * shadow_share * (vec3(1.0) - ambient_shadow_tint.rgb);
 }
 
 // The part of a painted colour that shows even in the sun's shadow.

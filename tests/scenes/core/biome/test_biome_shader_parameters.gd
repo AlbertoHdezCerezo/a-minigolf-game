@@ -1,8 +1,8 @@
 extends GdUnitTestSuite
 ## BiomeShaderParameters: it gives a value to the shaders under one of its names, remembers
 ## it, and its names agree with the project settings and with the shaders. Only the biome
-## writes its parameters, and only through it; the other owners of global shader parameters are
-## named here. ARC-16.
+## and the level's environment write its parameters, and only through it; the other owners of
+## global shader parameters are named here. ARC-16.
 
 const Parameters = preload("res://scenes/core/biome/biome_shader_parameters.gd")
 const SCRIPT_FOLDERS: Array[String] = ["res://scenes/", "res://utils/"]
