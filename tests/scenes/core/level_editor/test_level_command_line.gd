@@ -132,6 +132,66 @@ func test_wall_switches_one_wall_or_sets_it_on_or_off() -> void:
 	)
 
 
+func test_ramp_adds_tunes_lists_and_removes_a_ramp_each_as_one_step() -> void:
+	_commands.run("layer add")
+	assert_str(_commands.run("ramp list")).is_equal("ok: no ramps")
+
+	assert_str(_commands.run("ramp add 0 1 0 1 0 east to 1 5 0 5 1 west")).is_equal("ok")
+	var ramp: LevelRamp = _session.level.ramps[0]
+	assert_that(ramp.from.cells).is_equal(Rect2i(1, 0, 1, 1))
+	assert_that(ramp.to.cells).is_equal(Rect2i(5, 0, 1, 2))
+	assert_int(ramp.to.layer).is_equal(1)
+	assert_int(ramp.to.side).is_equal(GridSide.WEST)
+	assert_str(_commands.run("ramp set 0 curve=0.2 width=1.5")).is_equal("ok")
+	assert_str(_commands.run("ramp set 0 slope=1")).is_equal("ok")
+	assert_str(_commands.run("ramp set 0 slope=1 curve=0.2")).is_equal("ok: nothing changed")
+	assert_str(_commands.run("ramp list")).is_equal(
+		(
+			"ok: 0: layer 0 (1, 0) to (1, 0) east -> layer 1 (5, 0) to (5, 1) west,"
+			+ " curve 0.20, slope 1.00, width 1.50"
+		)
+	)
+	(
+		assert_str(_commands.run("ramp add 0 0 0 0 0 west to 1 5 0 5 0 east width=0.5 curve=0.9"))
+		. is_equal("ok")
+	)
+	assert_float(_session.level.ramps[1].width).is_equal(0.5)
+	assert_str(_commands.run("ramp remove 0")).is_equal("ok")
+	assert_int(_session.level.ramps.size()).is_equal(1)
+	assert_str(_session.history.undo_label()).is_equal("Remove ramp")
+	# The removal, the second ramp and the two changes of the first, one step each.
+	for step: int in 4:
+		_commands.run("undo")
+	assert_int(_session.level.ramps.size()).is_equal(1)
+	assert_float(_session.level.ramps[0].curve).is_equal(0.5)
+
+
+func test_ramp_refuses_what_is_not_a_ramp() -> void:
+	var usage: String = "error: write it as: %s" % LevelCommandLine.USAGE["ramp"]
+
+	assert_str(_commands.run("ramp")).is_equal(usage)
+	assert_str(_commands.run("ramp add 0 1 0 1 0 east")).is_equal(usage)
+	assert_str(_commands.run("ramp add 0 1 0 1 0 up to 0 5 0 5 0 west")).is_equal(usage)
+	# The level has one layer.
+	assert_str(_commands.run("ramp add 0 1 0 1 0 east to 3 5 0 5 0 west")).is_equal(usage)
+	assert_str(_commands.run("ramp add 0 1 0 1 0 east 0 5 0 5 0 west")).is_equal(usage)
+	for option: String in [
+		"wide", "width=wide", "bend=1", "curve=0.1 curve=0.2", "curve=", "0.5", "curve=5", "width=3"
+	]:
+		assert_str(_commands.run("ramp add 0 1 0 1 0 east to 0 5 0 5 0 west " + option)).is_equal(
+			usage
+		)
+	assert_str(_commands.run("ramp set")).is_equal(usage)
+	assert_str(_commands.run("ramp add 0 1 0 1 0 east to 0 90 0 90 0 west")).is_equal(
+		"error: the two ends of a ramp are at most 64 tiles apart"
+	)
+	assert_str(_commands.run("ramp remove 0")).is_equal("error: there is no ramp 0: see ramp list")
+	assert_str(_commands.run("ramp set 2 curve=0")).is_equal(
+		"error: there is no ramp 2: see ramp list"
+	)
+	assert_int(_session.level.ramps.size()).is_equal(0)
+
+
 func test_layers_are_added_removed_moved_and_picked() -> void:
 	assert_str(_commands.run("layer")).is_equal("ok: layer 0 of 1")
 	assert_str(_commands.run("layer add")).is_equal("ok")

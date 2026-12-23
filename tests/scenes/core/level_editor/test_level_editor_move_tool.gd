@@ -24,6 +24,12 @@ func test_its_pointer_is_four_arrows() -> void:
 
 
 func test_a_drag_slides_every_layer_and_the_ground_as_one_step() -> void:
+	_session.level.ramps.append(
+		LevelRamp.new(
+			LevelRampEnd.new(0, Rect2i(1, 0, 1, 1), GridSide.NORTH),
+			LevelRampEnd.new(1, Rect2i(3, 0, 1, 1), GridSide.NORTH)
+		)
+	)
 	_tool.press(Vector2(0.0, 0.0), false)
 	_tool.drag(Vector2(1.0, 5.0), false)
 	_tool.drag(Vector2(1.0, 2.0), false)
@@ -36,7 +42,11 @@ func test_a_drag_slides_every_layer_and_the_ground_as_one_step() -> void:
 	assert_int(level.layers[0].tiles.size()).is_equal(2)
 	assert_bool(level.has_ground(Vector2i(2, 2))).is_false()
 	assert_bool(level.has_ground(Vector2i(1, 0))).is_true()
+	# A ramp goes with the tiles it joins.
+	assert_that(level.ramps[0].from.cells.position).is_equal(Vector2i(2, 2))
+	assert_that(level.ramps[0].to.cells.position).is_equal(Vector2i(4, 2))
 	_session.undo()
+	assert_that(level.ramps[0].from.cells.position).is_equal(Vector2i(1, 0))
 	assert_str(level.tile_at(0, Vector2i(0, 0)).tile).is_equal("tee")
 	assert_bool(level.has_ground(Vector2i(1, 0))).is_false()
 	assert_bool(_session.history.can_undo()).is_false()

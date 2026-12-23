@@ -1,8 +1,9 @@
 class_name LevelFile
 extends RefCounted
-## A level as a file: one readable JSON text, one tile per line so changes stay small. Reading
-## checks every field and its limits, because a level file is written by people, by agents
-## and by the editor at runtime: a file that does not pass is refused whole, with a message.
+## A level as a file: one readable JSON text, one tile and one ramp per line so changes stay
+## small. Reading checks every field and its limits, because a level file is written by
+## people, by agents and by the editor at runtime: a file that does not pass is refused
+## whole, with a message.
 ##
 ## [codeblock]
 ## var file: LevelFile = LevelFile.read("res://resources/core/levels/first_steps.json")
@@ -27,12 +28,26 @@ const GROUND_NONE: String = "none"
 
 ## The most cells a level may leave without ground.
 const MAX_OPEN_CELLS: int = 4096
+## The most flexible ramps in a level.
+const MAX_RAMPS: int = 64
+## The most tiles along one side of the rectangle a ramp joins.
+const MAX_RAMP_SIDE: int = LevelRamp.MAX_SIDE
+## The furthest apart the two ends of a ramp may be, in tiles.
+const MAX_RAMP_REACH: int = LevelRamp.MAX_REACH
+
+# How far past a limit a number may be and still be read as the limit: a number written
+# to a few digits.
+const _NUMBER_SLACK: float = 0.0001
 
 const _ID_PATTERN: String = "^[a-z0-9_]+\\z"
-const _LEVEL_KEYS: Array[String] = ["version", "name", "biome", "ground_depth", "layers", "ground"]
+const _LEVEL_KEYS: Array[String] = [
+	"version", "name", "biome", "ground_depth", "layers", "ground", "ramps"
+]
 const _LAYER_KEYS: Array[String] = ["tiles"]
 const _TILE_KEYS: Array[String] = ["x", "y", "tile", "rot", "walls"]
 const _GROUND_KEYS: Array[String] = ["rect", "mode"]
+const _RAMP_KEYS: Array[String] = ["from", "to", "curve", "slope", "width"]
+const _RAMP_END_KEYS: Array[String] = ["layer", "rect", "side"]
 ## What _whole returns for a value that is not a whole number: further out than any limit.
 const _NOT_WHOLE: int = -(1 << 30)
 ## Numbers further from 0 than this are not read as whole numbers.
@@ -112,9 +127,44 @@ static func to_text(level: LevelData) -> String:
 		var corners: Array[int] = [rect.position.x, rect.position.y, rect.end.x - 1, rect.end.y - 1]
 		var comma: String = "" if index == rects.size() - 1 else ","
 		lines.append('\t\t{ "rect": %s, "mode": "%s" }%s' % [corners, GROUND_NONE, comma])
-	lines.append("\t]")
+	# A level without ramps is written as it always was.
+	lines.append("\t]" if level.ramps.is_empty() else "\t],")
+	if not level.ramps.is_empty():
+		lines.append('\t"ramps": [')
+		for index: int in level.ramps.size():
+			var comma: String = "" if index == level.ramps.size() - 1 else ","
+			lines.append("\t\t%s%s" % [_ramp_line(level.ramps[index]), comma])
+		lines.append("\t]")
 	lines.append("}")
 	return "\n".join(lines) + "\n"
+
+
+static func _ramp_line(ramp: LevelRamp) -> String:
+	return (
+		'{ "from": %s, "to": %s, "curve": %s, "slope": %s, "width": %s }'
+		% [
+			_ramp_end_text(ramp.from),
+			_ramp_end_text(ramp.to),
+			_number(ramp.curve),
+			_number(ramp.slope),
+			_number(ramp.width),
+		]
+	)
+
+
+static func _ramp_end_text(end: LevelRampEnd) -> String:
+	var cells: Rect2i = end.cells
+	var corners: Array[int] = [cells.position.x, cells.position.y, cells.end.x - 1, cells.end.y - 1]
+	return (
+		'{ "layer": %d, "rect": %s, "side": "%s" }'
+		% [end.layer, corners, GridSide.name_of(end.side)]
+	)
+
+
+## A number as a file spells it: to the hundredth, without zeros at its end.
+static func _number(value: float) -> String:
+	var text: String = "%.2f" % value
+	return text.rstrip("0").rstrip(".") if text.contains(".") else text
 
 
 static func _layer_lines(layer: LevelLayer, is_last: bool) -> PackedStringArray:
@@ -189,6 +239,8 @@ func _read_level(data: Variant) -> String:
 		error_text = _read_layers(source.get("layers"))
 	if error_text.is_empty():
 		error_text = _read_ground(source.get("ground", []))
+	if error_text.is_empty():
+		error_text = _read_ramps(source.get("ramps", []))
 	return error_text
 
 
@@ -313,6 +365,87 @@ func _read_ground(data: Variant) -> String:
 			for y: int in range(area.position.y, area.end.y + 1):
 				level.set_ground(Vector2i(x, y), false)
 	return ""
+
+
+func _read_ramps(data: Variant) -> String:
+	var ramps: Array = data if data is Array else []
+	if data is not Array or ramps.size() > MAX_RAMPS:
+		return "ramps is a list of at most %d ramps." % MAX_RAMPS
+	for entry: Variant in ramps:
+		var source: Dictionary = entry if entry is Dictionary else {}
+		var error_text: String = _read_ramp(source)
+		if not error_text.is_empty():
+			return "Ramp %d: %s" % [level.ramps.size(), error_text]
+	return ""
+
+
+## Adds the ramp written as [param source] to the level. Returns what is wrong with it, or
+## nothing.
+func _read_ramp(source: Dictionary) -> String:
+	if source.is_empty() or _has_unknown_key(source, _RAMP_KEYS):
+		return "a ramp holds %s." % ", ".join(_RAMP_KEYS)
+	var from: LevelRampEnd = _read_ramp_end(source.get("from"))
+	var to: LevelRampEnd = _read_ramp_end(source.get("to"))
+	var ramp := LevelRamp.new(from, to)
+	if from == null or to == null:
+		return (
+			(
+				"an end holds a layer of the level, a rect [x0, y0, x1, y1] of at most"
+				+ " %d tiles a side, and a side."
+			)
+			% MAX_RAMP_SIDE
+		)
+	if not ramp.fits(level.layers.size()):
+		return "its two ends are at most %d tiles apart." % MAX_RAMP_REACH
+	ramp.curve = _fraction(source.get("curve", ramp.curve), 0.0, LevelRamp.MAX_CURVE)
+	ramp.slope = _fraction(source.get("slope", ramp.slope), 0.0, 1.0)
+	ramp.width = _fraction(source.get("width", ramp.width), LevelRamp.MIN_WIDTH, ramp.widest())
+	if is_nan(ramp.curve) or is_nan(ramp.slope) or is_nan(ramp.width):
+		return (
+			(
+				"curve is from 0 to %s, slope from 0 to 1, and width from %s tiles to"
+				+ " the length of the ramp's longer side."
+			)
+			% [LevelRamp.MAX_CURVE, LevelRamp.MIN_WIDTH]
+		)
+	# To the steps a ramp is kept in: what is written back is what was read.
+	ramp.tidy()
+	level.ramps.append(ramp)
+	return ""
+
+
+## Returns the end of a ramp written as [param data], or null when it is not one.
+func _read_ramp_end(data: Variant) -> LevelRampEnd:
+	var source: Dictionary = data if data is Dictionary else {}
+	if source.is_empty() or _has_unknown_key(source, _RAMP_END_KEYS):
+		return null
+	var layer: int = _whole(source.get("layer"))
+	var side_name: String = source["side"] if source.get("side") is String else ""
+	var side: int = GridSide.from_name(side_name)
+	var rect: Array = source["rect"] if source.get("rect") is Array else []
+	if layer < 0 or layer >= level.layers.size() or side == 0 or rect.size() != 4:
+		return null
+	var corners: Array[int] = []
+	for corner: Variant in rect:
+		corners.append(_whole(corner))
+		if not _is_on_the_grid(corners[-1]):
+			return null
+	# Two corners, either way round, as a ground rect is read.
+	var area := Rect2i(corners[0], corners[1], 0, 0).expand(Vector2i(corners[2], corners[3]))
+	area.size += Vector2i.ONE
+	if area.size.x > MAX_RAMP_SIDE or area.size.y > MAX_RAMP_SIDE:
+		return null
+	return LevelRampEnd.new(layer, area, side)
+
+
+## Returns [param value] as a number from [param lowest] to [param highest], or NAN.
+func _fraction(value: Variant, lowest: float, highest: float) -> float:
+	if value is not float and value is not int:
+		return NAN
+	var number: float = value
+	if is_nan(number) or number < lowest - _NUMBER_SLACK or number > highest + _NUMBER_SLACK:
+		return NAN
+	return clampf(number, lowest, highest)
 
 
 ## Returns [param value] as a whole number, or [constant _NOT_WHOLE]. JSON has one kind of

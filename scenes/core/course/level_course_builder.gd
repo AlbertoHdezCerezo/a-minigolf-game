@@ -1,7 +1,8 @@
 class_name LevelCourseBuilder
 extends RefCounted
 ## Bakes a level built from tiles into the course the game plays: the floors of its tiles,
-## the ground generated under them, its border walls, the cup's pocket, the tee and the cup.
+## the ground generated under them, its border walls, its flexible ramps, the cup's pocket,
+## the tee and the cup.
 ## One mesh and one collision shape per kind of surface, whatever the size of the level, so a
 ## surface has no seam for the ball to catch on and the hole is a handful of draw calls.
 ##
@@ -17,6 +18,10 @@ extends RefCounted
 ## only at a point, and the tile's own blocks cut clear of them all. So a wall that turns a
 ## corner has no gap, whichever tiles carry it. A tile the tileset does not know is left out:
 ## the level's checks report it.
+##
+## A flexible ramp is a strip swept along its RampShape: a floor with ground under it and a
+## wall along each edge. Where it joins a side of tiles, their border wall is opened as wide
+## as the ramp is between its own walls.
 
 ## How far below the lowest floor the ball counts as lost.
 const OUT_OF_BOUNDS_MARGIN: float = 0.25
@@ -36,6 +41,13 @@ const _FLOOR: StringName = &"floor"
 const _GROUND: StringName = &"ground"
 const _CUP: StringName = &"cup"
 const _WALLS: StringName = &"walls"
+## The corners of a cell from its middle, in half cells, in the order the occlusion grid
+## takes their heights.
+## Two places on the ground closer than this are one, in metres.
+const _JOIN_SNAP: float = 0.0001
+const _CELL_CORNERS: Array[Vector2] = [
+	Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)
+]
 
 var _tileset: CourseTileset
 var _grid: CourseGridData
@@ -47,6 +59,8 @@ var _occluders: OcclusionGrid
 var _covering: Dictionary[Vector2i, Array] = {}
 ## The height the ground goes down to.
 var _bottom: float
+## Where ramps join tiles: the walls there are opened.
+var _mouths: Array[_Mouth] = []
 
 
 func _init(tileset: CourseTileset) -> void:
@@ -65,8 +79,18 @@ func build(level: LevelData) -> Course:
 	var course := Course.new()
 	course.name = &"Course"
 	course.occlusion_grid = _occluders
-	for placement: _Placement in _placements():
+	var placements: Array[_Placement] = _placements()
+	var shapes: Array[RampShape] = []
+	_mouths.clear()
+	for ramp: LevelRamp in level.ramps:
+		var shape := RampShape.new(ramp, _grid)
+		shapes.append(shape)
+		_mouths.append(_Mouth.new(ramp.from, ramp.width, _grid, shape.lefts[0], shape.rights[0]))
+		_mouths.append(_Mouth.new(ramp.to, ramp.width, _grid, shape.lefts[-1], shape.rights[-1]))
+	for placement: _Placement in placements:
 		_add_tile(course, placement)
+	for index: int in shapes.size():
+		_add_ramp(shapes[index], placements.size() + index)
 	var floors: PackedVector3Array = _ground.triangles(_FLOOR)
 	var walls: PackedVector3Array = _walls.triangles(_WALLS)
 	var ground: MeshInstance3D = _add_surface(
@@ -134,7 +158,7 @@ func _add_tile(course: Course, placement: _Placement) -> void:
 			course.cup = CUP_SCENE.instantiate()
 			course.cup.position = placement.in_space(Vector2.ZERO)
 			course.add_child(course.cup)
-			_add_pocket(course.cup)
+			_add_pocket(course.cup, placement)
 		_:
 			pass
 
@@ -153,14 +177,49 @@ func _add_ground(placement: _Placement, tile_cell: Vector2i, has_floor: bool) ->
 		]
 	)
 	var cell: Vector2i = placement.cell + GridSide.rotated_cell(tile_cell, placement.turns)
-	var tops: PackedFloat64Array = placement.heights(corners)
+	var square: PackedVector2Array = placement.outline(corners)
+	var heights: PackedFloat64Array = placement.heights(corners)
+	# A corner more wherever the edge of a ramp lands on a side of the cell: the two floors
+	# then share whole edges, and the ball rolls over the join as over any other.
+	var outline := PackedVector2Array()
+	var tops := PackedFloat64Array()
+	for index: int in square.size():
+		outline.append(square[index])
+		tops.append(heights[index])
+		var next: Vector2 = square[(index + 1) % square.size()]
+		for landing: Vector2 in _landings(placement.layer, cell, square[index], next):
+			outline.append(landing)
+			tops.append(placement.floor_at(landing))
 	var bottoms := PackedFloat64Array()
 	for top: float in tops:
 		bottoms.append(_underside(cell, top))
-	_ground.add_prism(
-		placement.outline(corners), tops, bottoms, _FLOOR if has_floor else &"", _GROUND
-	)
+	_ground.add_prism(outline, tops, bottoms, _FLOOR if has_floor else &"", _GROUND)
 	_add_occluder(placement, cell)
+
+
+## The places strictly between [param from] and [param to], two corners of [param cell] on
+## [param layer] (x, z), where the edge of a ramp's floor lands: in the order they come.
+func _landings(layer: int, cell: Vector2i, from: Vector2, to: Vector2) -> Array[Vector2]:
+	var places: Array[Vector2] = []
+	for mouth: _Mouth in _mouths:
+		if mouth.layer != layer or not mouth.cells.has_point(cell):
+			continue
+		for landing: Vector2 in mouth.landings:
+			var nearest: Vector2 = Geometry2D.get_closest_point_to_segment(landing, from, to)
+			var is_on_edge: bool = nearest.distance_to(landing) < _JOIN_SNAP
+			var is_corner: bool = (
+				minf(nearest.distance_to(from), nearest.distance_to(to)) < _JOIN_SNAP
+			)
+			var is_new: bool = places.all(
+				func(place: Vector2) -> bool: return place.distance_to(landing) >= _JOIN_SNAP
+			)
+			if is_on_edge and not is_corner and is_new:
+				places.append(landing)
+	places.sort_custom(
+		func(first: Vector2, second: Vector2) -> bool:
+			return first.distance_squared_to(from) < second.distance_squared_to(from)
+	)
+	return places
 
 
 ## Tells the occlusion grid what [param placement] puts on [param cell]: its floor, down to
@@ -170,7 +229,7 @@ func _add_occluder(placement: _Placement, cell: Vector2i) -> void:
 	var middle: Vector2 = Vector2(cell) * _grid.tile_size
 	var tops := PackedFloat32Array()
 	var bottoms := PackedFloat32Array()
-	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+	for corner: Vector2 in _CELL_CORNERS:
 		var top: float = placement.floor_at(middle + corner * half)
 		tops.append(top)
 		bottoms.append(_underside(cell, top))
@@ -221,6 +280,9 @@ func _add_walls(placement: _Placement) -> void:
 		for piece: PackedVector2Array in pieces:
 			parts = _cut(parts, piece)
 		pieces.append_array(parts)
+	for mouth: _Mouth in _mouths:
+		if mouth.layer == placement.layer and placement.cells.any(mouth.cells.has_point):
+			pieces = _cut(pieces, placement.in_tile(mouth.opening))
 	for piece: PackedVector2Array in pieces:
 		var floors: PackedFloat64Array = placement.heights(piece)
 		var tops := PackedFloat64Array()
@@ -246,11 +308,172 @@ func _cut(parts: Array[PackedVector2Array], cover: PackedVector2Array) -> Array[
 	return rest
 
 
+## A flexible ramp: its floor with the ground under it, a wall along each edge, and what it
+## hides. [param piece] is its number among all that stands in the hole.
+func _add_ramp(shape: RampShape, piece: int) -> void:
+	var last: int = shape.centres.size() - 1
+	var bottoms := PackedFloat64Array()
+	for section: int in shape.centres.size():
+		var centre: Vector3 = shape.centres[section]
+		# The two ends lie on the line between two cells: the ground is that of the cell the
+		# ramp is over, not of the tile it joins.
+		var over: Vector3 = centre
+		if section == 0:
+			over = centre.move_toward(shape.centres[1], _JOIN_SNAP * 10.0)
+		elif section == last:
+			over = centre.move_toward(shape.centres[last - 1], _JOIN_SNAP * 10.0)
+		bottoms.append(_underside(_occluders.cell_at(over), centre.y))
+	_add_strip(
+		_ground,
+		shape.lefts,
+		shape.rights,
+		bottoms,
+		_FLOOR,
+		_GROUND,
+		_cell_corners_between(shape.lefts[0], shape.rights[0]),
+		_cell_corners_between(shape.lefts[last], shape.rights[last])
+	)
+	# The walls stand on the floor, inside the ramp's edges.
+	var floors := PackedFloat64Array()
+	var left_inner := PackedVector3Array()
+	var right_inner := PackedVector3Array()
+	var left_top := PackedVector3Array()
+	var right_top := PackedVector3Array()
+	var up: Vector3 = Vector3.UP * _grid.wall_height
+	for section: int in shape.centres.size():
+		var inward: Vector3 = (shape.rights[section] - shape.lefts[section]).normalized()
+		floors.append(shape.centres[section].y)
+		left_top.append(shape.lefts[section] + up)
+		left_inner.append(shape.lefts[section] + inward * _grid.wall_thickness + up)
+		right_top.append(shape.rights[section] + up)
+		right_inner.append(shape.rights[section] - inward * _grid.wall_thickness + up)
+	_add_strip(_walls, left_top, left_inner, floors, _WALLS, _WALLS)
+	_add_strip(_walls, right_inner, right_top, floors, _WALLS, _WALLS)
+	_add_ramp_occluders(shape, piece)
+
+
+## The corners of the grid's cells strictly between [param from] and [param to], the two
+## ends of a line along one side of some tiles, in the order they come. A floor that ends
+## on that line takes them as corners of its own, as the tiles on the other side have them.
+func _cell_corners_between(from: Vector3, to: Vector3) -> PackedVector3Array:
+	var is_along_x: bool = absf(to.x - from.x) > absf(to.z - from.z)
+	# In cells, counted from the corner of cell 0.
+	var first: float = (from.x if is_along_x else from.z) / _grid.tile_size + 0.5
+	var last: float = (to.x if is_along_x else to.z) / _grid.tile_size + 0.5
+	var snap: float = _JOIN_SNAP / _grid.tile_size
+	var shares: Array[float] = []
+	for corner: int in range(ceili(minf(first, last) + snap), floori(maxf(first, last) - snap) + 1):
+		shares.append((corner - first) / (last - first))
+	shares.sort()
+	var corners := PackedVector3Array()
+	for share: float in shares:
+		corners.append(from.lerp(to, share))
+	return corners
+
+
+## A strip that bends: a top from [param lefts] to [param rights], section by section, with
+## a standing face down to [param bottoms] along each edge and across each end. Its first
+## and last section take [param first_corners] and [param last_corners] as corners too:
+## points between their two ends, from left to right.
+func _add_strip(
+	mesher: PrismMesher,
+	lefts: PackedVector3Array,
+	rights: PackedVector3Array,
+	bottoms: PackedFloat64Array,
+	top_tag: StringName,
+	side_tag: StringName,
+	first_corners := PackedVector3Array(),
+	last_corners := PackedVector3Array(),
+) -> void:
+	var last: int = lefts.size() - 1
+	for section: int in last:
+		var next: int = section + 1
+		if section == 0 and not first_corners.is_empty():
+			var row := PackedVector3Array([lefts[0]]) + first_corners
+			row.append(rights[0])
+			_add_fan(mesher, top_tag, row, lefts[1], rights[1])
+		elif next == last and not last_corners.is_empty():
+			var row := PackedVector3Array([lefts[last]]) + last_corners
+			row.append(rights[last])
+			_add_fan(mesher, top_tag, row, lefts[section], rights[section])
+		else:
+			mesher.add_triangle(top_tag, lefts[section], rights[section], rights[next], Vector3.UP)
+			mesher.add_triangle(top_tag, lefts[section], rights[next], lefts[next], Vector3.UP)
+		_add_face(mesher, lefts[section], lefts[next], bottoms[section], bottoms[next], side_tag)
+		_add_face(mesher, rights[next], rights[section], bottoms[next], bottoms[section], side_tag)
+	_add_face(mesher, rights[0], lefts[0], bottoms[0], bottoms[0], side_tag)
+	_add_face(mesher, lefts[last], rights[last], bottoms[last], bottoms[last], side_tag)
+
+
+## A top between [param row], a line of points, and the two ends of the section beside it,
+## [param left] and [param right]: every stretch of the row is the edge of one triangle.
+func _add_fan(
+	mesher: PrismMesher, tag: StringName, row: PackedVector3Array, left: Vector3, right: Vector3
+) -> void:
+	# The left half of the row fans from the left end, the right half from the right one.
+	var turn: int = floori((row.size() - 1) * 0.5)
+	for index: int in row.size() - 1:
+		var apex: Vector3 = left if index < turn else right
+		mesher.add_triangle(tag, apex, row[index], row[index + 1], Vector3.UP)
+	mesher.add_triangle(tag, left, row[turn], right, Vector3.UP)
+
+
+## A standing face from [param from] down to [param from_bottom] to [param to] down to
+## [param to_bottom], seen from the right of the way it runs.
+func _add_face(
+	mesher: PrismMesher,
+	from: Vector3,
+	to: Vector3,
+	from_bottom: float,
+	to_bottom: float,
+	tag: StringName
+) -> void:
+	mesher.add_side(
+		Vector2(from.x, from.z),
+		Vector2(to.x, to.z),
+		Vector2(from_bottom, from.y),
+		Vector2(to_bottom, to.y),
+		tag
+	)
+
+
+## Tells the occlusion grid what a ramp puts on each cell it lies over: its floor there,
+## down to its underside.
+func _add_ramp_occluders(shape: RampShape, piece: int) -> void:
+	var half: float = _grid.tile_size * 0.5
+	var done: Dictionary[Vector2i, bool] = {}
+	for segment: int in RampShape.SEGMENTS:
+		var outline: PackedVector2Array = shape.outline(segment)
+		var reach := Rect2(outline[0], Vector2.ZERO)
+		for corner: Vector2 in outline:
+			reach = reach.expand(corner)
+		var first: Vector2i = _occluders.cell_at(Vector3(reach.position.x, 0.0, reach.position.y))
+		var last: Vector2i = _occluders.cell_at(Vector3(reach.end.x, 0.0, reach.end.y))
+		for x: int in range(first.x, last.x + 1):
+			for z: int in range(first.y, last.y + 1):
+				var cell := Vector2i(x, z)
+				var middle: Vector2 = Vector2(cell) * _grid.tile_size
+				var square := PackedVector2Array()
+				for corner: Vector2 in _CELL_CORNERS:
+					square.append(middle + corner * half)
+				if done.has(cell) or Geometry2D.intersect_polygons(outline, square).is_empty():
+					continue
+				done[cell] = true
+				var tops := PackedFloat32Array()
+				var bottoms := PackedFloat32Array()
+				for corner: Vector2 in square:
+					var top: float = shape.height_at(corner)
+					tops.append(top)
+					bottoms.append(_underside(cell, top))
+				_occluders.add(cell, tops, bottoms, piece)
+
+
 ## The floor of the cup's tile with the pocket cut into it: the rim from the tile's edge to
 ## the cup, the pocket's wall and its bottom. The rim's triangles reach the tile's edge only at
-## its four corners, so the edge it shares with a neighbour is one whole edge on both sides
-## and the ball rolls over it as over any other join.
-func _add_pocket(cup: Cup) -> void:
+## its four corners, and where the edge of a ramp lands on it, so the edge it shares with a
+## neighbour is one whole edge on both sides and the ball rolls over it as over any other
+## join.
+func _add_pocket(cup: Cup, placement: _Placement) -> void:
 	var centre: Vector3 = cup.position
 	var half: float = _grid.tile_size * 0.5
 	var down: Vector3 = Vector3.DOWN * cup.depth
@@ -273,7 +496,18 @@ func _add_pocket(cup: Cup) -> void:
 		# What is left between two corners: the triangle to the rim's point facing that edge.
 		var facing: Vector3 = centre + _around(turn * _CUP_SEGMENTS_PER_SIDE) * cup.radius
 		var before: Vector3 = corners[(turn + GridSide.TURNS - 1) % GridSide.TURNS]
-		_ground.add_triangle(_FLOOR, before, corners[turn], facing, Vector3.UP)
+		# Where the edge of a ramp lands on that edge, it is a corner here too.
+		var row := PackedVector3Array([before])
+		for landing: Vector2 in _landings(
+			placement.layer,
+			placement.cell,
+			Vector2(before.x, before.z),
+			Vector2(corners[turn].x, corners[turn].z)
+		):
+			row.append(Vector3(landing.x, centre.y, landing.y))
+		row.append(corners[turn])
+		for index: int in row.size() - 1:
+			_ground.add_triangle(_FLOOR, row[index], row[index + 1], facing, Vector3.UP)
 
 
 ## The direction of the start of [param segment] round the cup.
@@ -384,6 +618,7 @@ class _Placement:
 	extends RefCounted
 	var tile: CourseTile
 	var cell: Vector2i
+	var layer: int
 	var turns: int
 	## The sides of the world whose edge carries a wall: those the level switched on that
 	## the tile can carry.
@@ -397,10 +632,15 @@ class _Placement:
 	var _climb: float
 
 	func _init(
-		course_tile: CourseTile, placed: LevelTile, at: Vector2i, layer: int, grid: CourseGridData
+		course_tile: CourseTile,
+		placed: LevelTile,
+		at: Vector2i,
+		on_layer: int,
+		grid: CourseGridData
 	) -> void:
 		tile = course_tile
 		cell = at
+		layer = on_layer
 		turns = posmod(placed.turns, GridSide.TURNS)
 		walled = placed.walls & course_tile.wall_sides_at(turns)
 		for step: Vector2i in course_tile.cells_at(turns):
@@ -435,10 +675,17 @@ class _Placement:
 
 	## The height of the tile's floor at [param place], a place on the ground of the world.
 	func floor_at(place: Vector2) -> float:
-		var point: Vector2 = place - Vector2(_origin.x, _origin.z)
-		for turn: int in turns:
-			point = Vector2(point.y, -point.x)
-		return height(point)
+		return height(in_tile(PackedVector2Array([place]))[0])
+
+	## [param places] on the ground of the world (x, z) as points of the tile.
+	func in_tile(places: PackedVector2Array) -> PackedVector2Array:
+		var result := PackedVector2Array()
+		for place: Vector2 in places:
+			var point: Vector2 = place - Vector2(_origin.x, _origin.z)
+			for turn: int in turns:
+				point = Vector2(point.y, -point.x)
+			result.append(point)
+		return result
 
 	## The corner of the tile between two of its sides, given together as [param sides]:
 	## a point of the tile.
@@ -461,3 +708,41 @@ class _Placement:
 	func in_space(point: Vector2) -> Vector3:
 		var on_ground: Vector2 = outline(PackedVector2Array([point]))[0]
 		return Vector3(on_ground.x, height(point), on_ground.y)
+
+
+## Where a ramp joins a side of tiles: the border wall there is opened.
+class _Mouth:
+	extends RefCounted
+	## How far past the wall the opening reaches, so no sliver of it is left.
+	const SLACK: float = 0.001
+
+	## The layer of the tiles.
+	var layer: int
+	## The tiles.
+	var cells: Rect2i
+	## What is cut out of their walls, on the ground of the world (x, z): as wide as the
+	## ramp is between its own walls, and as deep as a wall.
+	var opening: PackedVector2Array
+	## Where the two edges of the ramp's floor land on the side, on the ground of the world.
+	var landings: PackedVector2Array
+
+	func _init(
+		end: LevelRampEnd, width: float, grid: CourseGridData, left: Vector3, right: Vector3
+	) -> void:
+		layer = end.layer
+		cells = end.cells
+		landings = PackedVector2Array([Vector2(left.x, left.z), Vector2(right.x, right.z)])
+		var middle: Vector2 = end.middle() * grid.tile_size
+		var outward: Vector2 = end.outward()
+		var along := Vector2(outward.y, -outward.x)
+		var half: float = width * grid.tile_size * 0.5 - grid.wall_thickness
+		var inside: Vector2 = middle - outward * (grid.wall_thickness + SLACK)
+		var outside: Vector2 = middle + outward * SLACK
+		opening = PackedVector2Array(
+			[
+				inside - along * half,
+				inside + along * half,
+				outside + along * half,
+				outside - along * half,
+			]
+		)

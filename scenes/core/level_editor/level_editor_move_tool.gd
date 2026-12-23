@@ -11,7 +11,7 @@ var _from: Vector2i
 
 
 ## Slides everything in [param level] by [param by] cells through [param edit]: the tiles of
-## every layer and the cells without ground.
+## every layer, the ramps and the cells without ground.
 static func move(edit: LevelEdit, level: LevelData, by: Vector2i) -> void:
 	if by == Vector2i.ZERO:
 		return
@@ -21,6 +21,7 @@ static func move(edit: LevelEdit, level: LevelData, by: Vector2i) -> void:
 			edit.set_tile(layer, cell, null)
 		for cell: Vector2i in tiles:
 			edit.set_tile(layer, cell + by, tiles[cell])
+	edit.slide_ramps(by)
 	var open: Array[Vector2i] = level.open_ground.keys()
 	for cell: Vector2i in open:
 		edit.set_ground(cell, true)
