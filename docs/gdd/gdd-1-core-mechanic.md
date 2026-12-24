@@ -580,14 +580,15 @@ scenes/                 one folder per scene, holding its scripts, shaders and m
 utils/                  shared building blocks that know nothing about minigolf
   nodes/                node components: tap_detector, occlusion_probe, occlusion_cutout, occlusion_cutout_ring, rolling_text, rolling_text_cell
   resources/            resource classes: editable_config, input_config, occlusion_cutout_config
-  shaders/              shaders: occlusion_cutout, occlusion_cutout_ring, dashes
+  shaders/              shaders: occlusion_cutout, occlusion_cutout_ring, dashes, glass
   scripts/              plain code: camera_frame_settings, device_screen, screen_projection, occlusion_cutout_parameters, collision_3d
 lib/                    libraries: one folder per pattern the game is built on
   loop/                 loop, game_loop, loop_controller (ARC-17)
   drag_input/           drag_input_router, draggable, draggable_3d, draggable_control, drag_data (ARC-11)
   feedback/             core/ and sound/: what things give back for what happens to them (ARC-18)
   contact_sound/        what two materials sound like in contact: sources, sounds, tones and their player (ARC-09)
-  ui/                   themes/: the scales, roles and surfaces a UI is drawn with; ui_settings (ARC-20)
+  ui/                   themes/: the scales, roles and surfaces a UI is drawn with; ui_settings, ui_root (ARC-20), ui_backdrop (ARC-21)
+                        components/: ui_panel, ui_icon_button, ui_divided_list (ARC-21)
 resources/core/         the .tres files: biomes/, levels/ and the configs in play
 assets/                 sounds, fonts and other files made outside Godot
 addons/                 third-party Godot add-ons, such as gdUnit4
@@ -636,7 +637,7 @@ func get_display_name() -> String:
 | `BiomeConfig` | five small configs: `SkyConfig`, `AmbientConfig`, `DepthConfig`, `PaletteConfig`, `FogConfig` | `Biome` |
 | `LevelEnvironmentConfig` | two small configs: `SunConfig` (direction, height, strength and softness of the shadows) and `WindConfig` (direction, strength) | `LevelEnvironment` |
 | `InputConfig` | double-press time and distance, touch size, velocity window, tap time and distance, wheel zoom step and pace | `DragInputRouter`, `TapDetector`, `PinchDetector`, `Draggable3D`, `DraggableControl` |
-| `UiThemeConfig` | the look of the UI, in small configs: `UiScalesConfig` (text sizes, spaces, radii, times), one `UiTextRoleConfig` for each kind of text, two `UiColourSchemeConfig` and one `UiSurfaceConfig` for each kind of glass | the UI (ARC-20) |
+| `UiThemeConfig` | the look of the UI, in small configs: `UiScalesConfig` (text sizes, spaces, radii, times), one `UiTextRoleConfig` for each kind of text, two `UiColourSchemeConfig` and one `UiSurfaceConfig` for each kind of surface | the UI (ARC-20) |
 | `OcclusionCutoutConfig` | radius, fade time and curve, ring and glow of the cutout | `OcclusionCutout` |
 | `TrajectoryPreviewConfig` | not built yet (DBG-03): on or off, how much to show, the line's look | `TrajectoryPreview` |
 
@@ -1342,7 +1343,7 @@ func use_ink_for(background: Color) -> void
 func place_in(safe_area: Rect2) -> void
 ```
 
-- **Glass.** One quad with a small canvas shader, `glass.gdshader`. It reads the screen behind the pill from a smaller copy of it, a few times around each pixel, which blurs it at a low cost in the Compatibility renderer (PLAT-06). The same shader draws the pill's shape and its hairline. A `BackBufferCopy` copies the screen around the pill only, so a phone never copies its whole screen for it.
+- **Glass.** One quad with a small canvas shader, `glass.gdshader`, in `utils/shaders/`: any panel of the UI can be given it as its material (ARC-21). It reads the screen behind the pill from a smaller copy of it, a few times around each pixel, which blurs it at a low cost in the Compatibility renderer (PLAT-06). The same shader draws the pill's shape and its hairline. A `BackBufferCopy` copies the screen around the pill only, so a phone never copies its whole screen for it.
 - **Ink.** The loop gives the HUD the top colour of the biome's sky, and `LevelGameHudConfig` picks the ink by how bright it is. No biome file says which ink to use.
 - **Place.** The HUD asks `DeviceScreen` for the safe area and puts the pill in its corner, again when the window changes (PLAT-07).
 - **Digits.** `RollingText` (in `utils/nodes/`) shows a text as one `RollingTextCell` per character, and only the characters that change slide. Every digit takes the width of the widest one, so the pill does not shake as the time runs.
@@ -1360,8 +1361,8 @@ func place_in(safe_area: Rect2) -> void
 The look of the UI is not written on its nodes. It lives in one theme, built in three layers as a design system is, in `lib/ui/themes/`; the game's values are `.tres` files in `resources/core/ui/`.
 
 - **Scales.** `UiScalesConfig` holds a few steps of each measure: text sizes (`XS` to `XL`), spaces, corner radii (`SM`, `MD` and `FULL`, which rounds a box into a pill) and times (`FAST`, `NORMAL`, `SLOW`). It also holds the font, Jost, a variable font. Nothing above it carries a number of its own.
-- **Roles.** A role says what a value is for. A `UiTextRoleConfig` is one kind of text: `Title`, `Body`, `Numeric` (numbers that change, with digits all as wide) and `Caption`. Each names a step of the type scale, a weight and a colour of the scheme. A `UiColourSchemeConfig` names the colours: `ink`, `ink_quiet`, `ink_faint`, `accent`, `rim` and `tint`. The theme holds two, for dark backgrounds and for light ones, and picks one by the brightness of what the UI is over (ART-01).
-- **Surfaces.** A `UiSurfaceConfig` is one kind of glass: its radius and padding as steps, its blur, saturation and rim width. It takes its tint and rim from the scheme, or keeps its own to look the same over every background, as a card does. The theme holds `panel`, for pills and buttons, and `card`.
+- **Roles.** A role says what a value is for. A `UiTextRoleConfig` is one kind of text: `Title`, `Body`, `Numeric` (numbers that change, with digits all as wide) and `Caption`. Each names a step of the type scale, a weight and a colour of the scheme. A `UiColourSchemeConfig` names the colours: `ink`, `ink_quiet`, `ink_faint`, `accent`, `border` and `background`. The theme holds two, for dark backgrounds and for light ones, and picks one by the brightness of what the UI is over (ART-01).
+- **Surfaces.** A `UiSurfaceConfig` is one kind of surface: its radius and padding as steps, and its border width. It says nothing of what the surface is made of: glass is a material a panel is given (ARC-21). It takes its background and border from the scheme, or keeps its own to look the same over every background, as a card does. The theme holds `panel`, for pills and buttons, and `card`.
 - **Steps and roles are typed.** Steps and colours are enums, and each role and surface is a field of the theme, not a name in a dictionary, so a wrong one does not parse and the config panel edits them like any config (ARC-03). A text role is also the name of its label variation, as Godot asks: the theme gives each a constant (`UiThemeConfig.BODY`), and a name that is none of them is an error when it is asked for.
 
 ```gdscript
@@ -1370,15 +1371,78 @@ extends EditableConfig
 ## The look of a UI: its scales, its roles and its surfaces.
 
 func scheme_for(background: Color) -> UiColourSchemeConfig
-func text_size_of(role: StringName, settings: UiSettings) -> int
-func duration_of(step: UiScalesConfig.Duration, settings: UiSettings) -> float
-## The Godot theme a UI's root is given: one Label variation for each text role.
+## The Godot theme of a UI, for a player's settings and over a background.
 func build_theme(settings: UiSettings, scheme: UiColourSchemeConfig) -> Theme
+## A time of the built theme, in seconds.
+static func duration_in(control: Control, step: StringName) -> float
 ```
 
-- **How a UI uses it.** The root of a UI builds a Godot `Theme` from the config and takes it as its own, so every node under it follows. A label only names its role (`theme_type_variation = &"Body"`), and one that names none is written as the body; a component asks the config for a surface, a colour or a time. The Godot theme is derived from the config, which stays the one resource that is authored. The root builds it again when the config or the settings change, and when its background turns from dark to light.
+- **The built theme.** `build_theme` writes everything a UI needs into one Godot `Theme`, with the player's settings already applied: a `Label` variation for each text role; the surface of a panel under the type `UiPanel`, and of a card under its variation `UiCard`; the inks under `UiInk`; and the times under `UiMotion`, in milliseconds.
+- **`UiRoot`.** The root of a UI is a `UiRoot`. It is given the config, the settings and the colour it is over, builds the theme and takes it as its own, and Godot hands it to every node under it. It builds it again when the config or the settings change, and when its background turns from dark to light. Nothing is handed from node to node.
+
+```gdscript
+class_name UiRoot
+extends Control
+
+@export var ui_theme: UiThemeConfig
+@export var settings: UiSettings
+@export var background: Color
+```
+
+- **How a UI uses it.** A label only names its role (`theme_type_variation = &"Body"`), and one that names none is written as the body; a component reads its surface, an ink or a time from the theme it is drawn with, and shows itself again when that theme changes. The Godot theme is derived from the config, which stays the one resource that is authored.
 - **The player's settings.** `UiSettings` holds what the player adjusts: `text_scale` and `reduces_motion` (PLAT-11). The theme applies them to what it gives, a larger size or a time of zero, and is never changed by them. Its defaults are fixed in the class until a settings screen exists; whoever makes the settings sets less motion from the device's own setting, as the level game HUD does today.
 - **One signal.** The theme sends `changed` when any of its parts does, so a UI listens to the theme alone.
+
+#### ARC-21 · UI components
+
+The pieces a UI is built from, in `lib/ui/components/`. They know nothing of how the game looks: each reads its colours, measures and times from the theme it is drawn with (ARC-20), so a new screen places them under a `UiRoot` and writes no styling code. A component's own measures, such as a button's size, are values of its scene.
+
+- **`UiPanel`** is a container with a background behind its content: a pill, a card. Its background, border, corners and padding are its surface's in the theme: the panel's, or the card's when it names the variation (`theme_type_variation = &"UiCard"`). It draws itself flat, or with a **material** when it is given one. Its `opacity` fades the background, which a node's own tint does not.
+- **Glass is a material.** A panel's material is a canvas shader that is told the panel's size, corners, background, border and opacity; what else it needs, such as how much it blurs, is the material's own. The game's glass is `glass.gdshader` in a material of `resources/core/ui/`. A panel keeps its own copy of the material it enters the tree with, since it tells it its own size.
+- **`UiBackdrop`** is not a component: it draws nothing, and sits beside `UiRoot` in `lib/ui/`. It is the copy of the screen a material such as a glass reads: one for all the panels it is given, and only around those that show, as far as its `margin`, which is how far the material reads: for a blur, how far it reaches. A panel says where it shows and when that may have changed, because it moved, changed size, came or went; a panel that is freed is left out. While no panel shows the backdrop copies nothing (PLAT-08).
+- **`UiIconButton`** is a round panel with an icon, so it takes a material as a panel does. It holds the `DraggableControl` that takes its presses through the router (ARC-11) and says `pressed` when the finger lifts still on it. At rest its icon is in the quiet ink; under the pointer or a finger the icon and the border ease to the solid ink. `show_icon` turns its icon into another with a quarter turn, and back from wherever it is if asked again on the way.
+- **`UiDividedList`** is a column that draws a hairline in the faint ink between its rows; a hidden row gets none.
+- **Motion.** Times are read from the theme, so with less motion a button lights and turns at once (PLAT-11).
+
+```gdscript
+class_name UiPanel
+extends MarginContainer
+
+signal shown_rect_changed
+
+@export var has_padding: bool = true
+@export var opacity: float = 1.0
+
+## Where its background shows, in the viewport's pixels.
+func get_shown_rect() -> Rect2
+```
+
+```gdscript
+class_name UiIconButton
+extends UiPanel
+
+signal pressed
+
+@export var icon: Texture2D
+@export var input_config: InputConfig
+
+func show_icon(texture: Texture2D, is_animated: bool = true) -> void
+```
+
+A glass card in a scene is a panel with two values, listed in the scene's backdrop:
+
+```
+[node name="Backdrop" type="BackBufferCopy"]
+script = ui_backdrop.gd
+panels = [NodePath("../Card")]
+
+[node name="Card" type="MarginContainer"]
+script = ui_panel.gd
+theme_type_variation = &"UiCard"
+material = ui_glass.tres
+```
+
+The level game HUD and its gesture guide (ARC-19) were built before these and still draw their glass by hand.
 
 ### 4.3 · Conventions and quality
 
@@ -1497,5 +1561,6 @@ One command on the developer's Mac exports the iOS project and the Android packa
 | **Config** | A set of values we tune by playing, such as the ball's friction or the HUD's line width, edited live in debug builds (DBG-01). |
 | **Biome Lab** | The debug scene for making, tuning and saving biomes on the real hole (DBG-02). |
 | **Trajectory preview** | A debug line that shows the path the ball will take while aiming (DBG-03). Never in the game. |
+| **UI component** | A piece a UI is built from, drawn from the theme: a panel, an icon button, a divided list (ARC-21). |
 | **UI theme** | The scales, roles and surfaces every piece of the UI takes its look from, so one change reaches all of it (ARC-20). |
 | **Debug build** | A build with the development tools. Release builds leave them out. |
