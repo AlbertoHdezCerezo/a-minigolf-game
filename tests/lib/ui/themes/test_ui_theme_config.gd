@@ -28,6 +28,9 @@ func before_test() -> void:
 	_theme.on_light.ink = Color.BLACK
 	_theme.panel = UiSurfaceConfig.new()
 	_theme.card = UiSurfaceConfig.new()
+	_theme.control = UiSurfaceConfig.new()
+	_theme.popup = UiSurfaceConfig.new()
+	_theme.popup.radius = UiScalesConfig.Radius.SM
 
 
 func test_a_dark_background_gets_the_colours_for_dark() -> void:

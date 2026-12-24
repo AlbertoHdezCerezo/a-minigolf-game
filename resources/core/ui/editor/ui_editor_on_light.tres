@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UiColourSchemeConfig" format=3]
+
+[ext_resource type="Script" path="res://lib/ui/themes/ui_colour_scheme_config.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+ink = Color(0.13725491, 0.13333334, 0.1764706, 1)
+ink_quiet = Color(0.13725491, 0.13333334, 0.1764706, 0.75)
+ink_faint = Color(0.13725491, 0.13333334, 0.1764706, 0.3)
+accent = Color(0.6509804, 0.29411766, 0, 1)
+border = Color(0.13725491, 0.13333334, 0.1764706, 1)
+background = Color(0.13725491, 0.13333334, 0.1764706, 0)
+ink_inverse = Color(1, 1, 1, 1)
+hover = Color(0.13725491, 0.13333334, 0.1764706, 0.18)

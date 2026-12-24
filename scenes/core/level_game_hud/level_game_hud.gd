@@ -92,7 +92,7 @@ func _build() -> void:
 	# A card with its own colours is the same over every sky, so its rows take the inks
 	# for its colour, not for the sky.
 	var card: UiSurfaceConfig = ui_theme.card
-	_guide.card_theme = _theme_over(card.own_background) if card.has_own_colours else theme
+	_guide.card_theme = theme_over(card.own_background) if card.has_own_colours else theme
 
 
 ## Shows [param shots] as the shots taken. With none taken, the time is shown waiting.

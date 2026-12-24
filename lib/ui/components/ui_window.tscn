@@ -1,0 +1,66 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://lib/ui/components/ui_window.gd" id="script"]
+[ext_resource type="Script" path="res://lib/drag_input/draggable_control.gd" id="press"]
+[ext_resource type="Script" path="res://lib/ui/ui_backdrop.gd" id="backdrop"]
+[ext_resource type="Script" path="res://lib/ui/components/ui_panel.gd" id="panel"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_icon_button.tscn" id="button"]
+[ext_resource type="Texture2D" path="res://lib/ui/components/icons/close.svg" id="close"]
+
+[node name="UiWindow" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("script")
+
+[node name="Backdrop" type="BackBufferCopy" parent="." node_paths=PackedStringArray("panels")]
+script = ExtResource("backdrop")
+panels = [NodePath("../Card")]
+
+[node name="Card" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 0)
+layout_mode = 0
+theme_type_variation = &"UiCard"
+script = ExtResource("panel")
+
+[node name="Content" type="VBoxContainer" parent="Card"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Head" type="HBoxContainer" parent="Card/Content"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Card/Content/Head"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Title"
+vertical_alignment = 1
+
+[node name="Close" parent="Card/Content/Head" instance=ExtResource("button")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+kind = 2
+hint = "Close"
+hint_key = "Esc"
+icon = ExtResource("close")
+
+[node name="Body" type="MarginContainer" parent="Card/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Scrim" type="Node" parent="." node_paths=PackedStringArray("control")]
+unique_name_in_owner = true
+script = ExtResource("press")
+control = NodePath("..")
+enabled = false

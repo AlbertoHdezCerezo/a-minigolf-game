@@ -17,6 +17,8 @@ func test_every_part_of_the_theme_is_there() -> void:
 	assert_object(UI_THEME.on_light).is_not_null()
 	assert_object(UI_THEME.panel).is_not_null()
 	assert_object(UI_THEME.card).is_not_null()
+	assert_object(UI_THEME.control).is_not_null()
+	assert_object(UI_THEME.popup).is_not_null()
 
 
 func test_numbers_keep_their_digits_as_wide() -> void:

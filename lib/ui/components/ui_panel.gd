@@ -96,6 +96,11 @@ func _border_color() -> Color:
 	return get_theme_color(UiThemeConfig.BORDER, _surface())
 
 
+## Returns the colour of its background: its surface's, unless a panel has a say in it.
+func _background_color() -> Color:
+	return get_theme_color(UiThemeConfig.BACKGROUND, _surface())
+
+
 ## The type of the theme its surface is under.
 func _surface() -> StringName:
 	return UiThemeConfig.PANEL if theme_type_variation.is_empty() else theme_type_variation
@@ -107,7 +112,7 @@ func _show() -> void:
 	if not is_node_ready():
 		return
 	var surface: StringName = _surface()
-	var background: Color = get_theme_color(UiThemeConfig.BACKGROUND, surface)
+	var background: Color = _background_color()
 	var border: Color = _border_color()
 	var border_width: int = get_theme_constant(UiThemeConfig.BORDER_WIDTH, surface)
 	var corner_radius: int = get_theme_constant(UiThemeConfig.CORNER_RADIUS, surface)

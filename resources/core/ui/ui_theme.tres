@@ -7,6 +7,8 @@
 [ext_resource type="Resource" path="res://resources/core/ui/ui_on_light.tres" id="5_light"]
 [ext_resource type="Resource" path="res://resources/core/ui/ui_surface_panel.tres" id="6_panel"]
 [ext_resource type="Resource" path="res://resources/core/ui/ui_surface_card.tres" id="7_card"]
+[ext_resource type="Resource" path="res://resources/core/ui/ui_surface_control.tres" id="8_control"]
+[ext_resource type="Resource" path="res://resources/core/ui/ui_surface_popup.tres" id="9_popup"]
 
 [sub_resource type="Resource" id="Resource_title"]
 script = ExtResource("2_role")
@@ -36,3 +38,5 @@ on_dark = ExtResource("4_dark")
 on_light = ExtResource("5_light")
 panel = ExtResource("6_panel")
 card = ExtResource("7_card")
+control = ExtResource("8_control")
+popup = ExtResource("9_popup")
