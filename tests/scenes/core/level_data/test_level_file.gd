@@ -141,12 +141,46 @@ func test_a_broken_text_is_refused_with_a_message(
 			GROUND % '{ "rect": [0, 0, 1, 1], "mode": "arches" }',
 			"ground mode",
 		],
+		[GROUND % '{ "rect": [0, 0, 1, 1], "mode": 3 }', "ground mode"],
+		[GROUND % '{ "rect": [0, 0, 1, 1], "mode": [1] }', "ground mode"],
+		[GROUND % '{ "rect": [0, 0, 1, 1], "mode": "none", "depth": 1 }', "ground mode"],
+		['{ "version": 1, "layers": [ { "tiles": [] } ], "ground": 3 }', "ground is a list"],
+		['{ "version": 1, "layers": [ { "tiles": [], "eye": true } ] }', "a layer is an object"],
+		['{ "version": 1, "ground_depth": 65, "layers": [ { "tiles": [] } ] }', "ground_depth"],
+		['{ "version": 1, "ground_depth": -1, "layers": [ { "tiles": [] } ] }', "ground_depth"],
+		[MINIMAL % '{ "x": 0, "y": 0, "tile": "floor", "walls": "north" }', "walls"],
 	]
 ) -> void:
 	var file: LevelFile = LevelFile.parse(text)
 
 	assert_object(file.level).is_null()
 	assert_str(file.error).contains(message)
+
+
+func test_a_name_longer_than_the_limit_is_refused() -> void:
+	var long_name: String = "a".repeat(LevelFile.MAX_NAME_LENGTH + 1)
+
+	var named: LevelFile = LevelFile.parse(
+		'{ "version": 1, "name": "%s", "layers": [ { "tiles": [] } ] }' % long_name
+	)
+	var tiled: LevelFile = LevelFile.parse(
+		MINIMAL % ('{ "x": 0, "y": 0, "tile": "%s" }' % long_name)
+	)
+
+	assert_str(named.error).contains("name")
+	assert_str(tiled.error).contains("id of a tile")
+
+
+func test_a_file_larger_than_the_limit_is_refused() -> void:
+	DirAccess.make_dir_recursive_absolute(SAVED.get_base_dir())
+	var large: FileAccess = FileAccess.open(SAVED, FileAccess.WRITE)
+	large.store_string(" ".repeat(LevelFile.MAX_FILE_BYTES + 1))
+	large.close()
+
+	var file: LevelFile = LevelFile.read(SAVED)
+
+	assert_object(file.level).is_null()
+	assert_str(file.error).contains("too large")
 
 
 func test_more_layers_than_the_limit_are_refused() -> void:
