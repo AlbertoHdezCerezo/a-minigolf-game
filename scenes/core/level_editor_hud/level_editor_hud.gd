@@ -57,6 +57,11 @@ const JOIN: String = " · "
 	set(value):
 		biomes = value
 		_show()
+## The sky of each biome, shown beside its name.
+@export var biome_skies: Array[Gradient] = []:
+	set(value):
+		biome_skies = value
+		_show()
 ## The biome of the level.
 @export var picked_biome: int = 0:
 	set(value):
@@ -151,7 +156,10 @@ func _show() -> void:
 	var state: String = SAVED if is_saved else NOT_SAVED
 	_save_state.text = state if file_name.is_empty() else state + JOIN + file_name
 	_save_state.tone = UiChip.Tone.POSITIVE if is_saved else UiChip.Tone.DANGER
-	_biome.options = biomes
+	if _biome.options != biomes:
+		_biome.options = biomes
+	if _biome.swatches != biome_skies:
+		_biome.swatches = biome_skies
 	_biome.picked_index = picked_biome
 	_biome_edit.is_disabled = biomes.is_empty()
 

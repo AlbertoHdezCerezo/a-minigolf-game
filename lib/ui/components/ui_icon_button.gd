@@ -72,6 +72,9 @@ func _show() -> void:
 	var side: float = UiThemeConfig.control_height_in(self, size_step)
 	custom_minimum_size = Vector2(side, side)
 	var icon_side: float = roundf(side * icon_share)
+	if int(side - icon_side) % 2 != 0:
+		# An odd space would put the icon half a pixel off the middle.
+		icon_side += 1.0
 	_icon.custom_minimum_size = Vector2(icon_side, icon_side)
 	_next_icon.custom_minimum_size = _icon.custom_minimum_size
 	var ink: Color = get_content_color(UiThemeConfig.INK_QUIET)
