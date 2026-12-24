@@ -5,7 +5,7 @@ extends Node3D
 ## of its own: what the hole's status is and what happens next belong to LevelGameLoop. A ball
 ## in the cup gets no occlusion cutout. LVL-01, FLOW-01, FLOW-03, FLOW-04, SCN-07, ARC-10.
 
-## The ball dropped below the course's out-of-bounds height (FLOW-04).
+## The ball dropped below the course's out-of-bounds height, or fell into its water (FLOW-04).
 signal ball_fell_out
 ## The hole changed: another course is in place, with another tee and cup.
 signal course_changed
@@ -123,6 +123,9 @@ func _open(another: Course) -> void:
 	if _course.cup != null:
 		_course.cup.ball_entered.connect(_on_cup_ball_entered.unbind(1))
 		_course.cup.ball_left.connect(_on_cup_ball_left.unbind(1))
+	for water: Water in _course.waters:
+		water.ball_fell_in.connect(_on_water_ball_fell_in.unbind(1))
+		water.reflect(_ball.shown)
 	reset()
 	course_changed.emit()
 
@@ -144,6 +147,11 @@ func _on_biome_watcher_biome_refused(reason: String) -> void:
 func _on_out_of_bounds_body_entered(body: Node3D) -> void:
 	if body == _ball:
 		ball_fell_out.emit()
+
+
+## A ball in the water is lost as one that fell out is.
+func _on_water_ball_fell_in() -> void:
+	ball_fell_out.emit()
 
 
 ## The cup hides a ball inside it, but nobody has to follow that ball: no cutout there (SCN-07).

@@ -4,7 +4,8 @@ extends EditableConfig
 ## colours of their own: one for faces that point up, one for sides that face the light and
 ## one for sides that face away. The side colours have a hue of their own; they are not darker
 ## copies of the top. The painted light picks between them by the way a face points (see
-## painted_light.gdshaderinc). The tee, the cup, the flag and the trail have one colour each.
+## painted_light.gdshaderinc). The tee, the cup, the flag and the trail have one colour each;
+## the water has four.
 ## ART-01.
 
 @export_group("Ground")
@@ -40,3 +41,13 @@ extends EditableConfig
 @export var flag_color: Color = Color("#F2542D")
 ## The ball's trail on the floor. A placeholder until it is picked in the Biome Lab (DBG-02).
 @export var trail_color: Color = Color("#A3B15D")
+
+@export_group("Water")
+## The surface of the water.
+@export var water_color: Color = Color("#5E9FA6")
+## What the water turns to far from its shore.
+@export var water_deep_color: Color = Color("#3B6E8C")
+## The band where the water meets its shore, and the rings of a splash.
+@export var water_foam_color: Color = Color("#EAF2DC")
+## The shape the blocks beside the water throw on it: their reflection, in one flat colour.
+@export var water_reflection_color: Color = Color("#34617B")

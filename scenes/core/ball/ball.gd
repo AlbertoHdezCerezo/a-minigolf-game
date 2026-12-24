@@ -27,6 +27,10 @@ const LEVEL_GROUND: float = 0.9995
 var is_at_rest: bool = true
 ## True while the ball touches the ground.
 var is_grounded: bool = false
+## The mesh that shows the ball: what a mirror of the ball draws again.
+var shown: MeshInstance3D:
+	get:
+		return _mesh
 
 var _still_point: Vector3 = Vector3.ZERO
 var _still_time: float = 0.0

@@ -15,6 +15,7 @@ const KINDS: Dictionary[int, String] = {
 	CourseTile.Kind.RAMP: "Ramps",
 	CourseTile.Kind.TURN: "Turns",
 	CourseTile.Kind.OBSTACLE: "Obstacles",
+	CourseTile.Kind.WATER: "Water",
 }
 ## The icon of each kind's pill.
 const KIND_ICONS: Dictionary[int, StringName] = {
@@ -23,6 +24,7 @@ const KIND_ICONS: Dictionary[int, StringName] = {
 	CourseTile.Kind.RAMP: LevelEditorIcons.KIND_RAMPS,
 	CourseTile.Kind.TURN: LevelEditorIcons.KIND_TURNS,
 	CourseTile.Kind.OBSTACLE: LevelEditorIcons.KIND_OBSTACLES,
+	CourseTile.Kind.WATER: LevelEditorIcons.KIND_WATER,
 }
 ## The wall variant a newly picked tile starts with, when it has it.
 const DEFAULT_VARIANT: String = "Open"

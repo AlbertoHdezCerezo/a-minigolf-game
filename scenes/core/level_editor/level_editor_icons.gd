@@ -45,6 +45,7 @@ const KIND_FLOORS: StringName = &"kind_floors"
 const KIND_RAMPS: StringName = &"kind_ramps"
 const KIND_TURNS: StringName = &"kind_turns"
 const KIND_OBSTACLES: StringName = &"kind_obstacles"
+const KIND_WATER: StringName = &"kind_water"
 const STAR: StringName = &"star"
 const STAR_OFF: StringName = &"star_off"
 const PEN: StringName = &"pen"
@@ -159,6 +160,7 @@ const SHAPES: Dictionary[StringName, String] = {
 	KIND_RAMPS: '<path d="M3 18.5h18V6.5z"/>',
 	KIND_TURNS: '<path d="M5 19v-7.5a5 5 0 0 1 5-5h9M15.5 3l3.5 3.5-3.5 3.5"/>',
 	KIND_OBSTACLES: '<path d="M4 18.5h16M7.5 18.5v-11h3v11M13.5 18.5v-11h3v11"/>',
+	KIND_WATER: '<path d="M3 9.5c3-3 6 3 9 0s6-3 9 0M3 15.5c3-3 6 3 9 0s6-3 9 0"/>',
 	STAR:
 	(
 		'<path fill="#fff" d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9'

@@ -26,3 +26,7 @@ func _refresh() -> void:
 	Parameters.write(Parameters.CUP_COLOR, palette.cup_color)
 	Parameters.write(Parameters.FLAG_COLOR, palette.flag_color)
 	Parameters.write(Parameters.TRAIL_COLOR, palette.trail_color)
+	Parameters.write(Parameters.WATER_COLOR, palette.water_color)
+	Parameters.write(Parameters.WATER_DEEP_COLOR, palette.water_deep_color)
+	Parameters.write(Parameters.WATER_FOAM_COLOR, palette.water_foam_color)
+	Parameters.write(Parameters.WATER_REFLECTION_COLOR, palette.water_reflection_color)

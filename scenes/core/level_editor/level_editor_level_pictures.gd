@@ -152,6 +152,9 @@ func _draw(level: LevelData, biome: BiomeConfig) -> Texture2D:
 	box.size.y += tile * GROUND_SHOWN
 	_camera.transform = view_from(box)
 	_camera.size = view_size(box, picture_size.x / picture_size.y, tile * SMALLEST_VIEW)
+	# The waters' mirrors see as the camera does now, not as the next frame would tell them.
+	for water: Water in course.waters:
+		water.aim_mirror()
 	# The view is drawn before the frame ends: the camera and the sun are told where they
 	# stand now, and not when the frame would have told them.
 	for moved: Node in _view.find_children("*", "Node3D", true, false):

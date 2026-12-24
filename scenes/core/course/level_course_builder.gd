@@ -2,7 +2,7 @@ class_name LevelCourseBuilder
 extends RefCounted
 ## Bakes a level built from tiles into the course the game plays: the floors of its tiles,
 ## the ground generated under them, its border walls, its flexible ramps, the cup's pocket,
-## the tee and the cup.
+## its water, the tee and the cup.
 ## One mesh and one collision shape per kind of surface, whatever the size of the level, so a
 ## surface has no seam for the ball to catch on and the hole is a handful of draw calls.
 ##
@@ -18,6 +18,9 @@ extends RefCounted
 ## only at a point, and the tile's own blocks cut clear of them all. So a wall that turns a
 ## corner has no gap, whichever tiles carry it. A tile the tileset does not know is left out:
 ## the level's checks report it.
+##
+## A water tile has no floor: its cell gets the ground alone, up to the height of the water,
+## and LevelWaterBuilder makes the water of each layer from its cells.
 ##
 ## A flexible ramp is a strip swept along its RampShape: a floor with ground under it and a
 ## wall along each edge. Where it joins a side of tiles, their border wall is opened as wide
@@ -41,10 +44,12 @@ const _FLOOR: StringName = &"floor"
 const _GROUND: StringName = &"ground"
 const _CUP: StringName = &"cup"
 const _WALLS: StringName = &"walls"
-## The corners of a cell from its middle, in half cells, in the order the occlusion grid
-## takes their heights.
+## The tops of the cells of water: part of no surface, kept for the bounds.
+const _WATER: StringName = &"water"
 ## Two places on the ground closer than this are one, in metres.
 const _JOIN_SNAP: float = 0.0001
+## The corners of a cell from its middle, in half cells, in the order the occlusion grid
+## takes their heights.
 const _CELL_CORNERS: Array[Vector2] = [
 	Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)
 ]
@@ -55,6 +60,7 @@ var _level: LevelData
 var _ground: PrismMesher
 var _walls: PrismMesher
 var _occluders: OcclusionGrid
+var _waters: LevelWaterBuilder
 ## The tiles that cover each cell, on every layer.
 var _covering: Dictionary[Vector2i, Array] = {}
 ## The height the ground goes down to.
@@ -75,6 +81,7 @@ func build(level: LevelData) -> Course:
 	_ground = PrismMesher.new()
 	_walls = PrismMesher.new()
 	_occluders = OcclusionGrid.new(_grid.tile_size)
+	_waters = LevelWaterBuilder.new(_grid)
 	_bottom = (_lowest_layer() - level.ground_depth) * _grid.height_step
 	var course := Course.new()
 	course.name = &"Course"
@@ -101,10 +108,20 @@ func build(level: LevelData) -> Course:
 		Course.GROUND_LAYER,
 		null
 	)
-	_add_surface(course, &"Walls", [walls], [WALLS_MATERIAL], Course.WALLS_LAYER, WALLS_PHYSICS)
+	var border: MeshInstance3D = _add_surface(
+		course, &"Walls", [walls], [WALLS_MATERIAL], Course.WALLS_LAYER, WALLS_PHYSICS
+	)
+	var reflected: Array[Mesh] = []
 	if ground != null:
 		# Only the ball and the border walls cast a shadow: a raised deck shades nothing.
 		ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		reflected.append(ground.mesh)
+	if border != null:
+		reflected.append(border.mesh)
+	for water: Water in _waters.waters(reflected):
+		course.waters.append(water)
+		course.add_child(water)
+	floors.append_array(_ground.triangles(_WATER))
 	course.playing_bounds = _bounds(floors, walls)
 	course.out_of_bounds_height = course.playing_bounds.position.y - OUT_OF_BOUNDS_MARGIN
 	return course
@@ -143,6 +160,9 @@ func _lowest_layer() -> int:
 
 func _add_tile(course: Course, placement: _Placement) -> void:
 	var tile: CourseTile = placement.tile
+	if tile.kind == CourseTile.Kind.WATER:
+		_add_water(placement)
+		return
 	# Only the first cup is a cup: another cup tile is plain floor, as another tee is.
 	var is_cup: bool = tile.marker == CourseTile.Marker.CUP and course.cup == null
 	for along: int in tile.size.x:
@@ -161,6 +181,32 @@ func _add_tile(course: Course, placement: _Placement) -> void:
 			_add_pocket(course.cup, placement)
 		_:
 			pass
+
+
+## The block under a water tile: the ground up to the height of the water, with no floor
+## on it and nothing for the ball to land on. It goes as far down as a floor's would.
+func _add_water(placement: _Placement) -> void:
+	var half: float = _grid.tile_size * 0.5
+	var middle: Vector2 = Vector2(placement.cell) * _grid.tile_size
+	var top: float = _waters.height(placement.layer)
+	var bottom: float = _underside(placement.cell, placement.layer * _grid.height_step)
+	var outline := PackedVector2Array()
+	for corner: Vector2 in _CELL_CORNERS:
+		outline.append(middle + corner * half)
+	_ground.add_prism(
+		outline,
+		PackedFloat64Array([top, top, top, top]),
+		PackedFloat64Array([bottom, bottom, bottom, bottom]),
+		_WATER,
+		_GROUND
+	)
+	_occluders.add(
+		placement.cell,
+		PackedFloat32Array([top, top, top, top]),
+		PackedFloat32Array([bottom, bottom, bottom, bottom]),
+		placement.index
+	)
+	_waters.add(placement.layer, placement.cell, bottom)
 
 
 ## The block under one cell of a tile: the ground, with the tile's floor on top unless the
@@ -561,7 +607,8 @@ func _add_surface(
 	return mesh_instance
 
 
-## The box round the floors and the walls: the playing surfaces, without the ground below.
+## The box round the floors, the water and the walls: the playing surfaces, without the
+## ground below.
 func _bounds(floors: PackedVector3Array, walls: PackedVector3Array) -> AABB:
 	if floors.is_empty():
 		return AABB()

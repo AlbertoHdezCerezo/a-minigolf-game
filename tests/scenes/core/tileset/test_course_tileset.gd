@@ -117,3 +117,11 @@ func test_the_walls_of_a_tile_stay_inside_its_cells() -> void:
 
 func test_the_height_step_is_a_quarter_of_a_tile() -> void:
 	assert_float(TILESET.grid.height_step * 4.0).is_equal_approx(TILESET.grid.tile_size, 0.0001)
+
+
+func test_the_water_tile_is_one_cell_that_carries_no_wall() -> void:
+	var water: CourseTile = TILESET.find(&"water")
+
+	assert_int(water.kind).is_equal(CourseTile.Kind.WATER)
+	assert_vector(water.size).is_equal(Vector2i.ONE)
+	assert_int(water.wall_sides).is_equal(0)

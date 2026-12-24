@@ -164,7 +164,17 @@ wall_variants = Dictionary[String, int]({
 })
 blocks = Array[PackedVector2Array]([PackedVector2Array(0.025, 0, 0.02415, 0.00647, 0.02165, 0.0125, 0.01768, 0.01768, 0.0125, 0.02165, 0.00647, 0.02415, 0, 0.025, -0.00647, 0.02415, -0.0125, 0.02165, -0.01768, 0.01768, -0.02165, 0.0125, -0.02415, 0.00647, -0.025, 0, -0.02415, -0.00647, -0.02165, -0.0125, -0.01768, -0.01768, -0.0125, -0.02165, -0.00647, -0.02415, 0, -0.025, 0.00647, -0.02415, 0.0125, -0.02165, 0.01768, -0.01768, 0.02165, -0.0125, 0.02415, -0.00647)])
 
+[sub_resource type="Resource" id="Resource_water"]
+script = ExtResource("3_d2786")
+id = &"water"
+display_name = "Water"
+description = "One square of water. A ball that falls in goes back to the tee."
+kind = 4
+wall_variants = Dictionary[String, int]({
+"Open": 0
+})
+
 [resource]
 script = ExtResource("2_tf600")
 grid = SubResource("Resource_da55p")
-tiles = Array[ExtResource("3_d2786")]([SubResource("Resource_42bvc"), SubResource("Resource_8yjeh"), SubResource("Resource_e1ouh"), SubResource("Resource_pjygg"), SubResource("Resource_jhjjx"), SubResource("Resource_7ag8d"), SubResource("Resource_bwfxl"), SubResource("Resource_ljp5b"), SubResource("Resource_otdqh"), SubResource("Resource_xewsk"), SubResource("Resource_mnytj")])
+tiles = Array[ExtResource("3_d2786")]([SubResource("Resource_42bvc"), SubResource("Resource_8yjeh"), SubResource("Resource_e1ouh"), SubResource("Resource_pjygg"), SubResource("Resource_jhjjx"), SubResource("Resource_7ag8d"), SubResource("Resource_bwfxl"), SubResource("Resource_ljp5b"), SubResource("Resource_otdqh"), SubResource("Resource_xewsk"), SubResource("Resource_mnytj"), SubResource("Resource_water")])
