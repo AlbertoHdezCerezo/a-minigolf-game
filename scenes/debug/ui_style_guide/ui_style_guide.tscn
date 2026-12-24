@@ -571,7 +571,6 @@ theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 
 [node name="Form" parent="Root/Page/Sections/Forms" instance=ExtResource("e29")]
-unique_name_in_owner = true
 custom_minimum_size = Vector2(320, 0)
 layout_mode = 2
 heading = "Sky"
@@ -614,7 +613,6 @@ size_flags_horizontal = 3
 text = "con"
 
 [node name="Picker" parent="Root/Page/Sections/Forms" instance=ExtResource("e31")]
-unique_name_in_owner = true
 custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
 colour = Color(0.898, 0.541, 0.424, 1)

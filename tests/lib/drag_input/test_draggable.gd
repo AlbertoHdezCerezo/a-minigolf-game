@@ -144,16 +144,3 @@ func _a_drag(press_count: int) -> DragData:
 	var drag := DragData.new()
 	drag.press_count = press_count
 	return drag
-
-
-func test_another_router_is_announced() -> void:
-	var draggable: Draggable = auto_free(Draggable.new())
-	var router: DragInputRouter = auto_free(DragInputRouter.new())
-	var changes: Array[bool] = []
-	draggable.router_changed.connect(func() -> void: changes.append(true))
-
-	draggable.router = router
-	draggable.router = router
-	draggable.router = null
-
-	assert_int(changes.size()).is_equal(2)

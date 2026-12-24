@@ -15,8 +15,6 @@ signal drag_ended(drag: DragData)
 ## The drag stopped before the finger lifted: focus lost, the app paused, a second finger,
 ## the router turned off, or this was disabled or taken out of the tree.
 signal drag_cancelled(drag: DragData)
-## It was given another router, or none: for who follows every drag of its router.
-signal router_changed
 
 ## The gesture this answers to: 1 for a press, 2 for a double press.
 @export_range(1, 2) var press_count: int = 1
@@ -40,7 +38,6 @@ var router: DragInputRouter:
 		router = value
 		if router:
 			_set_connected(router, true)
-		router_changed.emit()
 
 ## The drag this holds, or null.
 var _held: DragData
