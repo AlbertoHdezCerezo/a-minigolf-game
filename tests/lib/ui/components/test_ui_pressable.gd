@@ -34,6 +34,22 @@ func test_a_finger_down_on_it_holds_it() -> void:
 	assert_array(holds).is_equal([true, false])
 
 
+func test_under_a_finger_it_is_filled_with_the_ink() -> void:
+	_stage.screen.press(0, _stage.centre_of(_button))
+
+	assert_bool(_stage.background_of(_button).is_equal_approx(_stage.scheme.ink)).is_true()
+	var content: Color = _button.get_content_color()
+	assert_bool(content.is_equal_approx(_stage.scheme.ink_inverse)).is_true()
+
+
+func test_the_finger_lifted_its_fill_is_gone() -> void:
+	var rest: Color = _stage.background_of(_button)
+
+	_stage.screen.tap(0, _stage.centre_of(_button))
+
+	assert_object(_stage.background_of(_button)).is_equal(rest)
+
+
 func test_a_press_that_is_not_a_toggle_leaves_it_off() -> void:
 	_stage.tap(_button)
 

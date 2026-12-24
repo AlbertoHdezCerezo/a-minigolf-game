@@ -53,9 +53,10 @@ enum Kind {
 @export var hint: String = ""
 ## The key that does the same, for a tip.
 @export var hint_key: String = ""
-## How small it is while a finger is down on it, as a share of its size: it springs back
-## when the finger lifts. 1 is no change.
-@export_range(0.8, 1.0, 0.01) var held_scale: float = 0.95
+## How much of the ink fills it while a finger is down on it, and how much a fill it
+## already has gives way: 0 is no change.
+@export_range(0.0, 1.0, 0.05) var held_fill: float = 1.0
+@export_range(0.0, 1.0, 0.05) var held_dim: float = 0.25
 ## The size of a fingertip, for its DraggableControl.
 @export var input_config: InputConfig:
 	set(value):
@@ -93,7 +94,8 @@ var _is_pressed: bool = false
 ## How lit it is: 0 at rest, 1 under the pointer or a finger.
 var _light: float = 0.0
 var _lighting: Tween
-var _squeezing: Tween
+var _held: float = 0.0
+var _filling: Tween
 
 @onready var _press: DraggableControl = %Press
 
@@ -138,7 +140,8 @@ func get_content_color(rest: StringName = UiThemeConfig.INK_MAIN) -> Color:
 		return _ink(UiThemeConfig.INK_INVERSE)
 	if is_disabled:
 		return _ink(UiThemeConfig.INK_FAINT)
-	return _ink(rest).lerp(_ink(UiThemeConfig.INK_MAIN), _light)
+	var lit: Color = _ink(rest).lerp(_ink(UiThemeConfig.INK_MAIN), _light)
+	return lit.lerp(_ink(UiThemeConfig.INK_INVERSE), held_fill * _held)
 
 
 func _border_color() -> Color:
@@ -159,7 +162,8 @@ func _background_color() -> Color:
 		)
 		if is_disabled:
 			return _ink(UiThemeConfig.INK_FAINT)
-		return fill.lerp(_ink(UiThemeConfig.INK_INVERSE), hover.a * _light)
+		var lit: Color = fill.lerp(_ink(UiThemeConfig.INK_INVERSE), hover.a * _light)
+		return lit.lerp(_ink(UiThemeConfig.INK_INVERSE), held_dim * _held)
 	var rest: Color = super()
 	match kind:
 		Kind.BARE:
@@ -168,7 +172,8 @@ func _background_color() -> Color:
 			rest = _ink(UiThemeConfig.INK_INVERSE)
 		_:
 			pass
-	return rest.blend(Color(hover, hover.a * _light))
+	var lit: Color = rest.blend(Color(hover, hover.a * _light))
+	return lit.lerp(_ink(UiThemeConfig.INK_MAIN), held_fill * _held)
 
 
 ## Returns the colour named [param role], one of the INK names.
@@ -191,21 +196,21 @@ func _on_hovered(is_hovered: bool) -> void:
 func _on_press_drag_started(_drag: DragData) -> void:
 	_is_pressed = true
 	_light_up()
-	_squeeze(true)
+	_fill_up()
 	held.emit(true)
 
 
 func _on_press_drag_cancelled(_drag: DragData) -> void:
 	_is_pressed = false
 	_light_up()
-	_squeeze(false)
+	_fill_up()
 	held.emit(false)
 
 
 func _on_press_drag_ended(drag: DragData) -> void:
 	_is_pressed = false
 	_light_up()
-	_squeeze(false)
+	_fill_up()
 	held.emit(false)
 	# A finger that slid off it before lifting changed its mind.
 	if not _press.is_over(drag.position) or not _counts_as_press():
@@ -228,23 +233,25 @@ func _light_up() -> void:
 	_lighting.tween_method(_show_light, _light, light, time)
 
 
-## Makes it a little smaller under a finger, or lets it spring back to its size. With less
-## motion it keeps its size.
-func _squeeze(is_held: bool) -> void:
-	if _squeezing:
-		_squeezing.kill()
+## Fills it with the ink while a finger is down on it, and lets the fill go after. With
+## less motion it changes at once.
+func _fill_up() -> void:
+	if _filling:
+		_filling.kill()
+	var held: float = 1.0 if _is_pressed and not is_disabled else 0.0
 	var time: float = UiThemeConfig.duration_in(self, UiThemeConfig.MOTION_FAST)
-	if time <= 0.0 or is_disabled:
-		scale = Vector2.ONE
+	if time <= 0.0:
+		_show_held(held)
 		return
-	pivot_offset = size / 2.0
-	_squeezing = create_tween()
-	if is_held:
-		_squeezing.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		_squeezing.tween_property(self, ^"scale", Vector2.ONE * held_scale, time / 2.0)
-	else:
-		_squeezing.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		_squeezing.tween_property(self, ^"scale", Vector2.ONE, time * 1.5)
+	_filling = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	# It fills fast, so a quick tap is seen, and lets go slower.
+	_filling.tween_method(_show_held, _held, held, time / 2.0 if held > 0.0 else time * 1.5)
+
+
+## Shows it [param held] of its way from not held, 0, to held, 1.
+func _show_held(held: float) -> void:
+	_held = held
+	_show()
 
 
 ## Shows it [param light] of its way from rest, 0, to lit, 1.

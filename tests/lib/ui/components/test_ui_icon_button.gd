@@ -78,10 +78,10 @@ func test_at_rest_its_icon_is_in_the_quiet_ink() -> void:
 	assert_object(_border()).is_equal(_scheme.border)
 
 
-func test_under_a_finger_its_icon_and_rim_are_solid() -> void:
+func test_under_a_finger_it_is_filled_and_its_rim_is_solid() -> void:
 	_screen.press(0, AT + ON_THE_BUTTON)
 
-	assert_object(_icon().self_modulate).is_equal(_scheme.ink)
+	assert_bool(_icon().self_modulate.is_equal_approx(_scheme.ink_inverse)).is_true()
 	assert_object(_border()).is_equal(_scheme.ink)
 
 
