@@ -40,7 +40,7 @@ const END_STRIP: float = 0.25
 	set(new_value):
 		is_disabled = new_value
 		if is_node_ready():
-			_finger.enabled = not is_disabled
+			_press.enabled = not is_disabled
 		queue_redraw()
 ## The colours along its track, if it shows what each place would give. Without them the
 ## track is one quiet line.
@@ -75,22 +75,22 @@ var _value_before: float = 0.0
 var _grip: float = 0.0
 var _gripping: Tween
 
-var _finger: UiFinger = UiFinger.new()
+var _press: UiPress = UiPress.new()
 
 
 func _init() -> void:
 	# It passes on what it does not take, as the wheel, to a box that scrolls.
 	mouse_filter = MOUSE_FILTER_PASS
-	_finger.keeps_finger = true
-	add_child(_finger, false, INTERNAL_MODE_BACK)
+	_press.keeps_finger = true
+	add_child(_press, false, INTERNAL_MODE_BACK)
 
 
 func _ready() -> void:
-	_finger.enabled = not is_disabled
-	_finger.went_down.connect(_on_finger_went_down)
-	_finger.moved.connect(_move_to)
-	_finger.lifted.connect(_on_finger_lifted)
-	_finger.called_off.connect(_on_finger_called_off)
+	_press.enabled = not is_disabled
+	_press.went_down.connect(_on_press_went_down)
+	_press.moved.connect(_move_to)
+	_press.lifted.connect(_on_press_lifted)
+	_press.called_off.connect(_on_press_called_off)
 
 
 func _notification(what: int) -> void:
@@ -201,19 +201,19 @@ func _show_grip(grip: float) -> void:
 	queue_redraw()
 
 
-func _on_finger_went_down(at: Vector2) -> void:
+func _on_press_went_down(at: Vector2) -> void:
 	_value_before = value
 	_grip_knob(true)
 	drag_started.emit()
 	_move_to(at)
 
 
-func _on_finger_lifted(_at: Vector2) -> void:
+func _on_press_lifted(_at: Vector2) -> void:
 	_grip_knob(false)
 	drag_ended.emit(true)
 
 
-func _on_finger_called_off() -> void:
+func _on_press_called_off() -> void:
 	value = _value_before
 	_grip_knob(false)
 	drag_ended.emit(false)

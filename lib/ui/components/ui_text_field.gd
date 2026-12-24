@@ -47,13 +47,13 @@ signal text_edited(text: String)
 var _text_before: String = ""
 ## Whether the focus is being let go by Enter or Esc, which already said what happened.
 var _is_settled: bool = false
-var _finger: UiFinger = UiFinger.new()
+var _press: UiPress = UiPress.new()
 
 @onready var _line: LineEdit = %Line
 
 
 func _init() -> void:
-	add_child(_finger, false, INTERNAL_MODE_BACK)
+	add_child(_press, false, INTERNAL_MODE_BACK)
 
 
 func _ready() -> void:
@@ -63,7 +63,7 @@ func _ready() -> void:
 	_line.focus_entered.connect(_on_line_focus_entered)
 	_line.focus_exited.connect(_on_line_focus_exited)
 	_line.gui_input.connect(_on_line_gui_input)
-	_finger.lifted.connect(_on_finger_lifted)
+	_press.lifted.connect(_on_press_lifted)
 	_show()
 
 
@@ -170,6 +170,6 @@ func _on_line_gui_input(event: InputEvent) -> void:
 
 
 ## A finger that went down on it lifted: on it still, it is typed in, as after a click.
-func _on_finger_lifted(at: Vector2) -> void:
+func _on_press_lifted(at: Vector2) -> void:
 	if _is_over(at) and not _line.has_focus():
 		start_typing()

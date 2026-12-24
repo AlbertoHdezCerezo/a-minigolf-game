@@ -36,7 +36,7 @@ var _is_open: bool = false
 ## How much of it shows: 0 away, 1 fully there.
 var _presence: float = 0.0
 var _reveal: Tween
-var _finger: UiFinger = UiFinger.new()
+var _press: UiPress = UiPress.new()
 
 @onready var _card: UiPanel = %Card
 @onready var _content: VBoxContainer = %Content
@@ -48,7 +48,7 @@ var _finger: UiFinger = UiFinger.new()
 func _init() -> void:
 	# It covers the screen, and takes nothing until it is open.
 	mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(_finger, false, INTERNAL_MODE_BACK)
+	add_child(_press, false, INTERNAL_MODE_BACK)
 
 
 func _enter_tree() -> void:
@@ -61,7 +61,7 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	_content.theme = content_theme
 	_close.pressed.connect(close)
-	_finger.lifted.connect(_on_finger_lifted)
+	_press.lifted.connect(_on_press_lifted)
 	_card.resized.connect(_place_card)
 	resized.connect(_place_card)
 	_show()
@@ -104,7 +104,7 @@ func close() -> void:
 		return
 	_is_open = false
 	mouse_filter = MOUSE_FILTER_IGNORE
-	_finger.call_off()
+	_press.call_off()
 	_reveal_card()
 	closed.emit()
 
@@ -142,7 +142,7 @@ func _show_presence(presence: float) -> void:
 
 
 ## A finger that went down on it lifted: beside the card, that closes it.
-func _on_finger_lifted(at: Vector2) -> void:
+func _on_press_lifted(at: Vector2) -> void:
 	var on_card: Vector2 = _card.get_global_transform_with_canvas().affine_inverse() * at
 	if not Rect2(Vector2.ZERO, _card.size).has_point(on_card):
 		close()

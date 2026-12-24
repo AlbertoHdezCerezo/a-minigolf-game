@@ -51,7 +51,7 @@ var _moved_frame: int = -1
 
 func _ready() -> void:
 	super()
-	_finger.moved.connect(_on_finger_moved)
+	_press.moved.connect(_on_press_moved)
 	_show_keeps_drag()
 
 
@@ -84,16 +84,16 @@ func _counts_as_press() -> bool:
 
 ## One put in order keeps its drags when the box it is in would scroll.
 func _show_keeps_drag() -> void:
-	_finger.keeps_finger = is_draggable
+	_press.keeps_finger = is_draggable
 
 
-func _on_finger_went_down(at: Vector2) -> void:
+func _on_press_went_down(at: Vector2) -> void:
 	_has_moved = false
 	_moved_frame = -1
 	super(at)
 
 
-func _on_finger_moved(at: Vector2) -> void:
+func _on_press_moved(at: Vector2) -> void:
 	var frame: int = Engine.get_process_frames()
 	if not is_draggable or frame == _moved_frame:
 		return
@@ -112,13 +112,13 @@ func _on_finger_moved(at: Vector2) -> void:
 	moved.emit(by)
 
 
-func _on_finger_lifted(at: Vector2) -> void:
+func _on_press_lifted(at: Vector2) -> void:
 	super(at)
 	if _has_moved:
 		drag_ended.emit(true)
 
 
-func _on_finger_called_off() -> void:
+func _on_press_called_off() -> void:
 	super()
 	if _has_moved:
 		drag_ended.emit(false)

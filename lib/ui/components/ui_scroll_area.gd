@@ -33,9 +33,9 @@ const WHEELS: Array[MouseButton] = [
 var _grabber: StyleBoxFlat = StyleBoxFlat.new()
 var _track: StyleBoxFlat = StyleBoxFlat.new()
 ## The finger on it, or the one it took from what is inside it.
-var _finger: UiFinger = UiFinger.new()
+var _press: UiPress = UiPress.new()
 ## The fingers on what is inside it, which may still turn into a scroll.
-var _watched: Array[UiFinger] = []
+var _watched: Array[UiPress] = []
 var _is_scrolling: bool = false
 ## Where the finger that scrolls it last was.
 var _last_at: Vector2 = Vector2.ZERO
@@ -44,14 +44,14 @@ var _last_at: Vector2 = Vector2.ZERO
 func _init() -> void:
 	mouse_filter = MOUSE_FILTER_PASS
 	scroll_deadzone = NO_ENGINE_TOUCH_SCROLL
-	add_child(_finger, false, INTERNAL_MODE_BACK)
+	add_child(_press, false, INTERNAL_MODE_BACK)
 
 
 func _ready() -> void:
-	_finger.went_down.connect(_on_finger_went_down)
-	_finger.moved.connect(_on_finger_moved.bind(_finger))
-	_finger.lifted.connect(_on_finger_stopped.unbind(1))
-	_finger.called_off.connect(_on_finger_stopped)
+	_press.went_down.connect(_on_press_went_down)
+	_press.moved.connect(_on_press_moved.bind(_press))
+	_press.lifted.connect(_on_press_stopped.unbind(1))
+	_press.called_off.connect(_on_press_stopped)
 	_show()
 
 
@@ -87,22 +87,22 @@ func _show() -> void:
 
 ## Follows [param finger], which pressed something inside it: if it moves far enough
 ## along its way before it lifts, it scrolls instead, unless that finger is kept.
-func watch(finger: UiFinger) -> void:
-	if finger == _finger or finger in _watched or not is_visible_in_tree():
+func watch(press: UiPress) -> void:
+	if press == _press or press in _watched or not is_visible_in_tree():
 		return
-	_watched.append(finger)
-	finger.moved.connect(_on_finger_moved.bind(finger))
-	finger.lifted.connect(_forget.bind(finger).unbind(1))
-	finger.called_off.connect(_forget.bind(finger))
+	_watched.append(press)
+	press.moved.connect(_on_press_moved.bind(press))
+	press.lifted.connect(_forget.bind(press).unbind(1))
+	press.called_off.connect(_forget.bind(press))
 
 
-func _forget(finger: UiFinger) -> void:
-	if finger not in _watched:
+func _forget(press: UiPress) -> void:
+	if press not in _watched:
 		return
-	_watched.erase(finger)
-	finger.moved.disconnect(_on_finger_moved)
-	finger.lifted.disconnect(_forget)
-	finger.called_off.disconnect(_forget)
+	_watched.erase(press)
+	press.moved.disconnect(_on_press_moved)
+	press.lifted.disconnect(_forget)
+	press.called_off.disconnect(_forget)
 
 
 ## Returns how far [param movement] goes along the way it scrolls.
@@ -117,37 +117,37 @@ func _scroll_by(distance: float) -> void:
 		scroll_vertical -= roundi(distance)
 
 
-func _on_finger_went_down(at: Vector2) -> void:
+func _on_press_went_down(at: Vector2) -> void:
 	_is_scrolling = false
 	_last_at = at
 
 
-func _on_finger_stopped() -> void:
+func _on_press_stopped() -> void:
 	_is_scrolling = false
 
 
-func _on_finger_moved(at: Vector2, finger: UiFinger) -> void:
+func _on_press_moved(at: Vector2, press: UiPress) -> void:
 	if _is_scrolling:
-		if finger == _finger:
+		if press == _press:
 			_scroll_by(_along(at - _last_at))
 			_last_at = at
 		return
-	var travelled: float = _along(at - finger.get_start())
+	var travelled: float = _along(at - press.get_start())
 	if absf(travelled) < drag_distance:
 		return
-	if finger.keeps_finger:
+	if press.keeps_finger:
 		# A slider keeps its drag.
-		_forget(finger)
+		_forget(press)
 		return
-	if finger != _finger and _finger.is_down():
+	if press != _press and _press.is_down():
 		# Its own finger is already down: one finger scrolls it at a time.
-		_forget(finger)
+		_forget(press)
 		return
-	if finger != _finger:
+	if press != _press:
 		# It takes the finger: the press under way inside it is called off.
-		var index: int = finger.get_finger()
-		finger.call_off()
-		_finger.follow(index, at)
+		var index: int = press.get_finger()
+		press.call_off()
+		_press.follow(index, at)
 	_is_scrolling = true
 	_last_at = at
 	_scroll_by(travelled)
