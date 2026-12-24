@@ -2,8 +2,10 @@ class_name LevelEditorTools
 extends HBoxContainer
 ## The tools of the editor at the right of its HUD: a column of round buttons, one of
 ## them picked, under their heading. Beside the picked tool, on its left and level with
-## it, is the place its own options go, which whoever owns the tools fills. It shows the
-## tools it is given and says which one the person picks. ARC-21.
+## it, is the place its own options go, which whoever owns the tools fills. The options
+## take room at its side only: however many they are, and whichever tool is picked, the
+## tools stay where they are. It shows the tools it is given and says which one the
+## person picks. ARC-21.
 
 ## The person picked the tool at [param index].
 signal picked(index: int)
@@ -31,13 +33,14 @@ signal picked(index: int)
 
 @onready var _choice: UiChoice = %Choice
 @onready var _options: VBoxContainer = %Options
-@onready var _drop: Control = %Drop
+@onready var _option_place: Control = %OptionPlace
 
 
 func _ready() -> void:
 	_choice.picked.connect(_on_choice_picked)
 	# Deferred: the buttons have their places only once the column is laid out.
 	_choice.sort_children.connect(_place_options, CONNECT_DEFERRED)
+	_options.minimum_size_changed.connect(_place_options, CONNECT_DEFERRED)
 	_show_tools()
 
 
@@ -67,13 +70,18 @@ func _show_picked() -> void:
 	_place_options.call_deferred()
 
 
-## Drops the options to the height of the picked tool's button.
+## Puts the options at the height of the picked tool's button, as wide as they need and
+## no taller than they are: their place gives them width, never height.
 func _place_options() -> void:
+	var wanted: Vector2 = _options.get_combined_minimum_size()
+	_option_place.custom_minimum_size.x = wanted.x
+	_options.size = wanted
 	if icons.is_empty() or picked_index < 0 or picked_index >= icons.size():
-		_drop.custom_minimum_size.y = 0.0
+		_options.position = Vector2.ZERO
 		return
 	var button: Control = _choice.get_button(picked_index)
-	_drop.custom_minimum_size.y = maxf(button.global_position.y - global_position.y, 0.0)
+	var drop: float = button.global_position.y - _option_place.global_position.y
+	_options.position = Vector2(0.0, maxf(drop, 0.0))
 
 
 func _on_choice_picked(index: int) -> void:

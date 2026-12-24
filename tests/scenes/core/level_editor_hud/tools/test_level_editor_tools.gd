@@ -68,3 +68,20 @@ func test_the_options_are_level_with_the_picked_tool() -> void:
 
 func _button(index: int) -> UiPressable:
 	return (_part.get_node("%Choice") as UiChoice).get_button(index)
+
+
+func test_the_tools_stay_where_they_are_whichever_is_picked() -> void:
+	var option := Control.new()
+	option.custom_minimum_size = Vector2(60.0, 300.0)
+	_part.get_options().add_child(option)
+	await get_tree().process_frame
+	var choice: Control = _part.get_node("%Choice")
+	var before: Vector2 = choice.global_position
+	var height: float = _part.size.y
+
+	_part.picked_index = _part.icons.size() - 1
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	assert_vector(choice.global_position).is_equal(before)
+	assert_float(_part.size.y).is_equal(height)
