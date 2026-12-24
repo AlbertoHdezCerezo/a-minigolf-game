@@ -1,7 +1,8 @@
 class_name UiListRow
 extends UiPressable
 ## A row of a list: something in front, a name, a note, and something behind. A press on
-## the row says pressed; a press on a button inside it is the button's. Picked, it is
+## the row says pressed; a press on a button inside it is the button's. Its name is cut
+## where the row has no room for it, unless it is told to be as wide as its name. Picked, it is
 ## filled with the ink. One that can be put in order is dragged up or down: when the finger
 ## leaves it above or below it says so, once a frame, and its list moves it back under
 ## the finger. ARC-21, ARC-11.
@@ -28,6 +29,11 @@ signal drag_ended(is_kept: bool)
 	set(value):
 		is_picked = value
 		is_on = value
+## Whether it is as wide as its name needs, where it would otherwise cut the name.
+@export var fits_title: bool = false:
+	set(value):
+		fits_title = value
+		_show()
 ## Whether it is put in order by dragging.
 @export var is_draggable: bool = false:
 	set(value):
@@ -71,6 +77,9 @@ func _show() -> void:
 		return
 	custom_minimum_size.y = UiThemeConfig.control_height_in(self, size_step)
 	_title.text = title
+	_title.text_overrun_behavior = (
+		TextServer.OVERRUN_NO_TRIMMING if fits_title else TextServer.OVERRUN_TRIM_ELLIPSIS
+	)
 	_title.add_theme_color_override(UiThemeConfig.FONT_COLOR, get_content_color())
 	_note.text = note
 	_note.visible = not note.is_empty()
