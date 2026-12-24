@@ -1,6 +1,7 @@
 class_name UiChip
 extends UiPanel
-## A small label for a state or a count: saved or not, how many, which one. A tone shows as
+## A small label for a state or a count: saved or not, how many, which one. Words on a
+## faint fill of the inverse ink, with no outline, so it reads over a picture. A tone shows as
 ## a dot beside its words, never as the colour of the words, so colour alone never carries
 ## the meaning. It is not pressed: a chip that opens something is a small UiButton. ARC-21.
 
@@ -21,6 +22,12 @@ enum Tone { PLAIN, POSITIVE, DANGER }
 @export var is_filled: bool = false:
 	set(value):
 		is_filled = value
+		_show()
+
+## How solid its fill is while it is not filled with the ink.
+@export_range(0.0, 1.0, 0.01) var fill_strength: float = 0.33:
+	set(value):
+		fill_strength = value
 		_show()
 
 @onready var _content: HBoxContainer = %Content
@@ -56,8 +63,10 @@ func _show() -> void:
 
 
 func _background_color() -> Color:
-	return UiThemeConfig.ink_in(self, UiThemeConfig.INK_MAIN) if is_filled else super()
+	if is_filled:
+		return UiThemeConfig.ink_in(self, UiThemeConfig.INK_MAIN)
+	return Color(UiThemeConfig.ink_in(self, UiThemeConfig.INK_INVERSE), fill_strength)
 
 
 func _border_color() -> Color:
-	return _background_color() if is_filled else super()
+	return Color(_background_color(), 0.0)

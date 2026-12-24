@@ -46,6 +46,17 @@ func test_it_shows_the_icon_it_is_given() -> void:
 	assert_object(_icon().texture).is_same(icon)
 
 
+func test_its_icon_sits_nearer_the_edge_than_its_words() -> void:
+	var without: int = _button.get_theme_constant(UiPanel.MARGIN_LEFT)
+
+	_button.icon = PlaceholderTexture2D.new()
+
+	assert_int(_button.get_theme_constant(UiPanel.MARGIN_LEFT)).is_equal(
+		without - _button.icon_pull
+	)
+	assert_int(_button.get_theme_constant(UiPanel.MARGIN_RIGHT)).is_equal(without)
+
+
 func test_it_shows_the_key_it_is_given() -> void:
 	_button.key_hint = "D"
 

@@ -375,6 +375,7 @@ tone = 2
 [node name="KeyEsc" parent="Root/Page/Sections/Status" instance=ExtResource("e18")]
 layout_mode = 2
 key = "Esc"
+is_boxed = true
 
 [node name="KeyShift" parent="Root/Page/Sections/Status" instance=ExtResource("e18")]
 layout_mode = 2

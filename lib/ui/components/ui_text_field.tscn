@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://lib/drag_input/draggable_control.gd" id="press"]
 
 [node name="UiTextField" type="MarginContainer"]
+size_flags_vertical = 4
 custom_minimum_size = Vector2(120, 0)
 script = ExtResource("script")
 

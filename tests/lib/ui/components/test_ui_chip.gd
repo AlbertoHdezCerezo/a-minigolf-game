@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
-## UiChip: a small label that says a state and is never pressed. A tone adds a dot; filled,
-## its words are in the inverse ink. ARC-21.
+## UiChip: a small label that says a state and is never pressed, on a faint fill with no
+## outline. A tone adds a dot; filled, its words are in the inverse ink. ARC-21.
 
 const UiStage := preload("res://tests/lib/ui/components/ui_stage.gd")
 
@@ -33,6 +33,13 @@ func test_a_tone_gives_it_a_dot() -> void:
 
 func test_its_words_are_in_the_ink() -> void:
 	assert_object(_ink()).is_equal(_stage.scheme.ink)
+
+
+func test_it_has_a_faint_fill_of_the_inverse_ink_and_no_outline() -> void:
+	var fill := Color(_stage.scheme.ink_inverse, _chip.fill_strength)
+
+	assert_object(_stage.background_of(_chip)).is_equal(fill)
+	assert_float(_stage.border_of(_chip).a).is_equal(0.0)
 
 
 func test_filled_it_is_in_the_ink_and_its_words_in_the_inverse() -> void:

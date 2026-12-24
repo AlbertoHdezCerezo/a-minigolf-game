@@ -39,7 +39,10 @@ const HEIGHTS: Array[StringName] = [HEIGHT_SM, HEIGHT_MD, HEIGHT_LG]
 ## The names the built theme gives a surface's colours and measures.
 const BACKGROUND: StringName = &"background"
 const BORDER: StringName = &"border"
+## The width of a surface's border is kept in hundredths of a pixel: a theme holds whole
+## numbers, and a border can be a pixel and a half wide.
 const BORDER_WIDTH: StringName = &"border_width"
+const BORDER_WIDTH_UNITS: float = 100.0
 const CORNER_RADIUS: StringName = &"corner_radius"
 const PADDING_X: StringName = &"padding_x"
 const PADDING_Y: StringName = &"padding_y"
@@ -131,6 +134,12 @@ static func duration_in(node: Control, step: StringName) -> float:
 ## with, in pixels.
 static func control_height_in(node: Control, step: UiScalesConfig.ControlSize) -> float:
 	return node.get_theme_constant(HEIGHTS[step], CONTROL)
+
+
+## Returns how wide the border of [param surface] is in the theme [param node] is drawn
+## with, in pixels: of a control, unless another surface is named.
+static func border_width_in(node: Control, surface: StringName = CONTROL) -> float:
+	return node.get_theme_constant(BORDER_WIDTH, surface) / BORDER_WIDTH_UNITS
 
 
 ## Returns the colour named [param role], one of the INK names, in the theme [param node]
@@ -231,7 +240,7 @@ func _write_surface(
 		return
 	theme.set_color(BACKGROUND, type, surface.background_in(scheme))
 	theme.set_color(BORDER, type, surface.border_in(scheme))
-	theme.set_constant(BORDER_WIDTH, type, roundi(surface.border_width))
+	theme.set_constant(BORDER_WIDTH, type, roundi(surface.border_width * BORDER_WIDTH_UNITS))
 	theme.set_constant(CORNER_RADIUS, type, roundi(scales.radius(surface.radius)))
 	theme.set_constant(PADDING_X, type, scales.space(surface.padding_x))
 	theme.set_constant(PADDING_Y, type, scales.space(surface.padding_y))

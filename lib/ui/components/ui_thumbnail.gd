@@ -1,10 +1,10 @@
 class_name UiThumbnail
 extends UiPressable
 ## A picture that can be picked: a tile, a level, a biome. It is given its picture and
-## never makes it. Its picture sits a little inside its outline, which is faint at rest and
-## a ring in the ink when it is picked. One that can be marked has a star in its corner,
-## which shows while it is marked or under the pointer: a press on the star marks it, and
-## is not a press on the picture. ARC-21, ARC-11.
+## never makes it. Its picture sits a little inside its box and is a little faint at rest.
+## Picked, it has a ring in the ink and a light fill. One that can be marked has a star in
+## its corner, which shows while it is marked or under the pointer: a press on the star
+## marks it, and is not a press on the picture. ARC-21, ARC-11.
 
 ## The player marked it, or took the mark away.
 signal marked(is_marked: bool)
@@ -30,6 +30,17 @@ signal marked(is_marked: bool)
 		is_marked = value
 		_show()
 
+## How solid its fill, in the colour of a hover, is while it is picked.
+@export_range(0.0, 1.0, 0.01) var picked_fill: float = 0.26:
+	set(value):
+		picked_fill = value
+		_show()
+## How solid its picture is at rest: it is whole when picked or under the pointer.
+@export_range(0.0, 1.0, 0.01) var rest_strength: float = 0.88:
+	set(value):
+		rest_strength = value
+		_show()
+
 @onready var _picture: TextureRect = %Picture
 @onready var _star: UiIconButton = %Star
 
@@ -46,21 +57,21 @@ func _show() -> void:
 	if not is_node_ready():
 		return
 	_picture.texture = picture
+	_picture.self_modulate.a = 1.0 if is_on else lerpf(rest_strength, 1.0, _light)
 	_star.is_on = is_marked
 	_star.visible = can_be_marked and (is_marked or _is_hovered or _star.is_lit())
 
 
-## A picked picture keeps its own colours: only its ring is in the ink.
+## A picked picture keeps its own colours: it has a light fill and a ring in the ink.
 func _background_color() -> Color:
 	var hover: Color = _ink(UiThemeConfig.INK_HOVER)
-	return Color(hover, hover.a * _light)
+	return Color(hover, picked_fill if is_on else hover.a * _light)
 
 
+## No outline at rest, so the ring of the picked one stands out.
 func _border_color() -> Color:
-	if is_on:
-		return _ink(UiThemeConfig.INK_MAIN)
-	# Faint at rest, whatever the surface's border, so the ring of the picked one stands out.
-	return _ink(UiThemeConfig.INK_FAINT).lerp(_ink(UiThemeConfig.INK_MAIN), _light)
+	var ink: Color = _ink(UiThemeConfig.INK_MAIN)
+	return ink if is_on else Color(ink, 0.0)
 
 
 func _on_star_pressed() -> void:

@@ -20,11 +20,16 @@ func _cancel() -> void:
 		_clear_words()
 
 
+## A search is fainter than a field that holds a name: it is not the thing being edited.
+func _underline_role() -> StringName:
+	return UiThemeConfig.INK_FAINT
+
+
 func _show() -> void:
 	super()
 	if not is_node_ready():
 		return
-	_magnifier.self_modulate = UiThemeConfig.ink_in(self, UiThemeConfig.INK_QUIET)
+	_magnifier.self_modulate = UiThemeConfig.ink_in(self, UiThemeConfig.INK_MAIN)
 	_clear.visible = not text.is_empty()
 
 

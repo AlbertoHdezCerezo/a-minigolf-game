@@ -71,6 +71,16 @@ func test_a_node_reads_the_inks_of_the_scheme() -> void:
 		assert_object(UiThemeConfig.ink_in(_node, role)).is_equal(inks[role])
 
 
+func test_a_node_reads_a_border_of_a_pixel_and_a_half() -> void:
+	_theme.control.border_width = 1.5
+	_theme.control.emit_changed()
+
+	assert_float(UiThemeConfig.border_width_in(_node)).is_equal(1.5)
+	assert_float(UiThemeConfig.border_width_in(_node, UiThemeConfig.POPUP)).is_equal(
+		_theme.popup.border_width
+	)
+
+
 func test_a_node_reads_whether_there_is_a_keyboard() -> void:
 	assert_bool(UiThemeConfig.has_keyboard_in(_node)).is_true()
 

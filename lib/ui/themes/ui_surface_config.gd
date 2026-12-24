@@ -12,8 +12,8 @@ extends EditableConfig
 ## The space above and below its content.
 @export var padding_y: UiScalesConfig.Space = UiScalesConfig.Space.SM
 
-## Width of the hairline around it.
-@export_range(0.0, 4.0, 1.0, "suffix:px") var border_width: float = 1.0
+## Width of the line around it. Half pixels are drawn smoothed.
+@export_range(0.0, 4.0, 0.5, "suffix:px") var border_width: float = 1.0
 
 @export_group("Own colours")
 ## Whether it keeps the two colours below instead of the scheme's.

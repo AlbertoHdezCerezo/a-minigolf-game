@@ -1,13 +1,20 @@
 class_name UiKeyHint
 extends UiPanel
-## A key cap: the key that does something, shown in a hint or inside a button. It shows and
-## never listens. On a device with no keyboard it is hidden. ARC-21, PLAT-11.
+## The key that does something, shown in a hint or inside a button: quiet words, or a key
+## cap when it is boxed. It shows and never listens. On a device with no keyboard it is
+## hidden. ARC-21, PLAT-11.
 
 ## The key, as it is written on a keyboard.
 @export var key: String = "":
 	set(value):
 		key = value
 		_show()
+## Whether it is drawn as a key cap, with an outline and room around its words. It decides
+## the panel's has_padding.
+@export var is_boxed: bool = false:
+	set(value):
+		is_boxed = value
+		has_padding = is_boxed
 ## Whether it sits on a fill of the ink, and is written in the inverse ink.
 @export var is_inverse: bool = false:
 	set(value):
@@ -15,6 +22,11 @@ extends UiPanel
 		_show()
 
 @onready var _label: Label = %Key
+
+
+func _ready() -> void:
+	has_padding = is_boxed
+	super()
 
 
 func _show() -> void:
@@ -27,6 +39,8 @@ func _show() -> void:
 
 
 func _border_color() -> Color:
+	if not is_boxed:
+		return Color.TRANSPARENT
 	var role: StringName = UiThemeConfig.INK_INVERSE if is_inverse else UiThemeConfig.INK_FAINT
 	return UiThemeConfig.ink_in(self, role)
 

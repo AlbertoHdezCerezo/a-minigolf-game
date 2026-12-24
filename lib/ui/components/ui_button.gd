@@ -1,8 +1,8 @@
 class_name UiButton
 extends UiPressable
-## A pill with words, and if it is given them an icon and a key cap: the text button of a
+## A pill with words, and if it is given them an icon and a key: the text button of a
 ## UI. It is as tall as a step of the theme's control sizes and as wide as what it holds.
-## It never reads a key: the key cap only shows what the screen listens for. ARC-21,
+## It never reads a key: the key only shows what the screen listens for. ARC-21,
 ## ARC-11, PLAT-11.
 
 ## Its words.
@@ -31,6 +31,12 @@ extends UiPressable
 		icon_share = value
 		_show()
 
+## How much nearer the edge its icon sits than its words would.
+@export_range(0, 16, 1, "suffix:px") var icon_pull: int = 2:
+	set(value):
+		icon_pull = value
+		_show()
+
 @onready var _icon: TextureRect = %Icon
 @onready var _label: Label = %Text
 @onready var _key: UiKeyHint = %Key
@@ -52,3 +58,9 @@ func _show() -> void:
 	_icon.self_modulate = content
 	_key.key = key_hint
 	_key.is_inverse = is_filled()
+
+
+func _pad(margins: Dictionary[StringName, int]) -> void:
+	if icon != null:
+		margins[MARGIN_LEFT] = maxi(margins[MARGIN_LEFT] - icon_pull, 0)
+	super(margins)
