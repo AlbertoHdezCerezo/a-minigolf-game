@@ -3,7 +3,6 @@
 [ext_resource type="Script" path="res://scenes/debug/ui_style_guide/ui_style_guide.gd" id="e1"]
 [ext_resource type="Resource" path="res://resources/core/ui/editor/ui_editor_theme.tres" id="e2"]
 [ext_resource type="Resource" path="res://resources/core/ui/ui_theme.tres" id="e3"]
-[ext_resource type="Script" path="res://lib/drag_input/drag_input_router.gd" id="e4"]
 [ext_resource type="Script" path="res://lib/ui/ui_root.gd" id="e5"]
 [ext_resource type="PackedScene" path="res://lib/ui/components/ui_scroll_area.tscn" id="e6"]
 [ext_resource type="PackedScene" path="res://lib/ui/components/ui_choice.tscn" id="e7"]
@@ -35,7 +34,6 @@
 [ext_resource type="PackedScene" path="res://lib/ui/components/ui_tooltip.tscn" id="e33"]
 [ext_resource type="Material" path="res://resources/core/ui/ui_glass.tres" id="e34"]
 [ext_resource type="PackedScene" path="res://lib/ui/components/ui_window.tscn" id="e35"]
-[ext_resource type="Script" path="res://utils/resources/input_config.gd" id="e36"]
 
 [sub_resource type="Gradient" id="g_Coral"]
 colors = PackedColorArray(0.898, 0.541, 0.424, 1, 0.561, 0.29, 0.235, 1)
@@ -91,10 +89,6 @@ width = 48
 height = 48
 fill_to = Vector2(0, 1)
 
-[sub_resource type="Resource" id="input"]
-script = ExtResource("e36")
-min_touch_size = 0.02
-
 [node name="UiStyleGuide" type="Control"]
 mouse_filter = 2
 layout_mode = 3
@@ -104,7 +98,6 @@ anchor_bottom = 1.0
 script = ExtResource("e1")
 editor_theme = ExtResource("e2")
 game_theme = ExtResource("e3")
-input_config = SubResource("input")
 
 [node name="Sky" type="ColorRect" parent="."]
 unique_name_in_owner = true
@@ -113,11 +106,6 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-
-[node name="Router" type="Node" parent="."]
-unique_name_in_owner = true
-script = ExtResource("e4")
-config = SubResource("input")
 
 [node name="Root" type="Control" parent="."]
 unique_name_in_owner = true

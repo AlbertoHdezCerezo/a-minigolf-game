@@ -1,7 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://lib/ui/components/ui_window.gd" id="script"]
-[ext_resource type="Script" path="res://lib/drag_input/draggable_control.gd" id="press"]
 [ext_resource type="Script" path="res://lib/ui/ui_backdrop.gd" id="backdrop"]
 [ext_resource type="Script" path="res://lib/ui/components/ui_panel.gd" id="panel"]
 [ext_resource type="PackedScene" path="res://lib/ui/components/ui_icon_button.tscn" id="button"]
@@ -57,9 +56,3 @@ icon = ExtResource("close")
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-
-[node name="Scrim" type="Node" parent="." node_paths=PackedStringArray("control")]
-unique_name_in_owner = true
-script = ExtResource("press")
-control = NodePath("..")
-enabled = false

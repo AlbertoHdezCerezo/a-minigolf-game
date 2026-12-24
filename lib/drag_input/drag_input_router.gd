@@ -48,11 +48,15 @@ var _sample_positions: Array[Vector2] = []
 var _sample_times: Array[float] = []
 
 
-## Counts the fingers down, before anyone takes their touches.
+## Counts the fingers down, before anyone takes their touches. A second finger ends the
+## drag wherever it lands, on the UI too.
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
 		if touch.pressed:
+			if _finger != NO_FINGER and touch.index != _finger:
+				_cancel_drag()
+				_second_finger_time = _now()
 			_fingers_down[touch.index] = true
 		else:
 			_fingers_down.erase(touch.index)

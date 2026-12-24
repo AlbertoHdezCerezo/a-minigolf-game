@@ -3,9 +3,7 @@ extends UiPanel
 ## One of several: a tool's mode, the tools themselves. It makes a button for each option
 ## and owns which one is on, so no two can be. Joined, it is one outline with the options
 ## inside; apart, a row or a column of buttons. A press on the option already picked does
-## nothing, and an option picked from code is shown and says nothing. Its scene holds a
-## disabled DraggableControl named Wiring: the router and the fingertip size given to it
-## reach the buttons it makes. ARC-21, ARC-11.
+## nothing, and an option picked from code is shown and says nothing. ARC-21, ARC-11.
 
 ## The player picked another option.
 signal picked(index: int)
@@ -57,7 +55,6 @@ const ICON_BUTTON: PackedScene = preload("res://lib/ui/components/ui_icon_button
 var _buttons: Array[UiPressable] = []
 
 @onready var _option_box: BoxContainer = %Options
-@onready var _wiring: DraggableControl = %Wiring
 
 
 func _ready() -> void:
@@ -86,8 +83,6 @@ func _build() -> void:
 		var button: UiPressable = _make_button(index)
 		button.kind = UiPressable.Kind.BARE if is_joined else UiPressable.Kind.OUTLINE
 		button.hint = hints[index] if index < hints.size() else ""
-		button.router = _wiring.router
-		button.input_config = _wiring.input_config
 		button.pressed.connect(_on_button_pressed.bind(index))
 		_option_box.add_child(button)
 		_buttons.append(button)

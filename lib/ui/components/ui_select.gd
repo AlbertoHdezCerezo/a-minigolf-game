@@ -4,8 +4,7 @@ extends UiButton
 ## is a button with the picked option and a chevron. Open, its options drop under it as a
 ## stack of pills, inside the screen: the picked one filled with the ink. A press outside
 ## it, or Esc, closes it and picks nothing. An option picked from code is shown and says
-## nothing. Its scene holds a disabled DraggableControl named Wiring: the router and the
-## fingertip size given to it reach the pills it makes. ARC-21, ARC-11, PLAT-11.
+## nothing. ARC-21, ARC-11, PLAT-11.
 
 ## The player picked another option.
 signal picked(index: int)
@@ -24,35 +23,41 @@ const PILL: PackedScene = preload("res://lib/ui/components/ui_button.tscn")
 		_show()
 ## The space between it and its menu.
 @export_range(0, 24, 1, "suffix:px") var menu_gap: int = 4
-## Which presses the pills of its menu win: above what the menu covers.
-@export var menu_priority: int = 20
 
 var _pills: Array[UiButton] = []
-## The router it follows while it is open.
-var _router: DragInputRouter
 
 @onready var _chevron: TextureRect = %Chevron
 @onready var _menu: MarginContainer = %Menu
 @onready var _pill_box: VBoxContainer = %Pills
-@onready var _wiring: DraggableControl = %Wiring
 
 
 func _ready() -> void:
 	super()
 	_menu.visible = false
 	set_process(false)
+	set_process_input(false)
 	pressed.connect(_on_pressed)
 	_menu.minimum_size_changed.connect(_place_menu)
 	_build()
 
 
-func _exit_tree() -> void:
-	_listen_to_router(false)
-
-
 func _process(_delta: float) -> void:
 	# Its menu is not laid out with it, so it follows it as what holds it scrolls.
 	_place_menu()
+
+
+## While it is open, a press that is neither on it nor on its menu closes it.
+func _input(event: InputEvent) -> void:
+	var touch: InputEventScreenTouch = event as InputEventScreenTouch
+	if touch == null or not touch.pressed:
+		return
+	var on_it: Vector2 = get_global_transform_with_canvas().affine_inverse() * touch.position
+	var on_menu: Vector2 = (
+		_menu.get_global_transform_with_canvas().affine_inverse() * touch.position
+	)
+	var is_mine: bool = _has_point(on_it) or Rect2(Vector2.ZERO, _menu.size).has_point(on_menu)
+	if not is_mine:
+		close()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -70,8 +75,8 @@ func is_open() -> bool:
 func open() -> void:
 	_menu.visible = true
 	is_on = true
-	_listen_to_router(true)
 	set_process(true)
+	set_process_input(true)
 	_place_menu()
 
 
@@ -79,8 +84,8 @@ func open() -> void:
 func close() -> void:
 	_menu.visible = false
 	is_on = false
-	_listen_to_router(false)
 	set_process(false)
+	set_process_input(false)
 
 
 ## Returns the pill of the option at [param index].
@@ -124,9 +129,6 @@ func _build() -> void:
 		var pill: UiButton = PILL.instantiate()
 		pill.text = options[index]
 		pill.kind = Kind.SURFACE
-		pill.router = _wiring.router
-		pill.input_config = _wiring.input_config
-		pill.press_priority = menu_priority
 		pill.pressed.connect(_on_pill_pressed.bind(index))
 		_pill_box.add_child(pill)
 		_pills.append(pill)
@@ -144,23 +146,6 @@ func _place_menu() -> void:
 		under.y = global_position.y - menu_gap - _menu.size.y
 	under.x = clampf(under.x, 0.0, maxf(screen.x - _menu.size.x, 0.0))
 	_menu.global_position = under
-
-
-## While it is open it follows every press of the router, to close on one beside it.
-func _listen_to_router(is_on_now: bool) -> void:
-	if _router != null and _router.drag_started.is_connected(_on_router_drag_started):
-		_router.drag_started.disconnect(_on_router_drag_started)
-	_router = _wiring.router if is_on_now and is_node_ready() else null
-	if _router != null:
-		_router.drag_started.connect(_on_router_drag_started)
-
-
-## A press began somewhere: one that is neither on it nor on its menu closes it.
-func _on_router_drag_started(drag: DragData) -> void:
-	var taker: DraggableControl = drag.taker as DraggableControl
-	var is_mine: bool = taker != null and (taker.control == self or taker.control in _pills)
-	if not is_mine:
-		close()
 
 
 func _on_pressed() -> void:

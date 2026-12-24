@@ -3,9 +3,9 @@ extends Control
 ## The help button of the level game HUD and the card it opens under it, with one row for
 ## each gesture of the game. Its own place is the button's top right corner. A tap on the
 ## button opens the card and the next one closes it; the button is a UiIconButton, which
-## whoever wires the HUD gives a router. The card takes no input. It slides in from the right
-## edge of the screen while the question mark turns into a cross, and slides back out. When
-## the player asks for less motion all of it happens at once and the pictures stand still.
+## takes its presses itself. The card takes no input. It slides in from the right edge of
+## the screen while the question mark turns into a cross, and slides back out. When the
+## player asks for less motion all of it happens at once and the pictures stand still.
 ## The card is dark over every sky, so the LevelGameHud gives its rows a theme of their own.
 ## HUD-03, PLAT-07, ART-01, ARC-19, ARC-21.
 

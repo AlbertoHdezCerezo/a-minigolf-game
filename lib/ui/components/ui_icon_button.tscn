@@ -1,7 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://lib/ui/components/ui_icon_button.gd" id="2_button"]
-[ext_resource type="Script" path="res://lib/drag_input/draggable_control.gd" id="3_press"]
 [ext_resource type="Script" path="res://lib/ui/components/ui_icon.gd" id="icon_script"]
 
 [node name="UiIconButton" type="MarginContainer"]
@@ -33,9 +32,3 @@ size_flags_vertical = 4
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
-
-[node name="Press" type="Node" parent="." node_paths=PackedStringArray("control")]
-unique_name_in_owner = true
-script = ExtResource("3_press")
-control = NodePath("..")
-priority = 1

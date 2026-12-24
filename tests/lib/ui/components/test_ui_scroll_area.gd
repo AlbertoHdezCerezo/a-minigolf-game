@@ -137,17 +137,3 @@ func test_what_it_scrolled_out_of_sight_is_not_pressed() -> void:
 	_stage.screen.tap(0, where - Vector2(0.0, 100.0))
 
 	assert_array(_presses).is_empty()
-
-
-func test_given_another_router_it_scrolls_with_that_one() -> void:
-	var other: DragInputRouter = auto_free(DragInputRouter.new())
-	other.config = _stage.input
-	add_child(other)
-	_stage.router.process_mode = Node.PROCESS_MODE_DISABLED
-
-	Draggable.connect_all_in(_area, other)
-	var start: Vector2 = AT + Vector2(120.0, 100.0)
-	_stage.screen.press(0, start)
-	_stage.screen.drag(0, start - Vector2(0.0, 40.0))
-
-	assert_int(_area.scroll_vertical).is_equal(40)

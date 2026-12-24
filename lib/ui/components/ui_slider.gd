@@ -1,10 +1,10 @@
 class_name UiSlider
 extends Control
 ## A value on a track: a depth, a part of a colour, a zoom. A press anywhere on it moves
-## the knob there and a drag moves it along, through its DraggableControl, which whoever
-## wires the UI gives a router (ARC-11). A drag that is called off puts the value back, so
-## its owner can make one change of a whole drag. The wheel does not move it. A value given
-## from code is shown and says nothing. ARC-21, ARC-11, PLAT-11.
+## the knob there and a drag moves it along, with nothing to wire, and the press stops
+## there (ARC-11). A drag that is called off puts the value back, so its owner can make
+## one change of a whole drag. The wheel does not move it. A value given from code is
+## shown and says nothing. ARC-21, ARC-11, PLAT-11.
 
 ## A finger went down on it.
 signal drag_started
@@ -40,7 +40,7 @@ const END_STRIP: float = 0.25
 	set(new_value):
 		is_disabled = new_value
 		if is_node_ready():
-			_press.enabled = not is_disabled
+			_finger.enabled = not is_disabled
 		queue_redraw()
 ## The colours along its track, if it shows what each place would give. Without them the
 ## track is one quiet line.
@@ -75,21 +75,22 @@ var _value_before: float = 0.0
 var _grip: float = 0.0
 var _gripping: Tween
 
-@onready var _press: DraggableControl = %Press
+var _finger: UiFinger = UiFinger.new()
 
 
 func _init() -> void:
-	# It passes the pointer's events on, so the router still gets the press.
+	# It passes on what it does not take, as the wheel, to a box that scrolls.
 	mouse_filter = MOUSE_FILTER_PASS
+	_finger.keeps_finger = true
+	add_child(_finger, false, INTERNAL_MODE_BACK)
 
 
 func _ready() -> void:
-	_press.enabled = not is_disabled
-	_press.add_to_group(UiScrollArea.KEEPS_DRAG)
-	_press.drag_started.connect(_on_press_drag_started)
-	_press.drag_moved.connect(_on_press_drag_moved)
-	_press.drag_ended.connect(_on_press_drag_ended)
-	_press.drag_cancelled.connect(_on_press_drag_cancelled)
+	_finger.enabled = not is_disabled
+	_finger.went_down.connect(_on_finger_went_down)
+	_finger.moved.connect(_move_to)
+	_finger.lifted.connect(_on_finger_lifted)
+	_finger.called_off.connect(_on_finger_called_off)
 
 
 func _notification(what: int) -> void:
@@ -200,23 +201,19 @@ func _show_grip(grip: float) -> void:
 	queue_redraw()
 
 
-func _on_press_drag_started(drag: DragData) -> void:
+func _on_finger_went_down(at: Vector2) -> void:
 	_value_before = value
 	_grip_knob(true)
 	drag_started.emit()
-	_move_to(drag.position)
+	_move_to(at)
 
 
-func _on_press_drag_moved(drag: DragData) -> void:
-	_move_to(drag.position)
-
-
-func _on_press_drag_ended(_drag: DragData) -> void:
+func _on_finger_lifted(_at: Vector2) -> void:
 	_grip_knob(false)
 	drag_ended.emit(true)
 
 
-func _on_press_drag_cancelled(_drag: DragData) -> void:
+func _on_finger_called_off() -> void:
 	value = _value_before
 	_grip_knob(false)
 	drag_ended.emit(false)

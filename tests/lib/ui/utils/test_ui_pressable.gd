@@ -143,11 +143,21 @@ func test_under_the_pointer_it_is_filled_with_the_hover_colour() -> void:
 	assert_object(_stage.background_of(_button)).is_equal(_stage.scheme.hover)
 
 
-func test_a_priority_given_before_it_is_ready_is_kept() -> void:
-	var button: UiPressable = BUTTON.instantiate()
-	button.press_priority = 7
+func test_smaller_than_a_fingertip_it_is_pressed_a_little_outside_it() -> void:
+	_button.min_press_size = _button.size.y + 20.0
 
-	_stage.add(button, FAR)
+	_stage.screen.tap(0, _stage.centre_of(_button) + Vector2(0.0, _button.size.y / 2.0 + 8.0))
 
-	assert_int(button.press_priority).is_equal(7)
-	assert_int((button.get_node("%Press") as DraggableControl).priority).is_equal(7)
+	assert_int(_presses.size()).is_equal(1)
+
+
+func test_it_is_pressed_with_nothing_wired() -> void:
+	var alone: UiPressable = auto_free(BUTTON.instantiate())
+	var presses: Array[bool] = []
+	alone.pressed.connect(func() -> void: presses.append(true))
+	alone.position = FAR
+	add_child(alone)
+
+	_stage.screen.tap(0, alone.get_global_rect().get_center())
+
+	assert_int(presses.size()).is_equal(1)

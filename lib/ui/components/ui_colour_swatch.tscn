@@ -1,7 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://lib/ui/components/ui_colour_swatch.gd" id="script"]
-[ext_resource type="Script" path="res://lib/drag_input/draggable_control.gd" id="press"]
 
 [node name="UiColourSwatch" type="MarginContainer"]
 custom_minimum_size = Vector2(24, 24)
@@ -9,9 +8,3 @@ size_flags_horizontal = 0
 size_flags_vertical = 4
 script = ExtResource("script")
 has_padding = false
-
-[node name="Press" type="Node" parent="." node_paths=PackedStringArray("control")]
-unique_name_in_owner = true
-script = ExtResource("press")
-control = NodePath("..")
-priority = 1

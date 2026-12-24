@@ -1,7 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://lib/ui/components/ui_slider.gd" id="script"]
-[ext_resource type="Script" path="res://lib/drag_input/draggable_control.gd" id="press"]
 
 [node name="UiSlider" type="Control"]
 custom_minimum_size = Vector2(112, 24)
@@ -9,9 +8,3 @@ layout_mode = 3
 anchors_preset = 0
 size_flags_vertical = 4
 script = ExtResource("script")
-
-[node name="Press" type="Node" parent="." node_paths=PackedStringArray("control")]
-unique_name_in_owner = true
-script = ExtResource("press")
-control = NodePath("..")
-priority = 1

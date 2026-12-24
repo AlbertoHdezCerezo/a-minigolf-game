@@ -64,8 +64,8 @@ func test_a_tap_beside_it_presses_nothing() -> void:
 
 
 func test_it_is_a_fingertip_wide() -> void:
-	var input: InputConfig = _button.input_config
-	var fingertip: float = input.min_touch_size * get_viewport().get_visible_rect().size.x
+	var fingertip: float = _button.size.x * 2.0
+	_button.min_press_size = fingertip
 
 	assert_float(_button.size.x).is_less(fingertip)
 	_screen.tap(0, AT + ON_THE_BUTTON + Vector2(0.45 * fingertip, 0.0))
@@ -184,14 +184,9 @@ func _make_root(is_moving: bool) -> UiRoot:
 func _make_button(root: UiRoot) -> UiIconButton:
 	var button: UiIconButton = ICON_BUTTON.instantiate()
 	button.icon = _first
-	button.input_config = InputConfig.new()
 	button.material = UiRootFixture.glass()
 	button.position = AT
 	root.add_child(button)
-	var router: DragInputRouter = auto_free(DragInputRouter.new())
-	router.config = button.input_config
-	add_child(router)
-	Draggable.connect_all_in(button, router)
 	if root == _root:
 		button.pressed.connect(func() -> void: _presses.append(true))
 	return button
