@@ -1,13 +1,14 @@
 class_name LevelEditorTileOptions
-extends VBoxContainer
+extends MarginContainer
 ## The options of the Tiles tool, beside it in the editor's HUD: a line to search the
 ## tiles on, their kinds, the tiles themselves as pictures to pick one from, each with a
 ## star that marks a favourite, and under them whether a press draws or erases, a button
-## that turns the tile, the walls the picked tile is placed with, and a mode that
-## switches the wall of one edge. It lists the tiles it is given, with the pictures it is
-## given for them, and hides those the search and the kind leave out; it says what the
-## person picks and keeps it, the favourites too. A tile picked that has not the walls
-## picked before takes its first: its owner reads them once the tile is said. ARC-21.
+## that turns the tile, the walls a new tile comes with, and a mode in which a press on
+## an edge of a tile adds or takes away its wall. It lists the tiles it is given, each
+## drawn live by a preview of its own, and hides those the search and the kind leave out;
+## it says what the person picks and keeps it, the favourites too. A tile picked that has
+## not the walls picked before takes its first: its owner reads them once the tile is
+## said. ARC-21.
 
 ## The person picked the tile called [param id].
 signal tile_picked(id: StringName)
@@ -43,11 +44,6 @@ const KINDS: Dictionary[int, String] = {
 	set(value):
 		tiles = value
 		_show_tiles()
-## The picture of each tile, by its id. A tile with none shows its name alone.
-@export var pictures: Dictionary[StringName, Texture2D] = {}:
-	set(value):
-		pictures = value
-		_show_tiles()
 ## The ids of the tiles marked as favourites.
 @export var favourites: Array[StringName] = []:
 	set(value):
@@ -79,6 +75,8 @@ var _kind: int = EVERY_KIND
 var _words: String = ""
 ## The picture of each tile listed, in the order of the tiles.
 var _cells: Array[UiThumbnail] = []
+## The preview that draws each of those pictures.
+var _previews: Array[LevelEditorTilePreview] = []
 
 @onready var _search: UiSearchField = %Search
 @onready var _kinds: UiSelect = %Kinds
@@ -86,6 +84,7 @@ var _cells: Array[UiThumbnail] = []
 @onready var _mode: UiChoice = %Mode
 @onready var _turn: UiIconButton = %Turn
 @onready var _walls: UiSelect = %Walls
+@onready var _walls_title: Label = %WallsTitle
 @onready var _edges: UiButton = %Edges
 
 
@@ -107,6 +106,17 @@ func get_cell(index: int) -> UiThumbnail:
 	return _cells[index]
 
 
+## Returns the preview that draws the tile at [param index] of the tiles.
+func get_preview(index: int) -> LevelEditorTilePreview:
+	return _previews[index]
+
+
+## Draws every tile again: the colours of the biome changed.
+func redraw_tiles() -> void:
+	for preview: LevelEditorTilePreview in _previews:
+		preview.redraw()
+
+
 ## Makes a picture for each tile. Only what the tiles are does: a pick or a search keeps
 ## the pictures.
 func _show_tiles() -> void:
@@ -114,6 +124,7 @@ func _show_tiles() -> void:
 		return
 	while _cells.size() > tiles.size():
 		var cell: UiThumbnail = _cells.pop_back()
+		_previews.pop_back()
 		_grid.remove_child(cell)
 		cell.queue_free()
 	while _cells.size() < tiles.size():
@@ -121,12 +132,16 @@ func _show_tiles() -> void:
 		cell.can_be_marked = true
 		_grid.add_child(cell)
 		cell.marked.connect(_on_cell_marked.bind(cell))
+		var preview := LevelEditorTilePreview.new()
+		cell.add_child(preview)
+		cell.picture = preview.get_texture()
+		_previews.append(preview)
 		_cells.append(cell)
 	for index: int in tiles.size():
 		var tile: CourseTile = tiles[index]
 		var cell: UiThumbnail = _cells[index]
-		cell.picture = pictures.get(tile.id)
-		cell.title = "" if cell.picture != null else tile.display_name
+		if _previews[index].tile != tile:
+			_previews[index].tile = tile
 		cell.hint = tile.display_name
 		cell.is_marked = tile.id in favourites
 	_show_filtered()
@@ -159,6 +174,7 @@ func _show_picked() -> void:
 	if _walls.options != variants:
 		_walls.options = variants
 	_walls.visible = not variants.is_empty()
+	_walls_title.visible = _walls.visible
 	var shown: int = maxi(variants.find(picked_variant), 0)
 	_walls.picked_index = shown
 	# The walls picked are always some the tile has: its first, or none.

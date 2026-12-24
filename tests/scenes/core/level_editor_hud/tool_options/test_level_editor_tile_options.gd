@@ -61,18 +61,12 @@ func _shown() -> Array[bool]:
 	return shown
 
 
-func test_it_lists_a_tile_with_no_picture_by_its_name() -> void:
-	assert_str(_part.get_cell(1).title).is_equal("Ramp, 1 step")
+func test_it_lists_each_tile_drawn_by_a_preview_of_its_own() -> void:
 	assert_array(_shown()).is_equal([true, true, true])
-
-
-func test_a_tile_with_a_picture_shows_it_and_no_name() -> void:
-	var picture := PlaceholderTexture2D.new()
-
-	_part.pictures = {&"gate": picture}
-
-	assert_object(_part.get_cell(2).picture).is_same(picture)
-	assert_str(_part.get_cell(2).title).is_empty()
+	for index: int in _part.tiles.size():
+		assert_object(_part.get_preview(index).tile).is_same(_part.tiles[index])
+		assert_object(_part.get_cell(index).picture).is_same(_part.get_preview(index).get_texture())
+	assert_str(_part.get_cell(1).hint).is_equal("Ramp, 1 step")
 
 
 func test_words_searched_for_hide_the_tiles_they_leave_out() -> void:
@@ -121,6 +115,7 @@ func test_the_walls_of_the_picked_tile_are_listed_and_one_picked_is_said() -> vo
 
 	assert_array(walls.options).is_equal(PackedStringArray(["Open", "Walled"]))
 	assert_bool(walls.visible).is_true()
+	assert_bool((_part.get_node("%WallsTitle") as Label).visible).is_true()
 	assert_array(_said).is_equal([[&"walls", "Walled"]])
 
 
@@ -135,10 +130,14 @@ func test_erase_the_turn_and_the_edges_are_said() -> void:
 
 func test_tiles_given_again_keep_the_pictures_they_had() -> void:
 	var first: UiThumbnail = _part.get_cell(0)
+	var preview: LevelEditorTilePreview = _part.get_preview(0)
+	var course: Course = preview.get_course()
 
 	_part.tiles = _part.tiles.slice(0, 2)
 
 	assert_object(_part.get_cell(0)).is_same(first)
+	assert_object(_part.get_preview(0)).is_same(preview)
+	assert_object(preview.get_course()).is_same(course)
 	assert_int((_part.get_node("%Tiles") as UiGridList).get_cells().size()).is_equal(2)
 
 
@@ -161,3 +160,11 @@ func test_a_tile_starred_is_kept_among_the_favourites() -> void:
 
 	assert_array(_part.favourites).is_equal([&"gate"])
 	assert_array(_shown()).is_equal([false, false, true])
+
+
+func test_tiles_drawn_again_are_baked_again() -> void:
+	var course: Course = _part.get_preview(1).get_course()
+
+	_part.redraw_tiles()
+
+	assert_object(_part.get_preview(1).get_course()).is_not_same(course)

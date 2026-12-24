@@ -9,34 +9,44 @@
 [ext_resource type="PackedScene" path="res://lib/ui/components/ui_icon_button.tscn" id="icon_button"]
 [ext_resource type="PackedScene" path="res://lib/ui/components/ui_button.tscn" id="button"]
 [ext_resource type="Texture2D" path="res://scenes/core/level_editor_hud/icons/turn.svg" id="turn"]
+[ext_resource type="Script" path="res://lib/ui/components/ui_panel.gd" id="panel"]
 
-[node name="LevelEditorTileOptions" type="VBoxContainer"]
+[node name="LevelEditorTileOptions" type="MarginContainer"]
 mouse_filter = 2
-theme_override_constants/separation = 10
 script = ExtResource("script")
 
-[node name="Find" type="HBoxContainer" parent="."]
+[node name="Card" type="MarginContainer" parent="."]
+layout_mode = 2
+theme_type_variation = &"UiCard"
+script = ExtResource("panel")
+
+[node name="Content" type="VBoxContainer" parent="Card"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Find" type="HBoxContainer" parent="Card/Content"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 10
 
-[node name="Search" parent="Find" instance=ExtResource("search")]
+[node name="Search" parent="Card/Content/Find" instance=ExtResource("search")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 placeholder = "Search tiles"
 
-[node name="Kinds" parent="Find" instance=ExtResource("select")]
+[node name="Kinds" parent="Card/Content/Find" instance=ExtResource("select")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(112, 0)
 layout_mode = 2
 hint = "Kind of tile"
 
-[node name="Scroll" parent="." instance=ExtResource("scroll")]
+[node name="Scroll" parent="Card/Content" instance=ExtResource("scroll")]
 custom_minimum_size = Vector2(0, 232)
 layout_mode = 2
 
-[node name="Tiles" type="Container" parent="Scroll"]
+[node name="Tiles" type="Container" parent="Card/Content/Scroll"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -46,45 +56,51 @@ cell_size = Vector2(72, 72)
 gap = 8
 empty_note = "No tiles match"
 
-[node name="How" type="HBoxContainer" parent="."]
+[node name="How" type="HBoxContainer" parent="Card/Content"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 10
 
-[node name="Mode" parent="How" instance=ExtResource("choice")]
+[node name="Mode" parent="Card/Content/How" instance=ExtResource("choice")]
 unique_name_in_owner = true
 layout_mode = 2
 options = PackedStringArray("Draw", "Erase")
 hints = PackedStringArray("Draw tiles", "Erase tiles (or hold Shift)")
 
-[node name="Gap" type="Control" parent="How"]
+[node name="Gap" type="Control" parent="Card/Content/How"]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 
-[node name="Turn" parent="How" instance=ExtResource("icon_button")]
+[node name="Turn" parent="Card/Content/How" instance=ExtResource("icon_button")]
 unique_name_in_owner = true
 layout_mode = 2
 hint = "Turn the tile"
 hint_key = "R"
 icon = ExtResource("turn")
 
-[node name="Sides" type="HBoxContainer" parent="."]
+[node name="Sides" type="HBoxContainer" parent="Card/Content"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 10
 
-[node name="Walls" parent="Sides" instance=ExtResource("select")]
+[node name="WallsTitle" type="Label" parent="Card/Content/Sides"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "Walls"
+
+[node name="Walls" parent="Card/Content/Sides" instance=ExtResource("select")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-hint = "Walls the tile is placed with"
+hint = "The walls a new tile comes with"
 
-[node name="Edges" parent="Sides" instance=ExtResource("button")]
+[node name="Edges" parent="Card/Content/Sides" instance=ExtResource("button")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 10
 is_toggle = true
-hint = "Switch the wall of one edge with a press"
+hint = "Press an edge of a tile to add or take away its wall"
 hint_key = "E"
-text = "Edges"
+text = "Edit edges"
