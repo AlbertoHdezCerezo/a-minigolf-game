@@ -12,6 +12,8 @@ enum Space { XS, SM, MD, LG, XL }
 enum Radius { SM, MD, FULL }
 ## The steps of the times of the UI's motion.
 enum Duration { FAST, NORMAL, SLOW }
+## The steps of the heights of a control: a button, a field, a row.
+enum ControlSize { SM, MD, LG }
 
 ## A radius larger than any box, so its short sides become half circles.
 const FULL_RADIUS: float = 10000.0
@@ -47,6 +49,14 @@ const FULL_RADIUS: float = 10000.0
 @export_range(0.0, 64.0, 1.0, "suffix:px") var radius_sm: float = 8.0
 ## A round corner: a card.
 @export_range(0.0, 64.0, 1.0, "suffix:px") var radius_md: float = 16.0
+
+@export_group("Control")
+## A small control: one inside another, a chip.
+@export_range(8, 96, 1, "suffix:px") var control_sm: int = 24
+## A control.
+@export_range(8, 96, 1, "suffix:px") var control_md: int = 32
+## A large control: a tool, the one action of a screen.
+@export_range(8, 96, 1, "suffix:px") var control_lg: int = 40
 
 @export_group("Motion")
 ## A quick answer: a button lighting up.
@@ -107,3 +117,14 @@ func duration(step: Duration) -> float:
 			return duration_normal
 		_:
 			return duration_slow
+
+
+## Returns the height of a control of [param step], in pixels.
+func control_size(step: ControlSize) -> int:
+	match step:
+		ControlSize.SM:
+			return control_sm
+		ControlSize.MD:
+			return control_md
+		_:
+			return control_lg

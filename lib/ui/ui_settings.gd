@@ -20,3 +20,9 @@ const MAX_TEXT_SCALE: float = 1.6
 	set(value):
 		reduces_motion = value
 		emit_changed()
+## Whether the device has a keyboard, so the keys that do things are worth showing.
+## Whoever makes the settings sets it from the device.
+@export var has_keyboard: bool = true:
+	set(value):
+		has_keyboard = value
+		emit_changed()

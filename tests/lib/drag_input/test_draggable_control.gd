@@ -76,3 +76,27 @@ func _press_at(at: Vector2, press_count: int) -> DragData:
 
 func _fingertip() -> float:
 	return _config.min_touch_size * get_viewport().get_visible_rect().size.x
+
+
+func test_a_fingertip_size_is_given_to_all_of_them_under_a_root() -> void:
+	var other := InputConfig.new()
+	var deeper := DraggableControl.new()
+	_draggable.add_child(deeper)
+
+	DraggableControl.configure_all_in(_control, other)
+
+	assert_object(_draggable.input_config).is_same(other)
+	assert_object(deeper.input_config).is_same(other)
+
+
+func test_the_part_a_box_clips_away_is_not_grabbed() -> void:
+	var box: Control = auto_free(Control.new())
+	box.clip_contents = true
+	box.position = AT
+	box.size = SIZE / 2.0
+	add_child(box)
+	_control.reparent(box, false)
+	_control.position = Vector2.ZERO
+
+	assert_bool(_draggable.is_over(AT + SIZE / 4.0)).is_true()
+	assert_bool(_draggable.is_over(AT + SIZE * 0.75)).is_false()

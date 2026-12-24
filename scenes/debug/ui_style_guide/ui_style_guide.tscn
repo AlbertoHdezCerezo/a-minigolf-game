@@ -1,0 +1,648 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/debug/ui_style_guide/ui_style_guide.gd" id="e1"]
+[ext_resource type="Resource" path="res://resources/core/ui/editor/ui_editor_theme.tres" id="e2"]
+[ext_resource type="Resource" path="res://resources/core/ui/ui_theme.tres" id="e3"]
+[ext_resource type="Script" path="res://lib/drag_input/drag_input_router.gd" id="e4"]
+[ext_resource type="Script" path="res://lib/ui/ui_root.gd" id="e5"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_scroll_area.tscn" id="e6"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_choice.tscn" id="e7"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_switch.tscn" id="e8"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_slider.tscn" id="e9"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_button.tscn" id="e10"]
+[ext_resource type="Texture2D" path="res://lib/ui/components/icons/plus.svg" id="e11"]
+[ext_resource type="Texture2D" path="res://lib/ui/components/icons/search.svg" id="e12"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_icon_button.tscn" id="e13"]
+[ext_resource type="Texture2D" path="res://lib/ui/components/icons/star.svg" id="e14"]
+[ext_resource type="Texture2D" path="res://lib/ui/components/icons/close.svg" id="e15"]
+[ext_resource type="Texture2D" path="res://lib/ui/components/icons/minus.svg" id="e16"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_chip.tscn" id="e17"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_key_hint.tscn" id="e18"]
+[ext_resource type="Script" path="res://lib/ui/components/ui_steps.gd" id="e19"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_text_field.tscn" id="e20"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_search_field.tscn" id="e21"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_number_field.tscn" id="e22"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_select.tscn" id="e23"]
+[ext_resource type="Script" path="res://lib/ui/components/ui_grid_list.gd" id="e24"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_thumbnail.tscn" id="e25"]
+[ext_resource type="Texture2D" path="res://lib/ui/components/icons/chevron_down.svg" id="e26"]
+[ext_resource type="Script" path="res://lib/ui/components/ui_divided_list.gd" id="e27"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_list_row.tscn" id="e28"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_form.tscn" id="e29"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_form_row.tscn" id="e30"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_colour_picker.tscn" id="e31"]
+[ext_resource type="Script" path="res://lib/ui/components/ui_panel.gd" id="e32"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_tooltip.tscn" id="e33"]
+[ext_resource type="Material" path="res://resources/core/ui/ui_glass.tres" id="e34"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_window.tscn" id="e35"]
+[ext_resource type="Script" path="res://utils/resources/input_config.gd" id="e36"]
+
+[sub_resource type="Gradient" id="g_Coral"]
+colors = PackedColorArray(0.898, 0.541, 0.424, 1, 0.561, 0.29, 0.235, 1)
+
+[sub_resource type="GradientTexture2D" id="t_Coral"]
+gradient = SubResource("g_Coral")
+width = 48
+height = 48
+fill_to = Vector2(0, 1)
+
+[sub_resource type="Gradient" id="g_Moon"]
+colors = PackedColorArray(0.357, 0.435, 0.69, 1, 0.13, 0.16, 0.3, 1)
+
+[sub_resource type="GradientTexture2D" id="t_Moon"]
+gradient = SubResource("g_Moon")
+width = 48
+height = 48
+fill_to = Vector2(0, 1)
+
+[sub_resource type="Gradient" id="g_Rose"]
+colors = PackedColorArray(0.93, 0.66, 0.7, 1, 0.66, 0.3, 0.42, 1)
+
+[sub_resource type="GradientTexture2D" id="t_Rose"]
+gradient = SubResource("g_Rose")
+width = 48
+height = 48
+fill_to = Vector2(0, 1)
+
+[sub_resource type="Gradient" id="g_Moss"]
+colors = PackedColorArray(0.56, 0.84, 0.58, 1, 0.2, 0.42, 0.33, 1)
+
+[sub_resource type="GradientTexture2D" id="t_Moss"]
+gradient = SubResource("g_Moss")
+width = 48
+height = 48
+fill_to = Vector2(0, 1)
+
+[sub_resource type="Gradient" id="g_Sand"]
+colors = PackedColorArray(0.957, 0.89, 0.76, 1, 0.8, 0.62, 0.4, 1)
+
+[sub_resource type="GradientTexture2D" id="t_Sand"]
+gradient = SubResource("g_Sand")
+width = 48
+height = 48
+fill_to = Vector2(0, 1)
+
+[sub_resource type="Gradient" id="g_Dusk"]
+colors = PackedColorArray(0.6, 0.45, 0.75, 1, 0.22, 0.16, 0.36, 1)
+
+[sub_resource type="GradientTexture2D" id="t_Dusk"]
+gradient = SubResource("g_Dusk")
+width = 48
+height = 48
+fill_to = Vector2(0, 1)
+
+[sub_resource type="Resource" id="input"]
+script = ExtResource("e36")
+min_touch_size = 0.02
+
+[node name="UiStyleGuide" type="Control"]
+mouse_filter = 2
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("e1")
+editor_theme = ExtResource("e2")
+game_theme = ExtResource("e3")
+input_config = SubResource("input")
+
+[node name="Sky" type="ColorRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Router" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("e4")
+config = SubResource("input")
+
+[node name="Root" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("e5")
+
+[node name="Page" parent="Root" instance=ExtResource("e6")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = -16.0
+
+[node name="Sections" type="VBoxContainer" parent="Root/Page"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Root/Page/Sections"]
+layout_mode = 2
+theme_type_variation = &"Title"
+text = "UI style guide"
+
+[node name="SettingsHeading" type="Label" parent="Root/Page/Sections"]
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "THIS PAGE"
+
+[node name="Settings" type="HFlowContainer" parent="Root/Page/Sections"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="Theme" parent="Root/Page/Sections/Settings" instance=ExtResource("e7")]
+unique_name_in_owner = true
+layout_mode = 2
+options = PackedStringArray("Dense", "Game")
+
+[node name="SkySide" parent="Root/Page/Sections/Settings" instance=ExtResource("e7")]
+unique_name_in_owner = true
+layout_mode = 2
+options = PackedStringArray("Dark sky", "Light sky")
+
+[node name="LessMotionLabel" type="Label" parent="Root/Page/Sections/Settings"]
+layout_mode = 2
+text = "Less motion"
+
+[node name="LessMotion" parent="Root/Page/Sections/Settings" instance=ExtResource("e8")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="TextScaleLabel" type="Label" parent="Root/Page/Sections/Settings"]
+layout_mode = 2
+text = "Text size"
+
+[node name="TextScale" parent="Root/Page/Sections/Settings" instance=ExtResource("e9")]
+unique_name_in_owner = true
+layout_mode = 2
+min_value = 0.8
+max_value = 1.6
+step = 0.05
+value = 1.0
+
+[node name="TypeHeading" type="Label" parent="Root/Page/Sections"]
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "TEXT ROLES"
+
+[node name="Type" type="HFlowContainer" parent="Root/Page/Sections"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="RoleTitle" type="Label" parent="Root/Page/Sections/Type"]
+layout_mode = 2
+theme_type_variation = &"Title"
+text = "Title"
+
+[node name="RoleBody" type="Label" parent="Root/Page/Sections/Type"]
+layout_mode = 2
+theme_type_variation = &"Body"
+text = "Body: a line to read"
+
+[node name="RoleNumeric" type="Label" parent="Root/Page/Sections/Type"]
+layout_mode = 2
+theme_type_variation = &"Numeric"
+text = "Numeric 0123456789"
+
+[node name="RoleCaption" type="Label" parent="Root/Page/Sections/Type"]
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "Caption: a small note"
+
+[node name="ButtonsHeading" type="Label" parent="Root/Page/Sections"]
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "UIBUTTON"
+
+[node name="Buttons" type="HFlowContainer" parent="Root/Page/Sections"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="ButtonOutline" parent="Root/Page/Sections/Buttons" instance=ExtResource("e10")]
+layout_mode = 2
+text = "Save"
+hint = "Save the level"
+hint_key = "Ctrl S"
+
+[node name="ButtonInk" parent="Root/Page/Sections/Buttons" instance=ExtResource("e10")]
+layout_mode = 2
+kind = 1
+text = "Play"
+icon = ExtResource("e11")
+
+[node name="ButtonBare" parent="Root/Page/Sections/Buttons" instance=ExtResource("e10")]
+layout_mode = 2
+kind = 2
+text = "Levels"
+
+[node name="ButtonDanger" parent="Root/Page/Sections/Buttons" instance=ExtResource("e10")]
+unique_name_in_owner = true
+layout_mode = 2
+kind = 3
+text = "Delete"
+hint = "Opens a window"
+
+[node name="ButtonKey" parent="Root/Page/Sections/Buttons" instance=ExtResource("e10")]
+layout_mode = 2
+text = "Draw"
+key_hint = "D"
+
+[node name="ButtonToggle" parent="Root/Page/Sections/Buttons" instance=ExtResource("e10")]
+layout_mode = 2
+text = "Erase"
+key_hint = "E"
+is_toggle = true
+is_on = true
+
+[node name="ButtonDisabled" parent="Root/Page/Sections/Buttons" instance=ExtResource("e10")]
+layout_mode = 2
+text = "Disabled"
+is_disabled = true
+
+[node name="ButtonSmall" parent="Root/Page/Sections/Buttons" instance=ExtResource("e10")]
+layout_mode = 2
+text = "Small"
+size_step = 0
+
+[node name="ButtonLarge" parent="Root/Page/Sections/Buttons" instance=ExtResource("e10")]
+layout_mode = 2
+text = "Large"
+size_step = 2
+
+[node name="IconButtonsHeading" type="Label" parent="Root/Page/Sections"]
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "UIICONBUTTON"
+
+[node name="IconButtons" type="HFlowContainer" parent="Root/Page/Sections"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="IconRest" parent="Root/Page/Sections/IconButtons" instance=ExtResource("e13")]
+layout_mode = 2
+icon = ExtResource("e12")
+hint = "Search"
+
+[node name="IconToggle" parent="Root/Page/Sections/IconButtons" instance=ExtResource("e13")]
+layout_mode = 2
+icon = ExtResource("e14")
+is_toggle = true
+is_on = true
+hint = "A toggle"
+
+[node name="IconBare" parent="Root/Page/Sections/IconButtons" instance=ExtResource("e13")]
+layout_mode = 2
+kind = 2
+icon = ExtResource("e15")
+
+[node name="IconDisabled" parent="Root/Page/Sections/IconButtons" instance=ExtResource("e13")]
+layout_mode = 2
+icon = ExtResource("e11")
+is_disabled = true
+
+[node name="IconSmall" parent="Root/Page/Sections/IconButtons" instance=ExtResource("e13")]
+layout_mode = 2
+icon = ExtResource("e16")
+size_step = 0
+
+[node name="IconLarge" parent="Root/Page/Sections/IconButtons" instance=ExtResource("e13")]
+layout_mode = 2
+icon = ExtResource("e11")
+size_step = 2
+
+[node name="ChoicesHeading" type="Label" parent="Root/Page/Sections"]
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "UICHOICE"
+
+[node name="Choices" type="HFlowContainer" parent="Root/Page/Sections"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="ChoiceJoined" parent="Root/Page/Sections/Choices" instance=ExtResource("e7")]
+layout_mode = 2
+options = PackedStringArray("Floor", "Walls", "Edges")
+picked_index = 1
+
+[node name="ChoiceApart" parent="Root/Page/Sections/Choices" instance=ExtResource("e7")]
+layout_mode = 2
+icons = Array[Texture2D]([ExtResource("e12"), ExtResource("e14"), ExtResource("e11")])
+hints = PackedStringArray("Search", "Mark", "Add")
+is_joined = false
+size_step = 2
+
+[node name="StatusHeading" type="Label" parent="Root/Page/Sections"]
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "UICHIP, UIKEYHINT, UISTEPS"
+
+[node name="Status" type="HFlowContainer" parent="Root/Page/Sections"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="ChipPlain" parent="Root/Page/Sections/Status" instance=ExtResource("e17")]
+layout_mode = 2
+text = "3 issues"
+
+[node name="ChipFilled" parent="Root/Page/Sections/Status" instance=ExtResource("e17")]
+layout_mode = 2
+text = "Layer 2"
+is_filled = true
+
+[node name="ChipSaved" parent="Root/Page/Sections/Status" instance=ExtResource("e17")]
+layout_mode = 2
+text = "Saved"
+tone = 1
+
+[node name="ChipUnsaved" parent="Root/Page/Sections/Status" instance=ExtResource("e17")]
+layout_mode = 2
+text = "Not saved"
+tone = 2
+
+[node name="KeyEsc" parent="Root/Page/Sections/Status" instance=ExtResource("e18")]
+layout_mode = 2
+key = "Esc"
+
+[node name="KeyShift" parent="Root/Page/Sections/Status" instance=ExtResource("e18")]
+layout_mode = 2
+key = "Shift"
+
+[node name="Steps" type="Control" parent="Root/Page/Sections/Status"]
+layout_mode = 2
+script = ExtResource("e19")
+steps = PackedStringArray("Low tile", "High tile", "Shape")
+current = 1
+
+[node name="InputsHeading" type="Label" parent="Root/Page/Sections"]
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "INPUTS"
+
+[node name="Inputs" type="HFlowContainer" parent="Root/Page/Sections"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="Field" parent="Root/Page/Sections/Inputs" instance=ExtResource("e20")]
+layout_mode = 2
+text = "Over the bridge"
+placeholder = "Name the level"
+
+[node name="Search" parent="Root/Page/Sections/Inputs" instance=ExtResource("e21")]
+unique_name_in_owner = true
+layout_mode = 2
+placeholder = "Search tiles"
+
+[node name="Slider" parent="Root/Page/Sections/Inputs" instance=ExtResource("e9")]
+layout_mode = 2
+value = 0.4
+
+[node name="SliderDisabled" parent="Root/Page/Sections/Inputs" instance=ExtResource("e9")]
+layout_mode = 2
+value = 0.7
+is_disabled = true
+
+[node name="Switch" parent="Root/Page/Sections/Inputs" instance=ExtResource("e8")]
+layout_mode = 2
+is_on = true
+
+[node name="Number" parent="Root/Page/Sections/Inputs" instance=ExtResource("e22")]
+layout_mode = 2
+max_value = 8.0
+value = 2.0
+
+[node name="Angle" parent="Root/Page/Sections/Inputs" instance=ExtResource("e22")]
+layout_mode = 2
+max_value = 315.0
+step = 45.0
+value = 45.0
+suffix = "°"
+
+[node name="Select" parent="Root/Page/Sections/Inputs" instance=ExtResource("e23")]
+layout_mode = 2
+custom_minimum_size = Vector2(140, 0)
+options = PackedStringArray("Coral cliff", "Moon harbour", "Rose terrace")
+
+[node name="GridHeading" type="Label" parent="Root/Page/Sections"]
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "UIGRIDLIST OF UITHUMBNAIL (FILTERED BY THE SEARCH ABOVE)"
+
+[node name="Grid" type="HFlowContainer" parent="Root/Page/Sections"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="Tiles" type="Container" parent="Root/Page/Sections/Grid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+script = ExtResource("e24")
+picked_index = 1
+empty_note = "No tiles match"
+
+[node name="TileCoral" parent="Root/Page/Sections/Grid/Tiles" instance=ExtResource("e25")]
+layout_mode = 2
+picture = SubResource("t_Coral")
+hint = "Coral"
+can_be_marked = true
+is_marked = false
+
+[node name="TileMoon" parent="Root/Page/Sections/Grid/Tiles" instance=ExtResource("e25")]
+layout_mode = 2
+picture = SubResource("t_Moon")
+hint = "Moon"
+can_be_marked = true
+is_marked = true
+
+[node name="TileRose" parent="Root/Page/Sections/Grid/Tiles" instance=ExtResource("e25")]
+layout_mode = 2
+picture = SubResource("t_Rose")
+hint = "Rose"
+can_be_marked = true
+is_marked = false
+
+[node name="TileMoss" parent="Root/Page/Sections/Grid/Tiles" instance=ExtResource("e25")]
+layout_mode = 2
+picture = SubResource("t_Moss")
+hint = "Moss"
+can_be_marked = true
+is_marked = false
+
+[node name="TileSand" parent="Root/Page/Sections/Grid/Tiles" instance=ExtResource("e25")]
+layout_mode = 2
+picture = SubResource("t_Sand")
+hint = "Sand"
+can_be_marked = true
+is_marked = false
+
+[node name="TileDusk" parent="Root/Page/Sections/Grid/Tiles" instance=ExtResource("e25")]
+layout_mode = 2
+picture = SubResource("t_Dusk")
+hint = "Dusk"
+can_be_marked = true
+is_marked = false
+
+[node name="ListHeading" type="Label" parent="Root/Page/Sections"]
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "UIDIVIDEDLIST OF UILISTROW (DRAG TO PUT IN ORDER)"
+
+[node name="List" type="HFlowContainer" parent="Root/Page/Sections"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="Layers" type="VBoxContainer" parent="Root/Page/Sections/List"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+theme_override_constants/separation = 1
+script = ExtResource("e27")
+
+[node name="Layer3" parent="Root/Page/Sections/List/Layers" instance=ExtResource("e28")]
+layout_mode = 2
+title = "Layer 3"
+note = "36 tiles"
+is_picked = false
+is_draggable = true
+
+[node name="Layer2" parent="Root/Page/Sections/List/Layers" instance=ExtResource("e28")]
+layout_mode = 2
+title = "Layer 2"
+note = "24 tiles"
+is_picked = true
+is_draggable = true
+
+[node name="Layer1" parent="Root/Page/Sections/List/Layers" instance=ExtResource("e28")]
+layout_mode = 2
+title = "Layer 1"
+note = "12 tiles"
+is_picked = false
+is_draggable = true
+
+[node name="FormsHeading" type="Label" parent="Root/Page/Sections"]
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "UIFORM WITH UICOLOURPICKER"
+
+[node name="Forms" type="HFlowContainer" parent="Root/Page/Sections"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="Form" parent="Root/Page/Sections/Forms" instance=ExtResource("e29")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+heading = "Sky"
+
+[node name="KindRow" parent="Root/Page/Sections/Forms/Form" instance=ExtResource("e30")]
+layout_mode = 2
+label = "Kind"
+
+[node name="Kind" parent="Root/Page/Sections/Forms/Form/KindRow" instance=ExtResource("e7")]
+layout_mode = 2
+options = PackedStringArray("Bands", "Arc", "Disc")
+
+[node name="RoundRow" parent="Root/Page/Sections/Forms/Form" instance=ExtResource("e30")]
+layout_mode = 2
+label = "Roundness"
+note = "How round the bands are"
+
+[node name="Round" parent="Root/Page/Sections/Forms/Form/RoundRow" instance=ExtResource("e9")]
+layout_mode = 2
+value = 0.6
+size_flags_horizontal = 3
+
+[node name="SunRow" parent="Root/Page/Sections/Forms/Form" instance=ExtResource("e30")]
+layout_mode = 2
+label = "Show the sun"
+
+[node name="Sun" parent="Root/Page/Sections/Forms/Form/SunRow" instance=ExtResource("e8")]
+layout_mode = 2
+is_on = true
+
+[node name="NameRow" parent="Root/Page/Sections/Forms/Form" instance=ExtResource("e30")]
+unique_name_in_owner = true
+layout_mode = 2
+label = "Name"
+
+[node name="Name" parent="Root/Page/Sections/Forms/Form/NameRow" instance=ExtResource("e20")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "con"
+
+[node name="Picker" parent="Root/Page/Sections/Forms" instance=ExtResource("e31")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+colour = Color(0.898, 0.541, 0.424, 1)
+label = "Top"
+palette = PackedColorArray(0.898, 0.541, 0.424, 1, 0.788, 0.412, 0.31, 1, 0.561, 0.29, 0.235, 1, 0.957, 0.937, 0.894, 1, 0.357, 0.435, 0.69, 1)
+
+[node name="SurfacesHeading" type="Label" parent="Root/Page/Sections"]
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "UIPANEL"
+
+[node name="Surfaces" type="HFlowContainer" parent="Root/Page/Sections"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="Pill" type="MarginContainer" parent="Root/Page/Sections/Surfaces"]
+layout_mode = 2
+script = ExtResource("e32")
+
+[node name="PillText" type="Label" parent="Root/Page/Sections/Surfaces/Pill"]
+layout_mode = 2
+text = "A panel"
+
+[node name="Tooltip" parent="Root" instance=ExtResource("e33")]
+unique_name_in_owner = true
+
+[node name="Window" parent="Root" instance=ExtResource("e35")]
+unique_name_in_owner = true
+layout_mode = 1
+title = "Delete it?"
+card_material = ExtResource("e34")
+
+[node name="Question" type="VBoxContainer" parent="Root/Window/Card/Content/Body"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Words" type="Label" parent="Root/Window/Card/Content/Body/Question"]
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "This cannot be undone."
+
+[node name="Answers" type="HBoxContainer" parent="Root/Window/Card/Content/Body/Question"]
+layout_mode = 2
+alignment = 2
+theme_override_constants/separation = 8
+
+[node name="Cancel" parent="Root/Window/Card/Content/Body/Question/Answers" instance=ExtResource("e10")]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Cancel"
+
+[node name="Delete" parent="Root/Window/Card/Content/Body/Question/Answers" instance=ExtResource("e10")]
+unique_name_in_owner = true
+layout_mode = 2
+kind = 3
+text = "Delete"

@@ -70,3 +70,14 @@ func _size() -> int:
 
 func _ink() -> Color:
 	return _label.get_theme_color(UiThemeConfig.FONT_COLOR)
+
+
+func test_the_theme_over_a_colour_has_the_inks_for_that_colour() -> void:
+	var over_white: Theme = _root.theme_over(Color.WHITE)
+
+	assert_object(over_white.get_color(UiThemeConfig.INK_MAIN, UiThemeConfig.INK)).is_equal(
+		_root.ui_theme.on_light.ink
+	)
+	assert_object(_root.theme.get_color(UiThemeConfig.INK_MAIN, UiThemeConfig.INK)).is_equal(
+		_root.ui_theme.on_dark.ink
+	)

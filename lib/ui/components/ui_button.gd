@@ -1,0 +1,54 @@
+class_name UiButton
+extends UiPressable
+## A pill with words, and if it is given them an icon and a key cap: the text button of a
+## UI. It is as tall as a step of the theme's control sizes and as wide as what it holds.
+## It never reads a key: the key cap only shows what the screen listens for. ARC-21,
+## ARC-11, PLAT-11.
+
+## Its words.
+@export var text: String = "":
+	set(value):
+		text = value
+		_show()
+## The icon before its words, if any.
+@export var icon: Texture2D:
+	set(value):
+		icon = value
+		_show()
+## The key that does the same, shown after its words.
+@export var key_hint: String = "":
+	set(value):
+		key_hint = value
+		_show()
+## How tall it is, as a step of the theme's control sizes.
+@export var size_step: UiScalesConfig.ControlSize = UiScalesConfig.ControlSize.MD:
+	set(value):
+		size_step = value
+		_show()
+## How much of its height its icon takes.
+@export_range(0.1, 1.0, 0.05) var icon_share: float = 0.5:
+	set(value):
+		icon_share = value
+		_show()
+
+@onready var _icon: TextureRect = %Icon
+@onready var _label: Label = %Text
+@onready var _key: UiKeyHint = %Key
+
+
+func _show() -> void:
+	super()
+	if not is_node_ready():
+		return
+	var height: float = UiThemeConfig.control_height_in(self, size_step)
+	custom_minimum_size.y = height
+	var content: Color = get_content_color()
+	_label.text = text
+	_label.visible = not text.is_empty()
+	_label.add_theme_color_override(UiThemeConfig.FONT_COLOR, content)
+	_icon.texture = icon
+	_icon.visible = icon != null
+	_icon.custom_minimum_size = Vector2.ONE * roundf(height * icon_share)
+	_icon.self_modulate = content
+	_key.key = key_hint
+	_key.is_inverse = is_filled()

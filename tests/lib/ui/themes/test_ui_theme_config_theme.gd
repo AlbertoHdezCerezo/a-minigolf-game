@@ -23,6 +23,9 @@ func before_test() -> void:
 	_theme.on_light.ink = Color.BLACK
 	_theme.panel = UiSurfaceConfig.new()
 	_theme.card = UiSurfaceConfig.new()
+	_theme.control = UiSurfaceConfig.new()
+	_theme.popup = UiSurfaceConfig.new()
+	_theme.popup.radius = UiScalesConfig.Radius.SM
 
 
 func test_a_theme_without_scales_is_an_error() -> void:

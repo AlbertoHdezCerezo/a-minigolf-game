@@ -26,6 +26,16 @@ const FONT_COLOR: StringName = &"font_color"
 ## The type of the built theme a panel takes its surface from, and its variation for a card.
 const PANEL: StringName = &"UiPanel"
 const CARD: StringName = &"UiCard"
+## Its variation for a control: a button, a field, a chip.
+const CONTROL: StringName = &"UiControl"
+## Its variation for what opens over the rest: a tip, a menu, a row of a list.
+const POPUP: StringName = &"UiPopup"
+## The names the built theme gives the heights of a control, under CONTROL.
+const HEIGHT_SM: StringName = &"height_sm"
+const HEIGHT_MD: StringName = &"height_md"
+const HEIGHT_LG: StringName = &"height_lg"
+## The names of the control heights, by step of the control sizes.
+const HEIGHTS: Array[StringName] = [HEIGHT_SM, HEIGHT_MD, HEIGHT_LG]
 ## The names the built theme gives a surface's colours and measures.
 const BACKGROUND: StringName = &"background"
 const BORDER: StringName = &"border"
@@ -39,6 +49,14 @@ const INK_MAIN: StringName = &"main"
 const INK_QUIET: StringName = &"quiet"
 const INK_FAINT: StringName = &"faint"
 const INK_ACCENT: StringName = &"accent"
+const INK_INVERSE: StringName = &"inverse"
+const INK_HOVER: StringName = &"hover"
+const INK_DANGER: StringName = &"danger"
+const INK_POSITIVE: StringName = &"positive"
+## The type of the built theme that holds what the player set, and the name of each: 1 is
+## yes and 0 is no.
+const SETTINGS: StringName = &"UiSettings"
+const HAS_KEYBOARD: StringName = &"has_keyboard"
 ## The type of the built theme that holds the times, in milliseconds, and the name of each.
 const MOTION: StringName = &"UiMotion"
 const MOTION_FAST: StringName = &"fast"
@@ -93,12 +111,37 @@ const EVEN_DIGITS_FEATURE: String = "tnum"
 @export var card: UiSurfaceConfig:
 	set(value):
 		card = _follow(card, value) as UiSurfaceConfig
+## The surface of a control: a button, a field, a chip.
+@export var control: UiSurfaceConfig:
+	set(value):
+		control = _follow(control, value) as UiSurfaceConfig
+## The surface of what opens over the rest: a tip, a menu, a row of a list.
+@export var popup: UiSurfaceConfig:
+	set(value):
+		popup = _follow(popup, value) as UiSurfaceConfig
 
 
 ## Returns the time named [param step], one of the MOTION names, in the theme
-## [param control] is drawn with, in seconds: none when the player asks for less motion.
-static func duration_in(control: Control, step: StringName) -> float:
-	return control.get_theme_constant(step, MOTION) / 1000.0
+## [param node] is drawn with, in seconds: none when the player asks for less motion.
+static func duration_in(node: Control, step: StringName) -> float:
+	return node.get_theme_constant(step, MOTION) / 1000.0
+
+
+## Returns the height of a control of [param step] in the theme [param node] is drawn
+## with, in pixels.
+static func control_height_in(node: Control, step: UiScalesConfig.ControlSize) -> float:
+	return node.get_theme_constant(HEIGHTS[step], CONTROL)
+
+
+## Returns the colour named [param role], one of the INK names, in the theme [param node]
+## is drawn with.
+static func ink_in(node: Control, role: StringName) -> Color:
+	return node.get_theme_color(role, INK)
+
+
+## Whether the device has a keyboard, in the theme [param node] is drawn with.
+static func has_keyboard_in(node: Control) -> bool:
+	return node.get_theme_constant(HAS_KEYBOARD, SETTINGS) != 0
 
 
 ## Returns the colours that read over [param background].
@@ -130,7 +173,8 @@ func _text_role(role: StringName) -> UiTextRoleConfig:
 ## surface of a panel and of a card; the inks; and the times, which are none when the
 ## player asks for less motion. A theme left without its scales, its colours, a role or a
 ## surface is an error, and what is missing is left out. Build it again when this theme or
-## the settings change.
+## the settings change. It also holds the surface of a control and of what opens over the
+## rest, the heights of a control, and whether the device has a keyboard.
 func build_theme(settings: UiSettings, scheme: UiColourSchemeConfig) -> Theme:
 	var theme := Theme.new()
 	if not _has_scales():
@@ -151,10 +195,22 @@ func build_theme(settings: UiSettings, scheme: UiColourSchemeConfig) -> Theme:
 	_write_surface(theme, PANEL, panel, scheme)
 	theme.set_type_variation(CARD, PANEL)
 	_write_surface(theme, CARD, card, scheme)
+	theme.set_type_variation(CONTROL, PANEL)
+	_write_surface(theme, CONTROL, control, scheme)
+	theme.set_type_variation(POPUP, PANEL)
+	_write_surface(theme, POPUP, popup, scheme)
+	theme.set_constant(HEIGHT_SM, CONTROL, scales.control_size(UiScalesConfig.ControlSize.SM))
+	theme.set_constant(HEIGHT_MD, CONTROL, scales.control_size(UiScalesConfig.ControlSize.MD))
+	theme.set_constant(HEIGHT_LG, CONTROL, scales.control_size(UiScalesConfig.ControlSize.LG))
 	theme.set_color(INK_MAIN, INK, scheme.ink)
 	theme.set_color(INK_QUIET, INK, scheme.ink_quiet)
 	theme.set_color(INK_FAINT, INK, scheme.ink_faint)
 	theme.set_color(INK_ACCENT, INK, scheme.accent)
+	theme.set_color(INK_INVERSE, INK, scheme.ink_inverse)
+	theme.set_color(INK_HOVER, INK, scheme.hover)
+	theme.set_color(INK_DANGER, INK, scheme.danger)
+	theme.set_color(INK_POSITIVE, INK, scheme.positive)
+	theme.set_constant(HAS_KEYBOARD, SETTINGS, 1 if settings.has_keyboard else 0)
 	var steps: Dictionary[StringName, UiScalesConfig.Duration] = {
 		MOTION_FAST: UiScalesConfig.Duration.FAST,
 		MOTION_NORMAL: UiScalesConfig.Duration.NORMAL,
@@ -220,7 +276,7 @@ func _font_of(look: UiTextRoleConfig) -> Font:
 ## listened to.
 func _follow(previous: EditableConfig, next: EditableConfig) -> EditableConfig:
 	var parts: Array[EditableConfig] = [
-		scales, title, body, numeric, caption, on_dark, on_light, panel, card
+		scales, title, body, numeric, caption, on_dark, on_light, panel, card, control, popup
 	]
 	# The field being set still holds the part it lets go of.
 	var is_shared: bool = parts.count(previous) > 1

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="UiScalesConfig" format=3]
+
+[ext_resource type="Script" path="res://lib/ui/themes/ui_scales_config.gd" id="1_script"]
+[ext_resource type="FontFile" path="res://assets/fonts/inter/InterVariable.ttf" id="2_font"]
+
+[resource]
+script = ExtResource("1_script")
+font = ExtResource("2_font")
+text_xs = 11
+text_sm = 12
+text_md = 13
+text_lg = 15
+text_xl = 24
+space_sm = 8
+space_md = 12
+radius_sm = 6.0
+control_sm = 22
+control_md = 28
+control_lg = 36

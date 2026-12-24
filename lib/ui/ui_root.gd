@@ -43,12 +43,12 @@ func _ready() -> void:
 func _build() -> void:
 	if ui_theme == null or settings == null or not is_node_ready():
 		return
-	theme = _theme_over(background)
+	theme = theme_over(background)
 
 
 ## Returns the theme for what is over [param colour], such as a card that keeps its own
 ## colours over every background.
-func _theme_over(colour: Color) -> Theme:
+func theme_over(colour: Color) -> Theme:
 	return ui_theme.build_theme(settings, _scheme_over(colour))
 
 

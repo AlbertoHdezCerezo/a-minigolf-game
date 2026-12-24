@@ -43,3 +43,16 @@ func test_asking_for_less_motion_is_announced() -> void:
 	_settings.reduces_motion = true
 
 	await assert_signal(_settings).is_emitted("changed")
+
+
+func test_a_keyboard_is_there_until_it_is_told_otherwise() -> void:
+	assert_bool(_settings.has_keyboard).is_true()
+
+
+func test_a_keyboard_gone_is_announced() -> void:
+	var changes: Array[bool] = []
+	_settings.changed.connect(func() -> void: changes.append(true))
+
+	_settings.has_keyboard = false
+
+	assert_int(changes.size()).is_equal(1)

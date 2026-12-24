@@ -1,0 +1,45 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://lib/ui/components/ui_thumbnail.gd" id="script"]
+[ext_resource type="Script" path="res://lib/drag_input/draggable_control.gd" id="press"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_icon_button.tscn" id="button"]
+[ext_resource type="Texture2D" path="res://lib/ui/components/icons/star.svg" id="star"]
+
+[node name="UiThumbnail" type="MarginContainer"]
+custom_minimum_size = Vector2(48, 48)
+theme_type_variation = &"UiPopup"
+script = ExtResource("script")
+has_padding = false
+
+[node name="Frame" type="MarginContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 3
+theme_override_constants/margin_top = 3
+theme_override_constants/margin_right = 3
+theme_override_constants/margin_bottom = 3
+
+[node name="Picture" type="TextureRect" parent="Frame"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Star" parent="." instance=ExtResource("button")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 8
+size_flags_vertical = 0
+kind = 2
+icon = ExtResource("star")
+size_step = 0
+
+[node name="Press" type="Node" parent="." node_paths=PackedStringArray("control")]
+unique_name_in_owner = true
+script = ExtResource("press")
+control = NodePath("..")
+priority = 1
+
+[node name="Press" parent="Star" index="2"]
+priority = 2

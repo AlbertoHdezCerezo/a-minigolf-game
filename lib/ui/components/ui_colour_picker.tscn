@@ -1,0 +1,118 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://lib/ui/components/ui_colour_picker.gd" id="script"]
+[ext_resource type="Script" path="res://lib/drag_input/draggable_control.gd" id="press"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_colour_swatch.tscn" id="swatch"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_text_field.tscn" id="field"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_slider.tscn" id="slider"]
+
+[node name="UiColourPicker" type="VBoxContainer"]
+theme_override_constants/separation = 4
+script = ExtResource("script")
+
+[node name="Head" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Swatch" parent="Head" instance=ExtResource("swatch")]
+unique_name_in_owner = true
+layout_mode = 2
+is_picked = true
+
+[node name="Label" type="Label" parent="Head"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+vertical_alignment = 1
+
+[node name="Code" parent="Head" instance=ExtResource("field")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 0)
+layout_mode = 2
+
+[node name="HueRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HueName" type="Label" parent="HueRow"]
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "Hue"
+vertical_alignment = 1
+
+[node name="Hue" parent="HueRow" instance=ExtResource("slider")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="HueValue" type="Label" parent="HueRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(28, 0)
+layout_mode = 2
+theme_type_variation = &"Caption"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="SaturationRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="SaturationName" type="Label" parent="SaturationRow"]
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "Saturation"
+vertical_alignment = 1
+
+[node name="Saturation" parent="SaturationRow" instance=ExtResource("slider")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="SaturationValue" type="Label" parent="SaturationRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(28, 0)
+layout_mode = 2
+theme_type_variation = &"Caption"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="LightRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="LightName" type="Label" parent="LightRow"]
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "Light"
+vertical_alignment = 1
+
+[node name="Light" parent="LightRow" instance=ExtResource("slider")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="LightValue" type="Label" parent="LightRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(28, 0)
+layout_mode = 2
+theme_type_variation = &"Caption"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="Palette" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Refusal" type="Timer" parent="."]
+unique_name_in_owner = true
+wait_time = 0.8
+one_shot = true
+
+[node name="Wiring" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("press")
+enabled = false

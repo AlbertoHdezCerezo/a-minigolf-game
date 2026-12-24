@@ -58,3 +58,14 @@ func test_each_step_of_the_durations_gives_its_time() -> void:
 		times.append(_scales.duration(step))
 
 	assert_array(times).is_equal([0.1, 0.2, 0.3])
+
+
+func test_each_step_of_the_control_scale_gives_its_height() -> void:
+	_scales.control_sm = 31
+	_scales.control_md = 32
+	_scales.control_lg = 33
+	var heights: Array[int] = []
+	for step: UiScalesConfig.ControlSize in UiScalesConfig.ControlSize.values():
+		heights.append(_scales.control_size(step))
+
+	assert_array(heights).is_equal([31, 32, 33])
