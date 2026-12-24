@@ -1,0 +1,42 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/level_editor_hud/tools/level_editor_tools.gd" id="script"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_choice.tscn" id="choice"]
+
+[node name="LevelEditorTools" type="HBoxContainer"]
+mouse_filter = 2
+alignment = 2
+script = ExtResource("script")
+
+[node name="OptionColumn" type="VBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Drop" type="Control" parent="OptionColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Options" type="VBoxContainer" parent="OptionColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+
+[node name="ToolColumn" type="VBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Heading" type="Label" parent="ToolColumn"]
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "Tools"
+horizontal_alignment = 1
+
+[node name="Choice" parent="ToolColumn" instance=ExtResource("choice")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+is_joined = false
+is_vertical = true
+gap = 10
