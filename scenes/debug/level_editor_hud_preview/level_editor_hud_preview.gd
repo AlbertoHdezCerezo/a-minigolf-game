@@ -1,7 +1,9 @@
 extends Control
 ## The level editor's HUD over a sky, filled with what a level would give it, to look at
 ## and to press. It keeps the layers the HUD shows, so they are added, named, picked,
-## moved and removed as the HUD asks; nothing else listens to it. Debug only.
+## moved and removed as the HUD asks; nothing else listens to it. The game stretches
+## its picture to the window, which blurs fine lines: while it is shown, this scene draws
+## the window at the screen's own scale, a whole number, as the editor will. Debug only.
 
 const CHOICE: PackedScene = preload("res://lib/ui/components/ui_choice.tscn")
 const ICONS: String = "res://scenes/core/level_editor_hud/icons/"
@@ -23,7 +25,25 @@ var _names: Array[String] = ["", "", ""]
 var _shut: Array[bool] = [true, false, false]
 var _picked: int = 1
 
+## How the window stretched its picture before the scene, to put back after it.
+var _mode_before: Window.ContentScaleMode
+var _factor_before: float = 1.0
+
 @onready var _hud: LevelEditorHud = %Hud
+
+
+func _enter_tree() -> void:
+	var window: Window = get_window()
+	_mode_before = window.content_scale_mode
+	_factor_before = window.content_scale_factor
+	window.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	window.content_scale_factor = maxf(roundf(DisplayServer.screen_get_scale()), 1.0)
+
+
+func _exit_tree() -> void:
+	var window: Window = get_window()
+	window.content_scale_mode = _mode_before
+	window.content_scale_factor = _factor_before
 
 
 func _ready() -> void:

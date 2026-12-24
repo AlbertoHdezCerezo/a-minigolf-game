@@ -35,3 +35,8 @@ func test_a_layer_asked_for_is_added_and_one_named_keeps_its_name() -> void:
 
 	assert_str(_hud.get_layers().get_row(0).title).is_equal("Roof")
 	assert_str(_hud.get_layers().get_row(3).title).is_equal("0")
+
+
+func test_while_it_is_shown_the_window_does_not_stretch_its_picture() -> void:
+	assert_int(get_window().content_scale_mode).is_equal(Window.CONTENT_SCALE_MODE_DISABLED)
+	assert_float(fmod(get_window().content_scale_factor, 1.0)).is_equal(0.0)
