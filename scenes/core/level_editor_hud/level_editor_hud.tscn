@@ -1,0 +1,69 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/level_editor_hud/level_editor_hud.gd" id="script"]
+[ext_resource type="Resource" path="res://resources/core/ui/editor/ui_editor_theme.tres" id="theme"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_chip.tscn" id="chip"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_icon_button.tscn" id="icon_button"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_tooltip.tscn" id="tooltip"]
+[ext_resource type="Texture2D" path="res://scenes/core/level_editor_hud/icons/undo.svg" id="undo"]
+[ext_resource type="Texture2D" path="res://scenes/core/level_editor_hud/icons/redo.svg" id="redo"]
+[ext_resource type="Texture2D" path="res://scenes/core/level_editor_hud/icons/save.svg" id="save"]
+[ext_resource type="Texture2D" path="res://scenes/core/level_editor_hud/icons/play.svg" id="play"]
+
+[node name="LevelEditorHud" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("script")
+ui_theme = ExtResource("theme")
+
+[node name="TopRight" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+grow_horizontal = 0
+mouse_filter = 2
+alignment = 2
+
+[node name="SaveState" parent="TopRight" instance=ExtResource("chip")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Undo" parent="TopRight" instance=ExtResource("icon_button")]
+unique_name_in_owner = true
+layout_mode = 2
+hint = "Undo"
+hint_key = "Ctrl Z"
+is_disabled = true
+icon = ExtResource("undo")
+
+[node name="Redo" parent="TopRight" instance=ExtResource("icon_button")]
+unique_name_in_owner = true
+layout_mode = 2
+hint = "Redo"
+hint_key = "Ctrl Shift Z"
+is_disabled = true
+icon = ExtResource("redo")
+
+[node name="Save" parent="TopRight" instance=ExtResource("icon_button")]
+unique_name_in_owner = true
+layout_mode = 2
+hint = "Save"
+hint_key = "Ctrl S"
+icon = ExtResource("save")
+
+[node name="Play" parent="TopRight" instance=ExtResource("icon_button")]
+unique_name_in_owner = true
+layout_mode = 2
+kind = 1
+hint = "Play the level"
+hint_key = "P"
+icon = ExtResource("play")
+
+[node name="Tooltip" parent="." instance=ExtResource("tooltip")]
+unique_name_in_owner = true
