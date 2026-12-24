@@ -1,6 +1,6 @@
 // The surface of the water, drawn over its bed and the reflection lying on it: it shows
 // what is behind it through a thin coat of the water's colour, bends it, and adds the band
-// along the shore and the rings of a splash.
+// along the shore, which laps, and the rings of a splash.
 //
 // A splash also lifts the surface itself: a swell that bobs where the thing fell in and a
 // low wave under each ring, lit on the side that faces the biome's light. Both die away
@@ -31,6 +31,13 @@ uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_l
 uniform float cover : hint_range(0.0, 1.0) = 0.285;
 // The width of the band along the shore, in tiles.
 uniform float band_width = 0.05;
+// The band laps: its width swings by this share, this fast, and one swing is this many
+// tiles long along the shore.
+uniform float lap_strength : hint_range(0.0, 1.0) = 0.35;
+uniform float lap_speed = 1.7;
+uniform float lap_length = 1.6;
+// How much wider the band gets where a wave of a splash reaches the shore, in tiles.
+uniform float band_surge = 0.07;
 // The water turns to its deep colour between these distances from the shore, in tiles,
 // by this much.
 uniform float deep_start = 0.2;
@@ -46,12 +53,13 @@ uniform float slices = 150.0;
 uniform float slide_distance = 0.0045;
 uniform float slide_speed = 1.0;
 // The rings of a splash (the material sets the first two, and Water reads them there to
-// know when a splash is over): how many seconds apart they start, how long one lasts, how fast
-// it grows (tiles at one second), its half width and how much thinner the next one is
+// know when a splash is over): how many seconds apart they start, how long one lasts, how far
+// it spreads at most (tiles) and how soon it slows down, its half width and how much thinner the next one is
 // (tiles), how wide and how strong its push is, and how near the shore it shows (tiles).
 uniform float ring_delay = 0.18;
 uniform float ring_life = 1.5;
-uniform float ring_speed = 1.0;
+uniform float ring_reach = 1.5;
+uniform float ring_slowing = 1.5;
 uniform float ring_width = 0.016;
 uniform float ring_thinning = 0.002;
 uniform float push_width = 0.09;
@@ -75,8 +83,9 @@ uniform float source_damping = 3.5;
 // other of the deep water's.
 uniform float wave_shade : hint_range(0.0, 1.0) = 0.5;
 
-// The splash: where it is (x, z of the hole) and how old, in seconds. No splash under 0.
-instance uniform vec3 splash = vec3(0.0, 0.0, -1.0);
+// The splash: where it is (x, z of the hole), how old, in seconds (no splash under 0), and
+// how strong: 1 is the splash the numbers above describe.
+instance uniform vec4 splash = vec4(0.0, 0.0, -1.0, 1.0);
 
 const int RINGS = 3;
 // How far apart the two places are where the slope of a wave is measured, in tiles.
@@ -127,6 +136,12 @@ float shore_distance(vec2 in_cell, float cell_shores) {
 	return distance_to_shore;
 }
 
+// How far a ring has spread at its age, in tiles: fast at first, then slower and slower,
+// never past its reach.
+float ring_radius(float age) {
+	return ring_reach * (1.0 - exp(-age * ring_slowing));
+}
+
 // How much of a ring is left at its age: it dies away, fast at first.
 float ring_fade(float age) {
 	float left = clamp(1.0 - age / ring_life, 0.0, 1.0);
@@ -143,11 +158,11 @@ float swell(float radius) {
 	for (int ring = 0; ring < RINGS; ring++) {
 		float age = splash.z - float(ring) * ring_delay;
 		if (age > 0.0) {
-			float off = radius - sqrt(age) * ring_speed;
+			float off = radius - ring_radius(age);
 			height += wave_height * exp(-off * off / (wave_width * wave_width)) * ring_fade(age);
 		}
 	}
-	return height;
+	return height * splash.w;
 }
 
 void vertex() {
@@ -176,14 +191,14 @@ void fragment() {
 		if (splash.z < 0.0 || age <= 0.0) {
 			continue;
 		}
-		float fade = ring_fade(age);
-		float off = radius - sqrt(age) * ring_speed;
+		float fade = ring_fade(age) * min(splash.w, 1.0);
+		float off = radius - ring_radius(age);
 		float half_width = ring_width - float(ring) * ring_thinning;
 		rings = max(rings, (1.0 - smoothstep(half_width * 0.5, half_width, abs(off))) * fade);
 		push += off / push_width * exp(-off * off / (push_width * push_width)) * fade;
 	}
 	float calm = ripples * smoothstep(0.0, calm_distance, shore);
-	vec2 pushed = radius > 0.0001 ? from_splash / radius * push * push_strength * calm : vec2(0.0);
+	vec2 pushed = radius > 0.0001 ? from_splash / radius * push * push_strength * splash.w * calm : vec2(0.0);
 	vec2 shift = east_on_screen * pushed.x + south_on_screen * pushed.y;
 	float slice = floor(SCREEN_UV.y * slices);
 	float time = TIME * slide_speed;
@@ -193,13 +208,18 @@ void fragment() {
 
 	float deep = smoothstep(deep_start, deep_end, far_shore) * deep_strength;
 	vec3 color = mix(water_color.rgb, water_deep_color.rgb, deep);
+	// The band breathes along the shore, and a wave that reaches it washes further in.
+	float here = swell(radius);
+	float lap = sin(TIME * lap_speed + (place.x + place.y) / tile_size * TAU / lap_length);
+	float washed = sqrt(clamp(here / wave_height, 0.0, 4.0)) * band_surge * ripples;
+	float width = band_width * (1.0 + lap * lap_strength * ripples) + washed;
 	float edge = fwidth(shore);
-	float band = 1.0 - smoothstep(band_width - edge, band_width + edge, shore);
+	float band = 1.0 - smoothstep(width - edge, width + edge, shore);
 	color = mix(color, water_foam_color.rgb, band);
 	vec3 result = mix(behind, color, max(cover, band));
 	// A wave is lit where it climbs away from the light, and dark on its other side.
 	float towards_light = swell(length(from_splash + ambient_light_direction * SLOPE_STEP));
-	float lit = (swell(radius) - towards_light) / SLOPE_STEP * calm * wave_shade;
+	float lit = (here - towards_light) / SLOPE_STEP * calm * wave_shade;
 	result = mix(result, water_foam_color.rgb, clamp(lit, 0.0, 1.0));
 	result = mix(result, water_deep_color.rgb, clamp(-lit, 0.0, 1.0));
 	float shown_rings = rings * smoothstep(ring_shore_start, ring_shore_end, shore);

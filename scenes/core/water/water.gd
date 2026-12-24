@@ -25,7 +25,15 @@ const _RINGS: int = 3
 ## is not where its own box says.
 const _REFLECTION_CULL_MARGIN: float = 16384.0
 ## The splash the surface shows when there is none.
-const _NO_SPLASH: Vector3 = Vector3(0.0, 0.0, -1.0)
+const _NO_SPLASH: Vector4 = Vector4(0.0, 0.0, -1.0, 1.0)
+
+## How fast something must fall into the water for a splash of strength 1. A splash is as
+## strong as the fall is fast, between the two strengths below.
+@export_range(0.1, 10.0, 0.01, "suffix:m/s") var full_splash_speed: float = 1.0
+## The weakest splash: what slips into the water still stirs it.
+@export_range(0.0, 1.0, 0.01) var min_splash_strength: float = 0.35
+## The strongest splash, however fast the fall.
+@export_range(1.0, 5.0, 0.01) var max_splash_strength: float = 2.2
 
 ## The water's cells as one flat mesh, with what the surface's shader reads from each.
 var mesh: ArrayMesh
@@ -44,6 +52,7 @@ var cells_region: Rect2
 var _rings_time: float = 0.0
 var _splash_age: float = 0.0
 var _splash_place: Vector2
+var _splash_strength: float = 1.0
 
 @onready var _bed: MeshInstance3D = %Bed
 @onready var _surface: MeshInstance3D = %Surface
@@ -80,7 +89,7 @@ func _process(delta: float) -> void:
 		set_process(false)
 		return
 	_surface.set_instance_shader_parameter(
-		_SPLASH, Vector3(_splash_place.x, _splash_place.y, _splash_age)
+		_SPLASH, Vector4(_splash_place.x, _splash_place.y, _splash_age, _splash_strength)
 	)
 
 
@@ -89,13 +98,21 @@ func height() -> float:
 	return mesh.get_aabb().position.y if mesh != null else 0.0
 
 
-## Splashes at [param place] of the world: rings on the surface, a column and a few drops.
-func splash_at(place: Vector3) -> void:
+## How strong the splash of something that falls in at [param fall_speed] is: 1 at
+## [member full_splash_speed], and in proportion to the speed around it.
+func splash_strength(fall_speed: float) -> float:
+	return clampf(absf(fall_speed) / full_splash_speed, min_splash_strength, max_splash_strength)
+
+
+## Splashes at [param place] of the world, as strongly as [param strength] says: rings
+## and a swell on the surface, a column and a few drops.
+func splash_at(place: Vector3, strength: float = 1.0) -> void:
 	var local: Vector3 = to_local(place)
 	_splash_place = Vector2(local.x, local.z)
+	_splash_strength = strength
 	_splash_age = 0.0
 	set_process(true)
-	_splash.play_at(Vector3(local.x, height(), local.z))
+	_splash.play_at(Vector3(local.x, height(), local.z), strength)
 
 
 ## The hole drawn again for the reflection: each of its meshes with the reflection's
@@ -127,5 +144,6 @@ func _on_sensor_body_entered(body: Node3D) -> void:
 	var ball: Ball = body as Ball
 	if ball == null:
 		return
-	splash_at(ball.global_position)
+	# Only how fast it dives counts: a ball that skims in fast barely stirs the water.
+	splash_at(ball.global_position, splash_strength(ball.linear_velocity.y))
 	ball_fell_in.emit(ball)
