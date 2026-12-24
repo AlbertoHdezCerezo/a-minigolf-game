@@ -42,8 +42,11 @@ extends UiPressable
 @onready var _key: UiKeyHint = %Key
 
 
-## Puts [param control] in front of its icon and its words: a sample, a picture.
+## Puts [param control] in front of its icon and its words: a sample, a picture. It sits
+## at the left, and the words take the middle of the room that is left.
 func add_leading(control: Control) -> void:
+	_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var content: Node = _icon.get_parent()
 	content.add_child(control)
 	content.move_child(control, 0)

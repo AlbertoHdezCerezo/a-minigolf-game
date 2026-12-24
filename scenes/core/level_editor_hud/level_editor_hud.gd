@@ -2,7 +2,7 @@ class_name LevelEditorHud
 extends UiRoot
 ## What the level editor draws over its view, and the root of its UI: controls of the UI
 ## library over the sky, in the dense theme of the tools, with no panel behind them. At
-## the top left it has the biome and the layers, at the top the level's name, at the top
+## the top left it has the biome, at the left the layers, at the top the level's name, at the top
 ## right whether the level is saved with undo, redo, save and play, at the right the
 ## tools, and at the bottom left how the level is looked at. It shows what it is told
 ## and asks for what the person presses; whoever owns it decides what to do, and listens
@@ -20,10 +20,6 @@ signal save_requested
 signal play_requested
 ## The person picked the biome at [param index].
 signal biome_picked(index: int)
-## The person asked to change the picked biome.
-signal biome_edit_requested
-## The person asked for a new biome.
-signal biome_new_requested
 
 ## What the save state says of a level with no change to save, and of one with some.
 const SAVED: String = "Saved"
@@ -69,12 +65,11 @@ const JOIN: String = " · "
 		_show()
 
 @onready var _top_left: VBoxContainer = %TopLeft
+@onready var _left: VBoxContainer = %Left
 @onready var _top: HBoxContainer = %Top
 @onready var _right: HBoxContainer = %Right
 @onready var _bottom_left: VBoxContainer = %BottomLeft
 @onready var _biome: UiSelect = %Biome
-@onready var _biome_edit: UiIconButton = %BiomeEdit
-@onready var _biome_new: UiIconButton = %BiomeNew
 @onready var _top_right: HBoxContainer = %TopRight
 @onready var _save_state: UiChip = %SaveState
 @onready var _undo: UiIconButton = %Undo
@@ -97,8 +92,6 @@ func _ready() -> void:
 	_save.pressed.connect(save_requested.emit)
 	_play.pressed.connect(play_requested.emit)
 	_biome.picked.connect(_on_biome_picked)
-	_biome_edit.pressed.connect(biome_edit_requested.emit)
-	_biome_new.pressed.connect(biome_new_requested.emit)
 	UiTooltip.connect_all_in(self, _tooltip)
 	get_tree().node_added.connect(_on_tree_node_added)
 	_show()
@@ -109,7 +102,7 @@ func get_level_name() -> LevelEditorName:
 	return %LevelName
 
 
-## Returns the layers at the top left.
+## Returns the layers at the left.
 func get_layers() -> LevelEditorLayerStack:
 	return %Layers
 
@@ -132,9 +125,10 @@ func _place() -> void:
 	var scales: UiScalesConfig = ui_theme.scales
 	var side: float = scales.space_xl
 	var top: float = scales.space_lg
-	for place: BoxContainer in [_top_left, _top, _top_right, _right, _bottom_left]:
+	for place: BoxContainer in [_top_left, _left, _top, _top_right, _right, _bottom_left]:
 		place.add_theme_constant_override(&"separation", scales.space_md)
 	_set_offsets(_top_left, side, top)
+	_set_offsets(_left, side, 0.0)
 	_set_offsets(_top, 0.0, top)
 	_set_offsets(_top_right, -side, top)
 	_set_offsets(_right, -side, 0.0)
@@ -161,7 +155,6 @@ func _show() -> void:
 	if _biome.swatches != biome_skies:
 		_biome.swatches = biome_skies
 	_biome.picked_index = picked_biome
-	_biome_edit.is_disabled = biomes.is_empty()
 
 
 ## Has the tip name a control that comes later: a layer's row, a tool, its options.

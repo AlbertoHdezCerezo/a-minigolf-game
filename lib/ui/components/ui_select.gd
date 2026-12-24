@@ -5,7 +5,7 @@ extends UiButton
 ## stack of pills, inside the screen: the picked one filled with the ink. A press outside
 ## it, or Esc, closes it and picks nothing. An option picked from code is shown and says
 ## nothing. Given a gradient for each option, it shows a round sample of it in front of
-## the option's words. ARC-21, ARC-11, PLAT-11.
+## the option's words, at the left, with the words in the middle. ARC-21, ARC-11, PLAT-11.
 
 ## The player picked another option.
 signal picked(index: int)
@@ -118,6 +118,9 @@ func _show() -> void:
 	for swatch: UiGradientSwatch in _pill_swatches:
 		_fit_swatch(swatch)
 	_swatch.visible = _has_picked() and picked_index < swatches.size()
+	_label.horizontal_alignment = (
+		HORIZONTAL_ALIGNMENT_CENTER if _swatch.visible else HORIZONTAL_ALIGNMENT_LEFT
+	)
 	if _swatch.visible:
 		_swatch.gradient = swatches[picked_index]
 	for index: int in _pills.size():

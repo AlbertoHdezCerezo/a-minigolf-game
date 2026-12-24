@@ -132,22 +132,12 @@ func test_a_biome_picked_in_the_list_is_said() -> void:
 	assert_int(_hud.picked_biome).is_equal(1)
 
 
-func test_the_buttons_by_the_biome_ask_to_edit_it_and_for_a_new_one() -> void:
-	assert_bool((_hud.get_node("%BiomeEdit") as UiIconButton).is_disabled).is_true()
-	_hud.biomes = PackedStringArray(["Meadow"])
-	_hud.biome_edit_requested.connect(_asked.append.bind(&"edit"))
-	_hud.biome_new_requested.connect(_asked.append.bind(&"new"))
-
-	_tap(&"BiomeEdit")
-	_tap(&"BiomeNew")
-
-	assert_array(_asked).is_equal([&"edit", &"new"])
-
-
 func test_its_parts_are_at_their_sides_of_the_screen() -> void:
 	var middle: Vector2 = _hud.get_global_rect().get_center()
 
 	assert_float(_hud.get_layers().get_global_rect().end.x).is_less(middle.x)
+	var layers_middle: float = _hud.get_layers().get_global_rect().get_center().y
+	assert_float(layers_middle).is_equal_approx(middle.y, 2.0)
 	assert_float(_hud.get_tools().get_global_rect().position.x).is_greater(middle.x)
 	assert_float(_hud.get_view_controls().get_global_rect().position.y).is_greater(middle.y)
 	var name_middle: float = _hud.get_level_name().get_global_rect().get_center().x

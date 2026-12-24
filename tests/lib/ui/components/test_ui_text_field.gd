@@ -120,3 +120,17 @@ func _line() -> LineEdit:
 func _type(text: String) -> void:
 	_line().text = text
 	_line().text_changed.emit(text)
+
+
+func test_the_line_of_the_focus_shows_with_the_focus_and_goes_without_it() -> void:
+	assert_float(_field.get_focus_shown()).is_equal(0.0)
+
+	_field.start_typing()
+	assert_float(_field.get_focus_shown()).is_equal(1.0)
+
+	_line().release_focus()
+	assert_float(_field.get_focus_shown()).is_equal(0.0)
+
+
+func test_the_line_has_no_box_with_the_focus() -> void:
+	assert_object(_line().get_theme_stylebox(&"focus")).is_instanceof(StyleBoxEmpty)
