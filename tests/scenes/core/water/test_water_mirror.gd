@@ -116,6 +116,18 @@ func test_what_sinks_dives_on_the_way_it_was_moving() -> void:
 	assert_float(place.z).is_equal_approx(0.0, TOLERANCE)
 
 
+func test_what_sinks_slides_further_than_it_dives() -> void:
+	var sunk: MeshInstance3D = _water.get_node("%Sunk")
+	_water.sink_speed = 0.0
+
+	_water.sink_at(Vector3(0.0, HEIGHT, 0.0), 0.02, Vector3(1.0, -1.0, 0.0))
+	for frame: int in 10:
+		await get_tree().process_frame
+
+	var place: Vector3 = sunk.get_instance_shader_parameter(&"moved")
+	assert_float(place.x).is_greater(HEIGHT - place.y)
+
+
 func test_what_sinks_is_gone_when_it_is_too_deep_to_be_seen() -> void:
 	var sunk: MeshInstance3D = _water.get_node("%Sunk")
 

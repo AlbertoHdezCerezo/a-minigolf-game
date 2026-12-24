@@ -47,8 +47,12 @@ const _NO_SPLASH: Vector4 = Vector4(0.0, 0.0, -1.0, 1.0)
 ## the way: slower, the splash leans in proportion.
 @export_range(0.1, 10.0, 0.01, "suffix:m/s") var full_lean_speed: float = 1.5
 
-## How fast the water slows what dives into it: the higher, the shorter the dive.
+## How fast the water slows what dives into it on its way down: the higher, the shorter
+## the dive.
 @export_range(0.0, 60.0, 0.1) var sink_drag: float = 30.0
+## How fast the water slows it on its way over the hole: the lower, the further it slides
+## on the way it was rolling.
+@export_range(0.0, 60.0, 0.1) var sink_slide_drag: float = 6.0
 ## How fast a thing goes on sinking once the water has slowed it.
 @export_range(0.0, 1.0, 0.005, "suffix:m/s") var sink_speed: float = 0.25
 
@@ -214,8 +218,10 @@ func _aim_the_mirror() -> void:
 ## Moves what sank on its way: the water slows it down to its sinking, and it is gone when
 ## it is too deep to be seen.
 func _sink(delta: float) -> void:
-	var sinking: Vector3 = Vector3.DOWN * sink_speed
-	_sunk_velocity = sinking + (_sunk_velocity - sinking) * exp(-sink_drag * delta)
+	var slide: float = exp(-sink_slide_drag * delta)
+	_sunk_velocity.x *= slide
+	_sunk_velocity.z *= slide
+	_sunk_velocity.y = -sink_speed + (_sunk_velocity.y + sink_speed) * exp(-sink_drag * delta)
 	_sunk_place += _sunk_velocity * delta
 	_sunk.set_instance_shader_parameter(_MOVED, _sunk_place)
 	if height() - _sunk_place.y - _sunk_radius > _clear_depth:
