@@ -1325,11 +1325,11 @@ Feedback (BallFeedback)
 
 #### ARC-19 · Level game HUD
 
-The pill with the shots and the time (HUD-01), the zoom beside it (HUD-02) and the help button with its gesture guide (HUD-03). `LevelGameHud` is a `Control` on a `CanvasLayer` of the level game loop. It shows what it is told and knows nothing about the rules.
+The pill with the shots and the time (HUD-01), the zoom beside it (HUD-02) and the help button with its gesture guide (HUD-03). `LevelGameHud` is a `UiRoot` (ARC-20) on a `CanvasLayer` of the level game loop, so what is under it is drawn with the UI theme, over the sky of the level. It holds the player's settings, at their defaults until the game has a settings screen, and sets less motion from the device's own setting. It shows what it is told and knows nothing about the rules.
 
 ```gdscript
 class_name LevelGameHud
-extends Control
+extends UiRoot
 ## The HUD of a level being played: a small glass pill with the shots and the time.
 
 func show_shots(shots: int) -> void
@@ -1348,13 +1348,13 @@ func place_in(safe_area: Rect2) -> void
 - **Place.** The HUD asks `DeviceScreen` for the safe area and puts the pill in its corner, again when the window changes (PLAT-07).
 - **Digits.** `RollingText` (in `utils/nodes/`) shows a text as one `RollingTextCell` per character, and only the characters that change slide. Every digit takes the width of the widest one, so the pill does not shake as the time runs.
 - **Zoom.** A second, small pill right of the first, in no container of the pill's, so the pill keeps its size: its own glass (the same shader, with its own copy of the screen behind it), an icon and a `RollingText`, which is never animated here and gives the digits their even width. It shows the zoom the view is heading for, rounded to `LevelGameHudConfig.zoom_step` (`zoom_percent`), and fades in and out over `zoom_fade_time` (HUD-02). The glass draws what is behind it whatever its node is tinted with, so the fade also sets the shader's `opacity`. Faded out, it is hidden, so nothing is copied for it, and it keeps its last number, so it never counts down to 100% on its way out.
-- **Guide.** `GestureGuide` is a part of the HUD with a folder of its own, `gesture_guide/`: the help button, the card and one `GestureGuideRow` for each gesture (HUD-03). The HUD gives it its config and its ink, as the shot HUD does with its parts, and puts it in the top right corner of the safe area.
-  - **Presses.** The button holds a `DraggableControl` (ARC-11). The loop hands it its controller's router, so a press on the button is a drag the button wins over the shot and the turn, and the button goes quiet when the loop loses the focus. The guide opens or closes when that drag ends with the finger still on the button.
-  - **Reveal.** One value, from 0 to 1, moves everything: the card's way in from the right edge of the screen, and the turn of the question mark into the cross. A second value lights the button: the control passes the pointer's events on, so it knows when it is hovered and the router still gets the press. Away, the card is hidden, so nothing is copied for its glass and its pictures stop.
-  - **Glass.** The button's glass is the pill's. The card's is the same shader with a `corner_radius`, a black tint and a white rim. One copy of the screen serves the two.
+- **Guide.** `GestureGuide` is a part of the HUD with a folder of its own, `gesture_guide/`: the help button, the card and one `GestureGuideRow` for each gesture (HUD-03). It is built from the UI's components (ARC-21). The HUD gives it its config, and puts it in the top right corner of the safe area.
+  - **Presses.** The button is a `UiIconButton`, which holds a `DraggableControl` (ARC-11). The loop hands it its controller's router, so a press on the button is a drag the button wins over the shot and the turn, and the button goes quiet when the loop loses the focus. The guide opens or closes when the button says `pressed`, and asks it to turn its question mark into a cross, or back.
+  - **Reveal.** One value, from 0 to 1, is the card's way in from the right edge of the screen, in the time the theme gives. Away, the card is hidden, so nothing is copied for its glass and its pictures stop.
+  - **Card.** The card is a `UiPanel` of the card surface with a `UiDividedList` of rows in it, and it and the button are given the glass as their material. One `UiBackdrop` serves the two. The card is dark over every sky, so the HUD gives its rows the theme for the card's own colour, and they stay light over a light sky.
   - **Pictures.** Each picture is one quad whose shader draws its gesture at a `phase` of its loop, from 0 to 1, with shapes worked out from distances, so it is sharp on any screen. What the four share (the hand, lines, rings) is in `gesture_icon.gdshaderinc`. The guide moves the phase of every row while the card shows.
 - **Font.** Jost Light, in `assets/fonts/`, under the Open Font License (PLAT-09).
-- **Tuned live.** Inks, glass, margins, the slide time and the guide's sizes, colours and times are in `LevelGameHudConfig` (ARC-03).
+- **Tuned live.** The pill's inks and glass, margins, the slide time, and the guide's gap and loop time are in `LevelGameHudConfig` (ARC-03); the guide's look is the UI theme's.
 
 #### ARC-20 · UI theme
 
@@ -1442,7 +1442,7 @@ theme_type_variation = &"UiCard"
 material = ui_glass.tres
 ```
 
-The level game HUD and its gesture guide (ARC-19) were built before these and still draw their glass by hand.
+The gesture guide of the level game HUD is built from these (ARC-19); its pill and its zoom were built before them and still draw their glass by hand.
 
 ### 4.3 · Conventions and quality
 
