@@ -70,7 +70,7 @@ func test_the_copy_grows_with_the_blur() -> void:
 func test_the_screen_is_copied_around_the_zoom_once_it_shows() -> void:
 	var zoom_glass: Control = _hud.get_node("%ZoomGlass")
 	var zoom_behind: BackBufferCopy = _hud.get_node("%ZoomBehind")
-	var reach: float = pow(2.0, _config.blur) * LevelGameHud.BLUR_REACH
+	var reach: float = _config.get_blur_reach()
 	_config.zoom_fade_time = 0.0
 	_hud.place_in(WITH_INSETS)
 
@@ -88,7 +88,7 @@ func test_the_screen_is_copied_around_the_zoom_once_it_shows() -> void:
 
 ## Returns the glass and what the blur reads around it, in the viewport's pixels.
 func _around_the_glass() -> Rect2:
-	var reach: float = pow(2.0, _config.blur) * LevelGameHud.BLUR_REACH
+	var reach: float = _config.get_blur_reach()
 	return _glass.get_global_rect().grow(reach)
 
 

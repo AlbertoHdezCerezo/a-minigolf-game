@@ -2,12 +2,12 @@ class_name LevelGameLoop
 extends Loop
 ## The game's flow while a level is played: it starts with the ball on the tee, puts it back
 ## there when its controller asks or when it is lost, and ends when the ball is holed. Its
-## controller's router feeds the drags of the level, and its pinches zoom the level's view,
-## which the HUD shows. It tells a LevelGameState what the ball, the cup and the level
-## report, and acts when the status changes. A ball that comes to rest ready for a shot shows
-## its ready pulse. It feeds the state the time that goes by, and its HUD shows the state's
-## shots and time. FLOW-01, FLOW-02, FLOW-03, FLOW-04, FLOW-05, HUD-01, HUD-02, SCN-08,
-## BALL-09, ARC-14.
+## controller's router feeds the drags of the level and of the HUD's help button, and its
+## pinches zoom the level's view, which the HUD shows. It tells a LevelGameState what the
+## ball, the cup and the level report, and acts when the status changes. A ball that comes to
+## rest ready for a shot shows its ready pulse. It feeds the state the time that goes by, and
+## its HUD shows the state's shots and time. FLOW-01, FLOW-02, FLOW-03, FLOW-04, FLOW-05,
+## HUD-01, HUD-02, HUD-03, SCN-08, BALL-09, ARC-14.
 
 ## The hole's status became `status`: each change is sent once.
 signal status_changed(status: LevelGameState.Status)
@@ -40,6 +40,7 @@ func _ready() -> void:
 		_hud.use_ink_for(_level.biome.sky.top_color)
 	_controller.reset_requested.connect(reset)
 	Draggable.connect_all_in(_level, _controller.drag_input_router)
+	Draggable.connect_all_in(_hud, _controller.drag_input_router)
 	_controller.pinch_detector.pinched.connect(_level.camera_rig.zoom_by)
 	_controller.pinch_detector.pinch_ended.connect(_level.camera_rig.settle_zoom)
 	_level.camera_rig.zoom_changed.connect(_hud.show_zoom)
