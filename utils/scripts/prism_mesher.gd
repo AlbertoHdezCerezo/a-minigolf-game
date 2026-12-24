@@ -12,8 +12,11 @@ extends RefCounted
 ##
 ## Tops are kept whole. A side that stands on a grid line (along X or along Z) loses the part
 ## another block's side covers from the other direction: two blocks of the same height share
-## no face, and a higher block shows only what rises above its neighbour. Sides at other
-## angles are kept whole. Bottoms are never made: nothing looks at a block from below.
+## no face, and a higher block shows only what rises above its neighbour. A cover that touches
+## no edge of a side (a small block against the middle of a large face) hides nothing: the
+## side stays whole. Sides at other angles are kept whole. Tops are expected flat: four
+## corners off one plane are split along whichever diagonal the triangulation picks. Bottoms
+## are never made: nothing looks at a block from below.
 ## Triangles come out as three corners each, clockwise seen from outside, which is the side
 ## Godot draws; [method normals] gives the matching flat normals.
 
@@ -96,7 +99,7 @@ func triangles(tag: StringName) -> PackedVector3Array:
 
 
 ## Adds a triangle of its own to [param tag], wound so that it is drawn from the side
-## [param outward] points to. For the shapes that are no prism: a rim, a pocket.
+## [param outward] points to. For the shapes that are no prism.
 func add_triangle(
 	tag: StringName, first: Vector3, second: Vector3, third: Vector3, outward: Vector3
 ) -> void:
@@ -141,6 +144,8 @@ func _add_side(
 	side.place = from.y if is_along_x else from.x
 	var start: float = from.x if is_along_x else from.y
 	var end: float = to.x if is_along_x else to.y
+	side.from = minf(start, end)
+	side.to = maxf(start, end)
 	side.shape = PackedVector2Array(
 		[
 			Vector2(start, from_heights.x),
@@ -160,14 +165,39 @@ func _clip_sides() -> void:
 	_is_clipped = true
 	_clipped.clear()
 	for line: Vector2i in _sides:
-		var sides: Array = _sides[line]
+		var sides: Array[_Side] = []
+		sides.assign(_sides[line])
+		# In the order they start, a side meets only its neighbours in the list: the ones
+		# after it that start before it ends, and the ones before it within the longest side.
+		sides.sort_custom(_starts_before)
+		var longest: float = 0.0
 		for side: _Side in sides:
+			longest = maxf(longest, side.to - side.from)
+		for index: int in sides.size():
+			var side: _Side = sides[index]
 			var pieces: Array[PackedVector2Array] = [side.shape]
-			for other: _Side in sides:
-				if other.outward.dot(side.outward) < 0.0 and other.overlaps(side):
-					pieces = _cut(pieces, other.shape)
+			var other: int = index + 1
+			while other < sides.size() and sides[other].from < side.to - _SNAP:
+				pieces = _cut_if_facing(pieces, side, sides[other])
+				other += 1
+			other = index - 1
+			while other >= 0 and sides[other].from > side.from - longest - _SNAP:
+				pieces = _cut_if_facing(pieces, side, sides[other])
+				other -= 1
 			for piece: PackedVector2Array in pieces:
 				_add_piece(side, piece)
+
+
+func _starts_before(first: _Side, second: _Side) -> bool:
+	return first.from < second.from
+
+
+func _cut_if_facing(
+	pieces: Array[PackedVector2Array], side: _Side, other: _Side
+) -> Array[PackedVector2Array]:
+	if other.outward.dot(side.outward) < 0.0 and other.overlaps(side):
+		return _cut(pieces, other.shape)
+	return pieces
 
 
 func _cut(
@@ -226,14 +256,13 @@ class _Side:
 	var place: float
 	## The side seen flat: x is the place along the line, y the height.
 	var shape: PackedVector2Array
+	## Where the side starts and ends along the line.
+	var from: float
+	var to: float
 
 	## Whether [param other] reaches along the line somewhere this side does.
 	func overlaps(other: _Side) -> bool:
-		var from: float = minf(shape[0].x, shape[1].x)
-		var to: float = maxf(shape[0].x, shape[1].x)
-		var other_from: float = minf(other.shape[0].x, other.shape[1].x)
-		var other_to: float = maxf(other.shape[0].x, other.shape[1].x)
-		return from < other_to - _SNAP and other_from < to - _SNAP
+		return from < other.to - _SNAP and other.from < to - _SNAP
 
 	## A point of [member shape] back in the world.
 	func in_space(point: Vector2) -> Vector3:

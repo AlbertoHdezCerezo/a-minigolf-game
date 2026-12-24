@@ -18,8 +18,47 @@ func test_no_bottom_is_made() -> void:
 	var mesher := PrismMesher.new()
 	_add_block(mesher, Vector2.ZERO, 1.0)
 
-	for corner: Vector3 in mesher.triangles(&"top"):
-		assert_float(corner.y).is_equal_approx(1.0, TOLERANCE)
+	for tag: StringName in [&"top", &"side"]:
+		for normal: Vector3 in PrismMesher.normals(mesher.triangles(tag)):
+			assert_float(normal.y).is_greater_equal(-TOLERANCE)
+
+
+func test_blocks_side_by_side_along_the_other_axis_share_no_face() -> void:
+	var mesher := PrismMesher.new()
+	_add_block(mesher, Vector2.ZERO, 1.0)
+	_add_block(mesher, Vector2(0, 1), 2.0)
+
+	assert_float(_area(mesher.triangles(&"side"))).is_equal_approx(3.0 + 6.0 + 1.0, TOLERANCE)
+
+
+func test_a_small_block_against_the_middle_of_a_large_face_hides_nothing_of_it() -> void:
+	var mesher := PrismMesher.new()
+	var wall := PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 3), Vector2(0, 3)])
+	mesher.add_prism(
+		wall, PackedFloat64Array([3, 3, 3, 3]), PackedFloat64Array([0, 0, 0, 0]), &"top", &"wall"
+	)
+	mesher.add_prism(
+		_square_at(Vector2(1, 1)),
+		PackedFloat64Array([2, 2, 2, 2]),
+		PackedFloat64Array([1, 1, 1, 1]),
+		&"top",
+		&"side"
+	)
+
+	# The wall keeps its whole face (9), though the small block covers 1 of it.
+	assert_float(_area(mesher.triangles(&"wall"))).is_equal_approx(9.0 + 9.0 + 3.0 + 3.0, TOLERANCE)
+	assert_float(_area(mesher.triangles(&"side"))).is_equal_approx(3.0, TOLERANCE)
+
+
+func test_a_long_row_of_blocks_keeps_only_its_outside() -> void:
+	var mesher := PrismMesher.new()
+	for index: int in 40:
+		_add_block(mesher, Vector2(index, 0), 1.0)
+	_add_block(mesher, Vector2(0, 1), 1.0)
+	_add_block(mesher, Vector2(39, 1), 1.0)
+
+	# The row: 40 north, 38 south, 2 ends. Each block behind: 3 sides.
+	assert_float(_area(mesher.triangles(&"side"))).is_equal_approx(80.0 + 6.0, TOLERANCE)
 
 
 func test_two_blocks_of_one_height_share_no_face() -> void:
