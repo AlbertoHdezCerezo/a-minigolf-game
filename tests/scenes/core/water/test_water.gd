@@ -68,11 +68,10 @@ func test_the_water_splashes_where_the_ball_fell_in() -> void:
 
 	await _until_it_falls_in()
 
-	var splash: WaterSplash = _water.get_node("%Splash")
-	assert_bool(splash.is_showing()).is_true()
-	assert_float(splash.position.x).is_equal_approx(TILE * 0.5, TOLERANCE)
-	assert_float(splash.position.y).is_equal_approx(HEIGHT, TOLERANCE)
-	assert_float(splash.position.z).is_equal_approx(0.02, TOLERANCE)
+	var splash: Vector4 = _splash_on_the_surface()
+	assert_float(splash.x).is_equal_approx(TILE * 0.5, TOLERANCE)
+	assert_float(splash.y).is_equal_approx(0.02, TOLERANCE)
+	assert_float(splash.z).is_greater_equal(0.0)
 
 
 func test_a_splash_is_as_strong_as_the_thing_is_fast() -> void:
@@ -113,9 +112,7 @@ func test_a_ball_beside_the_water_is_not_in_it() -> void:
 
 
 func test_no_splash_shows_before_anything_falls_in() -> void:
-	var splash: WaterSplash = _water.get_node("%Splash")
-
-	assert_bool(splash.is_showing()).is_false()
+	assert_float(_splash_on_the_surface().z).is_less(0.0)
 
 
 func _drop_a_ball(place: Vector3) -> Ball:
@@ -131,3 +128,10 @@ func _until_it_falls_in() -> void:
 		if not _falls.is_empty():
 			return
 		await get_tree().physics_frame
+
+
+## The splash the surface draws: where (x, z), how old (under 0 for none) and how strong.
+func _splash_on_the_surface() -> Vector4:
+	var surface: MeshInstance3D = _water.get_node("%Surface")
+	var splash: Vector4 = surface.get_instance_shader_parameter(&"splash")
+	return splash

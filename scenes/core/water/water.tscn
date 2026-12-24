@@ -3,7 +3,6 @@
 [ext_resource type="Script" path="res://scenes/core/water/water.gd" id="1_script"]
 [ext_resource type="Material" path="res://scenes/core/water/water_bed.tres" id="2_bed"]
 [ext_resource type="Material" path="res://scenes/core/water/water_surface.tres" id="3_surface"]
-[ext_resource type="PackedScene" path="res://scenes/core/water/water_splash.tscn" id="4_splash"]
 
 [node name="Water" type="Node3D"]
 script = ExtResource("1_script")
@@ -26,6 +25,3 @@ unique_name_in_owner = true
 collision_layer = 0
 collision_mask = 4
 monitorable = false
-
-[node name="Splash" parent="." instance=ExtResource("4_splash")]
-unique_name_in_owner = true

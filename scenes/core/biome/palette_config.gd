@@ -47,7 +47,7 @@ extends EditableConfig
 @export var water_color: Color = Color("#5E9FA6")
 ## What the water turns to far from its shore.
 @export var water_deep_color: Color = Color("#3B6E8C")
-## The band where the water meets its shore, the rings of a splash and its drops.
+## The band where the water meets its shore, and the rings of a splash.
 @export var water_foam_color: Color = Color("#EAF2DC")
 ## The shape the blocks beside the water throw on it: their reflection, in one flat colour.
 @export var water_reflection_color: Color = Color("#34617B")

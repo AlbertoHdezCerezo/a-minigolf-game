@@ -5,7 +5,7 @@
 // A splash also lifts the surface itself: a swell that bobs where the thing fell in and a
 // low wave under each ring, lit on the side that faces the biome's light. Both die away
 // with the splash, and with them the rings. What fell in moving sideways throws its waves
-// ahead of it: they run further and stand higher that way, and less behind.
+// ahead of it: they run further and stand higher that way, and stay as they are behind.
 //
 // The bend is a shift in what it reads from the screen: thin level slices of the screen
 // slide left and right, and the rings of a splash push what they pass outwards. Near the
@@ -85,7 +85,7 @@ uniform float source_damping = 3.5;
 uniform float wave_shade : hint_range(0.0, 1.0) = 0.5;
 
 // How much further a wave runs ahead of a splash that leans all the way, and how much
-// higher it stands there; behind, as much less.
+// higher it stands there; behind, it is the wave of a splash that does not lean.
 uniform float heading_reach : hint_range(0.0, 0.9) = 0.45;
 uniform float heading_height : hint_range(0.0, 1.0) = 0.6;
 
@@ -159,14 +159,20 @@ float ring_fade(float age) {
 }
 
 // How much the splash leans towards a place: 1 straight ahead of a splash that leans all
-// the way, -1 straight behind it, 0 beside it or round one that does not lean.
+// the way, 0 beside it, behind it or round one that does not lean. It grows smoothly from
+// the sides, so the wave keeps one round line.
 float ahead(vec2 from_splash) {
 	float away = length(from_splash);
-	return away > 0.0001 ? dot(from_splash / away, splash_heading) : 0.0;
+	float lean = length(splash_heading);
+	if (away < 0.0001 || lean < 0.0001) {
+		return 0.0;
+	}
+	float facing = max(dot(from_splash / away, splash_heading / lean), 0.0);
+	return lean * facing * facing;
 }
 
 // How far from the splash a place counts for its rings, in tiles: nearer ahead of a splash
-// that leans, so the rings reach it sooner, and further behind.
+// that leans, so the rings reach it sooner.
 float ring_distance(vec2 from_splash) {
 	return length(from_splash) / (1.0 + heading_reach * ahead(from_splash));
 }

@@ -63,7 +63,6 @@ var _splash_strength: float = 1.0
 @onready var _surface: MeshInstance3D = %Surface
 @onready var _reflections: Node3D = %Reflections
 @onready var _sensor: Area3D = %Sensor
-@onready var _splash: WaterSplash = %Splash
 
 
 func _ready() -> void:
@@ -119,15 +118,17 @@ func splash_heading(velocity: Vector3) -> Vector2:
 
 ## Splashes at [param place] of the world, as strongly as [param strength] says and
 ## leaning as [param heading] says (see [method splash_heading]): rings and a swell on the
-## surface, a column and a few drops.
+## surface.
 func splash_at(place: Vector3, strength: float = 1.0, heading: Vector2 = Vector2.ZERO) -> void:
 	var local: Vector3 = to_local(place)
 	_splash_place = Vector2(local.x, local.z)
 	_splash_strength = strength
 	_splash_age = 0.0
 	_surface.set_instance_shader_parameter(_SPLASH_HEADING, heading)
+	_surface.set_instance_shader_parameter(
+		_SPLASH, Vector4(_splash_place.x, _splash_place.y, 0.0, strength)
+	)
 	set_process(true)
-	_splash.play_at(Vector3(local.x, height(), local.z), strength, heading)
 
 
 ## The hole drawn again for the reflection: each of its meshes with the reflection's
