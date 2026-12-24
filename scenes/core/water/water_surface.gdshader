@@ -7,8 +7,8 @@
 // with the splash, and with them the rings. What fell in moving sideways throws its waves
 // ahead of it: they run further and stand higher that way, and stay as they are behind.
 //
-// The bend is a shift in what it reads from the screen: thin level slices of the screen
-// slide left and right, and the rings of a splash push what they pass outwards. Near the
+// The bend is a shift in what it reads from the screen: level waves run down the screen
+// and sway it left and right in soft curves, and the rings of a splash push what they pass outwards. Near the
 // shore the shift fades out, so the shore is never read into the water.
 //
 // Each cell of water says where its shore is: UV is the place in the cell (x to the east,
@@ -31,12 +31,18 @@ uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_l
 // How much of the water's own colour covers what is behind it.
 uniform float cover : hint_range(0.0, 1.0) = 0.285;
 // The width of the band along the shore, in tiles.
-uniform float band_width = 0.05;
+uniform float band_width = 0.09;
+// How much of the band fades out towards the open water: 0 for a hard edge, 1 for a band
+// that starts to fade at the shore itself.
+uniform float band_fade : hint_range(0.0, 1.0) = 0.7;
 // The band laps: its width swings by this share, this fast, and one swing is this many
 // tiles long along the shore.
 uniform float lap_strength : hint_range(0.0, 1.0) = 0.35;
 uniform float lap_speed = 1.7;
 uniform float lap_length = 1.6;
+// How much of the foam's colour the band and the rings take: under 1, the water shows
+// through them.
+uniform float foam_opacity : hint_range(0.0, 1.0) = 0.7;
 // How much wider the band gets where a wave of a splash reaches the shore, in tiles.
 uniform float band_surge = 0.07;
 // The water turns to its deep colour between these distances from the shore, in tiles,
@@ -50,7 +56,7 @@ uniform float ripples : hint_range(0.0, 2.0) = 1.0;
 uniform float calm_distance = 0.35;
 // The slices: how many fit in the height of the screen, how far one slides (in screens)
 // and how fast.
-uniform float slices = 150.0;
+uniform float slices = 60.0;
 uniform float slide_distance = 0.0045;
 uniform float slide_speed = 1.0;
 // The rings of a splash (the material sets the first two, and Water reads them there to
@@ -236,7 +242,7 @@ void fragment() {
 	float calm = ripples * smoothstep(0.0, calm_distance, shore);
 	vec2 pushed = radius > 0.0001 ? from_splash / radius * push * push_strength * splash.w * calm : vec2(0.0);
 	vec2 shift = east_on_screen * pushed.x + south_on_screen * pushed.y;
-	float slice = floor(SCREEN_UV.y * slices);
+	float slice = SCREEN_UV.y * slices;
 	float time = TIME * slide_speed;
 	float slide = 0.6 * sin(slice * 1.7 + time * 1.9) + 0.4 * sin(slice * 0.53 - time * 1.2);
 	shift.x += slide * slide_distance * calm;
@@ -250,7 +256,8 @@ void fragment() {
 	float washed = sqrt(clamp(here / wave_height, 0.0, 4.0)) * band_surge * ripples;
 	float width = band_width * (1.0 + lap * lap_strength * ripples) + washed;
 	float edge = fwidth(shore);
-	float band = 1.0 - smoothstep(width - edge, width + edge, shore);
+	float solid = width * (1.0 - band_fade);
+	float band = (1.0 - smoothstep(solid - edge, width + edge, shore)) * foam_opacity;
 	color = mix(color, water_foam_color.rgb, band);
 	vec3 result = mix(behind, color, max(cover, band));
 	// A wave is lit where it climbs away from the light, and dark on its other side.
@@ -259,5 +266,5 @@ void fragment() {
 	result = mix(result, water_foam_color.rgb, clamp(lit, 0.0, 1.0));
 	result = mix(result, water_deep_color.rgb, clamp(-lit, 0.0, 1.0));
 	float shown_rings = rings * smoothstep(ring_shore_start, ring_shore_end, shore);
-	ALBEDO = mix(result, water_foam_color.rgb, shown_rings);
+	ALBEDO = mix(result, water_foam_color.rgb, shown_rings * foam_opacity);
 }
