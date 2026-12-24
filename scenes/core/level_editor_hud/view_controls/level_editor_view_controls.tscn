@@ -1,0 +1,68 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/level_editor_hud/view_controls/level_editor_view_controls.gd" id="script"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_icon_button.tscn" id="icon_button"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_slider.tscn" id="slider"]
+[ext_resource type="Script" path="res://lib/ui/components/ui_icon.gd" id="icon"]
+[ext_resource type="Texture2D" path="res://scenes/core/level_editor_hud/icons/grid.svg" id="grid"]
+[ext_resource type="Texture2D" path="res://scenes/core/level_editor_hud/icons/phone.svg" id="phone"]
+[ext_resource type="Texture2D" path="res://scenes/core/level_editor_hud/icons/zoom_out.svg" id="zoom_out"]
+[ext_resource type="Texture2D" path="res://scenes/core/level_editor_hud/icons/zoom_in.svg" id="zoom_in"]
+
+[node name="LevelEditorViewControls" type="VBoxContainer"]
+mouse_filter = 2
+alignment = 2
+script = ExtResource("script")
+
+[node name="Grid" parent="." instance=ExtResource("icon_button")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+is_toggle = true
+is_on = true
+hint = "Grid"
+hint_key = "G"
+icon = ExtResource("grid")
+
+[node name="Row" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="PhoneFrame" parent="Row" instance=ExtResource("icon_button")]
+unique_name_in_owner = true
+layout_mode = 2
+is_toggle = true
+is_on = true
+hint = "Phone frame"
+hint_key = "F"
+icon = ExtResource("phone")
+
+[node name="ZoomOut" type="TextureRect" parent="Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("zoom_out")
+expand_mode = 1
+stretch_mode = 5
+script = ExtResource("icon")
+
+[node name="Zoom" parent="Row" instance=ExtResource("slider")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+min_value = 0.5
+max_value = 3.0
+value = 1.0
+
+[node name="ZoomIn" type="TextureRect" parent="Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("zoom_in")
+expand_mode = 1
+stretch_mode = 5
+script = ExtResource("icon")

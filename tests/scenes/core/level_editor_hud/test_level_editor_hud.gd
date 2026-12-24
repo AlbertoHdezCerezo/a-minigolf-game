@@ -66,20 +66,16 @@ func test_the_pointer_resting_on_a_button_names_it() -> void:
 	assert_object(tooltip.get_named()).is_same(_hud.get_node("%Save"))
 
 
-func test_a_press_on_save_asks_to_save() -> void:
+func test_a_press_on_save_and_on_play_asks_for_each() -> void:
 	_tap(&"Save")
-
-	assert_array(_asked).is_equal([&"save"])
-
-
-func test_a_press_on_play_asks_to_play() -> void:
 	_tap(&"Play")
 
-	assert_array(_asked).is_equal([&"play"])
+	assert_array(_asked).is_equal([&"save", &"play"])
 
 
-func test_with_nothing_to_undo_a_press_on_undo_asks_nothing() -> void:
+func test_with_nothing_to_undo_or_do_again_a_press_asks_nothing() -> void:
 	_tap(&"Undo")
+	_tap(&"Redo")
 
 	assert_array(_asked).is_empty()
 
@@ -90,12 +86,6 @@ func test_with_a_change_to_undo_a_press_on_undo_asks_to_undo() -> void:
 	_tap(&"Undo")
 
 	assert_array(_asked).is_equal([&"undo"])
-
-
-func test_with_nothing_to_do_again_a_press_on_redo_asks_nothing() -> void:
-	_tap(&"Redo")
-
-	assert_array(_asked).is_empty()
 
 
 func test_with_a_change_to_do_again_a_press_on_redo_asks_to_redo() -> void:
@@ -117,14 +107,58 @@ func test_a_level_with_changes_says_it_is_not_saved() -> void:
 	_hud.is_saved = false
 
 	assert_str(_save_state().text).is_equal("Not saved")
+	_hud.file_name = "first_tiles.json"
+	assert_str(_save_state().text).is_equal("Not saved · first_tiles.json")
 	assert_int(_save_state().tone).is_equal(UiChip.Tone.DANGER)
 
 
-func test_a_level_with_changes_keeps_its_file_in_what_it_says() -> void:
-	_hud.file_name = "first_tiles.json"
-	_hud.is_saved = false
+func test_it_shows_the_biomes_with_the_level_s_one_picked() -> void:
+	_hud.biomes = PackedStringArray(["Meadow", "Desert"])
+	_hud.picked_biome = 1
 
-	assert_str(_save_state().text).is_equal("Not saved · first_tiles.json")
+	var select: UiSelect = _hud.get_node("%Biome")
+	assert_array(select.options).is_equal(PackedStringArray(["Meadow", "Desert"]))
+	assert_int(select.picked_index).is_equal(1)
+
+
+func test_a_biome_picked_in_the_list_is_said() -> void:
+	_hud.biomes = PackedStringArray(["Meadow", "Desert"])
+	var picked: Array[int] = []
+	_hud.biome_picked.connect(func(index: int) -> void: picked.append(index))
+
+	(_hud.get_node("%Biome") as UiSelect).picked.emit(1)
+
+	assert_array(picked).is_equal([1])
+	assert_int(_hud.picked_biome).is_equal(1)
+
+
+func test_the_buttons_by_the_biome_ask_to_edit_it_and_for_a_new_one() -> void:
+	assert_bool((_hud.get_node("%BiomeEdit") as UiIconButton).is_disabled).is_true()
+	_hud.biomes = PackedStringArray(["Meadow"])
+	_hud.biome_edit_requested.connect(_asked.append.bind(&"edit"))
+	_hud.biome_new_requested.connect(_asked.append.bind(&"new"))
+
+	_tap(&"BiomeEdit")
+	_tap(&"BiomeNew")
+
+	assert_array(_asked).is_equal([&"edit", &"new"])
+
+
+func test_its_parts_are_at_their_sides_of_the_screen() -> void:
+	var middle: Vector2 = _hud.get_global_rect().get_center()
+
+	assert_float(_hud.get_layers().get_global_rect().end.x).is_less(middle.x)
+	assert_float(_hud.get_tools().get_global_rect().position.x).is_greater(middle.x)
+	assert_float(_hud.get_view_controls().get_global_rect().position.y).is_greater(middle.y)
+	var name_middle: float = _hud.get_level_name().get_global_rect().get_center().x
+	assert_float(name_middle).is_equal_approx(middle.x, 2.0)
+
+
+func test_a_control_that_comes_later_is_named_by_the_tip() -> void:
+	_hud.get_layers().show_layers(PackedInt32Array([0]), 0)
+
+	var eye: UiIconButton = _hud.get_layers().get_eye(0)
+	assert_bool(eye.hovered.get_connections().is_empty()).is_false()
 
 
 func _save_state() -> UiChip:

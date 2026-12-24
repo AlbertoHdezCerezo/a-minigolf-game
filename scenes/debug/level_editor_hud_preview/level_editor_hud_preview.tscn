@@ -2,6 +2,7 @@
 
 [ext_resource type="PackedScene" path="res://scenes/core/level_editor_hud/level_editor_hud.tscn" id="hud"]
 
+[ext_resource type="Script" path="res://scenes/debug/level_editor_hud_preview/level_editor_hud_preview.gd" id="script"]
 [sub_resource type="Gradient" id="sky_colours"]
 colors = PackedColorArray(0.11, 0.13, 0.22, 1, 0.2, 0.23, 0.36, 1)
 
@@ -15,6 +16,7 @@ layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+script = ExtResource("script")
 
 [node name="Sky" type="TextureRect" parent="."]
 layout_mode = 1
@@ -25,8 +27,10 @@ mouse_filter = 2
 texture = SubResource("sky")
 expand_mode = 1
 
-[node name="LevelEditorHud" parent="." instance=ExtResource("hud")]
+[node name="Hud" parent="." instance=ExtResource("hud")]
+unique_name_in_owner = true
 layout_mode = 1
 background = Color(0.11, 0.13, 0.22, 1)
 can_undo = true
 file_name = "first_tiles.json"
+biomes = PackedStringArray("Meadow", "Desert", "Night")

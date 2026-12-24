@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/level_editor_hud/layer_stack/level_editor_layer_stack.gd" id="script"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_icon_button.tscn" id="icon_button"]
+[ext_resource type="Texture2D" path="res://lib/ui/components/icons/plus.svg" id="plus"]
+
+[node name="LevelEditorLayerStack" type="VBoxContainer"]
+custom_minimum_size = Vector2(120, 0)
+mouse_filter = 2
+script = ExtResource("script")
+
+[node name="AddAbove" parent="." instance=ExtResource("icon_button")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+hint = "Add a layer above"
+icon = ExtResource("plus")
+size_step = 0
+
+[node name="Rows" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="AddBelow" parent="." instance=ExtResource("icon_button")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+hint = "Add a layer below"
+icon = ExtResource("plus")
+size_step = 0
