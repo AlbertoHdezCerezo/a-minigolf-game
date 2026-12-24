@@ -47,7 +47,7 @@ enum Kind {
 	set(value):
 		is_disabled = value
 		if is_node_ready():
-			_finger.enabled = not is_disabled
+			_press.enabled = not is_disabled
 			_show()
 ## What it does, in a few words, for a tip.
 @export var hint: String = ""
@@ -69,22 +69,22 @@ var _lighting: Tween
 var _held: float = 0.0
 var _filling: Tween
 
-var _finger: UiFinger = UiFinger.new()
+var _press: UiPress = UiPress.new()
 
 
 func _init() -> void:
 	super()
 	# It passes on what it does not take, as the wheel, to a box that scrolls.
 	mouse_filter = MOUSE_FILTER_PASS
-	add_child(_finger, false, INTERNAL_MODE_BACK)
+	add_child(_press, false, INTERNAL_MODE_BACK)
 
 
 func _ready() -> void:
 	super()
-	_finger.enabled = not is_disabled
-	_finger.went_down.connect(_on_finger_went_down)
-	_finger.lifted.connect(_on_finger_lifted)
-	_finger.called_off.connect(_on_finger_called_off)
+	_press.enabled = not is_disabled
+	_press.went_down.connect(_on_press_went_down)
+	_press.lifted.connect(_on_press_lifted)
+	_press.called_off.connect(_on_press_called_off)
 	mouse_entered.connect(_on_hovered.bind(true))
 	mouse_exited.connect(_on_hovered.bind(false))
 	_show_light(0.0)
@@ -166,15 +166,15 @@ func _on_hovered(is_hovered: bool) -> void:
 	hovered.emit(is_hovered)
 
 
-func _on_finger_went_down(_at: Vector2) -> void:
+func _on_press_went_down(_at: Vector2) -> void:
 	_hold(true)
 
 
-func _on_finger_called_off() -> void:
+func _on_press_called_off() -> void:
 	_hold(false)
 
 
-func _on_finger_lifted(at: Vector2) -> void:
+func _on_press_lifted(at: Vector2) -> void:
 	_hold(false)
 	# A finger that slid off it before lifting changed its mind.
 	var is_on_it: bool = _has_point(get_global_transform_with_canvas().affine_inverse() * at)

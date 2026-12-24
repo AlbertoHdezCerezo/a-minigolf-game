@@ -102,7 +102,7 @@ func _end_after_the_drop() -> void:
 ## The HUD answers the player only while this loop has the focus (ARC-17).
 func _on_controller_enabled_changed(is_enabled: bool) -> void:
 	if not is_enabled:
-		UiFinger.call_off_all_in(_hud)
+		UiPress.call_off_all_in(_hud)
 	_hud.mouse_behavior_recursive = (
 		Control.MOUSE_BEHAVIOR_INHERITED if is_enabled else Control.MOUSE_BEHAVIOR_DISABLED
 	)

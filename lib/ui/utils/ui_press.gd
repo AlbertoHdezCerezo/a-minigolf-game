@@ -1,4 +1,4 @@
-class_name UiFinger
+class_name UiPress
 extends Node
 ## Follows one finger from the moment it presses the control it is a child of until it
 ## lifts, wherever it goes meanwhile. The controls of the library make their own, so a
@@ -23,8 +23,8 @@ signal called_off
 
 ## No finger.
 const NONE: int = -1
-## The group of every UiFinger, so the presses under a part of a UI can be called off.
-const GROUP: StringName = &"ui_fingers"
+## The group of every UiPress, so the presses under a part of a UI can be called off.
+const GROUP: StringName = &"ui_presses"
 
 ## Whether it takes presses. Turned off, it calls off the press under way.
 var enabled: bool = true:
@@ -66,7 +66,7 @@ func _notification(what: int) -> void:
 static func call_off_all_in(root: Node) -> void:
 	for node: Node in root.get_tree().get_nodes_in_group(GROUP):
 		if root.is_ancestor_of(node):
-			(node as UiFinger).call_off()
+			(node as UiPress).call_off()
 
 
 func _input(event: InputEvent) -> void:
