@@ -34,7 +34,7 @@ var _pills: Array[UiButton] = []
 ## The samples of the options that have one.
 var _pill_swatches: Array[UiGradientSwatch] = []
 ## The sample of the picked option.
-var _swatch := UiGradientSwatch.new()
+var _swatch: UiGradientSwatch
 
 @onready var _chevron: TextureRect = %Chevron
 @onready var _menu: MarginContainer = %Menu
@@ -42,6 +42,7 @@ var _swatch := UiGradientSwatch.new()
 
 
 func _ready() -> void:
+	_swatch = UiGradientSwatch.new()
 	super()
 	_menu.visible = false
 	set_process(false)

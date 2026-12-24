@@ -65,6 +65,9 @@ class Layer:
 	var height: int = 0
 	var title: String = ""
 	var is_hidden: bool = false
+	## How open its row is, from shut, 0, to open, 1, and what is opening or closing it.
+	var open: float = 1.0
+	var moving: Tween
 
 	## Whether its name is being typed.
 	func is_named() -> bool:
@@ -106,8 +109,9 @@ func show_layers(
 ) -> void:
 	var came_in: int = _find_odd_one(heights, _heights())
 	var went: int = _find_odd_one(_heights(), heights)
+	var opening: Layer = null
 	if came_in >= 0 and not _layers.is_empty():
-		_open_up(_add_layer(came_in))
+		opening = _add_layer(came_in)
 	elif went >= 0:
 		_close_up(_layers[went])
 	while _layers.size() < heights.size():
@@ -129,6 +133,9 @@ func show_layers(
 		layer.eye.icon = EYE_OFF if layer.is_hidden else EYE
 		layer.cross.is_disabled = _layers.size() <= 1
 		_show_inks(layer)
+	if opening != null:
+		# Once it has its name, so it opens as wide as it will be.
+		_open_up(opening)
 
 
 ## Returns the row of the layer at [param index].
@@ -276,9 +283,11 @@ func _remove_layer(layer: Layer) -> void:
 	layer.slot.queue_free()
 
 
-## Gives the row's holder the room the row needs.
+## Gives the row's holder the room the row needs, as open as it is.
 func _fit(layer: Layer) -> void:
-	layer.slot.custom_minimum_size = layer.row.get_combined_minimum_size()
+	var wanted: Vector2 = layer.row.get_combined_minimum_size()
+	layer.slot.custom_minimum_size = Vector2(wanted.x, wanted.y * layer.open)
+	layer.slot.modulate.a = layer.open
 
 
 ## Opens the row of [param layer] up from nothing, in the time of the theme.
@@ -286,36 +295,38 @@ func _open_up(layer: Layer) -> void:
 	var time: float = UiThemeConfig.duration_in(self, UiThemeConfig.MOTION_NORMAL)
 	if time <= 0.0:
 		return
-	var wanted: Vector2 = layer.row.get_combined_minimum_size()
-	_show_open(0.0, layer, wanted)
-	var opening: Tween = layer.slot.create_tween()
-	opening.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	opening.tween_method(_show_open.bind(layer, wanted), 0.0, 1.0, time)
-	opening.tween_callback(_fit.bind(layer))
+	_show_open(0.0, layer)
+	layer.moving = layer.slot.create_tween()
+	layer.moving.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	layer.moving.tween_method(_show_open.bind(layer), 0.0, 1.0, time)
 
 
-## Takes [param layer] out of the layers and closes its row up to nothing, in the time
-## of the theme, before it goes. It takes no press on its way out.
+## Takes [param layer] out of the layers and closes its row up to nothing from as open
+## as it is, in the time of the theme, before it goes. It takes no press on its way out,
+## and a name being typed in it is given up.
 func _close_up(layer: Layer) -> void:
 	var time: float = UiThemeConfig.duration_in(self, UiThemeConfig.MOTION_NORMAL)
 	if time <= 0.0:
 		_remove_layer(layer)
 		return
 	_layers.erase(layer)
+	if layer.is_named():
+		layer.field.give_up()
 	layer.row.is_disabled = true
 	for button: UiIconButton in [layer.pencil, layer.eye, layer.cross]:
 		button.is_disabled = true
-	var wanted: Vector2 = layer.slot.custom_minimum_size
-	var closing: Tween = layer.slot.create_tween()
-	closing.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	closing.tween_method(_show_open.bind(layer, wanted), 1.0, 0.0, time)
-	closing.tween_callback(layer.slot.queue_free)
+	if layer.moving != null:
+		layer.moving.kill()
+	layer.moving = layer.slot.create_tween()
+	layer.moving.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	layer.moving.tween_method(_show_open.bind(layer), layer.open, 0.0, time * layer.open)
+	layer.moving.tween_callback(layer.slot.queue_free)
 
 
 ## Shows the row of [param layer] [param open] of its way from shut, 0, to open, 1.
-func _show_open(open: float, layer: Layer, wanted: Vector2) -> void:
-	layer.slot.custom_minimum_size = Vector2(wanted.x, wanted.y * open)
-	layer.slot.modulate.a = open
+func _show_open(open: float, layer: Layer) -> void:
+	layer.open = open
+	_fit(layer)
 
 
 ## Puts the line in place of the layer's name, with a tick and a cross, or the name back.
@@ -336,9 +347,11 @@ func _show_named(layer: Layer, is_named: bool) -> void:
 func _on_field_submitted(text: String, layer: Layer) -> void:
 	_show_named(layer, false)
 	var typed: String = text.strip_edges()
-	if typed.is_empty() or typed == layer.title:
+	var index: int = _layers.find(layer)
+	# A layer that is gone has no name to say.
+	if index < 0 or typed.is_empty() or typed == layer.title:
 		return
-	layer_name_typed.emit(_layers.find(layer), typed)
+	layer_name_typed.emit(index, typed)
 
 
 func _on_row_pressed(layer: Layer) -> void:

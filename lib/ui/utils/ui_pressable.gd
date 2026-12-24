@@ -61,7 +61,11 @@ enum Kind {
 @export_range(0.0, 1.0, 0.05) var held_fill: float = 1.0
 @export_range(0.0, 1.0, 0.05) var held_dim: float = 0.25
 ## How much of the ink fills it under the pointer: 0 is the theme's hover colour alone.
-@export_range(0.0, 1.0, 0.05) var hover_fill: float = 0.0
+@export_range(0.0, 1.0, 0.05) var hover_fill: float = 0.0:
+	set(value):
+		hover_fill = value
+		_show()
+		fill_changed.emit()
 ## How much of the ink fills what it sits on, as a row under the pointer: its inks trade
 ## places by as much, so it is still seen.
 @export_range(0.0, 1.0, 0.05) var on_ink: float = 0.0:
