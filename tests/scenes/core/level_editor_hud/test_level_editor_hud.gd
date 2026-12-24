@@ -132,6 +132,14 @@ func test_a_biome_picked_in_the_list_is_said() -> void:
 	assert_int(_hud.picked_biome).is_equal(1)
 
 
+func test_a_press_on_the_button_by_the_biome_asks_for_a_new_one() -> void:
+	_hud.biome_new_requested.connect(_asked.append.bind(&"new biome"))
+
+	_screen.tap(0, (_hud.get_node("%NewBiome") as Control).get_global_rect().get_center())
+
+	assert_array(_asked).is_equal([&"new biome"])
+
+
 func test_its_parts_are_at_their_sides_of_the_screen() -> void:
 	var middle: Vector2 = _hud.get_global_rect().get_center()
 

@@ -2,9 +2,10 @@ class_name LevelEditorHud
 extends UiRoot
 ## What the level editor draws over its view, and the root of its UI: controls of the UI
 ## library over the sky, in the dense theme of the tools, with no panel behind them. At
-## the top left it has the biome, at the left the layers, at the top the level's name, at the top
-## right whether the level is saved with undo, redo, save and play, at the right the
-## tools, and at the bottom left how the level is looked at. It shows what it is told
+## the top left it has the biome and a button for a new one, at the left the layers, at
+## the top the level's name, at the top right whether the level is saved with undo,
+## redo, save and play, at the right the tools, and at the bottom left how the level is
+## looked at. It shows what it is told
 ## and asks for what the person presses; whoever owns it decides what to do, and listens
 ## to its parts for what is theirs. Its tip names every control in it. Its spaces are
 ## steps of its theme. A tool for the desktop: it keeps no safe area, and given no
@@ -20,6 +21,8 @@ signal save_requested
 signal play_requested
 ## The person picked the biome at [param index].
 signal biome_picked(index: int)
+## The person asked for a new biome.
+signal biome_new_requested
 
 ## What the save state says of a level with no change to save, and of one with some.
 const SAVED: String = "Saved"
@@ -69,7 +72,9 @@ const JOIN: String = " · "
 @onready var _top: HBoxContainer = %Top
 @onready var _right: HBoxContainer = %Right
 @onready var _bottom_left: VBoxContainer = %BottomLeft
+@onready var _biome_row: HBoxContainer = %BiomeRow
 @onready var _biome: UiSelect = %Biome
+@onready var _new_biome: UiButton = %NewBiome
 @onready var _top_right: HBoxContainer = %TopRight
 @onready var _save_state: UiChip = %SaveState
 @onready var _undo: UiIconButton = %Undo
@@ -92,6 +97,7 @@ func _ready() -> void:
 	_save.pressed.connect(save_requested.emit)
 	_play.pressed.connect(play_requested.emit)
 	_biome.picked.connect(_on_biome_picked)
+	_new_biome.pressed.connect(biome_new_requested.emit)
 	UiTooltip.connect_all_in(self, _tooltip)
 	get_tree().node_added.connect(_on_tree_node_added)
 	_show()
@@ -125,7 +131,8 @@ func _place() -> void:
 	var scales: UiScalesConfig = ui_theme.scales
 	var side: float = scales.space_xl
 	var top: float = scales.space_lg
-	for place: BoxContainer in [_top_left, _left, _top, _top_right, _right, _bottom_left]:
+	var places: Array[BoxContainer] = [_top_left, _left, _top, _top_right, _right, _bottom_left]
+	for place: BoxContainer in places + [_biome_row]:
 		place.add_theme_constant_override(&"separation", scales.space_md)
 	_set_offsets(_top_left, side, top)
 	_set_offsets(_left, side, 0.0)
