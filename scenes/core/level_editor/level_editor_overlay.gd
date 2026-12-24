@@ -54,7 +54,7 @@ var cursor: PackedVector2Array:
 		queue_redraw()
 
 var _marks: Array[PackedVector2Array] = []
-var _mark_color: Color = Color.WHITE
+var _are_marks_wrong: bool = false
 var _note: String = ""
 var _note_place: NotePlace = NotePlace.BESIDE
 var _selection: PackedVector2Array = PackedVector2Array()
@@ -73,16 +73,16 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-## Marks cells, each given as its corners on the screen, with dashed outlines in
-## [param color], and writes [param note] about them at [param place].
+## Marks cells, each given as its corners on the screen, with dashed outlines in the ink,
+## or in red when [param are_wrong], and writes [param note] about them at [param place].
 func show_marks(
 	outlines: Array[PackedVector2Array],
-	color: Color,
+	are_wrong: bool = false,
 	note: String = "",
 	place: NotePlace = NotePlace.BESIDE
 ) -> void:
 	_marks = outlines
-	_mark_color = color
+	_are_marks_wrong = are_wrong
 	_note = note
 	_note_place = place
 	queue_redraw()
@@ -159,6 +159,10 @@ func get_marks() -> Array[PackedVector2Array]:
 	return _marks
 
 
+func are_marks_wrong() -> bool:
+	return _are_marks_wrong
+
+
 func get_note() -> String:
 	return _note
 
@@ -189,15 +193,16 @@ func _draw() -> void:
 
 
 func _draw_marks(ink: Color) -> void:
+	var color: Color = LevelEditorLook.REMOVE if _are_marks_wrong else ink
 	for outline: PackedVector2Array in _marks:
 		if _note_place != NotePlace.CHIP:
-			draw_colored_polygon(outline, Color(_mark_color, MARK_FILL))
-		_draw_dashed(outline, _mark_color)
+			draw_colored_polygon(outline, Color(color, MARK_FILL))
+		_draw_dashed(outline, color)
 	if _marks.is_empty() or _note.is_empty():
 		return
 	match _note_place:
 		NotePlace.BESIDE:
-			_write(_marks[0][0] + NOTE_OFFSET, _note, _mark_color, NOTE_FONT_SIZE)
+			_write(_marks[0][0] + NOTE_OFFSET, _note, color, NOTE_FONT_SIZE)
 		NotePlace.CHIP:
 			var top: Vector2 = _marks[0][0]
 			for corner: Vector2 in _marks[0]:
@@ -207,7 +212,7 @@ func _draw_marks(ink: Color) -> void:
 			_draw_tag(middle, CHIP_HEIGHT, CHIP_PADDING, LevelEditorLook.surface_of(self), ink)
 		NotePlace.BAR:
 			var middle := Vector2(size.x * 0.5, size.y - BAR_FROM_BOTTOM + BAR_HEIGHT * 0.5)
-			_draw_tag(middle, BAR_HEIGHT, BAR_PADDING, _mark_color, Color.WHITE, false)
+			_draw_tag(middle, BAR_HEIGHT, BAR_PADDING, color, Color.WHITE, false)
 
 
 func _draw_guides(ink: Color) -> void:

@@ -38,7 +38,7 @@ func test_it_waits_for_the_tiles_the_ramp_starts_from() -> void:
 	assert_int(_tool.guide_edges.size()).is_equal(0)
 	assert_object(_tool.preview).is_null()
 	assert_bool(_tool.back_out()).is_false()
-	assert_str(_tool.get_label()).is_equal("Ramp")
+	assert_str(_tool.label).is_equal("Ramp")
 
 
 func test_a_drag_picks_the_tiles_under_it_and_shows_their_free_sides() -> void:

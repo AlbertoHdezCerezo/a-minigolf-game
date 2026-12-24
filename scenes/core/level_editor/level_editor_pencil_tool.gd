@@ -45,12 +45,17 @@ var favourites: LevelEditorFavourites = LevelEditorFavourites.new()
 # The cell the stroke in progress last reached.
 var _at: Vector2i
 var _picker: LevelEditorTilePicker
-# The biome the picker's pictures were drawn in, as its file's text.
+# The tiles' pictures, kept from one picker to the next, and the biome they were drawn in,
+# as its file's text.
+var _pictures: Dictionary[String, Texture2D] = {}
 var _pictured_biome: String = ""
 
 
 func _init(editor_session: LevelEditorSession) -> void:
 	super(editor_session)
+	label = "Pencil"
+	icon = LevelEditorIcons.PENCIL
+	hint = "Pencil: place or replace one tile at a time"
 	has_picker = true
 
 
@@ -117,26 +122,16 @@ static func _can_carry(tileset: CourseTileset, placed: LevelTile, side: int) -> 
 	return tile != null and tile.wall_sides_at(placed.turns) & side != 0
 
 
-func get_label() -> String:
-	return "Pencil"
-
-
-func get_hint() -> String:
-	return "Pencil: place or replace one tile at a time"
-
-
 func press(point: Vector2, is_alternate: bool) -> void:
 	if is_edge_mode:
-		var edit: LevelEdit = session.begin("Switch wall")
-		switch_wall(
-			edit,
-			session.level,
-			session.tileset,
-			session.active_layer,
-			cell_of(point),
-			nearest_side(point)
+		var layer: int = session.active_layer
+		session.make(
+			"Switch wall",
+			func(edit: LevelEdit) -> void:
+				switch_wall(
+					edit, session.level, session.tileset, layer, cell_of(point), nearest_side(point)
+				)
 		)
-		session.commit(edit)
 		return
 	_edit = session.begin("Remove tiles" if erases(is_alternate) else "Place tiles")
 	_at = cell_of(point)
@@ -145,12 +140,12 @@ func press(point: Vector2, is_alternate: bool) -> void:
 
 func drag(point: Vector2, is_alternate: bool) -> void:
 	var to: Vector2i = cell_of(point)
-	if _edit == null or _is_same_step(to, is_alternate):
+	if _edit == null or not _takes_step(to, is_alternate):
 		return
 	var layer: int = session.active_layer
 	var placed: LevelTile = null if erases(is_alternate) else placed_tile()
 	# Every cell since the last step: a fast stroke leaves no gap.
-	var stroke: Array[Vector2i] = cells_between(_at, to)
+	var stroke: Array[Vector2i] = Geometry2D.bresenham_line(_at, to)
 	_at = to
 	_edit.batch(
 		func() -> void:
@@ -197,6 +192,7 @@ func add_options(host: Control) -> void:
 	_picker = LevelEditorTilePicker.new()
 	_picker.name = &"TilePicker"
 	_picker.tileset = session.tileset
+	_picker.thumbnails.pictures = _pictures
 	_picker.search_changed.connect(_on_search_changed)
 	_picker.kind_picked.connect(_on_kind_picked)
 	_picker.tile_picked.connect(pick)
@@ -206,7 +202,7 @@ func add_options(host: Control) -> void:
 	_picker.variant_picked.connect(_on_variant_picked)
 	_picker.edges_toggled.connect(_on_edges_toggled)
 	host.add_child(_picker)
-	_pictured_biome = _biome_text()
+	_forget_stale_pictures()
 	if view != null and not view.view_changed.is_connected(_on_view_changed):
 		view.view_changed.connect(_on_view_changed)
 	_refresh_options()
@@ -238,10 +234,16 @@ func _starting_variant(tile: CourseTile) -> String:
 	return tile.wall_variants.keys()[0]
 
 
-## The biome the level shows in, as text: the pictures are made again when it changes.
-func _biome_text() -> String:
+## Forgets the tiles' pictures when the level no longer shows in the biome they were drawn
+## in. Returns whether it forgot them.
+func _forget_stale_pictures() -> bool:
 	var biome: BiomeConfig = view.get_biome() if view != null else null
-	return BiomeFile.to_text(biome) if biome != null else ""
+	var text: String = BiomeFile.to_text(biome) if biome != null else ""
+	if text == _pictured_biome:
+		return false
+	_pictured_biome = text
+	_pictures.clear()
+	return true
 
 
 func _on_search_changed(text: String) -> void:
@@ -257,7 +259,9 @@ func _on_kind_picked(shown: int) -> void:
 
 
 func _on_favourite_toggled(id: StringName) -> void:
-	favourites.toggle(id)
+	var error: Error = favourites.toggle(id)
+	if error != OK:
+		push_warning("The favourite tiles could not be saved: %s." % error_string(error))
 	_refresh_options()
 
 
@@ -276,9 +280,5 @@ func _on_edges_toggled(is_on: bool) -> void:
 
 
 func _on_view_changed() -> void:
-	if _picker == null or not is_instance_valid(_picker):
-		return
-	var biome: String = _biome_text()
-	if biome != _pictured_biome:
-		_pictured_biome = biome
+	if _picker != null and is_instance_valid(_picker) and _forget_stale_pictures():
 		_picker.redraw_thumbnails()

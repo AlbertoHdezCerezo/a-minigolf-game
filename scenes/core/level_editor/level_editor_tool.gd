@@ -8,6 +8,28 @@ extends RefCounted
 ## The pointer comes as a point of the grid, in cells: (2.0, -1.0) is the middle of the cell
 ## (2, -1), and (2.5, -1.0) the middle of its east edge.
 
+## What Draw and Erase say, wherever a tool offers the two.
+const DRAW_HINT: String = "Draw tiles"
+const ERASE_HINT: String = "Erase tiles (or hold Shift)"
+const ERASE_KEY: String = "Shift"
+
+## What the tool is called: the name of its button. A tool says what it is, down to
+## `mark_note_place`, when it is made.
+var label: String = ""
+## The icon on its button, one of LevelEditorIcons.
+var icon: StringName = &""
+## What the tool does, shown when the pointer rests on its button.
+var hint: String = ""
+## The mouse pointer over the level while the tool is picked: a cross where a press draws.
+var pointer_shape: Input.CursorShape = Input.CURSOR_CROSS
+## Whether the tool's options are a whole picker, shown halfway down the screen, and not
+## a few pills beside the tool's button.
+var has_picker: bool = false
+## Whether the tool's marked cells show something wrong: they are then outlined in red,
+## and in the ink when not.
+var are_marks_wrong: bool = false
+## Where the words about the tool's marked cells are written.
+var mark_note_place: LevelEditorOverlay.NotePlace = LevelEditorOverlay.NotePlace.BESIDE
 ## What the editor is working on.
 var session: LevelEditorSession
 ## The editor's view, for a tool that needs to know what shows where. The editor's loop
@@ -15,8 +37,6 @@ var session: LevelEditorSession
 var view: LevelEditorView
 ## Whether the tool removes in place of placing, without Shift held: its Erase option.
 var is_erasing: bool = false
-## The mouse pointer over the level while the tool is picked: a cross where a press draws.
-var pointer_shape: Input.CursorShape = Input.CURSOR_CROSS
 ## The block of cells the drag in progress covers, on the active layer, shown with its size
 ## while the pointer is down. No size when the tool's drags cover no block.
 var gesture_area: Rect2i = Rect2i()
@@ -24,9 +44,6 @@ var gesture_area: Rect2i = Rect2i()
 var gesture_note: String = ""
 ## Whether the drag in progress removes: its block is then shown in red.
 var is_gesture_removing: bool = false
-## Whether the tool's options are a whole picker, shown halfway down the screen, and not
-## a few pills beside the tool's button.
-var has_picker: bool = false
 ## Lines the tool wants drawn faint over the level, as pairs of points of the world: the
 ## edges it could act on.
 var guide_edges: PackedVector3Array = PackedVector3Array()
@@ -53,8 +70,11 @@ var floating_over: PackedVector3Array = PackedVector3Array()
 
 ## The edit of the gesture in progress, or null between gestures.
 var _edit: LevelEdit
-# The cell and the Shift of the last step of the drag, or null before its first step.
-var _last_step: Variant = null
+# The cell the gesture in progress began on.
+var _from: Vector2i
+# The step the drag in progress is on, a cell with Shift up or down, once it took one.
+var _step: Vector3i
+var _has_step: bool = false
 
 
 func _init(editor_session: LevelEditorSession) -> void:
@@ -72,22 +92,14 @@ static func area_between(from: Vector2i, to: Vector2i) -> Rect2i:
 	return Rect2i(start, (to - from).abs() + Vector2i.ONE)
 
 
-## Every cell a straight stroke from [param from] to [param to] passes, both included, so a
-## fast drag leaves no gap.
-static func cells_between(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
+## Every cell of [param area], a column at a time.
+static func cells_of(area: Rect2i) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
-	var steps: int = maxi(absi(to.x - from.x), absi(to.y - from.y))
-	for step: int in steps + 1:
-		var along: float = float(step) / steps if steps > 0 else 0.0
-		cells.append(Vector2i(Vector2(from).lerp(Vector2(to), along).round()))
+	for x: int in range(area.position.x, area.end.x):
+		for y: int in range(area.position.y, area.end.y):
+			cells.append(Vector2i(x, y))
 	return cells
 
-
-## The name on the tool's button.
-@abstract func get_label() -> String
-
-## What the tool does, shown when the pointer rests on its button.
-@abstract func get_hint() -> String
 
 ## The pointer went down on [param point]. [param is_alternate] says Shift is held: the
 ## tool's other action, which mostly removes.
@@ -101,20 +113,16 @@ func drag(_point: Vector2, _is_alternate: bool) -> void:
 
 ## The pointer went up: the gesture's edit is kept.
 func release() -> void:
-	_last_step = null
-	gesture_area = Rect2i()
 	if _edit != null:
 		session.commit(_edit)
-		_edit = null
+	_end_gesture()
 
 
 ## The gesture is called off: the level is as it was before it.
 func cancel() -> void:
-	_last_step = null
-	gesture_area = Rect2i()
 	if _edit != null:
 		session.cancel(_edit)
-		_edit = null
+	_end_gesture()
 
 
 ## The pointer moved to [param point] while it is up. Returns whether what the tool shows
@@ -149,19 +157,9 @@ func marked_cells() -> Array[Vector3i]:
 	return []
 
 
-## The colour the tool's marked cells are outlined in.
-func get_mark_color() -> Color:
-	return Color.WHITE
-
-
 ## The few words written beside the tool's marked cells, [param count] of them.
 func get_mark_note(_count: int) -> String:
 	return ""
-
-
-## Where the words about the tool's marked cells are written.
-func get_mark_note_place() -> LevelEditorOverlay.NotePlace:
-	return LevelEditorOverlay.NotePlace.BESIDE
 
 
 ## Adds the tool's own controls to [param _host], the column beside the tools.
@@ -176,24 +174,18 @@ func erases(is_alternate: bool) -> bool:
 
 ## Adds the Draw and Erase pills to [param host], for a tool that does both. Erase is on
 ## in red, as what it does is drawn.
-func add_mode_options(host: Control, is_small: bool = false) -> void:
+func add_mode_options(host: Control) -> void:
 	var group := ButtonGroup.new()
-	var draw: LevelEditorButton = LevelEditorWidgets.toggle(
-		"Draw", "Draw tiles", LevelEditorIcons.DRAW, is_small
+	var draw: LevelEditorButton = LevelEditorWidgets.choice(
+		group, "Draw", DRAW_HINT, LevelEditorIcons.DRAW, not is_erasing
 	)
-	draw.name = &"Draw"
-	draw.button_group = group
-	draw.set_pressed_no_signal(not is_erasing)
 	draw.pressed.connect(func() -> void: is_erasing = false)
 	host.add_child(draw)
-	var erase: LevelEditorButton = LevelEditorWidgets.toggle(
-		"Erase", "Erase tiles (or hold Shift)", LevelEditorIcons.ERASE, is_small
+	var erase: LevelEditorButton = LevelEditorWidgets.choice(
+		group, "Erase", ERASE_HINT, LevelEditorIcons.ERASE, is_erasing
 	)
-	erase.name = &"Erase"
-	erase.key_hint = "Shift"
+	erase.key_hint = ERASE_KEY
 	erase.on_color = LevelEditorLook.REMOVE
-	erase.button_group = group
-	erase.set_pressed_no_signal(is_erasing)
 	erase.pressed.connect(func() -> void: is_erasing = true)
 	host.add_child(erase)
 
@@ -211,11 +203,35 @@ func _show_gesture(area: Rect2i, action: String, is_removing: bool) -> void:
 	is_gesture_removing = is_removing
 
 
-## Whether a drag to [param cell] with [param is_alternate] is the step the gesture is
-## already on: the pointer moves many times inside one cell, and nothing changes.
-func _is_same_step(cell: Vector2i, is_alternate: bool) -> bool:
+## Begins the gesture's edit, called [param what], on the cell under [param point].
+func _begin(point: Vector2, what: String = "") -> void:
+	_from = cell_of(point)
+	_edit = session.begin(what)
+
+
+## Makes the gesture's edit again from nothing with [param change], announced once: a drag
+## changes its mind at every step.
+func _remake(change: Callable) -> void:
+	_edit.batch(
+		func() -> void:
+			_edit.reset()
+			change.call()
+	)
+
+
+## Takes the drag in progress to [param cell], with [param is_alternate]. Returns whether
+## that is a step: the pointer moves many times inside one cell, and nothing changes.
+func _takes_step(cell: Vector2i, is_alternate: bool) -> bool:
 	var step := Vector3i(cell.x, cell.y, 1 if is_alternate else 0)
-	if _last_step is Vector3i and step == _last_step:
-		return true
-	_last_step = step
-	return false
+	if _has_step and step == _step:
+		return false
+	_step = step
+	_has_step = true
+	return true
+
+
+## The gesture is over, kept or not.
+func _end_gesture() -> void:
+	_edit = null
+	_has_step = false
+	gesture_area = Rect2i()

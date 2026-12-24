@@ -43,6 +43,18 @@ static func toggle(
 	return button
 
 
+## A pill that is one of the choices of [param group]: picking it lets the others go. It is
+## named after its [param text], and down when [param is_on].
+static func choice(
+	group: ButtonGroup, text: String, hint: String, icon: StringName, is_on: bool
+) -> LevelEditorButton:
+	var button: LevelEditorButton = toggle(text, hint, icon)
+	button.name = text
+	button.button_group = group
+	button.set_pressed_no_signal(is_on)
+	return button
+
+
 ## A pill that only tells what a key does: it cannot be clicked.
 static func key_pill(text: String, key: String, is_small: bool = false) -> LevelEditorButton:
 	var button: LevelEditorButton = pill(text)
@@ -75,7 +87,11 @@ static func round_button(
 static func bare(
 	icon: StringName, hint: String, size: Vector2, icon_size: float
 ) -> LevelEditorButton:
-	var button: LevelEditorButton = round_button(icon, hint, size.y, LevelEditorButton.Look.BARE)
+	# A round button is as wide as it is high: the narrower side is its own size, so the
+	# size asked for is the one it gets.
+	var button: LevelEditorButton = round_button(
+		icon, hint, minf(size.x, size.y), LevelEditorButton.Look.BARE
+	)
 	button.custom_minimum_size = size
 	button.icon_size = icon_size
 	return button
@@ -123,21 +139,18 @@ static func field(
 	return made
 
 
-## Draws the line under [param control], in its ink.
-static func underline(control: Control) -> void:
+## Draws the line under [param control], in its ink or in [param color].
+static func underline(control: Control, color: Color = LevelEditorLook.ink_of(control)) -> void:
 	var y: float = control.size.y - LevelEditorLook.OUTLINE * 0.5
-	control.draw_line(
-		Vector2(0.0, y),
-		Vector2(control.size.x, y),
-		LevelEditorLook.ink_of(control),
-		LevelEditorLook.OUTLINE
-	)
+	control.draw_line(Vector2(0.0, y), Vector2(control.size.x, y), color, LevelEditorLook.OUTLINE)
 
 
-## A slider [param width] wide: a thin track with a round knob.
+## A slider [param width] wide: a thin track with a round knob. Only a press or a drag
+## moves it: the wheel is the view's zoom wherever the pointer is.
 static func slider(width: float = SLIDER_WIDTH) -> HSlider:
 	var made := HSlider.new()
 	made.focus_mode = Control.FOCUS_NONE
+	made.scrollable = false
 	made.custom_minimum_size = Vector2(width, HEIGHT)
 	made.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	return made
@@ -215,6 +228,50 @@ static func picture(icon: StringName, size: float) -> TextureRect:
 	made.theme_changed.connect(func() -> void: made.modulate = LevelEditorLook.ink_of(made))
 	made.modulate = LevelEditorLook.ink_of(made)
 	return made
+
+
+## An area that scrolls up and down, or sideways when [param is_sideways], with a scroll
+## bar that always shows: a faint track, and a grabber in the ink only while there is
+## something to scroll.
+static func scroll_area(is_sideways: bool = false) -> ScrollContainer:
+	var made := ScrollContainer.new()
+	var bar: ScrollBar = made.get_h_scroll_bar() if is_sideways else made.get_v_scroll_bar()
+	var shown: ScrollContainer.ScrollMode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
+	var off: ScrollContainer.ScrollMode = ScrollContainer.SCROLL_MODE_DISABLED
+	made.horizontal_scroll_mode = shown if is_sideways else off
+	made.vertical_scroll_mode = off if is_sideways else shown
+	var half: float = LevelEditorLook.SCROLLBAR_WIDTH * 0.5
+	var track := StyleBoxFlat.new()
+	track.bg_color = LevelEditorLook.SCROLLBAR_TRACK
+	track.set_corner_radius_all(roundi(half))
+	# The track is as thick as the bar, and the grabber runs its whole length.
+	for side: Side in [SIDE_TOP, SIDE_BOTTOM] if is_sideways else [SIDE_LEFT, SIDE_RIGHT]:
+		track.set_content_margin(side, half)
+	for part: StringName in [&"scroll", &"scroll_focus"]:
+		bar.add_theme_stylebox_override(part, track)
+	var grabber := StyleBoxFlat.new()
+	grabber.set_corner_radius_all(roundi(half))
+	for part: StringName in [&"grabber", &"grabber_highlight", &"grabber_pressed"]:
+		bar.add_theme_stylebox_override(part, grabber)
+	var tint: Callable = func() -> void:
+		var strength: float = 1.0 if bar.max_value - bar.min_value > bar.page else 0.0
+		# The ink is read from the area: while its own theme_changed is sent, a control
+		# still gives the colours of the theme before.
+		var color := Color(LevelEditorLook.ink_of(made), strength)
+		# A style that changes tells its bar, which sends theme_changed again.
+		if grabber.bg_color != color:
+			grabber.bg_color = color
+	bar.changed.connect(tint)
+	bar.theme_changed.connect(tint)
+	tint.call()
+	return made
+
+
+## Takes everything out of [param host] and frees it, to fill it again.
+static func clear(host: Node) -> void:
+	for child: Node in host.get_children():
+		host.remove_child(child)
+		child.queue_free()
 
 
 ## A row or a column that keeps its controls a gap apart.

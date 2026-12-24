@@ -63,6 +63,8 @@ const LIGHT_SKY: float = 0.62
 const SLIDER_KNOB: float = 12.0
 const SLIDER_TRACK: float = 2.0
 const SCROLLBAR_WIDTH: float = 6.0
+## The track of a scroll bar that always shows.
+const SCROLLBAR_TRACK: Color = Color(0.5, 0.5, 0.5, 0.3)
 const TOOLTIP_RADIUS: int = 6
 
 static var _fonts: Dictionary[int, Font] = {}

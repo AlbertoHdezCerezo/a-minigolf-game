@@ -15,11 +15,13 @@ func test_it_keeps_the_cursor_the_marks_and_their_note() -> void:
 	var square := PackedVector2Array([Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.DOWN])
 
 	overlay.cursor = square
-	overlay.show_marks([square, square], Color.RED, "2 tiles are outside the phone")
+	assert_bool(overlay.are_marks_wrong()).is_false()
+	overlay.show_marks([square, square], true, "2 tiles are outside the phone")
 	await get_tree().process_frame
 
 	assert_int(overlay.cursor.size()).is_equal(4)
 	assert_int(overlay.get_marks().size()).is_equal(2)
+	assert_bool(overlay.are_marks_wrong()).is_true()
 	assert_str(overlay.get_note()).is_equal("2 tiles are outside the phone")
 
 
@@ -32,7 +34,7 @@ func test_the_note_is_written_where_it_is_asked() -> void:
 	for place: LevelEditorOverlay.NotePlace in [
 		LevelEditorOverlay.NotePlace.CHIP, LevelEditorOverlay.NotePlace.BAR
 	]:
-		overlay.show_marks([square], Color.RED, "No ground", place)
+		overlay.show_marks([square], false, "No ground", place)
 		await get_tree().process_frame
 
 		assert_int(overlay.get_note_place()).is_equal(place)

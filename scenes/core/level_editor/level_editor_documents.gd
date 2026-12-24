@@ -53,7 +53,7 @@ func open_level(level_path: String) -> void:
 ## Starts an empty level under a name no level has, after asking about changes not yet
 ## saved. It is in no file until it is saved.
 func new_level() -> void:
-	leave(_open_new)
+	leave(open_new)
 
 
 ## Saves a copy of the level in the file at [param level_path] under a name of its own.
@@ -103,10 +103,36 @@ func open_file(level_path: String) -> bool:
 	if file.level == null:
 		push_error("LevelEditorDocuments: %s is not a level. %s" % [level_path, file.error])
 		return false
-	path = level_path
-	_session.open(file.level)
-	_close_window()
+	open(file.level, level_path)
 	return true
+
+
+## Puts [param level], read from the file at [param level_path], in place of the one being
+## edited, at once. An empty path is a level in no file yet.
+func open(level: LevelData, level_path: String) -> void:
+	# The file is known before the session says the level is another one.
+	path = level_path
+	_session.open(level)
+	_close_window()
+
+
+## Starts an empty level called [param level_name], or by a name no level has, at once. It
+## is in no file until it is saved.
+func open_new(level_name: String = "") -> void:
+	var level := LevelData.new()
+	level.name = level_name if not level_name.is_empty() else store.free_name()
+	level.biome = BiomeLibrary.DEFAULT
+	open(level, "")
+
+
+## Saves a copy of the level being edited in the file at [param to]. The level stays in its
+## own file; one that had none takes this one. Written in its own file, it is saved.
+func save_copy(to: String) -> Error:
+	var error: Error = LevelFile.write(_session.level, to)
+	if error == OK and (path.is_empty() or to == path):
+		path = to
+		_session.history.mark_saved()
+	return error
 
 
 ## The levels of the store, with the one being edited as it is now, not as it was saved:
@@ -117,15 +143,6 @@ func _listed() -> Array[LevelStore.Entry]:
 		if entry.path == path:
 			entry.level = _session.level
 	return entries
-
-
-func _open_new() -> void:
-	var level := LevelData.new()
-	level.name = store.free_name()
-	level.biome = BiomeLibrary.DEFAULT
-	path = ""
-	_session.open(level)
-	_close_window()
 
 
 func _close_window() -> void:

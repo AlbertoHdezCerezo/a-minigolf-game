@@ -20,9 +20,7 @@ func test_an_icon_is_made_once_and_is_as_large_as_its_grid() -> void:
 
 
 func test_a_name_that_is_no_icon_gives_none() -> void:
-	assert_bool(LevelEditorIcons.has(&"no_such_icon")).is_false()
 	assert_object(LevelEditorIcons.texture(&"no_such_icon")).is_null()
-	assert_bool(LevelEditorIcons.has(LevelEditorIcons.PENCIL)).is_true()
 
 
 func test_a_dot_is_a_circle_of_the_size_asked() -> void:

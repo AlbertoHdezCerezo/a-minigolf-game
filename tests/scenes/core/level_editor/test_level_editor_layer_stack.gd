@@ -19,6 +19,7 @@ func before_test() -> void:
 	_stack.layer_hidden_changed.connect(
 		func(index: int, is_hidden: bool) -> void: _asked.append("hide %d %s" % [index, is_hidden])
 	)
+	_stack.drag_ended.connect(func() -> void: _asked.append("drag ended"))
 	_stack.show_layers(3, 1, [false, false, true])
 
 
@@ -64,6 +65,13 @@ func test_a_drag_moves_the_layer_one_place_for_every_row_crossed() -> void:
 	assert_array(_asked).is_equal(["move 0 1", "move 1 2", "move 2 1"])
 	_stack.end_drag()
 	assert_bool(_stack.is_dragging()).is_false()
+	assert_array(_asked).is_equal(["move 0 1", "move 1 2", "move 2 1", "drag ended"])
+
+
+func test_ending_no_drag_says_nothing() -> void:
+	_stack.end_drag()
+
+	assert_array(_asked).is_empty()
 
 
 func test_a_drag_ends_when_the_pointer_moves_with_no_button_held() -> void:
@@ -78,7 +86,7 @@ func test_a_drag_ends_when_the_pointer_moves_with_no_button_held() -> void:
 	get_viewport().push_input(InputEventMouseMotion.new(), true)
 
 	assert_bool(_stack.is_dragging()).is_false()
-	assert_array(_asked).is_empty()
+	assert_array(_asked).is_equal(["drag ended"])
 
 
 func test_a_drag_stops_at_the_ends_of_the_stack() -> void:

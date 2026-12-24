@@ -19,6 +19,10 @@ const STARTING: Array[StringName] = [&"floor", &"tee", &"cup", &"ramp_1"]
 const MAX_BYTES: int = 65536
 const MAX_TILES: int = 512
 
+## The version of the file's format: a file without one is of the first.
+const VERSION: int = 1
+
+const _VERSION: String = "version"
 const _TILES: String = "tiles"
 
 var _path: String
@@ -63,16 +67,19 @@ func _read() -> void:
 	_is_read = true
 	var names: Variant = null
 	if FileAccess.file_exists(_path) and _size_of(_path) <= MAX_BYTES:
-		var kept: Variant = JSON.parse_string(FileAccess.get_file_as_string(_path))
-		if kept is Dictionary:
-			var data: Dictionary = kept
-			names = data.get(_TILES)
+		var json := JSON.new()
+		if json.parse(FileAccess.get_file_as_string(_path)) == OK and json.data is Dictionary:
+			var data: Dictionary = json.data
+			# A file of a later format is not read as this one.
+			var version: Variant = data.get(_VERSION, float(VERSION))
+			if (version is float or version is int) and version == VERSION:
+				names = data.get(_TILES)
 	if names is Array:
 		var listed: Array = names
 		for tile_name: Variant in listed.slice(0, MAX_TILES):
 			if tile_name is String:
 				var id: String = tile_name
-				if BiomeLibrary.is_id(id):
+				if LevelFile.is_id(id):
 					_ids[StringName(id)] = true
 	else:
 		# No file yet, or one that is not ours: start from the tiles every hole needs.
@@ -86,15 +93,8 @@ func _size_of(path: String) -> int:
 
 
 func _write() -> Error:
-	var error: Error = DirAccess.make_dir_recursive_absolute(_path.get_base_dir())
-	if error != OK:
-		return error
-	var file: FileAccess = FileAccess.open(_path, FileAccess.WRITE)
-	if file == null:
-		return FileAccess.get_open_error()
 	var names: Array[String] = []
 	for id: StringName in _ids:
 		names.append(String(id))
 	names.sort()
-	file.store_string(JSON.stringify({_TILES: names}, "\t") + "\n")
-	return OK
+	return TextFile.write(_path, JSON.stringify({_VERSION: VERSION, _TILES: names}, "\t") + "\n")

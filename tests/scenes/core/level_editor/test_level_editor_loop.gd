@@ -82,6 +82,23 @@ func test_the_layer_stack_changes_the_level_through_edits_that_undo() -> void:
 	assert_int(_loop.session.level.layers.size()).is_equal(2)
 
 
+func test_a_drag_of_a_layer_over_several_rows_is_one_step_of_undo() -> void:
+	_loop.start({LevelEditorLoop.LEVEL: LevelData.new()})
+	_loop.add_layer(1)
+	_loop.add_layer(2)
+	_loop.session.level.set_tile(0, Vector2i.ZERO, LevelTile.new(&"tee"))
+	_stack().start_drag(0, 300.0)
+
+	_stack().drag_to(300.0 - LevelEditorLayerStack.ROW_HEIGHT * 2.4)
+
+	assert_str(_loop.session.level.tile_at(2, Vector2i.ZERO).tile).is_equal("tee")
+	assert_int(_loop.session.active_layer).is_equal(2)
+	_stack().end_drag()
+	_hud().undo_requested.emit()
+	assert_str(_loop.session.level.tile_at(0, Vector2i.ZERO).tile).is_equal("tee")
+	assert_int(_loop.session.level.layers.size()).is_equal(3)
+
+
 func test_the_stack_picks_and_hides_layers() -> void:
 	_loop.start({LevelEditorLoop.LEVEL: LevelData.new()})
 	_loop.add_layer(1)
@@ -221,6 +238,7 @@ func test_a_drag_of_the_move_tool_slides_the_level_and_marks_what_leaves_the_pho
 
 	assert_str(level.tile_at(0, Vector2i(30, 0)).tile).is_equal("tee")
 	assert_int(_hud().overlay.get_marks().size()).is_equal(2)
+	assert_bool(_hud().overlay.are_marks_wrong()).is_true()
 	assert_str(_hud().overlay.get_note()).is_equal("2 tiles are outside the phone")
 	assert_int(_hud().overlay.get_note_place()).is_equal(LevelEditorOverlay.NotePlace.BAR)
 
@@ -239,6 +257,7 @@ func test_a_drag_of_the_ground_tool_leaves_the_ground_out_and_marks_the_cells() 
 
 	assert_bool(_loop.session.level.has_ground(Vector2i(1, 0))).is_false()
 	assert_int(_hud().overlay.get_marks().size()).is_equal(2)
+	assert_bool(_hud().overlay.are_marks_wrong()).is_false()
 	assert_str(_hud().overlay.get_note()).is_equal("No ground")
 	assert_int(_hud().overlay.get_note_place()).is_equal(LevelEditorOverlay.NotePlace.CHIP)
 	assert_int(_hud().overlay.get_selection().size()).is_equal(0)
@@ -274,6 +293,7 @@ func test_a_level_saved_with_issues_lists_them_until_they_are_fixed() -> void:
 
 	_hud().issue_picked.emit(1)
 	assert_int(_hud().overlay.get_marks().size()).is_equal(1)
+	assert_bool(_hud().overlay.are_marks_wrong()).is_true()
 	assert_str(_hud().overlay.get_note()).is_equal(_loop.issues[1].message)
 
 	var edit: LevelEdit = _loop.session.begin("Fix")

@@ -33,6 +33,31 @@ func test_an_edit_shows_at_once_and_is_undone_and_redone_once_committed() -> voi
 	assert_array(_events).is_equal([&"level", &"level", &"level"])
 
 
+func test_an_edit_made_in_one_go_is_one_step_of_undo_announced_once() -> void:
+	var made: LevelEdit = _session.make(
+		"Place two",
+		func(edit: LevelEdit) -> void:
+			edit.set_tile(0, Vector2i.ZERO, LevelTile.new(&"floor"))
+			edit.set_tile(0, Vector2i(1, 0), LevelTile.new(&"floor"))
+	)
+
+	assert_str(made.label).is_equal("Place two")
+	assert_array(_events).is_equal([&"level"])
+	assert_bool(_session.has_open_edit()).is_false()
+	assert_bool(_session.undo()).is_true()
+	assert_int(_session.level.layers[0].tiles.size()).is_equal(0)
+	assert_bool(_session.history.can_undo()).is_false()
+
+
+func test_an_edit_made_in_one_go_that_changes_nothing_is_not_kept() -> void:
+	var made: LevelEdit = _session.make(
+		"Clear", func(edit: LevelEdit) -> void: edit.set_tile(0, Vector2i.ZERO, null)
+	)
+
+	assert_bool(made.is_empty()).is_true()
+	assert_bool(_session.history.can_undo()).is_false()
+
+
 func test_the_active_layer_stays_within_the_level() -> void:
 	_add_layers(2)
 
@@ -77,10 +102,11 @@ func test_the_history_waits_for_an_edit_in_progress() -> void:
 	_session.commit(placed)
 
 	var drag: LevelEdit = _session.begin("Erase area")
-	assert_bool(_session.has_open_edit()).is_false()
+	# It waits from the press on, before the drag has changed anything.
+	assert_bool(_session.has_open_edit()).is_true()
+	assert_bool(_session.undo()).is_false()
 	drag.set_tile(0, Vector2i(1, 0), null)
 
-	assert_bool(_session.has_open_edit()).is_true()
 	assert_bool(_session.undo()).is_false()
 	assert_bool(_session.redo()).is_false()
 	_session.commit(drag)

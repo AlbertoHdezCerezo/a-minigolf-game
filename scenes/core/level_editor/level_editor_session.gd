@@ -5,6 +5,8 @@ extends RefCounted
 ## commands all change the level through it, with a LevelEdit, so they share one undo.
 ##
 ## [codeblock]
+## session.make("Add layer", func(edit: LevelEdit) -> void: edit.add_layer(1))
+## # A gesture shows its edit while it is made, and keeps it or calls it off at its end.
 ## var edit: LevelEdit = session.begin("Place tiles")
 ## edit.set_tile(session.active_layer, cell, LevelTile.new(&"floor"))
 ## session.commit(edit)
@@ -67,6 +69,16 @@ func open(another: LevelData) -> void:
 	active_layer_changed.emit()
 
 
+## Makes one edit of the level with [param change], which is given the edit, and keeps it:
+## one step of undo, however much it changes, announced once. Returns the edit, which is
+## empty when the level is as it was.
+func make(label: String, change: Callable) -> LevelEdit:
+	var edit: LevelEdit = begin(label)
+	edit.batch(change.bind(edit))
+	commit(edit)
+	return edit
+
+
 ## Starts an edit of the level. What it changes shows at once; [method commit] keeps it.
 func begin(label: String) -> LevelEdit:
 	var edit := LevelEdit.new(_level, label)
@@ -89,10 +101,11 @@ func cancel(edit: LevelEdit) -> void:
 	edit.reset()
 
 
-## Whether an edit that changed the level is neither kept nor called off yet: a drag in
-## progress. The history waits for it.
+## Whether an edit is neither kept nor called off yet: a gesture in progress, even one that
+## has changed nothing so far. The history waits for it, or the gesture's next step would
+## take back what an undo did.
 func has_open_edit() -> bool:
-	return _open_edit != null and not _open_edit.is_empty()
+	return _open_edit != null
 
 
 ## Takes the last edit back. Returns whether it did: there may be none, and an edit in
@@ -147,7 +160,9 @@ func _on_edit_changed() -> void:
 	if layer < 0:
 		layer = clampi(_active_layer, 0, _level.layers.size() - 1)
 		_active = _level.layers[layer]
+	# The layer is right before anyone is told the level changed.
+	var has_moved: bool = layer != _active_layer
+	_active_layer = layer
 	level_changed.emit()
-	if layer != _active_layer:
-		_active_layer = layer
+	if has_moved:
 		active_layer_changed.emit()

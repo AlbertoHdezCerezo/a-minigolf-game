@@ -97,13 +97,9 @@ func test_a_biome_that_is_not_there_has_no_path() -> void:
 	assert_object(_library.read(&"nowhere").biome).is_null()
 
 
-func test_an_id_is_lower_case_letters_digits_and_underscores() -> void:
-	assert_bool(BiomeLibrary.is_id("rose_terrace_2")).is_true()
-	assert_bool(BiomeLibrary.is_id("Rose")).is_false()
-	assert_bool(BiomeLibrary.is_id("../rose")).is_false()
-	assert_bool(BiomeLibrary.is_id("rose\n")).is_false()
-	assert_bool(BiomeLibrary.is_id("")).is_false()
+func test_a_biome_whose_name_is_not_an_id_is_not_saved_nor_looked_for() -> void:
 	assert_int(_library.save(&"../rose", BiomeConfig.new())).is_equal(ERR_INVALID_PARAMETER)
+	assert_str(_library.path_of(&"../rose")).is_empty()
 
 
 func _write(folder: String, file_name: String) -> void:

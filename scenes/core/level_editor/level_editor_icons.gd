@@ -1,8 +1,9 @@
 @abstract class_name LevelEditorIcons
 ## The level editor's icons. They are drawn for the game, from its own design sheet: line
-## drawings on a grid of 24, with round ends and no fills, kept here as the lines they are
-## made of and turned into textures that stay sharp at any size. They are white: a control
-## tints its icon with its ink.
+## drawings on a grid of 24 with round ends, a few of them filled, kept here as the lines
+## they are made of and turned into textures that stay sharp at any size. They are white:
+## a control tints its icon with its ink. Many follow the shapes of two icon sets, whose
+## notices are in assets/licenses/editor_icons.txt.
 
 const SAVE: StringName = &"save"
 const UNDO: StringName = &"undo"
@@ -189,11 +190,6 @@ const _DOT: String = (
 )
 
 static var _made: Dictionary[String, Texture2D] = {}
-
-
-## Whether there is an icon called [param icon].
-static func has(icon: StringName) -> bool:
-	return SHAPES.has(icon)
 
 
 ## The icon called [param icon], in white, or null when there is none of that name.

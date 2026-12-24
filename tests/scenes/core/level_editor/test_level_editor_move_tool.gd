@@ -73,6 +73,38 @@ func test_with_shift_the_level_slides_along_one_axis() -> void:
 	)
 
 
+func test_a_drag_with_shift_keeps_the_axis_it_first_took() -> void:
+	_tool.press(Vector2.ZERO, true)
+	_tool.drag(Vector2(2.0, 1.0), true)
+	# Further down than across now: the level still slides across only.
+	_tool.drag(Vector2(2.0, 5.0), true)
+	_tool.release()
+
+	assert_object(_session.level.tile_at(0, Vector2i(2, 0))).is_not_null()
+	assert_object(_session.level.tile_at(1, Vector2i(5, 0))).is_not_null()
+
+
+func test_a_tile_covers_one_cell_or_every_cell_of_its_shape() -> void:
+	(
+		assert_array(
+			LevelEditorMoveTool.covered_cells(
+				LevelTile.new(&"no_such_tile"), Vector2i(2, 3), TILESET
+			)
+		)
+		. is_equal([Vector2i(2, 3)])
+	)
+	(
+		assert_int(
+			(
+				LevelEditorMoveTool
+				. covered_cells(LevelTile.new(&"ramp_long"), Vector2i.ZERO, TILESET)
+				. size()
+			)
+		)
+		. is_greater(1)
+	)
+
+
 func test_a_drag_back_to_where_it_started_changes_nothing() -> void:
 	_tool.press(Vector2(0.0, 0.0), false)
 	_tool.drag(Vector2(2.0, 0.0), false)
@@ -102,6 +134,7 @@ func test_centre_puts_the_middle_of_the_tiles_on_the_middle_cell() -> void:
 
 func test_without_a_view_no_tile_is_marked_and_the_note_counts_tiles() -> void:
 	assert_array(_tool.marked_cells()).is_empty()
+	assert_bool(_tool.are_marks_wrong).is_true()
 	assert_str(_tool.get_mark_note(1)).is_equal("1 tile is outside the phone")
 	assert_str(_tool.get_mark_note(4)).is_equal("4 tiles are outside the phone")
 

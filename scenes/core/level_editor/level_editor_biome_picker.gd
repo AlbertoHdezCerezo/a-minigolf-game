@@ -63,9 +63,7 @@ func is_open() -> bool:
 
 
 func _refill() -> void:
-	for child: Node in get_children():
-		remove_child(child)
-		child.queue_free()
+	LevelEditorWidgets.clear(self)
 	var picked_label: String = _labels[_picked] if _picked >= 0 and _picked < _labels.size() else ""
 	var head: BaseButton = _row(&"Picked", picked_label, _sky_of(_picked), true)
 	head.tooltip_text = "The biome the level is shown in"

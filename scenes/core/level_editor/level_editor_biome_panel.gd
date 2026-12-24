@@ -207,9 +207,7 @@ func open_panel(biome: BiomeConfig) -> void:
 	_picked_part = null
 	_number_parts.clear()
 	for rows: BoxContainer in [_colors, _numbers]:
-		for child: Node in rows.get_children():
-			rows.remove_child(child)
-			child.queue_free()
+		LevelEditorWidgets.clear(rows)
 	for section: StringName in BiomeFile.SECTIONS:
 		var part: EditableConfig = biome.get(section)
 		if part == null:
@@ -603,14 +601,10 @@ func _show_numbers() -> void:
 
 ## The line under the code turns red while what is typed is not a colour.
 func _draw_code_line() -> void:
-	var ink: Color = LevelEditorLook.ink_of(_code_line)
-	var y: float = _code_line.size.y - LevelEditorLook.OUTLINE * 0.5
-	_code_line.draw_line(
-		Vector2(0.0, y),
-		Vector2(_code_line.size.x, y),
-		LevelEditorLook.REMOVE if _is_code_wrong else ink,
-		LevelEditorLook.OUTLINE
-	)
+	if _is_code_wrong:
+		LevelEditorWidgets.underline(_code_line, LevelEditorLook.REMOVE)
+	else:
+		LevelEditorWidgets.underline(_code_line)
 
 
 func _set_color(color: Color, shows_code: bool) -> void:

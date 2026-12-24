@@ -37,9 +37,9 @@ const NAME_MIN_WIDTH: float = 60.0
 const NAME_EDIT_WIDTH: float = 190.0
 ## How far the picked tool's options are from the tools, and below the top of its button.
 const OPTIONS_GAP: float = 12.0
+const OPTIONS_DROP: float = 4.0
 ## How far a tool's whole picker is from the tools.
 const PICKER_GAP: float = 24.0
-const OPTIONS_DROP: float = 4.0
 const ISSUES_DROP: float = 42.0
 const UNSAVED_DOT: float = 9.0
 const PLAY_NOTE: String = "Saved and baked. This is the level as the game runs it."
@@ -78,6 +78,7 @@ var _rename: LevelEditorButton
 var _play_note: Label
 var _back: LevelEditorButton
 var _tools: BoxContainer
+var _tool_buttons: Array[LevelEditorButton] = []
 var _picked_tool: int = -1
 var _are_options_centred: bool = false
 var _undo: LevelEditorButton
@@ -134,56 +135,52 @@ func show_history(history: LevelEditHistory, file_name: String = "") -> void:
 	_refresh_status()
 
 
-## Shows one round button per tool, by its label and its hint, with the one at
-## [param active] down. A tool shows the icon of its name. [param are_options_centred] puts
-## the tool's options halfway down the screen, for a tool with a whole picker, in place of
-## beside its button.
+## Shows one round button per tool, in their order: [param names] are what the tools are
+## called, [param icons] what their buttons show and [param hints] what they say when the
+## pointer rests on them. One of them is down at a time.
 func show_tools(
-	labels: PackedStringArray,
-	hints: PackedStringArray,
-	active: int,
-	are_options_centred: bool = false
+	names: PackedStringArray, icons: Array[StringName], hints: PackedStringArray
 ) -> void:
-	for child: Node in _tools.get_children():
-		_tools.remove_child(child)
-		child.queue_free()
+	LevelEditorWidgets.clear(_tools)
+	_tool_buttons.clear()
 	var title: Label = LevelEditorWidgets.label("Tools", LevelEditorLook.HEADING)
 	title.name = &"Title"
 	title.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_tools.add_child(title)
-	for index: int in labels.size():
-		var icon := StringName(labels[index].to_lower())
-		var button: LevelEditorButton
-		if LevelEditorIcons.has(icon):
-			button = LevelEditorWidgets.round_button(
-				icon, hints[index], LevelEditorWidgets.TOOL_SIZE
-			)
-		else:
-			button = LevelEditorWidgets.pill(labels[index], hints[index])
-		button.name = labels[index]
+	var group := ButtonGroup.new()
+	for index: int in names.size():
+		var button: LevelEditorButton = LevelEditorWidgets.round_button(
+			icons[index], hints[index], LevelEditorWidgets.TOOL_SIZE
+		)
+		button.name = names[index]
 		button.toggle_mode = true
+		button.button_group = group
 		button.size_flags_horizontal = Control.SIZE_SHRINK_END
-		button.set_pressed_no_signal(index == active)
 		button.pressed.connect(func() -> void: tool_picked.emit(index))
 		_tools.add_child(button)
-	_picked_tool = active
+		_tool_buttons.append(button)
+
+
+## Shows the tool at [param index] of the tools shown as the picked one: its button is
+## down. [param are_options_centred] puts its options halfway down the screen, for a tool
+## with a whole picker, in place of beside its button.
+func show_picked_tool(index: int, are_options_centred: bool = false) -> void:
+	_picked_tool = index
 	_are_options_centred = are_options_centred
+	for at: int in _tool_buttons.size():
+		_tool_buttons[at].set_pressed_no_signal(at == index)
 	_place_options.call_deferred()
 
 
 ## Empties the column of the picked tool's options, for another tool to fill.
 func clear_options() -> void:
-	for child: Node in options.get_children():
-		options.remove_child(child)
-		child.queue_free()
+	LevelEditorWidgets.clear(options)
 
 
 ## Shows [param control] floating over the level in place of what floated there, or
 ## nothing when it is null. What floated there is freed.
 func show_floating(control: Control) -> void:
-	for child: Node in floating.get_children():
-		floating.remove_child(child)
-		child.queue_free()
+	LevelEditorWidgets.clear(floating)
 	if control != null:
 		floating.add_child(control)
 
@@ -209,9 +206,7 @@ func show_issues(messages: PackedStringArray, picked: int = -1) -> void:
 		return
 	_shown_issues = messages
 	_shown_pick = picked
-	for child: Node in _issues.get_children():
-		_issues.remove_child(child)
-		child.queue_free()
+	LevelEditorWidgets.clear(_issues)
 	if not messages.is_empty():
 		_issues.add_child(_issues_heading(messages.size()))
 	for index: int in messages.size():
@@ -603,16 +598,12 @@ func _draw_unsaved() -> void:
 ## Puts the options to the left of the picked tool's button, their tops a little below
 ## its top, or halfway down the screen for a tool with a whole picker.
 func _place_options() -> void:
-	if options == null or _tools == null:
-		return
 	options.reset_size()
 	var right: float = _tools.position.x - (PICKER_GAP if _are_options_centred else OPTIONS_GAP)
 	var top: float = (size.y - options.size.y) * 0.5
-	var button: Control = null
-	if _picked_tool >= 0 and _picked_tool + 1 < _tools.get_child_count():
-		button = _tools.get_child(_picked_tool + 1) as Control
-	if button != null and not _are_options_centred:
-		top = _tools.position.y + button.position.y + OPTIONS_DROP
+	var is_tool_picked: bool = _picked_tool >= 0 and _picked_tool < _tool_buttons.size()
+	if is_tool_picked and not _are_options_centred:
+		top = _tools.position.y + _tool_buttons[_picked_tool].position.y + OPTIONS_DROP
 	options.position = Vector2(right - options.size.x, top).round()
 
 

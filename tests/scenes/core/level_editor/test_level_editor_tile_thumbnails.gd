@@ -87,3 +87,16 @@ func test_a_picture_not_made_yet_is_asked_for_once_where_there_is_a_screen() -> 
 	_thumbnails.forget()
 
 	assert_int(_thumbnails.get_waiting_count()).is_equal(0)
+
+
+func test_a_picture_it_is_given_is_not_asked_for_again() -> void:
+	var kept := ImageTexture.new()
+	_thumbnails.pictures = {"floor 1": kept}
+
+	assert_object(_thumbnails.texture_of(&"floor", 1)).is_same(kept)
+	assert_object(_thumbnails.texture_of(&"floor", 5)).is_same(kept)
+	assert_int(_thumbnails.get_waiting_count()).is_equal(0)
+
+	_thumbnails.forget()
+
+	assert_object(_thumbnails.texture_of(&"floor", 1)).is_null()

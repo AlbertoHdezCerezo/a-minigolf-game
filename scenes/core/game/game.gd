@@ -10,8 +10,9 @@ extends GameLoop
 const TILE_HOLE: StringName = &"tile_hole"
 ## The loop that plays the Tower Stair, the hole of Prototype I.
 const TOWER_STAIR: StringName = &"tower_stair"
-## The loop of the level editor.
+## The loop of the level editor, and the outcome it ends with when the person leaves it.
 const EDITOR: StringName = &"editor"
+const EDITOR_CLOSED: StringName = &"closed"
 ## The input action that opens the level editor.
 const OPEN_EDITOR_ACTION: StringName = &"open_editor"
 const TILE_HOLE_GAME_LOOP: PackedScene = preload(
@@ -20,10 +21,9 @@ const TILE_HOLE_GAME_LOOP: PackedScene = preload(
 const LEVEL_GAME_LOOP: PackedScene = preload(
 	"res://scenes/core/level_game_loop/level_game_loop.tscn"
 )
-
-const LEVEL_EDITOR_LOOP: PackedScene = preload(
-	"res://scenes/core/level_editor/level_editor_loop.tscn"
-)
+## The scene of the level editor. It is loaded only where the editor can open, and this
+## script names none of the editor's classes: a phone and a browser load nothing of it.
+const LEVEL_EDITOR_LOOP: String = "res://scenes/core/level_editor/level_editor_loop.tscn"
 
 ## Whether the level editor can be opened: it is a tool for the mouse and the keyboard of a
 ## desktop. Read once, when the game starts.
@@ -40,8 +40,9 @@ func _ready() -> void:
 	add_transition(TILE_HOLE, LevelGameLoop.HOLED, TOWER_STAIR)
 	if not can_close:
 		add_transition(TOWER_STAIR, LevelGameLoop.HOLED, TILE_HOLE)
-	add_loop(EDITOR, LEVEL_EDITOR_LOOP)
-	add_transition(EDITOR, LevelEditorLoop.CLOSED, TILE_HOLE)
+	if can_edit:
+		add_loop(EDITOR, load(LEVEL_EDITOR_LOOP) as PackedScene)
+		add_transition(EDITOR, EDITOR_CLOSED, TILE_HOLE)
 	finished.connect(get_tree().quit)
 	start(TILE_HOLE)
 
@@ -49,6 +50,6 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not can_edit or not event.is_action_pressed(OPEN_EDITOR_ACTION):
 		return
-	if get_active() is not LevelEditorLoop:
+	if get_active_name() != EDITOR:
 		start(EDITOR)
 		get_viewport().set_input_as_handled()

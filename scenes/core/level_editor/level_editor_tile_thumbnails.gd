@@ -7,8 +7,9 @@ extends Node
 ## turned.
 ##
 ## It is cheap: one small view for every picture, one tile baked and drawn per frame, and
-## each picture kept until `forget` is called because the colours changed. A picture that
-## is not made yet is asked for with `texture_of`, and `thumbnail_made` says when it is.
+## each picture kept in `pictures` until `forget` is called because the colours changed. A
+## picture that is not made yet is asked for with `texture_of`, and `thumbnail_made` says
+## when it is.
 
 ## The picture of the tile called [param tile_id], turned [param turns], is made.
 signal thumbnail_made(tile_id: StringName, turns: int)
@@ -26,9 +27,11 @@ const _VIEW_DEPTH: float = 8.0
 
 ## The tiles the pictures are of.
 var tileset: CourseTileset
+## The pictures made so far, each by its key: the tile's id, a space and its turns. A maker
+## given the pictures of the one before it does not make them again.
+var pictures: Dictionary[String, Texture2D] = {}
 
-var _made: Dictionary[String, Texture2D] = {}
-## The pictures asked for and not made yet, each by its key: the tile and its turns.
+## The pictures asked for and not made yet, each by its key.
 var _waiting: Array[String] = []
 ## The key of the picture being drawn this frame, or empty.
 var _drawing: String = ""
@@ -82,8 +85,8 @@ func _process(_delta: float) -> void:
 ## null when it is not made yet: it is then made, and `thumbnail_made` says when.
 func texture_of(tile_id: StringName, turns: int) -> Texture2D:
 	var key: String = _key(tile_id, turns)
-	if _made.has(key):
-		return _made[key]
+	if pictures.has(key):
+		return pictures[key]
 	if _can_draw and not _waiting.has(key) and _drawing != key:
 		_waiting.append(key)
 		set_process(true)
@@ -92,7 +95,7 @@ func texture_of(tile_id: StringName, turns: int) -> Texture2D:
 
 ## Forgets every picture: the colours they were drawn in changed.
 func forget() -> void:
-	_made.clear()
+	pictures.clear()
 	_waiting.clear()
 	_drawing = ""
 
@@ -116,17 +119,17 @@ static func one_tile_level(tile: CourseTile, turns: int) -> LevelData:
 ## a tile of one cell takes the same share of every picture, and a box that would not fit
 ## is shown smaller.
 static func view_size(box: AABB) -> float:
-	var seen: Rect2 = seen(box)
-	return maxf(seen.size.x / WIDTH_SHARE, seen.size.y / HEIGHT_SHARE)
+	var shown: Rect2 = seen(box)
+	return maxf(shown.size.x / WIDTH_SHARE, shown.size.y / HEIGHT_SHARE)
 
 
 ## Where the camera stands and how it is turned to show [param box]: from the editor's
 ## angle, the box in the middle of the picture's width and standing near its bottom.
 static func view_from(box: AABB) -> Transform3D:
 	var basis: Basis = view_basis()
-	var seen: Rect2 = seen(box)
-	var across: float = seen.get_center().x
-	var up: float = seen.position.y + view_size(box) * (0.5 - BOTTOM_SHARE)
+	var shown: Rect2 = seen(box)
+	var across: float = shown.get_center().x
+	var up: float = shown.position.y + view_size(box) * (0.5 - BOTTOM_SHARE)
 	var back: float = -INF
 	for index: int in 8:
 		back = maxf(back, box.get_endpoint(index).dot(basis.z))
@@ -149,12 +152,12 @@ static func view_basis() -> Basis:
 ## The rectangle [param box] takes as the camera sees it, in metres across and up.
 static func seen(box: AABB) -> Rect2:
 	var basis: Basis = view_basis()
-	var seen := Rect2()
+	var shown := Rect2()
 	for index: int in 8:
 		var corner: Vector3 = box.get_endpoint(index)
 		var point := Vector2(corner.dot(basis.x), corner.dot(basis.y))
-		seen = Rect2(point, Vector2.ZERO) if index == 0 else seen.expand(point)
-	return seen
+		shown = Rect2(point, Vector2.ZERO) if index == 0 else shown.expand(point)
+	return shown
 
 
 ## Puts [param level] baked in front of the camera, in place of the tile before. Null
@@ -194,11 +197,10 @@ func _keep_drawn() -> void:
 	# stays clean when the picture is shown small.
 	image.fix_alpha_edges()
 	image.generate_mipmaps()
-	_made[key] = ImageTexture.create_from_image(image)
+	pictures[key] = ImageTexture.create_from_image(image)
 	thumbnail_made.emit(_tile_of(key), _turns_of(key))
 
 
-## The key of a picture: the tile's id, a space and its turns.
 func _key(tile_id: StringName, turns: int) -> String:
 	return "%s %d" % [tile_id, posmod(turns, GridSide.TURNS)]
 

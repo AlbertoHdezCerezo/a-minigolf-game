@@ -137,9 +137,7 @@ func delete() -> void:
 
 
 func _set_biome(id: StringName, label: String) -> void:
-	var edit: LevelEdit = _session.begin(label)
-	edit.set_biome(id)
-	_session.commit(edit)
+	_session.make(label, func(edit: LevelEdit) -> void: edit.set_biome(id))
 
 
 func _sky_of(biome: BiomeConfig) -> PackedColorArray:

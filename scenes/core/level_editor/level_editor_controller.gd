@@ -54,11 +54,14 @@ var _is_turning: bool = false
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# A key can end the loop, which takes this node out of the tree: the viewport is taken
+	# before the key is read.
+	var viewport: Viewport = get_viewport()
 	if is_behind_window or is_behind_game:
 		if event.is_pressed() and event is InputEventKey and not event.is_echo():
 			var pressed: InputEventKey = event
 			if _read_key_of_the_way_out(pressed):
-				get_viewport().set_input_as_handled()
+				viewport.set_input_as_handled()
 		return
 	if event is InputEventMouseButton:
 		var button: InputEventMouseButton = event
@@ -71,7 +74,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.is_pressed() and not event.is_echo():
 		var key: InputEventKey = event
 		if _read_key(key):
-			get_viewport().set_input_as_handled()
+			viewport.set_input_as_handled()
 
 
 func _notification(what: int) -> void:

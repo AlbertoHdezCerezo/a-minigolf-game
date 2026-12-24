@@ -98,6 +98,16 @@ func test_a_missing_file_is_refused() -> void:
 	assert_str(file.error).contains("no level file")
 
 
+func test_an_id_is_lower_case_letters_digits_and_underscores_no_longer_than_a_name() -> void:
+	assert_bool(LevelFile.is_id("rose_terrace_2")).is_true()
+	assert_bool(LevelFile.is_id("Rose")).is_false()
+	assert_bool(LevelFile.is_id("../rose")).is_false()
+	assert_bool(LevelFile.is_id("rose\n")).is_false()
+	assert_bool(LevelFile.is_id("")).is_false()
+	assert_bool(LevelFile.is_id("a".repeat(LevelFile.MAX_NAME_LENGTH))).is_true()
+	assert_bool(LevelFile.is_id("a".repeat(LevelFile.MAX_NAME_LENGTH + 1))).is_false()
+
+
 func test_a_tile_without_rot_or_walls_is_unturned_and_open() -> void:
 	var file: LevelFile = LevelFile.parse(MINIMAL % '{ "x": 1, "y": 2, "tile": "floor" }')
 

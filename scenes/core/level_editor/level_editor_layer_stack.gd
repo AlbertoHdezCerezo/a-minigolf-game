@@ -12,6 +12,8 @@ signal layer_added(index: int)
 signal layer_removed(index: int)
 signal layer_moved(from: int, to: int)
 signal layer_hidden_changed(index: int, is_hidden: bool)
+## The drag of a layer is over, whether or not it moved the layer.
+signal drag_ended
 
 ## How strong the slab and the number of a layer that is not the active one are.
 const FAINT_SLAB: float = 0.18
@@ -57,20 +59,18 @@ func _input(event: InputEvent) -> void:
 		end_drag()
 
 
-## Shows [param count] layers, [param active] the one the tools act on. [param hidden] says
-## which are hidden, by layer.
-func show_layers(count: int, active: int, hidden: Array[bool]) -> void:
-	var asked: Array = [count, active, hidden.duplicate(), _dragged]
+## Shows [param count] layers, [param active] the one the tools act on. [param hidden_layers]
+## says which are hidden, by layer.
+func show_layers(count: int, active: int, hidden_layers: Array[bool]) -> void:
+	var asked: Array = [count, active, hidden_layers.duplicate(), _dragged]
 	if asked == _shown:
 		return
 	_shown = asked
 	_count = count
-	for child: Node in get_children():
-		remove_child(child)
-		child.queue_free()
+	LevelEditorWidgets.clear(self)
 	add_child(_add_button(&"AddTop", "Add a layer on top", ADD_GAP, true))
 	for index: int in range(count - 1, -1, -1):
-		add_child(_row(index, index == active, hidden[index]))
+		add_child(_row(index, index == active, hidden_layers[index]))
 	add_child(_add_button(&"AddBottom", "Add a layer at the bottom", ADD_GAP + 2.0, false))
 
 
@@ -95,9 +95,13 @@ func drag_to(at_y: float) -> void:
 	_fade_rows()
 
 
+## Ends the drag in progress, if there is one.
 func end_drag() -> void:
+	if _dragged < 0:
+		return
 	_dragged = -1
 	_fade_rows()
+	drag_ended.emit()
 
 
 func is_dragging() -> bool:
@@ -182,15 +186,17 @@ func _draw_pick(pick: BaseButton, index: int, is_active: bool, is_hidden: bool) 
 	elif is_active:
 		strength = 1.0
 	var font: Font = pick.get_theme_default_font() if is_active else LevelEditorLook.medium_of(pick)
-	var size: int = LevelEditorLook.HEADING_SIZE
-	var baseline: float = roundf(middle + (font.get_ascent(size) - font.get_descent(size)) * 0.5)
+	var font_size: int = LevelEditorLook.HEADING_SIZE
+	var baseline: float = roundf(
+		middle + (font.get_ascent(font_size) - font.get_descent(font_size)) * 0.5
+	)
 	pick.draw_string(
 		font,
 		Vector2(SLAB_SIZE.x + NUMBER_GAP, baseline),
 		str(index),
 		HORIZONTAL_ALIGNMENT_LEFT,
 		-1.0,
-		size,
+		font_size,
 		Color(ink, strength)
 	)
 

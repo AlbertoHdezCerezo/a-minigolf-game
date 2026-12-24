@@ -86,6 +86,19 @@ func test_a_file_too_large_to_be_the_editors_is_left_for_the_starting_ones() -> 
 	assert_bool(_favourites.has(&"tee")).is_true()
 
 
+func test_the_file_says_its_version_and_one_of_a_later_version_is_not_read() -> void:
+	_favourites.toggle(&"bumper_post")
+	var kept: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+	assert_that(kept["version"]).is_equal(float(LevelEditorFavourites.VERSION))
+
+	FileAccess.open(PATH, FileAccess.WRITE).store_string(
+		JSON.stringify({"version": 2, "tiles": ["bumper_post"]})
+	)
+
+	assert_bool(LevelEditorFavourites.new(PATH).has(&"bumper_post")).is_false()
+	assert_bool(LevelEditorFavourites.new(PATH).has(&"tee")).is_true()
+
+
 func test_nobody_having_a_favourite_is_kept_too() -> void:
 	for id: StringName in LevelEditorFavourites.STARTING:
 		_favourites.toggle(id)

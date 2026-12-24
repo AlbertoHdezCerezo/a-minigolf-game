@@ -53,6 +53,8 @@ const _NOT_WHOLE: int = -(1 << 30)
 ## Numbers further from 0 than this are not read as whole numbers.
 const _LARGEST_WHOLE: float = 1000000.0
 
+static var _id_format: RegEx = RegEx.create_from_string(_ID_PATTERN)
+
 ## The level read, or null when the text was refused.
 var level: LevelData
 ## Why the text was refused; empty when it was not.
@@ -91,19 +93,13 @@ static func write(level: LevelData, path: String) -> Error:
 	var text: String = to_text(level)
 	if parse(text).level == null:
 		return ERR_INVALID_DATA
-	var error: Error = DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-	if error != OK:
-		return error
-	var draft: String = path + ".tmp"
-	var file: FileAccess = FileAccess.open(draft, FileAccess.WRITE)
-	if file == null:
-		return FileAccess.get_open_error()
-	file.store_string(text)
-	error = file.get_error()
-	file.close()
-	if error != OK:
-		return error
-	return DirAccess.rename_absolute(draft, path)
+	return TextFile.write(path, text)
+
+
+## Whether [param text] can be the id of a tile or of a biome: lower-case letters, digits
+## and underscores, no more of them than a name has characters.
+static func is_id(text: String) -> bool:
+	return text.length() <= MAX_NAME_LENGTH and _id_format.search(text) != null
 
 
 ## Returns [param level] as the text of its file: tiles sorted by row then column, one per
@@ -255,7 +251,7 @@ func _read_settings(source: Dictionary) -> String:
 	if biome is not String:
 		return "biome is the id of a biome."
 	var biome_id: String = biome
-	if not (biome_id.is_empty() or _is_id(biome_id)):
+	if not (biome_id.is_empty() or is_id(biome_id)):
 		return "biome is the id of a biome."
 	level.biome = StringName(biome_id)
 	var depth: int = _whole(source.get("ground_depth", level.ground_depth))
@@ -308,7 +304,7 @@ func _read_tile(data: Variant, layer: LevelLayer) -> String:
 func _read_tile_at(cell: Vector2i, source: Dictionary, layer: LevelLayer) -> String:
 	var id: Variant = source.get("tile")
 	var tile_id: String = id if id is String else ""
-	if not _is_id(tile_id):
+	if not is_id(tile_id):
 		return "tile at %s is the id of a tile." % cell
 	var turns: int = _whole(source.get("rot", 0))
 	if turns < 0 or turns >= GridSide.TURNS:
@@ -471,10 +467,3 @@ func _has_unknown_key(source: Dictionary, known: Array[String]) -> bool:
 		if key is not String or not known.has(key):
 			return true
 	return false
-
-
-func _is_id(value: String) -> bool:
-	if value.length() > MAX_NAME_LENGTH:
-		return false
-	var pattern := RegEx.create_from_string(_ID_PATTERN)
-	return pattern.search(value) != null

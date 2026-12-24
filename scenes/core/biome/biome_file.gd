@@ -87,19 +87,7 @@ static func write(config: BiomeConfig, path: String) -> Error:
 	var text: String = to_text(config)
 	if parse(text).biome == null:
 		return ERR_INVALID_DATA
-	var error: Error = DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-	if error != OK:
-		return error
-	var draft: String = path + ".tmp"
-	var file: FileAccess = FileAccess.open(draft, FileAccess.WRITE)
-	if file == null:
-		return FileAccess.get_open_error()
-	file.store_string(text)
-	error = file.get_error()
-	file.close()
-	if error != OK:
-		return error
-	return DirAccess.rename_absolute(draft, path)
+	return TextFile.write(path, text)
 
 
 static func _refused(reason: String) -> BiomeFile:

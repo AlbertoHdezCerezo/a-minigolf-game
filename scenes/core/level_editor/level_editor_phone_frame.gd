@@ -9,7 +9,6 @@ const CORNER_RADIUS: float = 30.0
 const DESIGN_HEIGHT: float = 664.0
 ## How dark the view is outside the phone while the level is edited.
 const DIM: Color = Color(0.0, 0.0, 0.0, 0.4)
-const CORNER_STEPS: int = 12
 
 ## Where the phone is, in the frame's own space.
 var phone: Rect2:
@@ -73,7 +72,7 @@ func _draw_outside(outline: PackedVector2Array, color: Color) -> void:
 		Vector2(phone.position.x, phone.end.y),
 		phone.position,
 	]
-	var per_corner: int = outline.size() / corners.size()
+	var per_corner: int = LevelEditorButton.CORNER_POINTS
 	for index: int in corners.size():
 		var piece: PackedVector2Array = [corners[index]]
 		piece.append_array(outline.slice(index * per_corner, (index + 1) * per_corner))
