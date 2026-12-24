@@ -1,6 +1,7 @@
 extends Control
 ## The level editor's HUD over a sky, filled with what a level would give it, to look at
-## and to press: nothing listens to what it asks. Debug only.
+## and to press. It keeps the layers the HUD shows, so they are added, named, picked,
+## moved and removed as the HUD asks; nothing else listens to it. Debug only.
 
 const CHOICE: PackedScene = preload("res://lib/ui/components/ui_choice.tscn")
 const ICONS: String = "res://scenes/core/level_editor_hud/icons/"
@@ -15,6 +16,13 @@ const SKIES: Array[Array] = [
 ]
 const TOOL_OPTIONS: PackedStringArray = ["Draw", "Erase", "Walls"]
 
+## The layers shown, from the top: their heights, their names, which are hidden and
+## which is picked.
+var _heights: Array[int] = [2, 1, 0]
+var _names: Array[String] = ["", "", ""]
+var _shut: Array[bool] = [true, false, false]
+var _picked: int = 1
+
 @onready var _hud: LevelEditorHud = %Hud
 
 
@@ -26,7 +34,8 @@ func _ready() -> void:
 		skies.append(gradient)
 	_hud.biome_skies = skies
 	_hud.get_level_name().level_name = "First tiles"
-	_hud.get_layers().show_layers(PackedInt32Array([2, 1, 0]), 1, PackedInt32Array([0]))
+	_connect_layers()
+	_show_layers()
 	var icons: Array[Texture2D] = []
 	for tool_name: String in TOOLS:
 		icons.append(load(ICONS + tool_name + ".svg"))
@@ -39,3 +48,69 @@ func _ready() -> void:
 	options.is_joined = false
 	options.is_vertical = true
 	tools.get_options().add_child(options)
+
+
+func _connect_layers() -> void:
+	var layers: LevelEditorLayerStack = _hud.get_layers()
+	layers.layer_add_requested.connect(_on_layer_add_requested)
+	layers.layer_remove_requested.connect(_on_layer_remove_requested)
+	layers.layer_picked.connect(_on_layer_picked)
+	layers.layer_moved.connect(_on_layer_moved)
+	layers.layer_name_typed.connect(_on_layer_name_typed)
+	layers.layer_shown_changed.connect(_on_layer_shown_changed)
+
+
+func _show_layers() -> void:
+	var hidden: PackedInt32Array = []
+	for index: int in _shut.size():
+		if _shut[index]:
+			hidden.append(index)
+	_hud.get_layers().show_layers(
+		PackedInt32Array(_heights), _picked, hidden, PackedStringArray(_names)
+	)
+
+
+func _on_layer_add_requested(is_above: bool) -> void:
+	var at: int = 0 if is_above else _heights.size()
+	_heights.insert(at, _heights[0] + 1 if is_above else _heights[-1] - 1)
+	_names.insert(at, "")
+	_shut.insert(at, false)
+	if is_above:
+		_picked += 1
+	_show_layers()
+
+
+func _on_layer_remove_requested(index: int) -> void:
+	_heights.remove_at(index)
+	_names.remove_at(index)
+	_shut.remove_at(index)
+	if _picked > index or _picked >= _heights.size():
+		_picked -= 1
+	_show_layers()
+
+
+func _on_layer_picked(index: int) -> void:
+	_picked = index
+	_show_layers()
+
+
+## A layer that is moved takes the place of another: their names and eyes go with them,
+## and the heights stay in order.
+func _on_layer_moved(index: int, by: int) -> void:
+	var is_picked: bool = _picked == index
+	var layer_name: String = _names.pop_at(index)
+	var is_shut: bool = _shut.pop_at(index)
+	_names.insert(index + by, layer_name)
+	_shut.insert(index + by, is_shut)
+	if is_picked:
+		_picked = index + by
+	_show_layers()
+
+
+func _on_layer_name_typed(index: int, text: String) -> void:
+	_names[index] = text
+	_show_layers()
+
+
+func _on_layer_shown_changed(index: int, is_shown: bool) -> void:
+	_shut[index] = not is_shown

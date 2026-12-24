@@ -2,13 +2,16 @@ class_name LevelEditorLayerStack
 extends VBoxContainer
 ## The layers of the level in the editor's HUD, the highest at the top: a row each with
 ## a tile seen from the side, white for the picked layer and faint for the others, its
-## height, an eye that shows or hides it, a grip and a cross that removes it, between a
-## button that adds a layer above them and one that adds a layer below. Under the pointer
-## a row fills with the ink, and all that is on it turns to the inverse. A press on a row
-## picks its layer, and a drag puts it in another place. The last layer cannot be
-## removed. It shows the layers it is told and asks for what the person does. While a
-## row is dragged it moves the row itself, so the finger keeps it, and says where the
-## layer went once the finger lifts; a drag that is called off puts the row back. ARC-21.
+## name, a pencil that names it, an eye that shows or hides it, a grip and a cross that
+## removes it, between a button that adds a layer above them and one that adds a layer
+## below. A layer with no name shows its height. Under the pointer a row fills with the
+## ink, and all that is on it turns to the inverse. A press on a row picks its layer,
+## and a drag puts it in another place. While a layer is named, a line takes the place
+## of its name, with a tick that keeps it and a cross that gives it up. The last layer
+## cannot be removed. A layer that comes in among those shown opens up in its place. It
+## shows the layers it is told and asks for what the person does. While a row is dragged
+## it moves the row itself, so the finger keeps it, and says where the layer went once
+## the finger lifts; a drag that is called off puts the row back. ARC-21.
 
 ## The person picked the layer at [param index] of the layers shown.
 signal layer_picked(index: int)
@@ -18,34 +21,60 @@ signal layer_add_requested(is_above: bool)
 signal layer_remove_requested(index: int)
 ## The person showed or hid the layer at [param index].
 signal layer_shown_changed(index: int, is_shown: bool)
+## The person typed another name for the layer at [param index].
+signal layer_name_typed(index: int, text: String)
 ## The person dragged the layer at [param index] up, [param by] below zero, or down, by
 ## that many places.
 signal layer_moved(index: int, by: int)
 
 const ROW: PackedScene = preload("res://lib/ui/components/ui_list_row.tscn")
 const ICON_BUTTON: PackedScene = preload("res://lib/ui/components/ui_icon_button.tscn")
+const FIELD: PackedScene = preload("res://lib/ui/components/ui_text_field.tscn")
 const EYE: Texture2D = preload("res://scenes/core/level_editor_hud/icons/eye.svg")
 const EYE_OFF: Texture2D = preload("res://scenes/core/level_editor_hud/icons/eye_off.svg")
 const LAYER: Texture2D = preload("res://scenes/core/level_editor_hud/icons/layer.svg")
 const GRIP: Texture2D = preload("res://scenes/core/level_editor_hud/icons/grip.svg")
+const PENCIL: Texture2D = preload("res://scenes/core/level_editor_hud/icons/pencil.svg")
+const CROSS: Texture2D = preload("res://lib/ui/components/icons/close.svg")
+const CHECK: Texture2D = preload("res://lib/ui/components/icons/check.svg")
 const ICON: Script = preload("res://lib/ui/components/ui_icon.gd")
 ## How large a layer's tile is drawn, and its grip.
 const TILE_SIZE: Vector2 = Vector2(48.0, 22.0)
 const GRIP_SIZE: Vector2 = Vector2(14.0, 14.0)
-const CROSS: Texture2D = preload("res://lib/ui/components/icons/close.svg")
+## How wide the line a layer is named in is, and how long its name can be.
+const FIELD_WIDTH: float = 96.0
+const NAME_LENGTH: int = 16
 
-## The rows, from the top, and the eye and the cross of each.
-var _rows: Array[UiListRow] = []
-var _eyes: Dictionary[UiListRow, UiIconButton] = {}
-var _crosses: Dictionary[UiListRow, UiIconButton] = {}
-var _tiles: Dictionary[UiListRow, TextureRect] = {}
-var _grips: Dictionary[UiListRow, TextureRect] = {}
-## The row of the picked layer.
-var _picked: UiListRow
+
+## A row of a layer and what is on it.
+class Layer:
+	extends RefCounted
+	## What holds the row, and opens up when the layer comes in.
+	var slot: Control
+	var row: UiListRow
+	var tile: TextureRect
+	var grip: TextureRect
+	var field: UiTextField
+	var pencil: UiIconButton
+	var eye: UiIconButton
+	var cross: UiIconButton
+	var keep: UiIconButton
+	var give_up: UiIconButton
+	var height: int = 0
+	var title: String = ""
+	var is_hidden: bool = false
+
+	## Whether its name is being typed.
+	func is_named() -> bool:
+		return field.visible
+
+
+## The layers shown, from the top.
+var _layers: Array[Layer] = []
+## The picked layer.
+var _picked: Layer
 ## Where the row being dragged was when its drag began, or -1.
 var _drag_from: int = -1
-## Whether the layer of each row is hidden.
-var _hidden: Dictionary[UiListRow, bool] = {}
 
 @onready var _row_box: VBoxContainer = %Rows
 @onready var _add_above: UiIconButton = %AddAbove
@@ -59,84 +88,158 @@ func _ready() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_THEME_CHANGED:
-		_show_inks()
+		for layer: Layer in _layers:
+			_show_inks(layer)
 
 
 ## Shows a row for each of [param heights], from the top, with the one at [param picked]
-## picked and those at [param hidden] with their eye shut.
+## picked, those at [param hidden] with their eye shut, and the name of each from
+## [param names], or its height where it has none. One more layer than it showed, among
+## the same ones, opens up where it comes in.
 func show_layers(
-	heights: PackedInt32Array, picked: int, hidden: PackedInt32Array = PackedInt32Array()
+	heights: PackedInt32Array,
+	picked: int,
+	hidden: PackedInt32Array = PackedInt32Array(),
+	names: PackedStringArray = PackedStringArray()
 ) -> void:
-	while _rows.size() < heights.size():
-		_add_row()
-	while _rows.size() > heights.size():
-		_remove_row(_rows[-1])
-	for index: int in _rows.size():
-		var row: UiListRow = _rows[index]
-		row.title = str(heights[index])
+	var came_in: int = _find_new_layer(heights)
+	if came_in >= 0:
+		_open_up(_add_layer(came_in))
+	while _layers.size() < heights.size():
+		_add_layer(_layers.size())
+	while _layers.size() > heights.size():
+		_remove_layer(_layers[-1])
+	_picked = null
+	for index: int in _layers.size():
+		var layer: Layer = _layers[index]
+		layer.height = heights[index]
+		layer.title = str(heights[index])
+		if index < names.size() and not names[index].is_empty():
+			layer.title = names[index]
+		if not layer.is_named():
+			layer.row.title = layer.title
 		if index == picked:
-			_picked = row
-		_hidden[row] = index in hidden
-		_eyes[row].icon = EYE_OFF if _hidden[row] else EYE
-		_crosses[row].is_disabled = _rows.size() <= 1
-	_show_inks()
+			_picked = layer
+		layer.is_hidden = index in hidden
+		layer.eye.icon = EYE_OFF if layer.is_hidden else EYE
+		layer.cross.is_disabled = _layers.size() <= 1
+		_show_inks(layer)
 
 
 ## Returns the row of the layer at [param index].
 func get_row(index: int) -> UiListRow:
-	return _rows[index]
+	return _layers[index].row
 
 
 ## Returns the tile of the layer at [param index].
 func get_tile(index: int) -> TextureRect:
-	return _tiles[_rows[index]]
+	return _layers[index].tile
 
 
 ## Returns the eye of the layer at [param index].
 func get_eye(index: int) -> UiIconButton:
-	return _eyes[_rows[index]]
+	return _layers[index].eye
 
 
 ## Returns the cross of the layer at [param index].
 func get_cross(index: int) -> UiIconButton:
-	return _crosses[_rows[index]]
+	return _layers[index].cross
 
 
-func _add_row() -> void:
-	var row: UiListRow = ROW.instantiate()
-	row.kind = UiPressable.Kind.BARE
-	row.is_draggable = true
-	row.size_step = UiScalesConfig.ControlSize.SM
-	row.hover_fill = 1.0
-	_row_box.add_child(row)
-	var eye: UiIconButton = _make_button("Show or hide the layer")
-	var cross: UiIconButton = _make_button("Remove the layer")
-	cross.icon = CROSS
-	var tile: TextureRect = _make_picture(LAYER, TILE_SIZE)
-	var grip: TextureRect = _make_picture(GRIP, GRIP_SIZE)
-	grip.set_script(ICON)
-	row.get_leading().add_child(tile)
-	row.get_trailing().add_child(eye)
-	row.get_trailing().add_child(grip)
-	row.get_trailing().add_child(cross)
-	_tiles[row] = tile
-	_grips[row] = grip
-	row.pressed.connect(_on_row_pressed.bind(row))
-	row.fill_changed.connect(_show_row_inks.bind(row))
-	row.drag_started.connect(_on_row_drag_started.bind(row))
-	row.moved.connect(_on_row_moved.bind(row))
-	row.drag_ended.connect(_on_row_drag_ended.bind(row))
-	eye.pressed.connect(_on_eye_pressed.bind(row))
-	cross.pressed.connect(_on_cross_pressed.bind(row))
-	_rows.append(row)
-	_eyes[row] = eye
-	_crosses[row] = cross
+## Returns the pencil of the layer at [param index].
+func get_pencil(index: int) -> UiIconButton:
+	return _layers[index].pencil
 
 
-func _make_button(hint: String) -> UiIconButton:
+## Returns the line the layer at [param index] is named in.
+func get_field(index: int) -> UiTextField:
+	return _layers[index].field
+
+
+## Returns what holds the row of the layer at [param index], and opens up as it comes in.
+func get_slot(index: int) -> Control:
+	return _layers[index].slot
+
+
+## Returns where one more layer comes in among those shown, or -1 when [param heights]
+## is not the layers shown with one more.
+func _find_new_layer(heights: PackedInt32Array) -> int:
+	if _layers.is_empty() or heights.size() != _layers.size() + 1:
+		return -1
+	var at: int = 0
+	while at < _layers.size() and _layers[at].height == heights[at]:
+		at += 1
+	for index: int in range(at, _layers.size()):
+		if _layers[index].height != heights[index + 1]:
+			return -1
+	return at
+
+
+func _add_layer(at: int) -> Layer:
+	var layer := Layer.new()
+	layer.slot = Control.new()
+	layer.slot.clip_contents = true
+	layer.slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.row = ROW.instantiate()
+	layer.row.kind = UiPressable.Kind.BARE
+	layer.row.is_draggable = true
+	layer.row.size_step = UiScalesConfig.ControlSize.SM
+	layer.row.hover_fill = 1.0
+	layer.slot.add_child(layer.row)
+	layer.row.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_row_box.add_child(layer.slot)
+	_row_box.move_child(layer.slot, at)
+	layer.tile = _make_picture(LAYER, TILE_SIZE)
+	layer.grip = _make_picture(GRIP, GRIP_SIZE)
+	layer.grip.set_script(ICON)
+	layer.field = FIELD.instantiate()
+	layer.field.size_step = UiScalesConfig.ControlSize.SM
+	layer.field.max_length = NAME_LENGTH
+	layer.field.custom_minimum_size.x = FIELD_WIDTH
+	layer.field.visible = false
+	layer.pencil = _make_button(PENCIL, "Name the layer")
+	layer.eye = _make_button(EYE, "Show or hide the layer")
+	layer.cross = _make_button(CROSS, "Remove the layer")
+	layer.keep = _make_button(CHECK, "Keep the name")
+	layer.give_up = _make_button(CROSS, "Keep the old name")
+	layer.keep.visible = false
+	layer.give_up.visible = false
+	layer.row.get_leading().add_child(layer.tile)
+	layer.row.get_leading().add_child(layer.field)
+	var behind: Array[Control] = [
+		layer.pencil, layer.eye, layer.grip, layer.cross, layer.keep, layer.give_up
+	]
+	for control: Control in behind:
+		layer.row.get_trailing().add_child(control)
+	layer.field.add_companion(layer.keep)
+	layer.field.add_companion(layer.give_up)
+	_layers.insert(at, layer)
+	_connect(layer)
+	_fit(layer)
+	return layer
+
+
+func _connect(layer: Layer) -> void:
+	layer.row.pressed.connect(_on_row_pressed.bind(layer))
+	layer.row.fill_changed.connect(_show_inks.bind(layer))
+	layer.row.minimum_size_changed.connect(_fit.bind(layer))
+	layer.row.drag_started.connect(_on_row_drag_started.bind(layer))
+	layer.row.moved.connect(_on_row_moved.bind(layer))
+	layer.row.drag_ended.connect(_on_row_drag_ended.bind(layer))
+	layer.pencil.pressed.connect(_show_named.bind(layer, true))
+	layer.eye.pressed.connect(_on_eye_pressed.bind(layer))
+	layer.cross.pressed.connect(_on_cross_pressed.bind(layer))
+	layer.keep.pressed.connect(layer.field.keep)
+	layer.give_up.pressed.connect(layer.field.give_up)
+	layer.field.submitted.connect(_on_field_submitted.bind(layer))
+	layer.field.cancelled.connect(_show_named.bind(layer, false))
+
+
+func _make_button(picture: Texture2D, hint: String) -> UiIconButton:
 	var button: UiIconButton = ICON_BUTTON.instantiate()
 	button.kind = UiPressable.Kind.BARE
 	button.size_step = UiScalesConfig.ControlSize.SM
+	button.icon = picture
 	button.hint = hint
 	return button
 
@@ -152,65 +255,102 @@ func _make_picture(picture: Texture2D, picture_size: Vector2) -> TextureRect:
 	return rect
 
 
-func _remove_row(row: UiListRow) -> void:
-	_rows.erase(row)
-	_eyes.erase(row)
-	_crosses.erase(row)
-	_hidden.erase(row)
-	_tiles.erase(row)
-	_grips.erase(row)
-	_row_box.remove_child(row)
-	row.queue_free()
+func _remove_layer(layer: Layer) -> void:
+	_layers.erase(layer)
+	_row_box.remove_child(layer.slot)
+	layer.slot.queue_free()
 
 
-func _on_row_pressed(row: UiListRow) -> void:
-	layer_picked.emit(_rows.find(row))
+## Gives the row's holder the room the row needs.
+func _fit(layer: Layer) -> void:
+	layer.slot.custom_minimum_size = layer.row.get_combined_minimum_size()
 
 
-func _on_row_drag_started(row: UiListRow) -> void:
-	_drag_from = _rows.find(row)
+## Opens the row of [param layer] up from nothing, in the time of the theme.
+func _open_up(layer: Layer) -> void:
+	var time: float = UiThemeConfig.duration_in(self, UiThemeConfig.MOTION_NORMAL)
+	if time <= 0.0:
+		return
+	var wanted: Vector2 = layer.row.get_combined_minimum_size()
+	_show_open(0.0, layer, wanted)
+	var opening: Tween = layer.slot.create_tween()
+	opening.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	opening.tween_method(_show_open.bind(layer, wanted), 0.0, 1.0, time)
+	opening.tween_callback(_fit.bind(layer))
 
 
-func _on_row_moved(by: int, row: UiListRow) -> void:
-	_move_row(row, _rows.find(row) + by)
+## Shows the row of [param layer] [param open] of its way from shut, 0, to open, 1.
+func _show_open(open: float, layer: Layer, wanted: Vector2) -> void:
+	layer.slot.custom_minimum_size = Vector2(wanted.x, wanted.y * open)
+	layer.slot.modulate.a = open
 
 
-func _on_row_drag_ended(is_kept: bool, row: UiListRow) -> void:
+## Puts the line in place of the layer's name, with a tick and a cross, or the name back.
+func _show_named(layer: Layer, is_named: bool) -> void:
+	layer.field.visible = is_named
+	layer.keep.visible = is_named
+	layer.give_up.visible = is_named
+	for control: Control in [layer.pencil, layer.eye, layer.grip, layer.cross]:
+		control.visible = not is_named
+	layer.row.title = "" if is_named else layer.title
+	# The line is written in the ink: the row under it does not fill while it is typed.
+	layer.row.hover_fill = 0.0 if is_named else 1.0
+	if is_named:
+		layer.field.text = layer.title
+		layer.field.start_typing()
+
+
+func _on_field_submitted(text: String, layer: Layer) -> void:
+	_show_named(layer, false)
+	var typed: String = text.strip_edges()
+	if typed.is_empty() or typed == layer.title:
+		return
+	layer_name_typed.emit(_layers.find(layer), typed)
+
+
+func _on_row_pressed(layer: Layer) -> void:
+	layer_picked.emit(_layers.find(layer))
+
+
+func _on_row_drag_started(layer: Layer) -> void:
+	_drag_from = _layers.find(layer)
+
+
+func _on_row_moved(by: int, layer: Layer) -> void:
+	_move(layer, _layers.find(layer) + by)
+
+
+func _on_row_drag_ended(is_kept: bool, layer: Layer) -> void:
 	var from: int = _drag_from
 	_drag_from = -1
 	if from < 0:
 		return
-	var to: int = _rows.find(row)
+	var to: int = _layers.find(layer)
 	if not is_kept:
-		_move_row(row, from)
+		_move(layer, from)
 	elif to != from:
 		layer_moved.emit(from, to - from)
 
 
-func _move_row(row: UiListRow, to: int) -> void:
-	var from: int = _rows.find(row)
-	to = clampi(to, 0, _rows.size() - 1)
+func _move(layer: Layer, to: int) -> void:
+	var from: int = _layers.find(layer)
+	to = clampi(to, 0, _layers.size() - 1)
 	if to == from:
 		return
-	_rows.remove_at(from)
-	_rows.insert(to, row)
-	_row_box.move_child(row, to)
-
-
-func _show_inks() -> void:
-	for row: UiListRow in _rows:
-		_show_row_inks(row)
+	_layers.remove_at(from)
+	_layers.insert(to, layer)
+	_row_box.move_child(layer.slot, to)
 
 
 ## Draws the tile of the picked layer in the main ink and the others faint, and what is
 ## on a row that fills with the ink in the inverse by as much.
-func _show_row_inks(row: UiListRow) -> void:
-	var fill: float = row.get_fill()
-	var role: StringName = UiThemeConfig.INK_MAIN if row == _picked else UiThemeConfig.INK_FAINT
-	_tiles[row].self_modulate = _ink_on(role, fill)
-	_grips[row].self_modulate = _ink_on(UiThemeConfig.INK_QUIET, fill)
-	_eyes[row].on_ink = fill
-	_crosses[row].on_ink = fill
+func _show_inks(layer: Layer) -> void:
+	var fill: float = layer.row.get_fill()
+	var role: StringName = UiThemeConfig.INK_MAIN if layer == _picked else UiThemeConfig.INK_FAINT
+	layer.tile.self_modulate = _ink_on(role, fill)
+	layer.grip.self_modulate = _ink_on(UiThemeConfig.INK_QUIET, fill)
+	for button: UiIconButton in [layer.pencil, layer.eye, layer.cross]:
+		button.on_ink = fill
 
 
 ## Returns the ink named [param role] over something [param fill] filled with the ink:
@@ -221,11 +361,11 @@ func _ink_on(role: StringName, fill: float) -> Color:
 	return ink.lerp(Color(inverse, ink.a), fill)
 
 
-func _on_eye_pressed(row: UiListRow) -> void:
-	_hidden[row] = not _hidden[row]
-	_eyes[row].icon = EYE_OFF if _hidden[row] else EYE
-	layer_shown_changed.emit(_rows.find(row), not _hidden[row])
+func _on_eye_pressed(layer: Layer) -> void:
+	layer.is_hidden = not layer.is_hidden
+	layer.eye.icon = EYE_OFF if layer.is_hidden else EYE
+	layer_shown_changed.emit(_layers.find(layer), not layer.is_hidden)
 
 
-func _on_cross_pressed(row: UiListRow) -> void:
-	layer_remove_requested.emit(_rows.find(row))
+func _on_cross_pressed(layer: Layer) -> void:
+	layer_remove_requested.emit(_layers.find(layer))
