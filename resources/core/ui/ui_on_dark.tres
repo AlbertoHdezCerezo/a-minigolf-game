@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="UiColourSchemeConfig" format=3]
+
+[ext_resource type="Script" path="res://lib/ui/themes/ui_colour_scheme_config.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+tint = Color(0.13725491, 0.15686275, 0.24705882, 0.04)
