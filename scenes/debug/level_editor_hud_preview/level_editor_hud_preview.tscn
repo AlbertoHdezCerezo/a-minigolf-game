@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/core/level_editor_hud/level_editor_hud.tscn" id="hud"]
+
+[sub_resource type="Gradient" id="sky_colours"]
+colors = PackedColorArray(0.11, 0.13, 0.22, 1, 0.2, 0.23, 0.36, 1)
+
+[sub_resource type="GradientTexture2D" id="sky"]
+gradient = SubResource("sky_colours")
+fill_from = Vector2(0.5, 0)
+fill_to = Vector2(0.5, 1)
+
+[node name="LevelEditorHudPreview" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Sky" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = SubResource("sky")
+expand_mode = 1
+
+[node name="LevelEditorHud" parent="." instance=ExtResource("hud")]
+layout_mode = 1
+background = Color(0.11, 0.13, 0.22, 1)
+can_undo = true
+file_name = "first_tiles.json"

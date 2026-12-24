@@ -6,7 +6,7 @@ extends UiRoot
 ## inside the safe area, with the shots taken and the time of the hole. It shows what it is told and
 ## takes no input, but for its help button. While the view is zoomed in, the zoom shows right
 ## of the pill, on a small glass of its own, after an icon. The help button, in the top right
-## corner, opens the gesture guide: its draggable needs a router from whoever wires the HUD.
+## corner, opens the gesture guide, and takes its presses itself.
 ## Its ink follows the background it is over, so it reads on a dark sky and on a light one.
 ## The pill's digits change at once, without sliding, and the zoom comes and goes without
 ## fading, when the player's device asks for less motion.
