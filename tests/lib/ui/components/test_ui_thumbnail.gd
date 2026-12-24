@@ -38,6 +38,21 @@ func test_a_press_on_it_says_pressed() -> void:
 	assert_int(_presses.size()).is_equal(1)
 
 
+func test_at_rest_it_has_no_outline_and_its_picture_is_a_little_faint() -> void:
+	var picture: TextureRect = _thumbnail.get_node("%Picture")
+
+	assert_float(_stage.border_of(_thumbnail).a).is_equal(0.0)
+	assert_float(picture.self_modulate.a).is_equal_approx(_thumbnail.rest_strength, 0.001)
+
+
+func test_picked_its_picture_is_whole() -> void:
+	var picture: TextureRect = _thumbnail.get_node("%Picture")
+
+	_thumbnail.is_picked = true
+
+	assert_float(picture.self_modulate.a).is_equal(1.0)
+
+
 func test_picked_it_has_a_ring_and_keeps_its_colours() -> void:
 	_thumbnail.is_picked = true
 

@@ -51,6 +51,32 @@ func test_a_card_has_the_corners_and_the_colours_of_the_card() -> void:
 	assert_object(_uniform(&"tint")).is_equal(_root.ui_theme.card.own_background)
 
 
+func test_its_material_is_told_a_border_of_a_pixel_and_a_half() -> void:
+	_root.ui_theme.panel.border_width = 1.5
+	_root.ui_theme.panel.emit_changed()
+
+	var told: float = (_panel.material as ShaderMaterial).get_shader_parameter(&"rim_width")
+	assert_float(told).is_equal(1.5)
+
+
+func test_an_outline_stays_inside_its_box() -> void:
+	var box := Rect2(10.0, 20.0, 80.0, 30.0)
+
+	var points: PackedVector2Array = UiPanel.outline_of(box, 15.0)
+
+	assert_int(points.size()).is_equal(UiPanel.CORNER_POINTS * 4)
+	for point: Vector2 in points:
+		assert_bool(box.grow(0.001).has_point(point)).is_true()
+
+
+func test_an_empty_box_has_no_outline() -> void:
+	assert_int(UiPanel.outline_of(Rect2(0.0, 0.0, -1.0, 4.0), 2.0).size()).is_equal(0)
+
+
+func test_a_square_corner_is_one_point() -> void:
+	assert_int(UiPanel.outline_of(Rect2(0.0, 0.0, 8.0, 4.0), 0.0).size()).is_equal(4)
+
+
 func test_its_material_is_its_own_copy() -> void:
 	assert_object(_panel.material).is_not_same(_glass)
 	assert_object((_panel.material as ShaderMaterial).shader).is_same(_glass.shader)

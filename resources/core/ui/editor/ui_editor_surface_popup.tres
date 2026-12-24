@@ -7,3 +7,4 @@ script = ExtResource("1_script")
 radius = 0
 padding_x = 1
 padding_y = 0
+border_width = 1.5

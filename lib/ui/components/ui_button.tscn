@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://lib/ui/components/ui_key_hint.tscn" id="key"]
 
 [node name="UiButton" type="MarginContainer"]
+size_flags_vertical = 4
 theme_type_variation = &"UiControl"
 script = ExtResource("script")
 

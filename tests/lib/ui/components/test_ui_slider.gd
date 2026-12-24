@@ -37,6 +37,13 @@ func test_its_knob_is_where_its_value_is() -> void:
 	assert_float(_slider.get_knob_x()).is_equal_approx(_slider.knob_size / 2.0 + room * 0.2, 0.01)
 
 
+func test_over_a_track_of_colours_its_wider_knob_stays_inside_it() -> void:
+	_slider.track = Gradient.new()
+	_slider.value = _slider.max_value
+
+	assert_float(_slider.get_knob_x()).is_equal_approx(WIDTH - _slider.colour_knob_size / 2.0, 0.01)
+
+
 func test_a_press_moves_the_knob_there() -> void:
 	_stage.screen.press(0, _at(5.0))
 

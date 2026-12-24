@@ -19,6 +19,8 @@ signal drag_ended(is_kept: bool)
 const SWATCH: PackedScene = preload("res://lib/ui/components/ui_colour_swatch.tscn")
 ## How many colours the track of the hues is drawn from.
 const HUE_STOPS: int = 7
+## The saturation and the light of a hue shown as itself.
+const PURE: Vector2 = Vector2(1.0, 0.5)
 const DEGREES: float = 360.0
 const PERCENT: float = 100.0
 ## The letters of a colour's code, after its hash.
@@ -132,12 +134,14 @@ func _show() -> void:
 	_light_value.text = str(roundi(_light * PERCENT))
 	var hues: Array[Color] = []
 	for stop: int in HUE_STOPS:
-		hues.append(from_hsl(stop / float(HUE_STOPS - 1), _saturation, _light))
+		hues.append(from_hsl(stop / float(HUE_STOPS - 1), PURE.x, PURE.y))
 	_fill_track(_hue_slider, hues)
 	_fill_track(_saturation_slider, [from_hsl(_hue, 0.0, _light), from_hsl(_hue, 1.0, _light)])
 	_fill_track(_light_slider, [Color.BLACK, from_hsl(_hue, _saturation, 0.5), Color.WHITE])
-	for slider: UiSlider in [_hue_slider, _saturation_slider, _light_slider]:
-		slider.knob_fill = colour
+	# The hue's track and knob show the hues themselves, whatever the colour's strength.
+	_hue_slider.knob_fill = from_hsl(_hue, PURE.x, PURE.y)
+	_saturation_slider.knob_fill = colour
+	_light_slider.knob_fill = colour
 	for index: int in _swatches.size():
 		_swatches[index].is_picked = palette[index].is_equal_approx(colour)
 

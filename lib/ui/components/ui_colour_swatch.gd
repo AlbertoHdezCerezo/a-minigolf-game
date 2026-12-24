@@ -14,11 +14,6 @@ extends UiPressable
 	set(value):
 		is_picked = value
 		queue_redraw()
-## How thick its rings are.
-@export_range(0.5, 4.0, 0.5, "suffix:px") var ring_width: float = 1.0:
-	set(value):
-		ring_width = value
-		queue_redraw()
 ## The space between its two rings.
 @export_range(0.0, 8.0, 0.5, "suffix:px") var ring_gap: float = 2.0:
 	set(value):
@@ -30,6 +25,7 @@ func _draw() -> void:
 	var centre: Vector2 = size / 2.0
 	var ink: Color = _ink(UiThemeConfig.INK_MAIN)
 	var outer: float = minf(size.x, size.y) / 2.0
+	var ring_width: float = UiThemeConfig.border_width_in(self)
 	var inner: float = outer - ring_gap - ring_width
 	var points: int = 48
 	draw_circle(centre, inner, Color(colour, 1.0))

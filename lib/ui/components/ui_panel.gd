@@ -24,6 +24,8 @@ const MARGIN_LEFT: StringName = &"margin_left"
 const MARGIN_TOP: StringName = &"margin_top"
 const MARGIN_RIGHT: StringName = &"margin_right"
 const MARGIN_BOTTOM: StringName = &"margin_bottom"
+## How many points draw one corner of an outline.
+const CORNER_POINTS: int = 9
 
 ## Whether it has its surface's padding. Off, its content reaches its edges.
 @export var has_padding: bool = true:
@@ -42,6 +44,10 @@ const MARGIN_BOTTOM: StringName = &"margin_bottom"
 
 ## What it is drawn with when it has no material.
 var _box: StyleBoxFlat = StyleBoxFlat.new()
+## The border it draws itself, when it is not a whole number of pixels wide: a style box
+## only draws whole ones.
+var _outline_width: float = 0.0
+var _outline_color: Color = Color.TRANSPARENT
 
 
 func _init() -> void:
@@ -79,8 +85,39 @@ func _notification(what: int) -> void:
 func _draw() -> void:
 	if material is ShaderMaterial:
 		draw_rect(Rect2(Vector2.ZERO, size), Color.WHITE)
-	else:
-		draw_style_box(_box, Rect2(Vector2.ZERO, size))
+		return
+	draw_style_box(_box, Rect2(Vector2.ZERO, size))
+	# A panel no larger than its border has no room for a line around it.
+	var has_room: bool = minf(size.x, size.y) > _outline_width
+	if _outline_width <= 0.0 or _outline_color.a <= 0.0 or not has_room:
+		return
+	var inset: float = _outline_width / 2.0
+	var corner: float = _box.corner_radius_top_left - inset
+	var points: PackedVector2Array = outline_of(Rect2(Vector2.ZERO, size).grow(-inset), corner)
+	if points.is_empty():
+		return
+	points.append(points[0])
+	draw_polyline(points, _outline_color, _outline_width, true)
+
+
+## Returns the points of the outline of [param box] with corners of [param radius], to
+## draw as a line of any width: one point for a square corner, none for an empty box.
+static func outline_of(box: Rect2, radius: float) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	if box.size.x <= 0.0 or box.size.y <= 0.0:
+		return points
+	var corner: float = clampf(radius, 0.0, minf(box.size.x, box.size.y) / 2.0)
+	var centres: Array[Vector2] = [
+		box.position + Vector2(box.size.x - corner, corner),
+		box.end - Vector2(corner, corner),
+		box.position + Vector2(corner, box.size.y - corner),
+		box.position + Vector2(corner, corner),
+	]
+	for index: int in centres.size():
+		for step: int in CORNER_POINTS if corner > 0.0 else 1:
+			var angle: float = (index - 1 + float(step) / (CORNER_POINTS - 1)) * PI / 2.0
+			points.append(centres[index] + Vector2(cos(angle), sin(angle)) * corner)
+	return points
 
 
 ## Returns where its background shows, in the viewport's pixels. Empty when it is hidden
@@ -114,7 +151,7 @@ func _show() -> void:
 	var surface: StringName = _surface()
 	var background: Color = _background_color()
 	var border: Color = _border_color()
-	var border_width: int = get_theme_constant(UiThemeConfig.BORDER_WIDTH, surface)
+	var border_width: float = UiThemeConfig.border_width_in(self, surface)
 	var corner_radius: int = get_theme_constant(UiThemeConfig.CORNER_RADIUS, surface)
 	var side: int = get_theme_constant(UiThemeConfig.PADDING_X, surface) if has_padding else 0
 	var top: int = get_theme_constant(UiThemeConfig.PADDING_Y, surface) if has_padding else 0
@@ -124,13 +161,16 @@ func _show() -> void:
 		shader.set_shader_parameter(UNIFORM_SIZE, size)
 		shader.set_shader_parameter(UNIFORM_BACKGROUND, background)
 		shader.set_shader_parameter(UNIFORM_BORDER_COLOR, border)
-		shader.set_shader_parameter(UNIFORM_BORDER_WIDTH, float(border_width))
+		shader.set_shader_parameter(UNIFORM_BORDER_WIDTH, border_width)
 		shader.set_shader_parameter(UNIFORM_CORNER_RADIUS, float(corner_radius))
 		shader.set_shader_parameter(UNIFORM_OPACITY, opacity)
 	else:
 		_box.bg_color = Color(background, background.a * opacity)
 		_box.border_color = Color(border, border.a * opacity)
-		_box.set_border_width_all(border_width)
+		var is_whole: bool = is_equal_approx(border_width, roundf(border_width))
+		_box.set_border_width_all(roundi(border_width) if is_whole else 0)
+		_outline_width = 0.0 if is_whole else border_width
+		_outline_color = _box.border_color
 		_box.set_corner_radius_all(mini(corner_radius, floori(minf(size.x, size.y) / 2.0)))
 	queue_redraw()
 

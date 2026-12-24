@@ -42,11 +42,6 @@ signal text_edited(text: String)
 	set(value):
 		size_step = value
 		_show()
-## How thick its underline is.
-@export_range(0.5, 4.0, 0.5, "suffix:px") var underline_width: float = 1.0:
-	set(value):
-		underline_width = value
-		queue_redraw()
 
 ## The text when the focus came, to put back.
 var _text_before: String = ""
@@ -82,13 +77,16 @@ func _notification(what: int) -> void:
 
 
 func _draw() -> void:
-	var role: StringName = UiThemeConfig.INK_FAINT
-	if is_refused:
-		role = UiThemeConfig.INK_DANGER
-	elif _line.has_focus():
-		role = UiThemeConfig.INK_MAIN
-	var top: float = size.y - underline_width
-	draw_rect(Rect2(0.0, top, size.x, underline_width), UiThemeConfig.ink_in(self, role))
+	var role: StringName = UiThemeConfig.INK_DANGER if is_refused else _underline_role()
+	var width: float = UiThemeConfig.border_width_in(self)
+	var middle: float = size.y - width / 2.0
+	var ink: Color = UiThemeConfig.ink_in(self, role)
+	draw_line(Vector2(0.0, middle), Vector2(size.x, middle), ink, width, true)
+
+
+## Returns the ink of its underline, one of the INK names, while its text is not refused.
+func _underline_role() -> StringName:
+	return UiThemeConfig.INK_MAIN
 
 
 ## Whether the player is typing in it.
@@ -160,11 +158,9 @@ func _on_line_text_submitted(typed: String) -> void:
 func _on_line_focus_entered() -> void:
 	_text_before = text
 	_is_settled = false
-	queue_redraw()
 
 
 func _on_line_focus_exited() -> void:
-	queue_redraw()
 	if not _is_settled:
 		submitted.emit(text)
 

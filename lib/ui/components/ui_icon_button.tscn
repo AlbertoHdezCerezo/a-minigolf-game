@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://lib/drag_input/draggable_control.gd" id="3_press"]
 
 [node name="UiIconButton" type="MarginContainer"]
+size_flags_vertical = 4
 custom_minimum_size = Vector2(32, 32)
 script = ExtResource("2_button")
 has_padding = false

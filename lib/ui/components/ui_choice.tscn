@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://lib/drag_input/draggable_control.gd" id="press"]
 
 [node name="UiChoice" type="MarginContainer"]
+size_flags_vertical = 4
 theme_type_variation = &"UiControl"
 script = ExtResource("script")
 has_padding = false

@@ -57,3 +57,8 @@ func test_what_is_written_on_a_fill_of_the_ink_can_be_read() -> void:
 		)
 
 		assert_float(difference).is_greater(0.5)
+
+
+func test_its_outlines_are_a_pixel_and_a_half_wide() -> void:
+	for surface: UiSurfaceConfig in [EDITOR_THEME.control, EDITOR_THEME.card, EDITOR_THEME.popup]:
+		assert_float(surface.border_width).is_equal(1.5)

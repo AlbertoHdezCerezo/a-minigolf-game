@@ -20,14 +20,9 @@ extends Control
 		gap = value
 		_refresh()
 ## The space between a step's number and its words.
-@export_range(0, 24, 1, "suffix:px") var number_gap: int = 6:
+@export_range(0, 24, 1, "suffix:px") var number_gap: int = 10:
 	set(value):
 		number_gap = value
-		_refresh()
-## How thick the outline of a number is.
-@export_range(0.5, 4.0, 0.5, "suffix:px") var outline_width: float = 1.0:
-	set(value):
-		outline_width = value
 		_refresh()
 
 
@@ -62,6 +57,7 @@ func _draw() -> void:
 			number_ink = _ink(UiThemeConfig.INK_INVERSE)
 		else:
 			var points: int = 32
+			var outline_width: float = UiThemeConfig.border_width_in(self)
 			draw_arc(
 				centre, radius - outline_width / 2.0, 0.0, TAU, points, ink, outline_width, true
 			)

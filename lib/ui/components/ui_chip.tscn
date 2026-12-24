@@ -4,18 +4,19 @@
 
 [node name="UiChip" type="MarginContainer"]
 theme_type_variation = &"UiControl"
+size_flags_vertical = 4
 script = ExtResource("script")
 
 [node name="Content" type="HBoxContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 5
+theme_override_constants/separation = 6
 alignment = 1
 
 [node name="Dot" type="Control" parent="Content"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(8, 8)
+custom_minimum_size = Vector2(7, 7)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
