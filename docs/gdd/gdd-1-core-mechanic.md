@@ -518,6 +518,10 @@ Every asset (fonts, sounds, textures, models) allows commercial use without roya
 
 The repository is public. The code is under the PolyForm Noncommercial 1.0.0 licence, and the art, audio and documents under CC BY-NC-ND 4.0: others can read the project and play it, but not use it commercially. The owner keeps every right to sell the game. Godot's MIT notice and the licences of third-party assets are included.
 
+#### PLAT-11 · Adjustable UI
+
+The player can make the UI's text larger or smaller, from 80% to 160% of its designed size, and can ask for less motion; the UI then changes at once instead of animating. Layouts hold at every size. Prototype I has no settings screen: the text is at its designed size, and less motion follows the device's own setting.
+
 ### 4.2 · Architecture
 
 How the code of Prototype I is organised: which scenes, nodes, classes and resources make up the game, what each one does, and how they talk to each other. The items below follow the order in which they should be built. The diagrams give the overview, drawn like UML: boxes are classes or scenes, a filled diamond means "is made of", a hollow triangle "extends", a solid arrow "holds a reference to", a dashed arrow "uses". Each ARC item gives the detail, with short code sketches that show the shape of a class, not its final code.
@@ -573,10 +577,11 @@ lib/                    libraries: one folder per pattern the game is built on
   drag_input/           drag_input_router, draggable, draggable_3d, drag_data (ARC-11)
   feedback/             core/ and sound/: what things give back for what happens to them (ARC-18)
   contact_sound/        what two materials sound like in contact: sources, sounds, tones and their player (ARC-09)
+  ui/                   themes/: the scales, roles and surfaces a UI is drawn with; ui_settings (ARC-20)
 resources/core/         the .tres files: biomes/, levels/ and the configs in play
 assets/                 sounds, fonts and other files made outside Godot
 addons/                 third-party Godot add-ons, such as gdUnit4
-tests/                  mirrors scenes/, utils/ and lib/
+tests/                  mirrors scenes/, utils/, lib/ and resources/
 tools/  docs/           scripts and documents, hidden from Godot with .gdignore
 ```
 
@@ -621,6 +626,7 @@ func get_display_name() -> String:
 | `BiomeConfig` | five small configs: `SkyConfig`, `AmbientConfig`, `DepthConfig`, `PaletteConfig`, `FogConfig` | `Biome` |
 | `LevelEnvironmentConfig` | two small configs: `SunConfig` (direction, height, strength and softness of the shadows) and `WindConfig` (direction, strength) | `LevelEnvironment` |
 | `InputConfig` | double-press time and distance, touch size, velocity window, tap time and distance, wheel zoom step and pace | `DragInputRouter`, `TapDetector`, `PinchDetector`, `Draggable3D` |
+| `UiThemeConfig` | the look of the UI, in small configs: `UiScalesConfig` (text sizes, spaces, radii, times), one `UiTextRoleConfig` for each kind of text, two `UiColourSchemeConfig` and one `UiSurfaceConfig` for each kind of glass | the UI (ARC-20) |
 | `OcclusionCutoutConfig` | radius, fade time and curve, ring and glow of the cutout | `OcclusionCutout` |
 | `TrajectoryPreviewConfig` | not built yet (DBG-03): on or off, how much to show, the line's look | `TrajectoryPreview` |
 
@@ -1334,6 +1340,31 @@ func place_in(safe_area: Rect2) -> void
 - **Font.** Jost Light, in `assets/fonts/`, under the Open Font License (PLAT-09).
 - **Tuned live.** Inks, glass, margins and the slide time are in `LevelGameHudConfig` (ARC-03).
 
+#### ARC-20 · UI theme
+
+The look of the UI is not written on its nodes. It lives in one theme, built in three layers as a design system is, in `lib/ui/themes/`; the game's values are `.tres` files in `resources/core/ui/`.
+
+- **Scales.** `UiScalesConfig` holds a few steps of each measure: text sizes (`XS` to `XL`), spaces, corner radii (`SM`, `MD` and `FULL`, which rounds a box into a pill) and times (`FAST`, `NORMAL`, `SLOW`). It also holds the font, Jost, a variable font. Nothing above it carries a number of its own.
+- **Roles.** A role says what a value is for. A `UiTextRoleConfig` is one kind of text: `Title`, `Body`, `Numeric` (numbers that change, with digits all as wide) and `Caption`. Each names a step of the type scale, a weight and a colour of the scheme. A `UiColourSchemeConfig` names the colours: `ink`, `ink_quiet`, `ink_faint`, `accent`, `rim` and `tint`. The theme holds two, for dark backgrounds and for light ones, and picks one by the brightness of what the UI is over (ART-01).
+- **Surfaces.** A `UiSurfaceConfig` is one kind of glass: its radius and padding as steps, its blur, saturation and rim width. It takes its tint and rim from the scheme, or keeps its own to look the same over every background, as a card does. The theme holds `panel`, for pills and buttons, and `card`.
+- **Steps and roles are typed.** Steps and colours are enums, and each role and surface is a field of the theme, not a name in a dictionary, so a wrong one does not parse and the config panel edits them like any config (ARC-03). A text role is also the name of its label variation, as Godot asks: the theme gives each a constant (`UiThemeConfig.BODY`), and a name that is none of them is an error when it is asked for.
+
+```gdscript
+class_name UiThemeConfig
+extends EditableConfig
+## The look of a UI: its scales, its roles and its surfaces.
+
+func scheme_for(background: Color) -> UiColourSchemeConfig
+func text_size_of(role: StringName, settings: UiSettings) -> int
+func duration_of(step: UiScalesConfig.Duration, settings: UiSettings) -> float
+## The Godot theme a UI's root is given: one Label variation for each text role.
+func build_theme(settings: UiSettings, scheme: UiColourSchemeConfig) -> Theme
+```
+
+- **How a UI uses it.** The root of a UI builds a Godot `Theme` from the config and takes it as its own, so every node under it follows. A label only names its role (`theme_type_variation = &"Body"`), and one that names none is written as the body; a component asks the config for a surface, a colour or a time. The Godot theme is derived from the config, which stays the one resource that is authored. The root builds it again when the config or the settings change, and when its background turns from dark to light.
+- **The player's settings.** `UiSettings` holds what the player adjusts: `text_scale` and `reduces_motion` (PLAT-11). The theme applies them to what it gives, a larger size or a time of zero, and is never changed by them. Its defaults are fixed in the class until a settings screen exists; whoever makes the settings sets less motion from the device's own setting, as the level game HUD does today.
+- **One signal.** The theme sends `changed` when any of its parts does, so a UI listens to the theme alone.
+
 ### 4.3 · Conventions and quality
 
 How the code is written, checked, tested and built. The repository's `code-quality` skill holds the full checklist that reviews apply; the rules below are the ones this document relies on.
@@ -1450,4 +1481,5 @@ One command on the developer's Mac exports the iOS project and the Android packa
 | **Config** | A set of values we tune by playing, such as the ball's friction or the HUD's line width, edited live in debug builds (DBG-01). |
 | **Biome Lab** | The debug scene for making, tuning and saving biomes on the real hole (DBG-02). |
 | **Trajectory preview** | A debug line that shows the path the ball will take while aiming (DBG-03). Never in the game. |
+| **UI theme** | The scales, roles and surfaces every piece of the UI takes its look from, so one change reaches all of it (ARC-20). |
 | **Debug build** | A build with the development tools. Release builds leave them out. |
