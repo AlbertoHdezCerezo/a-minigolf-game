@@ -1,8 +1,8 @@
 class_name GestureGuideRow
-extends VBoxContainer
+extends HBoxContainer
 ## One gesture of the gesture guide: a moving picture of a hand making it, then a line of
-## text, under a thin line that sets it apart from the row above. The picture is one quad
-## whose shader draws the gesture at a phase of its loop; the GestureGuide moves the phase.
+## text, both in the ink of the theme the row is drawn with. The picture is one quad whose
+## shader draws the gesture at a phase of its loop; the GestureGuide moves the phase.
 ## HUD-03, ARC-19.
 
 const PHASE: StringName = &"phase"
@@ -13,10 +13,7 @@ const PHASE: StringName = &"phase"
 @export var text: String
 ## Where in its loop the picture stands when it does not move.
 @export_range(0.0, 1.0, 0.01) var still_phase: float = 0.5
-## Whether a line sets the row apart from the one above: not on the first row.
-@export var has_divider: bool = true
 
-@onready var _divider: ColorRect = %Divider
 @onready var _picture: ColorRect = %Picture
 @onready var _text: Label = %Text
 @onready var _drawing: ShaderMaterial = _picture.material
@@ -25,8 +22,13 @@ const PHASE: StringName = &"phase"
 func _ready() -> void:
 	_drawing.shader = icon
 	_text.text = text
-	_divider.visible = has_divider
+	_show_ink()
 	show_still()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_THEME_CHANGED and is_node_ready():
+		_show_ink()
 
 
 ## Shows the picture at [param phase] of its loop: 0 at its start, 1 at its end.
@@ -39,10 +41,6 @@ func show_still() -> void:
 	show_phase(still_phase)
 
 
-## Draws the picture and the text in [param ink], the line above them [param divider_opacity]
-## solid, and sets the text [param text_size] tall.
-func use_look(ink: Color, divider_opacity: float, text_size: int) -> void:
-	_picture.color = ink
-	_text.modulate = ink
-	_text.add_theme_font_size_override(&"font_size", text_size)
-	_divider.color = Color(ink, divider_opacity)
+## Draws the picture in the ink the text is written in.
+func _show_ink() -> void:
+	_picture.color = get_theme_color(UiThemeConfig.FONT_COLOR, UiThemeConfig.LABEL)

@@ -9,10 +9,12 @@
 [ext_resource type="Script" path="res://utils/nodes/rolling_text.gd" id="7_text"]
 [ext_resource type="Texture2D" path="res://scenes/core/level_game_hud/icons/zoom.svg" id="8_zoom"]
 [ext_resource type="PackedScene" path="res://scenes/core/level_game_hud/gesture_guide/gesture_guide.tscn" id="9_guide"]
+[ext_resource type="Resource" path="res://resources/core/ui/ui_theme.tres" id="10_theme"]
 
-[sub_resource type="Theme" id="Theme_hud"]
-default_font = ExtResource("3_font")
-default_font_size = 15
+[sub_resource type="Theme" id="Theme_digits"]
+Label/colors/font_color = Color(1, 1, 1, 1)
+Label/font_sizes/font_size = 15
+Label/fonts/font = ExtResource("3_font")
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_glass"]
 resource_local_to_scene = true
@@ -30,8 +32,8 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme = SubResource("Theme_hud")
 script = ExtResource("1_hud")
+ui_theme = ExtResource("10_theme")
 config = ExtResource("2_config")
 
 [node name="Pill" type="MarginContainer" parent="."]
@@ -39,6 +41,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 32)
 layout_mode = 0
 mouse_filter = 2
+theme = SubResource("Theme_digits")
 theme_override_constants/margin_left = 0
 theme_override_constants/margin_top = 0
 theme_override_constants/margin_right = 0
@@ -117,6 +120,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 32)
 layout_mode = 0
 mouse_filter = 2
+theme = SubResource("Theme_digits")
 theme_override_constants/margin_left = 0
 theme_override_constants/margin_top = 0
 theme_override_constants/margin_right = 0

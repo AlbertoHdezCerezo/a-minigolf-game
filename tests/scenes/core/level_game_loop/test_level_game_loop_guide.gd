@@ -22,11 +22,12 @@ var _screen: FakeTouchScreen
 func before_test() -> void:
 	_loop = auto_free(LEVEL_GAME_LOOP.instantiate())
 	add_child(_loop)
-	var guide: GestureGuide = _loop.get_node("%LevelGameHud").get_node("%GestureGuide")
+	var hud: LevelGameHud = _loop.get_node("%LevelGameHud")
+	var guide: GestureGuide = hud.get_node("%GestureGuide")
 	# The card comes and goes at once.
-	guide.reduces_motion = true
+	hud.settings.reduces_motion = true
 	_card = guide.get_node("%Card")
-	_on_the_button = (guide.get_node("%Button") as Control).get_global_rect().get_center()
+	_on_the_button = (guide.get_node("%Help") as Control).get_global_rect().get_center()
 	var level: Level = _loop.get_node("%Level")
 	var shot: ShotController = level.find_children("*", "ShotController", true, false)[0]
 	_aims = []

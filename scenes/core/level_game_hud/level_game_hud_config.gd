@@ -1,7 +1,8 @@
 class_name LevelGameHudConfig
 extends EditableConfig
 ## The look of the level game HUD: its inks, its glass, its place on the screen and how its
-## digits change, read by LevelGameHud, and the look of its gesture guide, read by GestureGuide.
+## digits change, read by LevelGameHud, and the place and loop of its gesture guide, read by
+## GestureGuide.
 ## Sizes are in pixels of the game's viewport. HUD-01, HUD-02, HUD-03, ART-01.
 
 ## What the zoom is written in: 100 for the whole hole.
@@ -64,27 +65,8 @@ const BLUR_REACH: float = 8.0
 @export_range(0.0, 1.0, 0.01) var zoom_opacity: float = 0.75
 
 @export_group("Guide")
-## Opacity of the help button's mark at rest, so it is as quiet as the pill's clock. Under
-## the pointer or a finger it is solid, and so is the button's rim.
-@export_range(0.0, 1.0, 0.01) var guide_button_opacity: float = 0.75
-## Time the help button takes to light up under the pointer or a finger, and to go back.
-@export_range(0.0, 1.0, 0.01, "suffix:s") var guide_light_time: float = 0.18
 ## Space between the help button and the card under it.
 @export_range(0.0, 32.0, 1.0, "suffix:px") var guide_gap: float = 8.0
-## The tint over the card's glass; its alpha says how much. Dark, so the text stands out.
-@export var guide_tint: Color = Color(0.0, 0.0, 0.0, 0.55)
-## Colour of the hairline around the card.
-@export var guide_rim: Color = Color.WHITE
-## Colour of the card's pictures and text.
-@export var guide_ink: Color = Color.WHITE
-## How round the card's corners are.
-@export_range(0.0, 32.0, 1.0, "suffix:px") var guide_corner_radius: float = 16.0
-## Opacity of the line between two rows of the card.
-@export_range(0.0, 1.0, 0.01) var guide_divider_opacity: float = 0.2
-## Size of the card's text.
-@export_range(8, 24, 1, "suffix:px") var guide_text_size: int = 13
-## Time the card takes to slide in from the right edge of the screen, and to slide back out.
-@export_range(0.0, 1.0, 0.01, "suffix:s") var guide_reveal_time: float = 0.32
 ## Time the card's pictures take to play their gesture once.
 @export_range(1.0, 10.0, 0.1, "suffix:s") var guide_loop_time: float = 4.0
 

@@ -5,24 +5,13 @@
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_picture"]
 resource_local_to_scene = true
 
-[node name="GestureGuideRow" type="VBoxContainer"]
-mouse_filter = 2
-theme_override_constants/separation = 0
-script = ExtResource("1_row")
-
-[node name="Divider" type="ColorRect" parent="."]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 1)
-layout_mode = 2
-mouse_filter = 2
-
-[node name="Line" type="HBoxContainer" parent="."]
+[node name="GestureGuideRow" type="HBoxContainer"]
 custom_minimum_size = Vector2(0, 41)
-layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 10
+script = ExtResource("1_row")
 
-[node name="Picture" type="ColorRect" parent="Line"]
+[node name="Picture" type="ColorRect" parent="."]
 unique_name_in_owner = true
 material = SubResource("ShaderMaterial_picture")
 custom_minimum_size = Vector2(30, 30)
@@ -30,7 +19,7 @@ layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
 
-[node name="Text" type="Label" parent="Line"]
+[node name="Text" type="Label" parent="."]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4

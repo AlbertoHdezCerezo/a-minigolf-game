@@ -42,7 +42,7 @@ func test_the_zoom_shows_right_of_the_pill_only_while_zoomed_in() -> void:
 
 
 func test_the_zoom_number_changes_at_once_without_sliding() -> void:
-	_hud.reduces_motion = false
+	_hud.settings.reduces_motion = false
 	_hud.show_zoom(1.5)
 
 	_hud.show_zoom(1.6)
@@ -69,7 +69,7 @@ func test_the_zoom_is_written_in_the_ink_quieter_than_the_pill() -> void:
 
 func test_the_zoom_fades_in_with_its_glass() -> void:
 	var glass: ShaderMaterial = (_hud.get_node("%ZoomGlass") as ColorRect).material
-	_hud.reduces_motion = false
+	_hud.settings.reduces_motion = false
 	_config.zoom_fade_time = 1.0
 
 	_hud.show_zoom(1.5)
@@ -83,7 +83,7 @@ func test_the_zoom_fades_in_with_its_glass() -> void:
 
 
 func test_the_zoom_comes_at_once_when_motion_is_reduced() -> void:
-	_hud.reduces_motion = true
+	_hud.settings.reduces_motion = true
 
 	_hud.show_zoom(1.5)
 
