@@ -96,6 +96,10 @@ uniform float wave_shade : hint_range(0.0, 1.0) = 0.5;
 uniform float heading_reach : hint_range(0.0, 0.9) = 0.45;
 uniform float heading_height : hint_range(0.0, 1.0) = 0.6;
 
+// How much of a wave the shore throws back: it comes back from the shore towards the open
+// water, this much lower and fainter than it went. 0 for a shore that takes every wave.
+uniform float echo_strength : hint_range(0.0, 1.0) = 0.6;
+
 // The splash: where it is (x, z of the hole), how old, in seconds (no splash under 0), and
 // how strong: 1 is the splash the numbers above describe.
 instance uniform vec4 splash = vec4(0.0, 0.0, -1.0, 1.0);
@@ -184,8 +188,10 @@ float ring_distance(vec2 from_splash) {
 	return length(from_splash) / (1.0 + heading_reach * ahead(from_splash));
 }
 
-// How high the splash lifts the surface at a place, in tiles.
-float swell(vec2 from_splash) {
+// How high the splash lifts the surface at a place, in tiles. The place is [param to_shore]
+// tiles from the shore: a wave that reached the shore comes back over it, having gone
+// to the shore and back.
+float swell(vec2 from_splash, float to_shore) {
 	if (splash.z < 0.0) {
 		return 0.0;
 	}
@@ -198,8 +204,12 @@ float swell(vec2 from_splash) {
 		float age = splash.z - float(ring) * ring_delay;
 		if (age > 0.0) {
 			float off = ring_radius_here - ring_radius(age);
+			float back = off + 2.0 * to_shore;
 			height += (
-				wave_height * lean * exp(-off * off / (wave_width * wave_width)) * ring_fade(age)
+				wave_height * lean * ring_fade(age) * (
+					exp(-off * off / (wave_width * wave_width))
+					+ echo_strength * exp(-back * back / (wave_width * wave_width))
+				)
 			);
 		}
 	}
@@ -217,7 +227,7 @@ void vertex() {
 	south_on_screen = on_screen(to_clip, VERTEX + vec3(0.0, 0.0, tile_size)) - here;
 	// The shore holds the water still: no wave lifts it there.
 	float calm = ripples * smoothstep(0.0, calm_distance, shore_distance(UV, UV2.x));
-	VERTEX.y += swell((place - splash.xy) / tile_size) * calm * tile_size;
+	VERTEX.y += swell((place - splash.xy) / tile_size, UV2.y) * calm * tile_size;
 	NORMAL = vec3(0.0, 1.0, 0.0);
 }
 
@@ -238,6 +248,11 @@ void fragment() {
 		float off = ring_radius_here - ring_radius(age);
 		float half_width = ring_width - float(ring) * ring_thinning;
 		rings = max(rings, (1.0 - smoothstep(half_width * 0.5, half_width, abs(off))) * fade);
+		// The same ring on its way back from the shore.
+		float back = abs(off + 2.0 * far_shore);
+		rings = max(
+			rings, (1.0 - smoothstep(half_width * 0.5, half_width, back)) * fade * echo_strength
+		);
 		push += off / push_width * exp(-off * off / (push_width * push_width)) * fade;
 	}
 	float calm = ripples * smoothstep(0.0, calm_distance, shore);
@@ -255,7 +270,7 @@ void fragment() {
 	float deep = smoothstep(deep_start, deep_end, far_shore) * deep_strength;
 	vec3 color = mix(water_color.rgb, water_deep_color.rgb, deep);
 	// The band breathes along the shore, and a wave that reaches it washes further in.
-	float here = swell(from_splash);
+	float here = swell(from_splash, far_shore);
 	float lap = sin(TIME * lap_speed + (place.x + place.y) / tile_size * TAU / lap_length);
 	float washed = sqrt(clamp(here / wave_height, 0.0, 4.0)) * band_surge * ripples;
 	float width = band_width * (1.0 + lap * lap_strength * ripples) + washed;
@@ -265,7 +280,9 @@ void fragment() {
 	color = mix(color, water_foam_color.rgb, band);
 	vec3 result = mix(behind, color, max(cover, band));
 	// A wave is lit where it climbs away from the light, and dark on its other side.
-	float towards_light = swell(from_splash + ambient_light_direction * SLOPE_STEP);
+	float towards_light = swell(
+		from_splash + ambient_light_direction * SLOPE_STEP, far_shore
+	);
 	float lit = (here - towards_light) / SLOPE_STEP * calm * wave_shade;
 	result = mix(result, water_foam_color.rgb, clamp(lit, 0.0, 1.0));
 	result = mix(result, water_deep_color.rgb, clamp(-lit, 0.0, 1.0));
