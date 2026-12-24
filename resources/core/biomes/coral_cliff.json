@@ -14,7 +14,11 @@
     "tee_color": "#FFF3E0",
     "cup_color": "#2F5560",
     "flag_color": "#FFCB3D",
-    "trail_color": "#62B09F"
+    "trail_color": "#62B09F",
+    "water_color": "#4FB3D9",
+    "water_deep_color": "#2F7FBF",
+    "water_foam_color": "#FFF7EA",
+    "water_reflection_color": "#2970A8"
   },
   "sky": {
     "top_color": "#F0BE9A",
