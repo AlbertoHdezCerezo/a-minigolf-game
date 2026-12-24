@@ -1,7 +1,8 @@
 class_name UiTextField
 extends MarginContainer
-## A line to type in, with an underline and no box. Enter keeps what was typed and lets go
-## of the focus; Esc puts the text back; losing the focus keeps it, so what is being typed
+## A line to type in, with an underline and no box. With the focus, a heavier line in
+## the main ink grows over the underline from its middle, and draws back without it.
+## Enter keeps what was typed and lets go of the focus; Esc puts the text back; losing the focus keeps it, so what is being typed
 ## is never lost. A press on it gives it the focus, and a press anywhere else takes it
 ## away, with nothing to wire. Text given from code is shown and says nothing. While it
 ## is typed in, the screen's shortcuts are its owner's to turn off: it asks
@@ -37,6 +38,8 @@ signal text_edited(text: String)
 	set(value):
 		is_refused = value
 		_show()
+## How heavy the line of the focus is, in widths of the underline.
+@export_range(1.0, 4.0, 0.5) var focus_weight: float = 2.0
 ## How tall it is, as a step of the theme's control sizes.
 @export var size_step: UiScalesConfig.ControlSize = UiScalesConfig.ControlSize.MD:
 	set(value):
@@ -48,6 +51,11 @@ var _text_before: String = ""
 ## Whether the focus is being let go by Enter or Esc, which already said what happened.
 var _is_settled: bool = false
 var _press: UiPress = UiPress.new()
+## How much of the focus line shows, from 0 to 1, and the tween that moves it.
+var _focus: float = 0.0
+var _focusing: Tween
+## What the line is drawn in: nothing.
+var _no_box := StyleBoxEmpty.new()
 
 @onready var _line: LineEdit = %Line
 
@@ -87,11 +95,24 @@ func _draw() -> void:
 	var middle: float = size.y - width / 2.0
 	var ink: Color = UiThemeConfig.ink_in(self, role)
 	draw_line(Vector2(0.0, middle), Vector2(size.x, middle), ink, width, true)
+	if _focus <= 0.0:
+		return
+	var focus_role: StringName = UiThemeConfig.INK_DANGER if is_refused else UiThemeConfig.INK_MAIN
+	var heavy: float = width * focus_weight
+	var half: float = size.x / 2.0 * _focus
+	var y: float = size.y - heavy / 2.0
+	var focus_ink: Color = UiThemeConfig.ink_in(self, focus_role)
+	draw_line(Vector2(size.x / 2.0 - half, y), Vector2(size.x / 2.0 + half, y), focus_ink, heavy)
 
 
 ## Returns the ink of its underline, one of the INK names, while its text is not refused.
 func _underline_role() -> StringName:
 	return UiThemeConfig.INK_MAIN
+
+
+## Returns how much of the line of the focus shows, from 0 to 1.
+func get_focus_shown() -> float:
+	return _focus
 
 
 ## Whether the player is typing in it.
@@ -109,6 +130,24 @@ func start_typing() -> void:
 func _is_over(screen_position: Vector2) -> bool:
 	var at: Vector2 = get_global_transform_with_canvas().affine_inverse() * screen_position
 	return Rect2(Vector2.ZERO, size).has_point(at)
+
+
+## Grows the line of the focus, or draws it back, in the time of the theme.
+func _show_focus(is_focused: bool) -> void:
+	if _focusing != null:
+		_focusing.kill()
+	var target: float = 1.0 if is_focused else 0.0
+	var time: float = UiThemeConfig.duration_in(self, UiThemeConfig.MOTION_NORMAL)
+	if time <= 0.0:
+		_set_focus(target)
+		return
+	_focusing = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_focusing.tween_method(_set_focus, _focus, target, time * absf(target - _focus))
+
+
+func _set_focus(shown: float) -> void:
+	_focus = shown
+	queue_redraw()
 
 
 ## Esc was pressed: puts the text back and says so.
@@ -137,6 +176,9 @@ func _show() -> void:
 	_line.add_theme_color_override(&"caret_color", ink)
 	_line.add_theme_color_override(&"font_placeholder_color", quiet)
 	_line.add_theme_color_override(&"selection_color", faint)
+	# The line has no box of its own, with the focus or without it.
+	for box: StringName in [&"normal", &"focus", &"read_only"]:
+		_line.add_theme_stylebox_override(box, _no_box)
 	_line.end_bulk_theme_override()
 	queue_redraw()
 
@@ -156,9 +198,11 @@ func _on_line_text_submitted(typed: String) -> void:
 func _on_line_focus_entered() -> void:
 	_text_before = text
 	_is_settled = false
+	_show_focus(true)
 
 
 func _on_line_focus_exited() -> void:
+	_show_focus(false)
 	if not _is_settled:
 		submitted.emit(text)
 

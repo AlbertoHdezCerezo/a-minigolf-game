@@ -120,5 +120,7 @@ func test_given_a_gradient_for_each_option_it_shows_a_sample_of_the_picked_one()
 	assert_bool(own.visible).is_true()
 	assert_object(own.gradient).is_same(second)
 	assert_float(own.custom_minimum_size.x).is_greater(8.0)
+	var words: Label = _select.get_node("%Text")
+	assert_int(words.horizontal_alignment).is_equal(HORIZONTAL_ALIGNMENT_CENTER)
 	# One of its own, and one for each of the two options that have a gradient.
 	assert_int(samples.size()).is_equal(3)
