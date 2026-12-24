@@ -77,8 +77,9 @@ func test_the_open_cells_are_marked_on_the_layer_of_their_lowest_tile() -> void:
 	var marked: Array[Vector3i] = _tool.marked_cells()
 
 	assert_array(marked).contains_exactly_in_any_order([Vector3i(2, 0, 1), Vector3i(5, 5, 0)])
+	assert_bool(_tool.are_marks_wrong).is_false()
 	assert_str(_tool.get_mark_note(2)).is_equal("No ground")
-	assert_int(_tool.get_mark_note_place()).is_equal(LevelEditorOverlay.NotePlace.CHIP)
+	assert_int(_tool.mark_note_place).is_equal(LevelEditorOverlay.NotePlace.CHIP)
 
 
 func test_the_depth_is_set_as_one_step_of_undo() -> void:
@@ -104,6 +105,9 @@ func test_the_slider_follows_an_undo_and_a_drag_of_it_is_called_off_with_the_too
 	slider.drag_started.emit()
 	slider.value = 9.0
 	assert_bool(_tool.back_out()).is_true()
+	# The pointer is still down on the slider: what it does now changes nothing.
+	slider.value = 3.0
+	slider.drag_ended.emit(true)
 
 	assert_bool(_tool.back_out()).is_false()
 	assert_int(_session.level.ground_depth).is_equal(16)

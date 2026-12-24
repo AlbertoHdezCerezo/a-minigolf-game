@@ -225,6 +225,16 @@ func test_a_star_keeps_the_tile_among_the_favourites_for_the_next_time() -> void
 	assert_bool(LevelEditorFavourites.new(FAVOURITES).has(&"floor")).is_false()
 
 
+func test_the_pictures_of_one_picker_are_kept_for_the_next() -> void:
+	var first: LevelEditorTilePicker = _open_picker()
+	var kept := ImageTexture.new()
+	first.thumbnails.pictures["floor 0"] = kept
+
+	var second: LevelEditorTilePicker = _open_picker()
+
+	assert_object(second.thumbnails.texture_of(&"floor", 0)).is_same(kept)
+
+
 func _open_picker() -> LevelEditorTilePicker:
 	var host: VBoxContainer = auto_free(VBoxContainer.new())
 	add_child(host)

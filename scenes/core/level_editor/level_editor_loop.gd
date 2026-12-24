@@ -40,7 +40,7 @@ var documents: LevelEditorDocuments = LevelEditorDocuments.new(session)
 ## The editor's biomes: the level's, and the person's own.
 var biomes: LevelEditorBiomes = LevelEditorBiomes.new(session)
 ## The editor in words: what the console runs, on the same history as the tools.
-var commands: LevelCommandLine = LevelCommandLine.new(session)
+var commands: LevelCommandLine = LevelCommandLine.new(session, documents)
 ## What is wrong with the level, as last checked: empty when it can be played.
 var issues: Array[LevelIssue] = []
 ## The tool the pointer works with.
@@ -48,6 +48,8 @@ var active_tool: LevelEditorTool = tools[0]
 
 var _window_size_before: Vector2i
 var _design_size_before: Vector2i
+## The edit a drag of a layer is making, until the drag ends.
+var _layer_drag: LevelEdit
 var _is_pressing: bool = false
 var _are_marks_stale: bool = false
 ## Whether the issues are listed: from a save or a play-test that found some, until the
@@ -109,10 +111,7 @@ func _ready() -> void:
 	_biome_panel.closed.connect(_on_biome_panel_closed)
 	_biome_panel.changed.connect(_refresh_view_controls)
 	documents.show_in(_levels)
-	commands.store = documents.store
 	commands.biomes = biomes.library
-	commands.level_opened.connect(func(_path: String) -> void: documents.path = commands.path)
-	commands.level_saved.connect(func(_path: String) -> void: documents.path = commands.path)
 	_console.line_entered.connect(_on_console_line_entered)
 	_controller.console_requested.connect(_console.toggle_console)
 	_biome_panel.reparent(_hud.biome_editor_slot, false)
@@ -121,7 +120,7 @@ func _ready() -> void:
 	documents.save_failed.connect(_hud.show_save_failed)
 	_hud.name_changed.connect(rename)
 	_hud.issue_picked.connect(pick_issue)
-	_controller.gesture_cancelled.connect(_on_gesture_cancelled)
+	_controller.gesture_cancelled.connect(_call_off_gesture)
 	_controller.pointer_pressed.connect(_on_pointer_pressed)
 	_controller.pointer_moved.connect(_on_pointer_moved)
 	_controller.pointer_released.connect(_on_pointer_released)
@@ -136,10 +135,12 @@ func _ready() -> void:
 	_hud.layer_stack.layer_added.connect(add_layer)
 	_hud.layer_stack.layer_removed.connect(remove_layer)
 	_hud.layer_stack.layer_moved.connect(move_layer)
+	_hud.layer_stack.drag_ended.connect(_on_layer_drag_ended)
 	_hud.layer_stack.layer_hidden_changed.connect(session.set_layer_hidden)
 	_refresh_history()
 	_refresh_layers()
 	_refresh_view_controls()
+	_show_tools()
 	pick_tool(0)
 
 
@@ -167,10 +168,21 @@ func _start(data: Dictionary) -> void:
 
 
 func _end() -> void:
+	_give_back_the_window()
+
+
+## A loop can be freed without ending: what it took of the game's goes back all the same.
+func _exit_tree() -> void:
+	_give_back_the_window()
+
+
+## Gives the game its pointer back, and its window when the editor took it.
+func _give_back_the_window() -> void:
 	Cursors.show_over_game(Input.CURSOR_ARROW)
 	if _window_size_before != Vector2i.ZERO:
 		get_window().size = _window_size_before
 		get_window().content_scale_size = _design_size_before
+		_window_size_before = Vector2i.ZERO
 
 
 ## Gives the window the editor's size, a frame late: the loop played before this one is
@@ -201,8 +213,7 @@ func show_levels() -> void:
 ## wrong with it.
 func save() -> Error:
 	_hud.commit_name()
-	active_tool.cancel()
-	_is_pressing = false
+	_call_off_gesture()
 	var error: Error = documents.save()
 	check()
 	return error
@@ -215,8 +226,6 @@ func play() -> bool:
 	if _play_test.is_playing():
 		return true
 	_biome_panel.close_panel()
-	active_tool.cancel()
-	_is_pressing = false
 	save()
 	if not issues.is_empty():
 		return false
@@ -262,9 +271,7 @@ func check() -> bool:
 
 ## Gives the level the name [param text], as one step of undo.
 func rename(text: String) -> void:
-	var edit: LevelEdit = session.begin("Rename level")
-	edit.set_name(text)
-	session.commit(edit)
+	session.make("Rename level", func(edit: LevelEdit) -> void: edit.set_name(text))
 
 
 ## Marks the tiles of the issue at [param index] of `issues`, or stops marking them when it
@@ -283,13 +290,9 @@ func pick_tool(index: int) -> void:
 	# Its floating controls go with it.
 	active_tool.floating = null
 	_is_pressing = false
-	active_tool = tools[clampi(index, 0, tools.size() - 1)]
-	var labels := PackedStringArray()
-	var hints := PackedStringArray()
-	for tool: LevelEditorTool in tools:
-		labels.append(tool.get_label())
-		hints.append(tool.get_hint())
-	_hud.show_tools(labels, hints, tools.find(active_tool), active_tool.has_picker)
+	var picked: int = clampi(index, 0, tools.size() - 1)
+	active_tool = tools[picked]
+	_hud.show_picked_tool(picked, active_tool.has_picker)
 	_hud.clear_options()
 	active_tool.add_options(_hud.options)
 	_hud.show_floating(active_tool.floating)
@@ -300,26 +303,44 @@ func pick_tool(index: int) -> void:
 
 ## Adds an empty layer at [param index], 0 being the bottom, and works on it.
 func add_layer(index: int) -> void:
-	var edit: LevelEdit = session.begin("Add layer")
-	edit.add_layer(index)
-	session.commit(edit)
-	session.active_layer = index
+	var added: LevelEdit = session.make(
+		"Add layer", func(edit: LevelEdit) -> void: edit.add_layer(index)
+	)
+	# A level with every layer it can have gets none, and goes on with the one it had.
+	if not added.is_empty():
+		session.active_layer = index
 
 
 ## Removes the layer at [param index] with its tiles.
 func remove_layer(index: int) -> void:
-	var edit: LevelEdit = session.begin("Remove layer")
-	edit.remove_layer(index)
-	session.commit(edit)
+	session.make("Remove layer", func(edit: LevelEdit) -> void: edit.remove_layer(index))
 
 
-## Moves the layer at [param from] to [param to], and keeps working on it.
+## Moves the layer at [param from] to [param to], and keeps working on it. A drag of the
+## layer stack moves its layer a row at a time: the whole drag is one edit.
 func move_layer(from: int, to: int) -> void:
-	var edit: LevelEdit = session.begin("Move layer")
+	var edit: LevelEdit = _layer_drag
+	if edit == null:
+		edit = session.begin("Move layer")
+	var before: Array[LevelLayer] = session.level.layers.duplicate()
 	edit.move_layer(from, to)
-	session.commit(edit)
-	if not edit.is_empty():
+	if session.level.layers != before:
 		session.active_layer = to
+	if _hud.layer_stack.is_dragging():
+		_layer_drag = edit
+	else:
+		session.commit(edit)
+
+
+func _show_tools() -> void:
+	var names := PackedStringArray()
+	var icons: Array[StringName] = []
+	var hints := PackedStringArray()
+	for tool: LevelEditorTool in tools:
+		names.append(tool.label)
+		icons.append(tool.icon)
+		hints.append(tool.hint)
+	_hud.show_tools(names, icons, hints)
 
 
 func _refresh_history() -> void:
@@ -355,19 +376,18 @@ func _marks_changed() -> void:
 ## Marks the tiles of the picked issue, or else what the picked tool wants marked.
 func _refresh_marks() -> void:
 	var cells: Array[Vector3i] = active_tool.marked_cells()
-	var color: Color = active_tool.get_mark_color()
+	var are_wrong: bool = active_tool.are_marks_wrong
 	var note: String = active_tool.get_mark_note(cells.size())
+	var place: LevelEditorOverlay.NotePlace = active_tool.mark_note_place
 	if _picked_issue >= 0 and _picked_issue < issues.size():
 		cells = issues[_picked_issue].cells
-		color = LevelEditorLook.REMOVE
+		are_wrong = true
 		note = issues[_picked_issue].message
+		place = LevelEditorOverlay.NotePlace.BESIDE
 	var outlines: Array[PackedVector2Array] = []
 	for cell: Vector3i in cells:
 		outlines.append(_view.cell_outline(Vector2i(cell.x, cell.y), cell.z))
-	var place: LevelEditorOverlay.NotePlace = active_tool.get_mark_note_place()
-	if _picked_issue >= 0 and _picked_issue < issues.size():
-		place = LevelEditorOverlay.NotePlace.BESIDE
-	_hud.overlay.show_marks(outlines, color, note, place)
+	_hud.overlay.show_marks(outlines, are_wrong, note, place)
 	_refresh_selection()
 	_refresh_guides()
 	_place_floating()
@@ -484,8 +504,9 @@ func _show_issues() -> void:
 ## The levels window has the screen: the gesture in progress is called off, and the keys
 ## are the window's.
 func _on_levels_shown() -> void:
-	active_tool.cancel()
-	_is_pressing = false
+	# A name still being typed is the level's before another one is opened over it.
+	_hud.commit_name()
+	_call_off_gesture()
 	_controller.is_behind_window = true
 
 
@@ -558,7 +579,16 @@ func _on_pointer_pressed(at: Vector2, is_alternate: bool) -> void:
 	_marks_changed()
 
 
-func _on_gesture_cancelled() -> void:
+func _on_layer_drag_ended() -> void:
+	if _layer_drag != null:
+		session.commit(_layer_drag)
+		_layer_drag = null
+
+
+## Ends whatever the pointer was in the middle of: a gesture on the level is called off,
+## so the level is as it was before it, and a layer being dragged stays where it is. A
+## release that comes late does nothing.
+func _call_off_gesture() -> void:
 	_is_pressing = false
 	_hud.layer_stack.end_drag()
 	active_tool.cancel()
@@ -585,7 +615,6 @@ func _on_pointer_released() -> void:
 
 
 func _on_console_line_entered(line: String) -> void:
-	commands.path = documents.path
 	_console.show_reply(commands.run(line))
 
 

@@ -60,9 +60,6 @@ const MODE_LEFT: float = 7.0
 const MODE_RIGHT: float = 9.0
 ## How many rows of pills the walls and Edges are given room for.
 const WALL_ROWS: int = 2
-## The scrollbars: always there, a faint track and a grabber in the ink.
-const SCROLLBAR: float = 6.0
-const SCROLLBAR_TRACK: Color = Color(0.5, 0.5, 0.5, 0.3)
 ## How far above a tile its name shows.
 const TIP_GAP: float = 6.0
 
@@ -77,7 +74,6 @@ var thumbnails: LevelEditorTileThumbnails = LevelEditorTileThumbnails.new()
 var _turns: int = 0
 var _is_erasing: bool = false
 var _is_shift_down: bool = false
-var _are_scrollbars_watched: bool = false
 var _column: BoxContainer
 var _search: LineEdit
 var _kinds_scroll: ScrollContainer
@@ -95,7 +91,10 @@ var _tip_words: Label
 
 
 func _init() -> void:
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# A press between two of the picker's controls is the picker's: it draws nothing on
+	# the level behind, and the wheel over the list is not the view's zoom.
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_force_pass_scroll_events = false
 	thumbnails.name = &"Thumbnails"
 	thumbnails.thumbnail_made.connect(_on_thumbnail_made)
 	add_child(thumbnails)
@@ -110,15 +109,11 @@ func _init() -> void:
 	_add_modes()
 	_add_walls()
 	_add_tip()
-	_style_scrollbars()
 	_place()
 
 
 func _notification(what: int) -> void:
 	match what:
-		NOTIFICATION_THEME_CHANGED:
-			if _tiles_scroll != null:
-				_style_scrollbars()
 		NOTIFICATION_RESIZED:
 			_place()
 		NOTIFICATION_APPLICATION_FOCUS_OUT:
@@ -261,10 +256,8 @@ func _add_search() -> void:
 
 
 func _add_kinds() -> void:
-	_kinds_scroll = ScrollContainer.new()
+	_kinds_scroll = LevelEditorWidgets.scroll_area(true)
 	_kinds_scroll.name = &"KindsScroll"
-	_kinds_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
-	_kinds_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_kinds_scroll.custom_minimum_size.x = WIDTH
 	var room := MarginContainer.new()
 	room.add_theme_constant_override(&"margin_bottom", KINDS_BOTTOM)
@@ -289,10 +282,8 @@ func _add_lists() -> void:
 	_favourites.name = &"Favourites"
 	column.add_child(_favourites)
 	row.add_child(column)
-	_tiles_scroll = ScrollContainer.new()
+	_tiles_scroll = LevelEditorWidgets.scroll_area()
 	_tiles_scroll.name = &"TilesScroll"
-	_tiles_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_tiles_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
 	_tiles_scroll.custom_minimum_size = LIST_SIZE
 	_tiles_scroll.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_tiles_scroll.get_v_scroll_bar().value_changed.connect(_on_list_scrolled)
@@ -325,14 +316,14 @@ func _add_lists() -> void:
 func _add_modes() -> void:
 	var row: BoxContainer = LevelEditorWidgets.box(false, MODE_GAP)
 	row.name = &"Modes"
-	_draw = _mode_pill("Draw", LevelEditorIcons.PEN, "Draw tiles")
+	_draw = _mode_pill("Draw", LevelEditorIcons.PEN, LevelEditorTool.DRAW_HINT)
 	_draw.name = &"Draw"
 	_draw.toggle_mode = true
 	_draw.pressed.connect(_on_mode_pressed.bind(false))
 	row.add_child(_draw)
-	_erase = _mode_pill("Erase", LevelEditorIcons.ERASE, "Erase tiles (or hold Shift)")
+	_erase = _mode_pill("Erase", LevelEditorIcons.ERASE, LevelEditorTool.ERASE_HINT)
 	_erase.name = &"Erase"
-	_erase.key_hint = "Shift"
+	_erase.key_hint = LevelEditorTool.ERASE_KEY
 	_erase.on_color = LevelEditorLook.REMOVE
 	_erase.toggle_mode = true
 	_erase.pressed.connect(_on_mode_pressed.bind(true))
@@ -351,7 +342,8 @@ func _add_modes() -> void:
 func _add_walls() -> void:
 	_walls = HFlowContainer.new()
 	_walls.name = &"Walls"
-	_walls.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_walls.mouse_filter = Control.MOUSE_FILTER_STOP
+	_walls.mouse_force_pass_scroll_events = false
 	_walls.add_theme_constant_override(&"h_separation", MODE_GAP)
 	_walls.add_theme_constant_override(&"v_separation", MODE_GAP)
 	_edges = _mode_pill(
@@ -427,9 +419,7 @@ func _fill(list: Container, tiles: Array[CourseTile], is_list: bool) -> void:
 
 
 func _empty(list: Node) -> void:
-	for child: Node in list.get_children():
-		list.remove_child(child)
-		child.queue_free()
+	LevelEditorWidgets.clear(list)
 
 
 func _cells() -> Array[LevelEditorTileButton]:
@@ -471,33 +461,6 @@ func _place() -> void:
 		WIDTH, MODE_HEIGHT * WALL_ROWS + MODE_GAP * (WALL_ROWS - 1)
 	)
 	_walls.size = _walls.custom_minimum_size
-
-
-## The scrollbars are always there: a faint track, and a grabber in the ink only when
-## there is something to scroll.
-func _style_scrollbars() -> void:
-	for bar: ScrollBar in [_kinds_scroll.get_h_scroll_bar(), _tiles_scroll.get_v_scroll_bar()]:
-		if not _are_scrollbars_watched:
-			bar.changed.connect(_style_scrollbar.bind(bar))
-		_style_scrollbar(bar)
-	_are_scrollbars_watched = true
-
-
-func _style_scrollbar(bar: ScrollBar) -> void:
-	var track := StyleBoxFlat.new()
-	track.bg_color = SCROLLBAR_TRACK
-	track.set_corner_radius_all(roundi(SCROLLBAR * 0.5))
-	track.set_content_margin_all(SCROLLBAR * 0.5)
-	for state: StringName in [&"scroll", &"scroll_focus"]:
-		bar.add_theme_stylebox_override(state, track)
-	var grabber: StyleBox = StyleBoxEmpty.new()
-	if bar.max_value - bar.min_value > bar.page:
-		var solid := StyleBoxFlat.new()
-		solid.bg_color = LevelEditorLook.ink_of(self)
-		solid.set_corner_radius_all(roundi(SCROLLBAR * 0.5))
-		grabber = solid
-	for state: StringName in [&"grabber", &"grabber_highlight", &"grabber_pressed"]:
-		bar.add_theme_stylebox_override(state, grabber)
 
 
 func _draw_search_line(line: Control) -> void:

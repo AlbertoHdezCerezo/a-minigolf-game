@@ -48,7 +48,6 @@ const CARDS_TOP: int = 12
 const CARDS_RIGHT: int = 6
 const CARDS_BOTTOM: int = 16
 const CARD_GAPS: Vector2i = Vector2i(14, 24)
-const SCROLL_TRACK: Color = Color(0.5, 0.5, 0.5, 0.3)
 const PICTURE_SIZE: Vector2 = Vector2(262.0, 150.0)
 const CARD_GAP: int = 8
 ## Between a card's two lines of words: 3 in the design, one less here because each line
@@ -378,9 +377,7 @@ func _bar() -> Control:
 
 
 func _draw_search_line(search: Control) -> void:
-	var y: float = search.size.y - LevelEditorLook.OUTLINE * 0.5
-	var color := Color(LevelEditorLook.ink_of(search), SEARCH_LINE)
-	search.draw_line(Vector2(0.0, y), Vector2(search.size.x, y), color, LevelEditorLook.OUTLINE)
+	LevelEditorWidgets.underline(search, Color(LevelEditorLook.ink_of(search), SEARCH_LINE))
 
 
 ## The cards, in rows that wrap, with a scroll bar that always shows.
@@ -388,10 +385,7 @@ func _cards_area() -> Control:
 	var area := MarginContainer.new()
 	area.add_theme_constant_override(&"margin_top", CARDS_TOP)
 	area.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
-	_style_scroll_bar(scroll.get_v_scroll_bar())
+	var scroll: ScrollContainer = LevelEditorWidgets.scroll_area()
 	area.add_child(scroll)
 	var sheet := MarginContainer.new()
 	sheet.add_theme_constant_override(&"margin_right", CARDS_RIGHT)
@@ -404,27 +398,6 @@ func _cards_area() -> Control:
 	_cards.add_theme_constant_override(&"v_separation", CARD_GAPS.y)
 	sheet.add_child(_cards)
 	return area
-
-
-## The scroll bar of the cards: a grey track that always shows, with a bar in the full ink
-## when there is something to scroll.
-func _style_scroll_bar(bar: ScrollBar) -> void:
-	var radius: int = roundi(LevelEditorLook.SCROLLBAR_WIDTH * 0.5)
-	var track := StyleBoxFlat.new()
-	track.bg_color = SCROLL_TRACK
-	track.content_margin_left = LevelEditorLook.SCROLLBAR_WIDTH * 0.5
-	track.content_margin_right = LevelEditorLook.SCROLLBAR_WIDTH * 0.5
-	track.set_corner_radius_all(radius)
-	for part: StringName in [&"scroll", &"scroll_focus"]:
-		bar.add_theme_stylebox_override(part, track)
-	var grabber := StyleBoxFlat.new()
-	grabber.bg_color = LevelEditorLook.INK
-	grabber.set_corner_radius_all(radius)
-	for part: StringName in [&"grabber", &"grabber_highlight", &"grabber_pressed"]:
-		bar.add_theme_stylebox_override(part, grabber)
-	bar.changed.connect(
-		func() -> void: grabber.bg_color.a = 1.0 if bar.max_value > bar.page else 0.0
-	)
 
 
 func _question_row() -> Control:
@@ -454,9 +427,7 @@ func _answer(button_name: StringName, text: String, pressed: Callable) -> LevelE
 
 
 func _refill() -> void:
-	for child: Node in _cards.get_children():
-		_cards.remove_child(child)
-		child.queue_free()
+	LevelEditorWidgets.clear(_cards)
 	var wanted: String = _search.text.strip_edges().to_lower()
 	var ready: int = 0
 	var shown: int = 0

@@ -58,6 +58,8 @@ func test_a_tool_without_a_piece_to_turn_or_edges_ignores_both() -> void:
 
 	assert_int(_tool.edge_under(Vector2(0.4, 0.0))).is_equal(0)
 	assert_array(_tool.marked_cells()).is_empty()
+	assert_bool(_tool.are_marks_wrong).is_false()
+	assert_int(_tool.mark_note_place).is_equal(LevelEditorOverlay.NotePlace.BESIDE)
 	assert_str(_tool.get_mark_note(3)).is_empty()
 	# Nor does it show anything of its own under a pointer that only moves.
 	assert_bool(_tool.hover(Vector2(0.4, 0.0), false)).is_false()
@@ -82,16 +84,17 @@ func test_a_gesture_is_kept_on_release_as_one_step_of_undo() -> void:
 	assert_bool(_session.history.can_undo()).is_false()
 
 
-func test_a_straight_stroke_passes_every_cell_between_its_ends() -> void:
-	assert_array(LevelEditorTool.cells_between(Vector2i(0, 0), Vector2i(3, 0))).is_equal(
-		[Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(3, 0)]
+func test_the_cells_of_an_area_are_every_cell_inside_it() -> void:
+	assert_array(LevelEditorTool.cells_of(Rect2i(1, 2, 2, 2))).is_equal(
+		[Vector2i(1, 2), Vector2i(1, 3), Vector2i(2, 2), Vector2i(2, 3)]
 	)
-	assert_array(LevelEditorTool.cells_between(Vector2i(1, 1), Vector2i(-1, -1))).is_equal(
-		[Vector2i(1, 1), Vector2i(0, 0), Vector2i(-1, -1)]
-	)
-	assert_array(LevelEditorTool.cells_between(Vector2i(2, 5), Vector2i(2, 5))).is_equal(
-		[Vector2i(2, 5)]
-	)
+	assert_array(LevelEditorTool.cells_of(Rect2i())).is_empty()
+
+
+func test_a_tool_says_what_its_button_shows() -> void:
+	assert_str(_tool.label).is_equal("Area")
+	assert_str(_tool.icon).is_equal(LevelEditorIcons.AREA)
+	assert_str(_tool.hint).is_not_empty()
 
 
 func test_a_move_inside_one_cell_changes_nothing_and_the_history_waits_for_the_drag() -> void:

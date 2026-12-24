@@ -37,5 +37,9 @@ vec3 sky_at(
 		vec3 bottom, vec3 center, vec3 top, float center_height, float roundness,
 		vec2 screen_uv) {
 	vec3 bands = sky_gradient(bottom, center, top, center_height, sky_height(screen_uv));
+	// The game never shows the glow: it does not pay for it.
+	if (roundness <= 0.0) {
+		return bands;
+	}
 	return mix(bands, sky_glow(bottom, center, top, screen_uv), roundness);
 }

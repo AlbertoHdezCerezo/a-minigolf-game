@@ -7,11 +7,6 @@ extends RefCounted
 ## layer. A reply starts with "ok" or with "error: ", but for [code]check[/code], which
 ## says one issue a line, and [code]help[/code].
 
-## A level was opened from the file at [param path], or started when it is empty.
-signal level_opened(path: String)
-## The level was saved in the file at [param path].
-signal level_saved(path: String)
-
 const OK_REPLY: String = "ok"
 const ERROR_PREFIX: String = "error: "
 const ISSUE_PREFIX: String = "issue "
@@ -48,20 +43,20 @@ const USAGE: Dictionary[String, String] = {
 	"help": "help",
 }
 
-## Where levels are saved and looked for by name.
-var store: LevelStore = LevelStore.new()
+## The level as a file: the editor's own, so its windows and its commands agree on which
+## file the level is in. `save` writes over that file and no other; `save` with a file
+## writes a copy there.
+var documents: LevelEditorDocuments
 ## The biomes a level can be shown in.
 var biomes: BiomeLibrary = BiomeLibrary.new()
-## The file of the level being edited, or empty for one that is in no file yet. `save`
-## writes over this file and no other; `save` with a file writes a copy there.
-var path: String
 
 var _session: LevelEditorSession
 var _commands: Dictionary[String, Callable]
 
 
-func _init(session: LevelEditorSession) -> void:
+func _init(session: LevelEditorSession, level_documents: LevelEditorDocuments = null) -> void:
 	_session = session
+	documents = level_documents if level_documents != null else LevelEditorDocuments.new(session)
 	_commands = {
 		"new": _new,
 		"load": _load,
@@ -118,13 +113,8 @@ func run_all(lines: PackedStringArray) -> PackedStringArray:
 
 
 func _new(args: PackedStringArray) -> String:
-	var level := LevelData.new()
-	level.name = " ".join(args) if not args.is_empty() else store.free_name()
-	level.biome = BiomeLibrary.DEFAULT
-	_session.open(level)
-	path = ""
-	level_opened.emit("")
-	return _ok("a new level, '%s'" % level.name)
+	documents.open_new(" ".join(args))
+	return _ok("a new level, '%s'" % _session.level.name)
 
 
 func _load(args: PackedStringArray) -> String:
@@ -134,18 +124,19 @@ func _load(args: PackedStringArray) -> String:
 	var file: LevelFile = LevelFile.read(from)
 	if file.level == null:
 		return _error("%s is not a level. %s" % [from, file.error])
-	_session.open(file.level)
-	path = from
-	level_opened.emit(from)
+	documents.open(file.level, from)
 	return _ok("'%s' from %s" % [file.level.name, from])
 
 
 func _save(args: PackedStringArray) -> String:
 	if args.size() > 1:
 		return _usage("save")
-	var to: String = store.path_of(_session.level.name) if args.is_empty() else args[0]
-	if args.is_empty() and to != path and FileAccess.file_exists(to):
-		return _error("another level is saved in %s: rename this one, or name the file" % to)
+	if args.is_empty():
+		var failure: Error = documents.save()
+		if failure != OK:
+			return _error("not saved: %s" % LevelStore.reason_of(failure))
+		return _ok("saved in %s" % documents.path)
+	var to: String = args[0]
 	var is_level_file: bool = (
 		(to.begins_with("res://") or to.begins_with("user://"))
 		and to.get_extension() == LevelStore.EXTENSION
@@ -153,14 +144,9 @@ func _save(args: PackedStringArray) -> String:
 	)
 	if not is_level_file:
 		return _error("a level is saved in a .json file under res:// or user://")
-	var error: Error = LevelFile.write(_session.level, to)
+	var error: Error = documents.save_copy(to)
 	if error != OK:
 		return _error("%s was not saved: %s" % [to, LevelStore.reason_of(error)])
-	_session.history.mark_saved()
-	# A level saved in a named file is a copy put there: the level stays in its own file.
-	if args.is_empty() or path.is_empty():
-		path = to
-	level_saved.emit(to)
 	return _ok("saved in %s" % to)
 
 
@@ -491,11 +477,8 @@ func _help(_args: PackedStringArray) -> String:
 ## Makes one edit of the level with [param change], which is given the edit, and keeps it
 ## in the history. Replies that nothing changed when the level is as it was.
 func _edit(label: String, change: Callable) -> String:
-	var edit: LevelEdit = _session.begin(label)
-	change.call(edit)
-	if edit.is_empty():
+	if _session.make(label, change).is_empty():
 		return _ok("nothing changed")
-	_session.commit(edit)
 	return OK_REPLY
 
 
@@ -550,12 +533,12 @@ func _has_wall(layer: int, cell: Vector2i, side: int) -> bool:
 ## The file [param text] means: a path as it is, the file a level of that name is saved
 ## in, or the file of a level of that name wherever it is.
 func _path_of(text: String) -> String:
-	if text.contains("://") or FileAccess.file_exists(store.path_of(text)):
-		return text if text.contains("://") else store.path_of(text)
-	for entry: LevelStore.Entry in store.list():
+	if text.contains("://") or FileAccess.file_exists(documents.store.path_of(text)):
+		return text if text.contains("://") else documents.store.path_of(text)
+	for entry: LevelStore.Entry in documents.store.list():
 		if entry.level.name.nocasecmp_to(text) == 0:
 			return entry.path
-	return store.path_of(text)
+	return documents.store.path_of(text)
 
 
 func _ok(detail: String = "") -> String:

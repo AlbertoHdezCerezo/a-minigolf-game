@@ -227,20 +227,25 @@ func test_the_tools_are_a_column_of_round_buttons_with_the_picked_one_down() -> 
 	var picked: Array[int] = []
 	_hud.tool_picked.connect(func(index: int) -> void: picked.append(index))
 
-	_hud.show_tools(["Area", "Pencil"], ["Drag an area", "Place a tile"], 1)
+	_show_two_tools(1, false, ["Drag an area", "Place a tile"])
 
 	assert_bool(_button("Tools/Area").is_round()).is_true()
-	assert_object(_button("Tools/Area").icon).is_not_null()
+	assert_object(_button("Tools/Area").icon).is_same(
+		LevelEditorIcons.texture(LevelEditorIcons.AREA)
+	)
 	assert_str(_button("Tools/Area").tooltip_text).is_equal("Drag an area")
 	assert_bool(_button("Tools/Area").button_pressed).is_false()
 	assert_bool(_button("Tools/Pencil").button_pressed).is_true()
 	_button("Tools/Area").pressed.emit()
 	assert_array(picked).is_equal([0])
+	_hud.show_picked_tool(0)
+	assert_bool(_button("Tools/Area").button_pressed).is_true()
+	assert_bool(_button("Tools/Pencil").button_pressed).is_false()
 
 
 func test_the_options_stand_to_the_left_of_the_picked_tool() -> void:
 	_hud.size = Vector2(1280.0, 800.0)
-	_hud.show_tools(["Area", "Pencil"], ["", ""], 1)
+	_show_two_tools(1)
 	_hud.options.add_child(LevelEditorWidgets.pill("Draw"))
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -278,20 +283,28 @@ func test_a_whole_picker_stands_further_from_the_tools_than_a_few_options() -> v
 	option.custom_minimum_size = Vector2(40.0, 20.0)
 	_hud.options.add_child(option)
 
-	_hud.show_tools(["Area", "Pencil"], ["", ""], 1, false)
-	await await_idle_frame()
+	_show_two_tools(1)
+	await get_tree().process_frame
 	var beside: float = _hud.options.position.x + _hud.options.size.x
 
-	_hud.show_tools(["Area", "Pencil"], ["", ""], 1, true)
-	await await_idle_frame()
+	_hud.show_picked_tool(1, true)
+	await get_tree().process_frame
 	var as_picker: float = _hud.options.position.x + _hud.options.size.x
 
-	assert_float(beside - as_picker).is_equal(
-		LevelEditorHud.PICKER_GAP - LevelEditorHud.OPTIONS_GAP
+	assert_float(beside - as_picker).is_equal_approx(
+		LevelEditorHud.PICKER_GAP - LevelEditorHud.OPTIONS_GAP, 0.01
 	)
 	assert_float(_hud.options.position.y + _hud.options.size.y * 0.5).is_equal_approx(
 		_hud.size.y * 0.5, 1.0
 	)
+
+
+## Shows the Area and the Pencil tools, with the one at [param picked] picked.
+func _show_two_tools(
+	picked: int, are_options_centred: bool = false, hints: PackedStringArray = ["", ""]
+) -> void:
+	_hud.show_tools(["Area", "Pencil"], [LevelEditorIcons.AREA, LevelEditorIcons.PENCIL], hints)
+	_hud.show_picked_tool(picked, are_options_centred)
 
 
 func _button(path: String) -> LevelEditorButton:

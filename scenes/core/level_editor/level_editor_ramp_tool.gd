@@ -68,18 +68,13 @@ var _shown_hint: String = ""
 
 func _init(editor_session: LevelEditorSession) -> void:
 	super(editor_session)
+	label = "Ramp"
+	icon = LevelEditorIcons.RAMP
+	hint = "Ramp: connect two edges at different heights"
 	session.level_changed.connect(_on_level_changed)
 	session.active_layer_changed.connect(_revise)
 	session.hidden_layers_changed.connect(_revise)
 	session.level_opened.connect(_start_over)
-
-
-func get_label() -> String:
-	return "Ramp"
-
-
-func get_hint() -> String:
-	return "Ramp: connect two edges at different heights"
 
 
 ## What the tool waits for now.
@@ -106,7 +101,7 @@ func press(point: Vector2, is_alternate: bool) -> void:
 
 
 func drag(point: Vector2, _is_alternate: bool) -> void:
-	if _is_selecting and not _is_same_step(cell_of(point), false):
+	if _is_selecting and _takes_step(cell_of(point), false):
 		_show_gesture(area_between(_anchor, cell_of(point)), "", false)
 
 
@@ -244,9 +239,7 @@ func _pick_side(side: int) -> void:
 	_start = null
 	_tiles = Rect2i()
 	_free_sides = 0
-	var edit: LevelEdit = session.begin("Add ramp")
-	edit.add_ramp(ramp)
-	session.commit(edit)
+	session.make("Add ramp", func(edit: LevelEdit) -> void: edit.add_ramp(ramp))
 	_pick(session.level.ramps.size() - 1)
 
 
@@ -274,9 +267,7 @@ func _remove(index: int) -> void:
 		return
 	_pick(-1)
 	_hovered = -1
-	var edit: LevelEdit = session.begin("Remove ramp")
-	edit.remove_ramp(index)
-	session.commit(edit)
+	session.make("Remove ramp", func(edit: LevelEdit) -> void: edit.remove_ramp(index))
 
 
 ## Forgets the ramp in progress and the ramp picked.
@@ -394,17 +385,15 @@ func _show_step() -> void:
 	if _step_host == null or not is_instance_valid(_step_host):
 		return
 	var step: Step = get_step()
-	var hint: String = HINTS[step]
+	var step_hint: String = HINTS[step]
 	var is_full: bool = session.level.ramps.size() >= LevelFile.MAX_RAMPS
 	if is_full and step != Step.SHAPE:
-		hint = FULL_HINT % LevelFile.MAX_RAMPS
-	if hint == _shown_hint:
+		step_hint = FULL_HINT % LevelFile.MAX_RAMPS
+	if step_hint == _shown_hint:
 		return
-	_shown_hint = hint
-	for child: Node in _step_host.get_children():
-		_step_host.remove_child(child)
-		child.queue_free()
-	_step_host.add_child(LevelEditorWidgets.step(step, hint))
+	_shown_hint = step_hint
+	LevelEditorWidgets.clear(_step_host)
+	_step_host.add_child(LevelEditorWidgets.step(step, step_hint))
 
 
 func _has_handles() -> bool:

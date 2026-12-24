@@ -1,8 +1,7 @@
 The level editor's icons are line drawings kept in
 scenes/core/level_editor/level_editor_icons.gd. They were drawn for this game
-from its design sheet. A few of them (save, undo, redo, delete, copy, zoom,
-search, move, plus, close) follow the shapes of the Feather and Lucide icon
-sets, so the notices of both are kept here.
+from its design sheet. Many of them follow the shapes of the Feather and Lucide icon sets, so the
+notices of both are kept here.
 
 --------------------------------------------------------------------------
 Lucide (https://lucide.dev)

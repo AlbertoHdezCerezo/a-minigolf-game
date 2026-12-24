@@ -121,7 +121,13 @@ func test_a_key_opens_the_level_editor_and_leaving_it_starts_the_first_hole_agai
 	assert_bool(_game.get_active() is LevelEditorLoop).is_true()
 	var editor: LevelEditorLoop = _game.get_active()
 	assert_bool(editor.controller.enabled).is_true()
-	editor.close()
+	# The game names the editor's outcome itself, so as to load nothing of the editor.
+	assert_str(Game.EDITOR_CLOSED).is_equal(LevelEditorLoop.CLOSED)
+	# The way out is the person's: Esc, read by the editor's own controller as it leaves.
+	var escape := InputEventKey.new()
+	escape.keycode = KEY_ESCAPE
+	escape.pressed = true
+	get_viewport().push_input(escape)
 	assert_bool(_game.get_active() is LevelGameLoop).is_true()
 	assert_str(_level().level_path).is_equal("res://resources/core/levels/first_tiles.json")
 

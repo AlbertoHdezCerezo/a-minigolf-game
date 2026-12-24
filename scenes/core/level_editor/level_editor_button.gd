@@ -24,6 +24,8 @@ const SIDE: float = 10.0
 const DOT_SIZE: float = 8.0
 ## How round the corners of a bare button's fill are.
 const BARE_RADIUS: float = 6.0
+## How many points draw one rounded corner of an outline.
+const CORNER_POINTS: int = 9
 
 ## The words on the button. A button with none is round.
 var text: String = "":
@@ -211,7 +213,8 @@ func _draw_outline(box: Rect2, radius: float, color: Color) -> void:
 	draw_polyline(points, color, LevelEditorLook.OUTLINE, true)
 
 
-## The outline of [param box] with its corners rounded by [param radius], as points.
+## The outline of [param box] with its corners rounded by [param radius], as points:
+## CORNER_POINTS of them a corner, clockwise from the top right one.
 static func rounded_outline(box: Rect2, radius: float) -> PackedVector2Array:
 	var points := PackedVector2Array()
 	var corner: float = clampf(radius, 0.0, minf(box.size.x, box.size.y) * 0.5)
@@ -221,10 +224,9 @@ static func rounded_outline(box: Rect2, radius: float) -> PackedVector2Array:
 		box.position + Vector2(corner, box.size.y - corner),
 		box.position + Vector2(corner, corner),
 	]
-	var steps: int = 8
 	for index: int in centres.size():
-		for step: int in steps + 1:
-			var angle: float = (index - 1 + float(step) / steps) * PI * 0.5
+		for step: int in CORNER_POINTS:
+			var angle: float = (index - 1 + float(step) / (CORNER_POINTS - 1)) * PI * 0.5
 			points.append(centres[index] + Vector2(cos(angle), sin(angle)) * corner)
 	return points
 

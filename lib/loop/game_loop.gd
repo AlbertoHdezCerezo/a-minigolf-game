@@ -64,6 +64,11 @@ func get_active() -> Loop:
 	return _active
 
 
+## The name of the loop being played, or an empty one before the first one starts.
+func get_active_name() -> StringName:
+	return _active_name
+
+
 func _drop_active() -> void:
 	if not _active:
 		return

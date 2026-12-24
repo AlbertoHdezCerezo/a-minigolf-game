@@ -5,9 +5,8 @@ extends LevelEditorTool
 ## tiles that fall outside the phone frame are marked and counted, and its option puts the
 ## level back in the middle of the frame.
 
-const MARK_COLOR: Color = LevelEditorLook.REMOVE
-
-var _from: Vector2i
+# The one axis a drag with Shift slides along, chosen where it first leaves its cell.
+var _axis: Vector2i = Vector2i.ZERO
 
 
 ## Slides everything in [param level] by [param by] cells through [param edit]: the tiles of
@@ -33,9 +32,29 @@ static func move(edit: LevelEdit, level: LevelData, by: Vector2i) -> void:
 ## [param is_one_axis] only the axis it moved most on counts.
 static func slide(from: Vector2i, to: Vector2i, is_one_axis: bool) -> Vector2i:
 	var by: Vector2i = to - from
-	if not is_one_axis:
-		return by
-	return Vector2i(by.x, 0) if absi(by.x) >= absi(by.y) else Vector2i(0, by.y)
+	return by * axis_of(by) if is_one_axis else by
+
+
+## The axis [param by] moves most along, as (1, 0) or (0, 1), or nothing when it does not
+## move.
+static func axis_of(by: Vector2i) -> Vector2i:
+	if by == Vector2i.ZERO:
+		return Vector2i.ZERO
+	return Vector2i.RIGHT if absi(by.x) >= absi(by.y) else Vector2i.DOWN
+
+
+## Every cell [param placed] covers when it stands on [param cell]: one, for a tile
+## [param tileset] does not know.
+static func covered_cells(
+	placed: LevelTile, cell: Vector2i, tileset: CourseTileset
+) -> Array[Vector2i]:
+	var tile: CourseTile = tileset.find(placed.tile)
+	if tile == null:
+		return [cell]
+	var covered: Array[Vector2i] = []
+	for step: Vector2i in tile.cells_at(placed.turns):
+		covered.append(cell + step)
+	return covered
 
 
 ## How far [param level] has to slide for the middle of its tiles to be on the cell (0, 0),
@@ -44,12 +63,7 @@ static func centre_offset(level: LevelData, tileset: CourseTileset) -> Vector2i:
 	var cells: Array[Vector2i] = []
 	for layer: LevelLayer in level.layers:
 		for cell: Vector2i in layer.tiles:
-			var tile: CourseTile = tileset.find(layer.tiles[cell].tile)
-			if tile == null:
-				cells.append(cell)
-				continue
-			for step: Vector2i in tile.cells_at(layer.tiles[cell].turns):
-				cells.append(cell + step)
+			cells.append_array(covered_cells(layer.tiles[cell], cell, tileset))
 	if cells.is_empty():
 		return Vector2i.ZERO
 	var low: Vector2i = cells[0]
@@ -62,38 +76,37 @@ static func centre_offset(level: LevelData, tileset: CourseTileset) -> Vector2i:
 
 func _init(editor_session: LevelEditorSession) -> void:
 	super(editor_session)
+	label = "Move"
+	icon = LevelEditorIcons.MOVE
+	hint = "Move: drag the whole level"
 	pointer_shape = Input.CURSOR_MOVE
-
-
-func get_label() -> String:
-	return "Move"
-
-
-func get_hint() -> String:
-	return "Move: drag the whole level"
+	are_marks_wrong = true
+	mark_note_place = LevelEditorOverlay.NotePlace.BAR
 
 
 func press(point: Vector2, _is_alternate: bool) -> void:
-	_from = cell_of(point)
-	_edit = session.begin("Move level")
+	_axis = Vector2i.ZERO
+	_begin(point, "Move level")
 
 
 func drag(point: Vector2, is_alternate: bool) -> void:
-	var by: Vector2i = slide(_from, cell_of(point), is_alternate)
-	if _edit == null or _is_same_step(by, false):
+	var by: Vector2i = slide(_from, cell_of(point), false)
+	# The axis is chosen once: a drag near the diagonal does not jump between the two.
+	if not is_alternate:
+		_axis = Vector2i.ZERO
+	elif _axis == Vector2i.ZERO:
+		_axis = axis_of(by)
+	if is_alternate:
+		by *= _axis
+	if _edit == null or not _takes_step(by, false):
 		return
-	_edit.batch(
-		func() -> void:
-			_edit.reset()
-			move(_edit, session.level, by)
-	)
+	_remake(func() -> void: move(_edit, session.level, by))
 
 
 ## Puts the level in the middle of the phone frame, as one step of undo.
 func centre() -> void:
-	var edit: LevelEdit = session.begin("Centre level")
-	move(edit, session.level, centre_offset(session.level, session.tileset))
-	session.commit(edit)
+	var by: Vector2i = centre_offset(session.level, session.tileset)
+	session.make("Centre level", func(edit: LevelEdit) -> void: move(edit, session.level, by))
 
 
 func marked_cells() -> Array[Vector3i]:
@@ -108,28 +121,8 @@ func marked_cells() -> Array[Vector3i]:
 	return outside
 
 
-func get_mark_color() -> Color:
-	return MARK_COLOR
-
-
-## Whether every cell [param placed] covers from [param cell] shows inside the phone frame.
-func _is_in_phone(placed: LevelTile, cell: Vector2i, layer: int) -> bool:
-	var tile: CourseTile = session.tileset.find(placed.tile)
-	var covered: Array[Vector2i] = [Vector2i.ZERO]
-	if tile != null:
-		covered = tile.cells_at(placed.turns)
-	for step: Vector2i in covered:
-		if not view.is_in_phone(cell + step, layer):
-			return false
-	return true
-
-
 func get_mark_note(count: int) -> String:
 	return "%d %s outside the phone" % [count, "tile is" if count == 1 else "tiles are"]
-
-
-func get_mark_note_place() -> LevelEditorOverlay.NotePlace:
-	return LevelEditorOverlay.NotePlace.BAR
 
 
 func add_options(host: Control) -> void:
@@ -140,3 +133,11 @@ func add_options(host: Control) -> void:
 	button.pressed.connect(centre)
 	host.add_child(button)
 	host.add_child(LevelEditorWidgets.key_pill("One direction", "Shift"))
+
+
+## Whether every cell [param placed] covers from [param cell] shows inside the phone frame.
+func _is_in_phone(placed: LevelTile, cell: Vector2i, layer: int) -> bool:
+	for covered: Vector2i in covered_cells(placed, cell, session.tileset):
+		if not view.is_in_phone(covered, layer):
+			return false
+	return true

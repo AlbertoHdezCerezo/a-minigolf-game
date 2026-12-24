@@ -44,6 +44,7 @@ func before_test() -> void:
 
 func test_no_loop_is_played_before_the_first_start() -> void:
 	assert_object(_game.get_active()).is_null()
+	assert_str(_game.get_active_name()).is_empty()
 
 
 func test_starting_plays_the_loop_as_a_child_with_the_data() -> void:
@@ -64,6 +65,7 @@ func test_an_outcome_with_a_transition_starts_the_next_loop_with_the_data() -> v
 
 	var level: RecordingLoop = _game.get_active()
 	assert_object(level).is_not_same(menu)
+	assert_str(_game.get_active_name()).is_equal(LEVEL)
 	assert_array(level.starts).is_equal([{"level": 3}])
 	assert_array(_changes).is_equal([menu, level])
 	assert_array(_finishes).is_empty()

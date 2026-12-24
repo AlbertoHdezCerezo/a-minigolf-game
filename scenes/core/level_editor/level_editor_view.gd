@@ -95,6 +95,8 @@ var _biome_watcher: BiomeFileWatcher
 
 
 func _ready() -> void:
+	# As the game's camera: a view that is turned is drawn where it is, not a tick late.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_biome = BIOME_SCENE.instantiate()
 	add_child(_biome)
 	_biome.sky_roundness = 1.0 if is_sky_round else 0.0

@@ -14,7 +14,7 @@ var _commands: LevelCommandLine
 func before_test() -> void:
 	_session = LevelEditorSession.new(TILESET)
 	_commands = LevelCommandLine.new(_session)
-	_commands.store = LevelStore.new(SAVED)
+	_commands.documents.store = LevelStore.new(SAVED)
 
 
 func after_test() -> void:
@@ -270,11 +270,6 @@ func test_check_says_one_issue_a_line_with_its_cells() -> void:
 
 
 func test_new_load_and_save_work_with_level_files() -> void:
-	var opened: Array[String] = []
-	var saved: Array[String] = []
-	_commands.level_opened.connect(func(path: String) -> void: opened.append(path))
-	_commands.level_saved.connect(func(path: String) -> void: saved.append(path))
-
 	assert_str(_commands.run("new Over the bridge")).is_equal("ok: a new level, 'Over the bridge'")
 	assert_str(_session.level.biome).is_equal("rose_terrace")
 	_commands.run("place tee 1 1")
@@ -284,21 +279,21 @@ func test_new_load_and_save_work_with_level_files() -> void:
 		"ok: saved in %s/copy.json" % SAVED
 	)
 	# The level stays in its own file, and one in no file yet is not saved over another's.
-	assert_str(_commands.path).is_equal(SAVED + "/over_the_bridge.json")
+	assert_str(_commands.documents.path).is_equal(SAVED + "/over_the_bridge.json")
 	assert_str(_commands.run("save")).starts_with("ok: saved in")
+	# Named or not, a save in the level's own file leaves nothing unsaved.
+	_commands.run("place cup 2 1")
+	_commands.run("save %s/over_the_bridge.json" % SAVED)
+	assert_bool(_session.history.is_saved()).is_true()
 	_commands.run("new Over the bridge!")
-	assert_str(_commands.run("save")).starts_with("error: another level is saved in")
+	assert_str(_commands.run("save")).is_equal("error: not saved: another level has this name")
 	assert_str(_commands.run("new")).is_equal("ok: a new level, 'New level'")
 	assert_str(_commands.run("load over the BRIDGE")).is_equal(
 		"ok: 'Over the bridge' from %s/over_the_bridge.json" % SAVED
 	)
 	assert_str(_session.level.tile_at(0, Vector2i(1, 1)).tile).is_equal("tee")
 	assert_str(_commands.run("load %s" % SAMPLE)).starts_with("ok: 'First tiles'")
-
-	assert_array(opened).is_equal(["", "", "", SAVED + "/over_the_bridge.json", SAMPLE])
-	assert_array(saved).is_equal(
-		[SAVED + "/over_the_bridge.json", SAVED + "/copy.json", SAVED + "/over_the_bridge.json"]
-	)
+	assert_str(_commands.documents.path).is_equal(SAMPLE)
 
 
 func test_a_level_is_not_saved_or_loaded_where_it_should_not_be(
