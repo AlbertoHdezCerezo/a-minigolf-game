@@ -11,10 +11,10 @@ extends RefCounted
 ## [/codeblock]
 ##
 ## Each cell of a water is a square of its mesh, cut small enough for a wave to lift it,
-## that knows its shore: which of its sides
-## and corners touch something that is not water of its layer, and how far the shore is
-## at each of its corners. The surface's shader draws the band and calms the water with
-## the first, and deepens its colour with the second.
+## that knows its shore: which of its sides and corners touch something that is not water
+## of its layer, and how far the shore is at each of its corners. The surface's shader
+## draws the band and calms the water with the first, and deepens its colour with the
+## second.
 
 const WATER_SCENE: PackedScene = preload("res://scenes/core/water/water.tscn")
 ## How far under the surface the sensor goes at most: a falling ball never crosses it in

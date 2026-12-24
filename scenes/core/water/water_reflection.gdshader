@@ -8,7 +8,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
 
 // The height of the water, in the hole.
-uniform float water_height = 0.0;
+instance uniform float water_height = 0.0;
 // How much longer than what it shows the reflection is.
 uniform float stretch = 1.5;
 // The reflection fades into the water between these depths, by this much.

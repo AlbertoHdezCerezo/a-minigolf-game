@@ -7,7 +7,7 @@ shader_type spatial;
 render_mode unshaded, blend_add, depth_test_disabled, shadows_disabled, fog_disabled;
 
 // The height of the water, in the hole.
-uniform float water_height = 0.0;
+instance uniform float water_height = 0.0;
 // How far under the surface a thing is lost from sight, in metres. The material sets it,
 // and Water reads it there to know when the thing is gone.
 uniform float clear_depth = 0.25;

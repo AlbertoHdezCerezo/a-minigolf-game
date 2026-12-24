@@ -10,12 +10,15 @@ extends Node3D
 ## picture, bent by its waves. The mirror is drawn at a share of the screen's size.
 ##
 ## The course builder gives it what it shows before it enters the tree: the mesh of its
-## cells, the boxes of its sensor and the meshes it reflects.
+## cells, the boxes of its sensor and the meshes it reflects. A picture of the hole may
+## take its sensor away before that: it then shows and reports nothing.
 
 ## The ball fell into the water.
 signal ball_fell_in(ball: Ball)
 
-const REFLECTION_MATERIAL: ShaderMaterial = preload("res://scenes/core/water/water_reflection.tres")
+const _REFLECTION_MATERIAL: ShaderMaterial = preload(
+	"res://scenes/core/water/water_reflection.tres"
+)
 
 const _WATER_HEIGHT: StringName = &"water_height"
 const _MIRROR: StringName = &"mirror"
@@ -74,8 +77,8 @@ var _splash_age: float = 0.0
 var _splash_place: Vector2
 var _splash_strength: float = 1.0
 var _is_splashing: bool = false
-## The reflections' material with this water's height.
-var _reflection_material: ShaderMaterial
+## The height of the water, in the hole: kept, for the mesh does not change.
+var _height: float = 0.0
 ## What sank: where it is and how it moves, in the water's own space, its radius and how
 ## far under the surface it is lost from sight.
 var _sunk_place: Vector3
@@ -90,7 +93,7 @@ var _moving: Dictionary[MeshInstance3D, MeshInstance3D] = {}
 @onready var _mirror_camera: Camera3D = %MirrorCamera
 @onready var _reflections: Node3D = %Reflections
 @onready var _sunk: MeshInstance3D = %Sunk
-@onready var _sensor: Area3D = %Sensor
+@onready var _sensor: Area3D = get_node_or_null(^"%Sensor")
 
 
 func _ready() -> void:
@@ -101,16 +104,21 @@ func _ready() -> void:
 	var surface: ShaderMaterial = _surface.material_override.duplicate()
 	surface.set_shader_parameter(_MIRROR, _mirror.get_texture())
 	_surface.material_override = surface
-	var sunk: ShaderMaterial = _sunk.material_override.duplicate()
-	sunk.set_shader_parameter(_WATER_HEIGHT, height())
-	_sunk.material_override = sunk
+	_height = height()
+	var sunk: ShaderMaterial = _sunk.material_override
+	_sunk.set_instance_shader_parameter(_WATER_HEIGHT, _height)
 	_clear_depth = sunk.get_shader_parameter(_CLEAR_DEPTH)
 	get_viewport().size_changed.connect(_size_the_mirror)
 	_size_the_mirror()
+	set_notify_transform(true)
+	_place_the_mirror()
+	aim_mirror()
 	var ring_delay: float = surface.get_shader_parameter(_RING_DELAY)
 	var ring_life: float = surface.get_shader_parameter(_RING_LIFE)
 	_rings_time = ring_life + ring_delay * (_RINGS - 1)
 	_render_reflections()
+	if _sensor == null:
+		return
 	for box: AABB in sensor_boxes:
 		var shape := BoxShape3D.new()
 		shape.size = box.size
@@ -121,8 +129,13 @@ func _ready() -> void:
 	_sensor.body_entered.connect(_on_sensor_body_entered)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSFORM_CHANGED and is_node_ready():
+		_place_the_mirror()
+
+
 func _process(delta: float) -> void:
-	_aim_the_mirror()
+	aim_mirror()
 	_follow_what_moves()
 	if _is_splashing:
 		_age_the_splash(delta)
@@ -184,25 +197,19 @@ func _splash(place: Vector3, strength: float, heading: Vector2) -> void:
 
 
 ## Reflects [param shown], a thing that moves over the hole, as the hole is reflected: its
-## mesh drawn again, wherever it goes. The reflection does not turn with it: for round
-## things, such as the ball.
+## mesh drawn again, wherever it goes, until it leaves the tree. The reflection does not
+## turn with it: for round things, such as the ball.
 func reflect(shown: MeshInstance3D) -> void:
+	if _moving.has(shown):
+		return
 	_moving[shown] = _reflection_of(shown.mesh)
+	shown.tree_exiting.connect(_forget.bind(shown), CONNECT_ONE_SHOT)
 	_follow_what_moves()
 
 
-## Makes the mirror's picture a share of the screen's size.
-func _size_the_mirror() -> void:
-	# In the screen's own pixels: the visible rect is in the units the window is stretched from.
-	var screen: Vector2 = get_viewport().get_texture().get_size()
-	_mirror.size = Vector2i((screen * mirror_scale).ceil()).maxi(2)
-
-
-## Makes the mirror's camera see as the camera of the game does, and puts what the mirror
-## shows where this water is.
-func _aim_the_mirror() -> void:
-	_reflections.global_transform = global_transform
-	_sunk.global_transform = global_transform
+## Makes the mirror see as the camera that shows this water does now. The water does it
+## every frame: this is for a picture drawn before the next one.
+func aim_mirror() -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera == null:
 		return
@@ -213,6 +220,30 @@ func _aim_the_mirror() -> void:
 	_mirror_camera.size = camera.size
 	_mirror_camera.near = camera.near
 	_mirror_camera.far = camera.far
+	# The game's camera is moved off its middle to keep the hole clear of a notch.
+	_mirror_camera.h_offset = camera.h_offset
+	_mirror_camera.v_offset = camera.v_offset
+	_mirror_camera.frustum_offset = camera.frustum_offset
+
+
+## Stops reflecting [param shown].
+func _forget(shown: MeshInstance3D) -> void:
+	var reflection: MeshInstance3D = _moving[shown]
+	_moving.erase(shown)
+	reflection.queue_free()
+
+
+## Makes the mirror's picture a share of the screen's size.
+func _size_the_mirror() -> void:
+	# In the screen's own pixels: the visible rect is in the units the window is stretched from.
+	var screen: Vector2 = get_viewport().get_texture().get_size()
+	_mirror.size = Vector2i((screen * mirror_scale).ceil()).maxi(2)
+
+
+## Puts what the mirror shows where this water is: its world is not the hole's.
+func _place_the_mirror() -> void:
+	_reflections.global_transform = global_transform
+	_sunk.global_transform = global_transform
 
 
 ## Moves what sank on its way: the water slows it down to its sinking, and it is gone when
@@ -224,19 +255,14 @@ func _sink(delta: float) -> void:
 	_sunk_velocity.y = -sink_speed + (_sunk_velocity.y + sink_speed) * exp(-sink_drag * delta)
 	_sunk_place += _sunk_velocity * delta
 	_sunk.set_instance_shader_parameter(_MOVED, _sunk_place)
-	if height() - _sunk_place.y - _sunk_radius > _clear_depth:
+	if _height - _sunk_place.y - _sunk_radius > _clear_depth:
 		_sunk.visible = false
 
 
-## Puts each reflection of a thing that moves where the thing is seen, and lets go of the
-## things that are gone.
+## Puts each reflection of a thing that moves where the thing is seen.
 func _follow_what_moves() -> void:
-	for shown: MeshInstance3D in _moving.keys():
+	for shown: MeshInstance3D in _moving:
 		var reflection: MeshInstance3D = _moving[shown]
-		if not is_instance_valid(shown):
-			_moving.erase(shown)
-			reflection.queue_free()
-			continue
 		reflection.visible = shown.is_visible_in_tree()
 		var seen: Vector3 = shown.get_global_transform_interpolated().origin
 		reflection.set_instance_shader_parameter(_MOVED, to_local(seen))
@@ -254,10 +280,8 @@ func _age_the_splash(delta: float) -> void:
 
 
 ## The hole drawn again for the reflection: each of its meshes with the reflection's
-## material, which turns it over. The material is this water's own, for its height is.
+## material, which turns it over.
 func _render_reflections() -> void:
-	_reflection_material = REFLECTION_MATERIAL.duplicate()
-	_reflection_material.set_shader_parameter(_WATER_HEIGHT, height())
 	for reflected_mesh: Mesh in reflected:
 		_reflection_of(reflected_mesh)
 
@@ -266,10 +290,11 @@ func _render_reflections() -> void:
 func _reflection_of(reflected_mesh: Mesh) -> MeshInstance3D:
 	var reflection := MeshInstance3D.new()
 	reflection.mesh = reflected_mesh
-	reflection.material_override = _reflection_material
+	reflection.material_override = _REFLECTION_MATERIAL
 	reflection.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	reflection.extra_cull_margin = _REFLECTION_CULL_MARGIN
 	_reflections.add_child(reflection)
+	reflection.set_instance_shader_parameter(_WATER_HEIGHT, _height)
 	return reflection
 
 
