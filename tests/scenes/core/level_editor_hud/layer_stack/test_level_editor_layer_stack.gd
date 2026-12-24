@@ -137,3 +137,46 @@ func test_under_the_pointer_a_row_fills_and_what_is_on_it_turns_to_the_inverse()
 	assert_bool(_part.get_tile(1).self_modulate.is_equal_approx(inverse)).is_true()
 	assert_float(_part.get_eye(1).on_ink).is_equal(1.0)
 	assert_float(_part.get_eye(0).on_ink).is_equal(0.0)
+
+
+func test_a_layer_with_a_name_shows_it_and_one_without_shows_its_height() -> void:
+	_part.show_layers(PackedInt32Array([2, 1, 0]), 1, [], PackedStringArray(["Roof", "", ""]))
+
+	assert_str(_part.get_row(0).title).is_equal("Roof")
+	assert_str(_part.get_row(1).title).is_equal("1")
+
+
+func test_a_press_on_the_pencil_puts_a_line_in_place_of_the_name() -> void:
+	_tap(_part.get_pencil(1))
+
+	assert_bool(_part.get_field(1).visible).is_true()
+	assert_str(_part.get_field(1).text).is_equal("1")
+	assert_str(_part.get_row(1).title).is_empty()
+	assert_bool(_part.get_eye(1).visible).is_false()
+
+
+func test_a_name_that_is_kept_is_said_and_an_empty_one_is_not() -> void:
+	_part.layer_name_typed.connect(
+		func(i: int, text: String) -> void: _said.append([&"named", i, text])
+	)
+	_tap(_part.get_pencil(1))
+	_part.get_field(1).submitted.emit(" Roof ")
+	_tap(_part.get_pencil(2))
+	_part.get_field(2).submitted.emit("  ")
+
+	assert_array(_said).is_equal([[&"named", 1, "Roof"]])
+	assert_bool(_part.get_field(1).visible).is_false()
+	assert_str(_part.get_row(2).title).is_equal("0")
+
+
+func test_one_more_layer_comes_in_where_it_belongs_and_the_others_keep_their_rows() -> void:
+	var top: UiListRow = _part.get_row(0)
+	var bottom: UiListRow = _part.get_row(2)
+
+	_part.show_layers(PackedInt32Array([3, 2, 1, 0]), 2)
+	_part.show_layers(PackedInt32Array([3, 2, 1, 0, -1]), 2)
+
+	assert_object(_part.get_row(1)).is_same(top)
+	assert_object(_part.get_row(3)).is_same(bottom)
+	assert_str(_part.get_row(0).title).is_equal("3")
+	assert_str(_part.get_row(4).title).is_equal("-1")

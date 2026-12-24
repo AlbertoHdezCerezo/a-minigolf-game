@@ -27,3 +27,11 @@ func test_its_tools_are_named_by_the_tip() -> void:
 	var choice: UiChoice = _hud.get_tools().get_node("%Choice")
 
 	assert_bool(choice.get_button(0).hovered.get_connections().is_empty()).is_false()
+
+
+func test_a_layer_asked_for_is_added_and_one_named_keeps_its_name() -> void:
+	_hud.get_layers().layer_add_requested.emit(true)
+	_hud.get_layers().layer_name_typed.emit(0, "Roof")
+
+	assert_str(_hud.get_layers().get_row(0).title).is_equal("Roof")
+	assert_str(_hud.get_layers().get_row(3).title).is_equal("0")
