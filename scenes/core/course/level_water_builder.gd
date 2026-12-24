@@ -84,16 +84,6 @@ func waters(reflected: Array[Mesh]) -> Array[Water]:
 		water.mesh = _mesh(layer, cells)
 		water.sensor_boxes = _sensor_boxes(layer, cells)
 		water.reflected = reflected
-		var reach := Rect2i(cells[0], Vector2i.ONE)
-		for cell: Vector2i in cells:
-			reach = reach.expand(cell + Vector2i.ONE)
-		# A ring of dry cells round the water: past the texture's edge there is no water.
-		reach = reach.grow(1)
-		water.cells = _cells_texture(cells, reach)
-		water.cells_region = Rect2(
-			(Vector2(reach.position) - Vector2.ONE * 0.5) * _grid.tile_size,
-			Vector2(reach.size) * _grid.tile_size
-		)
 		result.append(water)
 	return result
 
@@ -191,11 +181,3 @@ func _sensor_boxes(layer: int, cells: Array[Vector2i]) -> Array[AABB]:
 ## Whether [param cell] holds water in a block that goes down to [param underside].
 func _is_as_deep(undersides: Dictionary[Vector2i, float], cell: Vector2i, underside: float) -> bool:
 	return undersides.has(cell) and is_equal_approx(undersides[cell], underside)
-
-
-## The cells of [param reach] as a texture, one texel each: white where there is water.
-func _cells_texture(cells: Array[Vector2i], reach: Rect2i) -> ImageTexture:
-	var image: Image = Image.create_empty(reach.size.x, reach.size.y, false, Image.FORMAT_R8)
-	for cell: Vector2i in cells:
-		image.set_pixelv(cell - reach.position, Color.WHITE)
-	return ImageTexture.create_from_image(image)

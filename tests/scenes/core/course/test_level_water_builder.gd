@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## LevelWaterBuilder: the water tiles of a level become one water for each layer that holds
-## some, at the height of the water, with a mesh whose cells know their shore, a sensor
-## under the surface and the cells the reflection may show on.
+## some, at the height of the water, with a mesh whose cells know their shore and a sensor
+## under the surface.
 
 const TILE: float = 0.25
 const STEP: float = 0.0625
@@ -123,26 +123,6 @@ func test_the_sensor_stops_at_the_underside_of_a_thin_block() -> void:
 	assert_array(boxes).has_size(2)
 	assert_float(boxes[0].position.y).is_equal_approx(-DEPTH - 0.04, TOLERANCE)
 	assert_float(boxes[1].size.y).is_equal_approx(LevelWaterBuilder.SENSOR_DEPTH, TOLERANCE)
-
-
-func test_the_cells_are_kept_with_a_ring_of_dry_cells_round_them() -> void:
-	_builder.add(0, Vector2i(2, 3), UNDERSIDE)
-	_builder.add(0, Vector2i(3, 3), UNDERSIDE)
-
-	var water: Water = _waters()[0]
-	var image: Image = water.cells.get_image()
-
-	assert_vector(image.get_size()).is_equal(Vector2i(4, 3))
-	assert_float(image.get_pixel(1, 1).r).is_equal_approx(1.0, TOLERANCE)
-	assert_float(image.get_pixel(2, 1).r).is_equal_approx(1.0, TOLERANCE)
-	assert_float(image.get_pixel(0, 1).r).is_equal_approx(0.0, TOLERANCE)
-	assert_float(image.get_pixel(1, 0).r).is_equal_approx(0.0, TOLERANCE)
-	assert_vector(water.cells_region.position).is_equal_approx(
-		Vector2(TILE * 0.5, TILE * 1.5), Vector2.ONE * TOLERANCE
-	)
-	assert_vector(water.cells_region.size).is_equal_approx(
-		Vector2(TILE * 4.0, TILE * 3.0), Vector2.ONE * TOLERANCE
-	)
 
 
 func test_a_water_reflects_the_meshes_it_is_given() -> void:

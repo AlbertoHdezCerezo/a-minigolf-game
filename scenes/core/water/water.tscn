@@ -1,24 +1,52 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/core/water/water.gd" id="1_script"]
-[ext_resource type="Material" path="res://scenes/core/water/water_bed.tres" id="2_bed"]
 [ext_resource type="Material" path="res://scenes/core/water/water_surface.tres" id="3_surface"]
+[ext_resource type="Material" path="res://scenes/core/water/water_sunk.tres" id="4_sunk"]
+
+[sub_resource type="Environment" id="Environment_mirror"]
+background_mode = 1
+background_color = Color(0, 0, 0, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_sunk"]
+radius = 1.0
+height = 2.0
+radial_segments = 24
+rings = 12
 
 [node name="Water" type="Node3D"]
+process_priority = 100
 script = ExtResource("1_script")
-
-[node name="Bed" type="MeshInstance3D" parent="."]
-unique_name_in_owner = true
-material_override = ExtResource("2_bed")
-cast_shadow = 0
-
-[node name="Reflections" type="Node3D" parent="."]
-unique_name_in_owner = true
 
 [node name="Surface" type="MeshInstance3D" parent="."]
 unique_name_in_owner = true
 material_override = ExtResource("3_surface")
 cast_shadow = 0
+
+[node name="Mirror" type="SubViewport" parent="."]
+unique_name_in_owner = true
+own_world_3d = true
+size = Vector2i(2, 2)
+render_target_update_mode = 4
+
+[node name="MirrorCamera" type="Camera3D" parent="Mirror"]
+unique_name_in_owner = true
+physics_interpolation_mode = 2
+environment = SubResource("Environment_mirror")
+current = true
+
+[node name="Reflections" type="Node3D" parent="Mirror"]
+unique_name_in_owner = true
+physics_interpolation_mode = 2
+
+[node name="Sunk" type="MeshInstance3D" parent="Mirror"]
+unique_name_in_owner = true
+physics_interpolation_mode = 2
+visible = false
+mesh = SubResource("SphereMesh_sunk")
+material_override = ExtResource("4_sunk")
+cast_shadow = 0
+extra_cull_margin = 16384.0
 
 [node name="Sensor" type="Area3D" parent="."]
 unique_name_in_owner = true

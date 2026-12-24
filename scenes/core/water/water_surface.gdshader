@@ -1,36 +1,37 @@
-// The surface of the water, drawn over its bed and the reflection lying on it: it shows
-// what is behind it through a thin coat of the water's colour, bends it, and adds the band
-// along the shore, which laps, and the rings of a splash. What fell in is seen through it
-// for a moment, sinking out of sight.
+// The surface of the water: a solid surface of the hole, lit as its floors are, so the
+// sun's shadows fall on it and the fog takes it. It shows the hole reflected in it and
+// what sank under it, both from the picture of the water's mirror (see Water), bent, and
+// adds the band along the shore, which laps, and the rings of a splash.
 //
 // A splash also lifts the surface itself: a swell that bobs where the thing fell in and a
 // low wave under each ring, lit on the side that faces the biome's light. Both die away
 // with the splash, and with them the rings. What fell in moving sideways throws its waves
 // ahead of it: they run further and stand higher that way, and stay as they are behind.
 //
-// The bend is a shift in what it reads from the screen: level waves run down the screen
-// and sway it left and right in soft curves, and the rings of a splash push what they pass outwards. Near the
-// shore the shift fades out, so the shore is never read into the water.
+// The bend is a shift in where it reads the mirror's picture: level waves run down the
+// screen and sway it left and right in soft curves, and the rings of a splash push what
+// they pass outwards. Near the shore the shift fades out.
 //
 // Each cell of water says where its shore is: UV is the place in the cell (x to the east,
 // y to the south), UV2.x its sides and corners that touch something else (the sides as
 // GridSide's flags, then the corners clockwise from the north-east, as the next four bits)
 // and UV2.y how far the shore is, in tiles, at each corner of the cell.
 shader_type spatial;
-render_mode unshaded, depth_draw_never, shadows_disabled, fog_disabled;
+// The painted light replaces Godot's own ambient light and highlights, as on the floors.
+render_mode ambient_light_disabled, specular_disabled;
 
-#include "water_view.gdshaderinc"
+#include "res://scenes/core/biome/painted_light.gdshaderinc"
 
 global uniform vec4 water_color : source_color;
 global uniform vec4 water_deep_color : source_color;
 global uniform vec4 water_foam_color : source_color;
 global uniform vec4 water_reflection_color : source_color;
-// Where the light comes from, flat on the ground.
-global uniform vec2 ambient_light_direction;
 
-uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_linear;
+// The picture of the water's mirror, as the camera sees the hole: red where the hole is
+// reflected and green where something sank, each as strong as it shows.
+uniform sampler2D mirror : source_color, repeat_disable, filter_linear;
 
-// How much of the water's own colour covers what is behind it.
+// How much of the water's own colour covers what it reflects and what sank in it.
 uniform float cover : hint_range(0.0, 1.0) = 0.285;
 // The width of the band along the shore, in tiles.
 uniform float band_width = 0.09;
@@ -75,8 +76,6 @@ uniform float push_width = 0.09;
 uniform float push_strength = 0.3;
 uniform float ring_shore_start = 0.02;
 uniform float ring_shore_end = 0.12;
-// How far over the bed the surface lies, along the camera's ray: over the reflection.
-uniform float lift = 0.016;
 
 // The side of a tile, in the hole.
 instance uniform float tile_size = 0.25;
@@ -97,23 +96,9 @@ uniform float wave_shade : hint_range(0.0, 1.0) = 0.5;
 uniform float heading_reach : hint_range(0.0, 0.9) = 0.45;
 uniform float heading_height : hint_range(0.0, 1.0) = 0.6;
 
-// What sank: how long it stays in sight and how much of its size is left when it is gone.
-uniform float sink_time = 0.7;
-// How fast the water slows what dives in (the higher, the shorter its dive) and how fast
-// it then goes on sinking, in metres a second.
-uniform float sink_drag = 8.0;
-uniform float sink_speed = 0.06;
-uniform float sink_shrink : hint_range(0.0, 1.0) = 0.55;
-
 // The splash: where it is (x, z of the hole), how old, in seconds (no splash under 0), and
 // how strong: 1 is the splash the numbers above describe.
 instance uniform vec4 splash = vec4(0.0, 0.0, -1.0, 1.0);
-
-// What sank at the splash, seen through the water as it goes down, in the colour of the
-// reflections: its radius, in metres (0 for nothing).
-instance uniform float sunk_radius = 0.0;
-// How it was moving as it went under, in metres a second: it dives on that way.
-instance uniform vec3 sunk_velocity = vec3(0.0);
 
 // The way the thing that fell in was moving over the water (x, z of the hole): no length
 // for a thing that fell straight down, 1 for the most a splash leans.
@@ -129,8 +114,6 @@ varying float far_shore;
 varying vec2 place;
 // How far a tile to the east and a tile to the south reach on the screen.
 varying vec2 east_on_screen;
-// The way the camera looks, in the water's own space.
-varying vec3 view_ray;
 varying vec2 south_on_screen;
 
 vec2 on_screen(mat4 to_clip, vec3 vertex) {
@@ -224,7 +207,6 @@ float swell(vec2 from_splash) {
 }
 
 void vertex() {
-	view_ray = normalize((inverse(MODELVIEW_MATRIX) * vec4(0.0, 0.0, -1.0, 0.0)).xyz);
 	cell = UV;
 	shores = UV2.x;
 	far_shore = UV2.y;
@@ -236,7 +218,7 @@ void vertex() {
 	// The shore holds the water still: no wave lifts it there.
 	float calm = ripples * smoothstep(0.0, calm_distance, shore_distance(UV, UV2.x));
 	VERTEX.y += swell((place - splash.xy) / tile_size) * calm * tile_size;
-	VERTEX += water_toward_camera(MODELVIEW_MATRIX, PROJECTION_MATRIX, VERTEX) * lift;
+	NORMAL = vec3(0.0, 1.0, 0.0);
 }
 
 void fragment() {
@@ -265,7 +247,10 @@ void fragment() {
 	float time = TIME * slide_speed;
 	float slide = 0.6 * sin(slice * 1.7 + time * 1.9) + 0.4 * sin(slice * 0.53 - time * 1.2);
 	shift.x += slide * slide_distance * calm;
-	vec3 behind = texture(screen_texture, SCREEN_UV + shift).rgb;
+	vec4 seen = texture(mirror, SCREEN_UV + shift);
+	vec3 behind = mix(water_color.rgb, water_reflection_color.rgb, seen.r);
+	// What sank shows in the colour of the reflections, fainter as it goes down.
+	behind = mix(behind, water_reflection_color.rgb, seen.g);
 
 	float deep = smoothstep(deep_start, deep_end, far_shore) * deep_strength;
 	vec3 color = mix(water_color.rgb, water_deep_color.rgb, deep);
@@ -279,26 +264,23 @@ void fragment() {
 	float band = (1.0 - smoothstep(solid - edge, width + edge, shore)) * foam_opacity;
 	color = mix(color, water_foam_color.rgb, band);
 	vec3 result = mix(behind, color, max(cover, band));
-	// What sank shows under the water, smaller and fainter as it goes down.
-	if (sunk_radius > 0.0 && splash.z >= 0.0 && splash.z < sink_time) {
-		float gone = splash.z / sink_time;
-		float size = sunk_radius / tile_size * mix(1.0, sink_shrink, gone);
-		// It dives on the way it came, slowed by the water, and sinks. Seen from the
-		// camera, what is deeper lies nearer on the water.
-		float travelled = (1.0 - exp(-splash.z * sink_drag)) / sink_drag;
-		vec3 dived = sunk_velocity * travelled - vec3(0.0, sink_speed * splash.z, 0.0);
-		vec2 seen = dived.xz - view_ray.xz * (min(dived.y, 0.0) / min(view_ray.y, -0.05));
-		float away = length(from_splash - seen / tile_size);
-		float soft = fwidth(away);
-		float disc = 1.0 - smoothstep(size - soft, size + soft, away);
-		float left = (1.0 - gone) * (1.0 - gone);
-		result = mix(result, mix(water_reflection_color.rgb, color, gone), disc * left);
-	}
 	// A wave is lit where it climbs away from the light, and dark on its other side.
 	float towards_light = swell(from_splash + ambient_light_direction * SLOPE_STEP);
 	float lit = (here - towards_light) / SLOPE_STEP * calm * wave_shade;
 	result = mix(result, water_foam_color.rgb, clamp(lit, 0.0, 1.0));
 	result = mix(result, water_deep_color.rgb, clamp(-lit, 0.0, 1.0));
 	float shown_rings = rings * smoothstep(ring_shore_start, ring_shore_end, shore);
-	ALBEDO = mix(result, water_foam_color.rgb, shown_rings * foam_opacity);
+	result = mix(result, water_foam_color.rgb, shown_rings * foam_opacity);
+	// The sun's shadow and the fog, as on a floor of the hole.
+	float world_height = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y;
+	float fog = fog_amount(world_height);
+	ALBEDO = out_of_fog(lit_by_sun(result, sun_shadow_strength), fog);
+	EMISSION = into_fog(kept_in_shadow(result, sun_shadow_strength), fog, SCREEN_UV);
+}
+
+void light() {
+	// The sun adds nothing but its shadow: 1 in the open, 0 where something blocks it.
+	if (LIGHT_IS_DIRECTIONAL) {
+		DIFFUSE_LIGHT += vec3(ATTENUATION);
+	}
 }
