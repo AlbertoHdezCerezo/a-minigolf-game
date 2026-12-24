@@ -20,6 +20,8 @@ func before_test() -> void:
 	_theme.on_dark = UiColourSchemeConfig.new()
 	_theme.on_light = UiColourSchemeConfig.new()
 	_theme.on_light.ink = Color.BLACK
+	_theme.panel = UiSurfaceConfig.new()
+	_theme.card = UiSurfaceConfig.new()
 
 
 func test_a_change_of_a_scale_is_announced_by_the_theme() -> void:

@@ -4,4 +4,4 @@
 
 [resource]
 script = ExtResource("1_script")
-tint = Color(0.13725491, 0.15686275, 0.24705882, 0.04)
+background = Color(0.13725491, 0.15686275, 0.24705882, 0.04)
