@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/core/level_game_hud/gesture_guide/gesture_guide.gd" id="1_guide"]
-[ext_resource type="Shader" path="res://scenes/core/level_game_hud/glass.gdshader" id="2_glass"]
+[ext_resource type="Shader" path="res://utils/shaders/glass.gdshader" id="2_glass"]
 [ext_resource type="Texture2D" path="res://scenes/core/level_game_hud/gesture_guide/help.svg" id="3_help"]
 [ext_resource type="Texture2D" path="res://scenes/core/level_game_hud/gesture_guide/close.svg" id="4_close"]
 [ext_resource type="Script" path="res://lib/drag_input/draggable_control.gd" id="5_press"]

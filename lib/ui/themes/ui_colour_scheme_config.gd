@@ -15,9 +15,9 @@ enum Ink { MAIN, QUIET, FAINT, ACCENT }
 ## The one thing to notice.
 @export var accent: Color = Color("#FF7A52")
 ## The hairline around a surface.
-@export var rim: Color = Color(1.0, 1.0, 1.0, 0.35)
-## The tint over a surface's glass; its alpha says how much.
-@export var tint: Color = Color(0.0, 0.0, 0.0, 0.04)
+@export var border: Color = Color(1.0, 1.0, 1.0, 0.35)
+## The background of a surface; its alpha says how much.
+@export var background: Color = Color(0.0, 0.0, 0.0, 0.04)
 
 
 ## Returns the colour of [param role].

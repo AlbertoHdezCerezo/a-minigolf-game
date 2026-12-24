@@ -21,6 +21,8 @@ func before_test() -> void:
 	_theme.on_dark = UiColourSchemeConfig.new()
 	_theme.on_light = UiColourSchemeConfig.new()
 	_theme.on_light.ink = Color.BLACK
+	_theme.panel = UiSurfaceConfig.new()
+	_theme.card = UiSurfaceConfig.new()
 
 
 func test_a_theme_without_scales_is_an_error() -> void:
@@ -75,6 +77,53 @@ func test_a_label_that_names_its_role_is_written_in_it() -> void:
 	root.theme = _theme.build_theme(_settings, _theme.on_dark)
 
 	assert_int(label.get_theme_font_size(&"font_size")).is_equal(_theme.scales.text_lg)
+
+
+func test_the_built_theme_gives_a_panel_its_surface() -> void:
+	_theme.panel.padding_x = UiScalesConfig.Space.LG
+
+	var built: Theme = _theme.build_theme(_settings, _theme.on_dark)
+
+	assert_object(built.get_color(UiThemeConfig.BORDER, UiThemeConfig.PANEL)).is_equal(
+		_theme.on_dark.border
+	)
+	assert_int(built.get_constant(UiThemeConfig.PADDING_X, UiThemeConfig.PANEL)).is_equal(
+		_theme.scales.space_lg
+	)
+	assert_int(built.get_constant(UiThemeConfig.CORNER_RADIUS, UiThemeConfig.PANEL)).is_equal(
+		roundi(UiScalesConfig.FULL_RADIUS)
+	)
+
+
+func test_a_card_is_a_panel_with_its_own_surface() -> void:
+	_theme.card.radius = UiScalesConfig.Radius.MD
+
+	var built: Theme = _theme.build_theme(_settings, _theme.on_dark)
+
+	assert_str(built.get_type_variation_base(UiThemeConfig.CARD)).is_equal("UiPanel")
+	assert_int(built.get_constant(UiThemeConfig.CORNER_RADIUS, UiThemeConfig.CARD)).is_equal(
+		roundi(_theme.scales.radius_md)
+	)
+
+
+func test_the_built_theme_holds_the_inks_of_the_scheme() -> void:
+	var built: Theme = _theme.build_theme(_settings, _theme.on_light)
+
+	assert_object(built.get_color(UiThemeConfig.INK_MAIN, UiThemeConfig.INK)).is_equal(
+		_theme.on_light.ink
+	)
+	assert_object(built.get_color(UiThemeConfig.INK_FAINT, UiThemeConfig.INK)).is_equal(
+		_theme.on_light.ink_faint
+	)
+
+
+func test_a_theme_without_a_surface_is_an_error() -> void:
+	_theme.card = null
+
+	await (
+		assert_error(func() -> void: _theme.build_theme(_settings, _theme.on_dark))
+		. is_push_error("Ui Theme has no surface 'UiCard'.")
+	)
 
 
 func _role(size: UiScalesConfig.TextSize, ink: UiColourSchemeConfig.Ink) -> UiTextRoleConfig:

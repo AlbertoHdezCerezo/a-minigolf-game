@@ -1,0 +1,7 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://utils/shaders/glass.gdshader" id="1_glass"]
+
+[resource]
+shader = ExtResource("1_glass")
+shader_parameter/saturation = 1.8

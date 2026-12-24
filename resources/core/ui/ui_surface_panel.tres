@@ -4,3 +4,4 @@
 
 [resource]
 script = ExtResource("1_script")
+padding_y = 0

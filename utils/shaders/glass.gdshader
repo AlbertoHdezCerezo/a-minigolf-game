@@ -1,17 +1,17 @@
-// The glass of the level game HUD's pill, of its zoom, and of its help button and gesture
-// guide: it shows what is behind it blurred and a little more vivid, tinted, with a hairline
-// around it. It is a pill unless its corners are given a smaller radius. The blur reads the
-// screen from a smaller copy of it, a few times around each pixel, which is cheap enough for
-// the Compatibility renderer. It is measured in the pill's own pixels, so it looks the same
-// on a dense screen. LevelGameHud and GestureGuide set the values from their config (HUD-01,
-// HUD-02, HUD-03, PLAT-06).
+// The glass of the UI: it shows what is behind it blurred and a little more vivid, tinted,
+// with a hairline around it. It is a pill unless its corners are given a smaller radius. The
+// blur reads the screen from a smaller copy of it, a few times around each pixel, which is
+// cheap enough for the Compatibility renderer. It is measured in its own pixels, so it looks
+// the same on a dense screen. A UiPanel with this as its material tells it its size, corners,
+// tint, rim and opacity; the level game HUD and its gesture guide still set them by hand
+// (ARC-21, HUD-01, HUD-02, HUD-03, PLAT-06).
 shader_type canvas_item;
 
 // How far from the pixel the screen is read again, in pixels of the smaller copy.
 const float SPREAD = 0.75;
 
 uniform sampler2D screen : hint_screen_texture, filter_linear_mipmap, repeat_disable;
-// The pill's size in pixels.
+// The size of what it draws, in pixels.
 uniform vec2 size = vec2(110.0, 32.0);
 // How much is blurred: each step doubles it. 0 is clear glass.
 uniform float blur : hint_range(0.0, 6.0) = 3.0;
@@ -28,7 +28,7 @@ uniform float opacity : hint_range(0.0, 1.0) = 1.0;
 // How round the corners are, in pixels: never more than a pill's, which is the default.
 uniform float corner_radius = 10000.0;
 
-// Returns the distance from the pill's edge in pixels: negative inside.
+// Returns the distance from its edge in pixels: negative inside.
 float pill_distance(vec2 uv) {
 	vec2 from_centre = (uv - vec2(0.5)) * size;
 	float radius = min(corner_radius, min(size.x, size.y) * 0.5);

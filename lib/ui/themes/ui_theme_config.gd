@@ -1,7 +1,7 @@
 class_name UiThemeConfig
 extends EditableConfig
 ## The look of a UI, in three layers: the scales it is measured in, the roles that say what a
-## text or a colour is for, and the surfaces its glass is made of. A UI asks for a role and
+## text or a colour is for, and the surfaces its panels are made of. A UI asks for a role and
 ## never holds a value of its own, so one change here reaches all of it. The player's
 ## settings scale what it gives and never change it. It sends changed when any part of it
 ## changes. ARC-20, ART-01, PLAT-11.
@@ -23,6 +23,27 @@ const LABEL: StringName = &"Label"
 const FONT: StringName = &"font"
 const FONT_SIZE: StringName = &"font_size"
 const FONT_COLOR: StringName = &"font_color"
+## The type of the built theme a panel takes its surface from, and its variation for a card.
+const PANEL: StringName = &"UiPanel"
+const CARD: StringName = &"UiCard"
+## The names the built theme gives a surface's colours and measures.
+const BACKGROUND: StringName = &"background"
+const BORDER: StringName = &"border"
+const BORDER_WIDTH: StringName = &"border_width"
+const CORNER_RADIUS: StringName = &"corner_radius"
+const PADDING_X: StringName = &"padding_x"
+const PADDING_Y: StringName = &"padding_y"
+## The type of the built theme that holds the inks, and the name of each.
+const INK: StringName = &"UiInk"
+const INK_MAIN: StringName = &"main"
+const INK_QUIET: StringName = &"quiet"
+const INK_FAINT: StringName = &"faint"
+const INK_ACCENT: StringName = &"accent"
+## The type of the built theme that holds the times, in milliseconds, and the name of each.
+const MOTION: StringName = &"UiMotion"
+const MOTION_FAST: StringName = &"fast"
+const MOTION_NORMAL: StringName = &"normal"
+const MOTION_SLOW: StringName = &"slow"
 ## The axis of a variable font that sets its weight.
 const WEIGHT_AXIS: String = "wght"
 ## The feature of a font that makes its digits all as wide.
@@ -64,14 +85,20 @@ const EVEN_DIGITS_FEATURE: String = "tnum"
 @export_range(0.0, 1.0, 0.01) var light_background_luminance: float = 0.5
 
 @export_group("Surface")
-## The glass of small things: a pill, a button.
+## The surface of small things: a pill, a button.
 @export var panel: UiSurfaceConfig:
 	set(value):
 		panel = _follow(panel, value) as UiSurfaceConfig
-## The glass of a card or a list.
+## The surface of a card or a list.
 @export var card: UiSurfaceConfig:
 	set(value):
 		card = _follow(card, value) as UiSurfaceConfig
+
+
+## Returns the time named [param step], one of the MOTION names, in the theme
+## [param control] is drawn with, in seconds: none when the player asks for less motion.
+static func duration_in(control: Control, step: StringName) -> float:
+	return control.get_theme_constant(step, MOTION) / 1000.0
 
 
 ## Returns the colours that read over [param background].
@@ -81,7 +108,7 @@ func scheme_for(background: Color) -> UiColourSchemeConfig:
 
 ## Returns the text role named [param role], one of [constant TEXT_ROLES]. A name that is
 ## not one of them, or a role the theme was left without, is an error and gives null.
-func text_role(role: StringName) -> UiTextRoleConfig:
+func _text_role(role: StringName) -> UiTextRoleConfig:
 	var look: UiTextRoleConfig = null
 	match role:
 		TITLE:
@@ -97,43 +124,22 @@ func text_role(role: StringName) -> UiTextRoleConfig:
 	return look
 
 
-## Returns the size of the text of [param role] for a player with [param settings], in
-## pixels.
-func text_size_of(role: StringName, settings: UiSettings) -> int:
-	var look: UiTextRoleConfig = text_role(role)
-	if look == null or not _has_scales():
-		return 0
-	return _text_size_of(look, settings)
-
-
-## Returns the font the text of [param role] is written in: the scales' font at the role's
-## weight, spacing and digits.
-func font_of(role: StringName) -> Font:
-	var look: UiTextRoleConfig = text_role(role)
-	if look == null or not _has_scales():
-		return null
-	return _font_of(look)
-
-
-## Returns the time of [param step] for a player with [param settings], in seconds: none
-## when they ask for less motion.
-func duration_of(step: UiScalesConfig.Duration, settings: UiSettings) -> float:
-	if settings.reduces_motion or not _has_scales():
-		return 0.0
-	return scales.duration(step)
-
-
 ## Returns the Godot theme to give a UI's root, for a player with [param settings] and over
-## the background of [param scheme]: one Label variation for each text role, so a label only
-## names its role. A label that names none is written as the body. A theme left without its
-## scales or without a role is an error, and what is missing is left out. Build it again
-## when this theme or the settings change.
+## the background of [param scheme]. It holds one Label variation for each text role, so a
+## label only names its role, and a label that names none is written as the body; the
+## surface of a panel and of a card; the inks; and the times, which are none when the
+## player asks for less motion. A theme left without its scales, its colours, a role or a
+## surface is an error, and what is missing is left out. Build it again when this theme or
+## the settings change.
 func build_theme(settings: UiSettings, scheme: UiColourSchemeConfig) -> Theme:
 	var theme := Theme.new()
 	if not _has_scales():
 		return theme
+	if scheme == null:
+		push_error("%s has no colours for this background." % get_display_name())
+		return theme
 	for role: StringName in TEXT_ROLES:
-		var look: UiTextRoleConfig = text_role(role)
+		var look: UiTextRoleConfig = _text_role(role)
 		if look == null:
 			continue
 		theme.set_type_variation(role, LABEL)
@@ -142,7 +148,37 @@ func build_theme(settings: UiSettings, scheme: UiColourSchemeConfig) -> Theme:
 			_write(theme, LABEL, look, settings, scheme)
 			theme.default_font = theme.get_font(FONT, LABEL)
 			theme.default_font_size = theme.get_font_size(FONT_SIZE, LABEL)
+	_write_surface(theme, PANEL, panel, scheme)
+	theme.set_type_variation(CARD, PANEL)
+	_write_surface(theme, CARD, card, scheme)
+	theme.set_color(INK_MAIN, INK, scheme.ink)
+	theme.set_color(INK_QUIET, INK, scheme.ink_quiet)
+	theme.set_color(INK_FAINT, INK, scheme.ink_faint)
+	theme.set_color(INK_ACCENT, INK, scheme.accent)
+	var steps: Dictionary[StringName, UiScalesConfig.Duration] = {
+		MOTION_FAST: UiScalesConfig.Duration.FAST,
+		MOTION_NORMAL: UiScalesConfig.Duration.NORMAL,
+		MOTION_SLOW: UiScalesConfig.Duration.SLOW,
+	}
+	for step: StringName in steps:
+		var time: float = 0.0 if settings.reduces_motion else scales.duration(steps[step])
+		theme.set_constant(step, MOTION, roundi(time * 1000.0))
 	return theme
+
+
+## Gives [param type] of [param theme] the colours and measures of [param surface].
+func _write_surface(
+	theme: Theme, type: StringName, surface: UiSurfaceConfig, scheme: UiColourSchemeConfig
+) -> void:
+	if surface == null:
+		push_error("%s has no surface '%s'." % [get_display_name(), type])
+		return
+	theme.set_color(BACKGROUND, type, surface.background_in(scheme))
+	theme.set_color(BORDER, type, surface.border_in(scheme))
+	theme.set_constant(BORDER_WIDTH, type, roundi(surface.border_width))
+	theme.set_constant(CORNER_RADIUS, type, roundi(scales.radius(surface.radius)))
+	theme.set_constant(PADDING_X, type, scales.space(surface.padding_x))
+	theme.set_constant(PADDING_Y, type, scales.space(surface.padding_y))
 
 
 ## Gives [param type] of [param theme] the font, size and ink of [param look].
