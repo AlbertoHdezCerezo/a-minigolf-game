@@ -1,0 +1,134 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/level_game_hud/gesture_guide/gesture_guide.gd" id="1_guide"]
+[ext_resource type="Shader" path="res://scenes/core/level_game_hud/glass.gdshader" id="2_glass"]
+[ext_resource type="Texture2D" path="res://scenes/core/level_game_hud/gesture_guide/help.svg" id="3_help"]
+[ext_resource type="Texture2D" path="res://scenes/core/level_game_hud/gesture_guide/close.svg" id="4_close"]
+[ext_resource type="Script" path="res://lib/drag_input/draggable_control.gd" id="5_press"]
+[ext_resource type="Resource" path="res://resources/core/input/input_config.tres" id="6_input"]
+[ext_resource type="PackedScene" path="res://scenes/core/level_game_hud/gesture_guide/gesture_guide_row.tscn" id="7_row"]
+[ext_resource type="Shader" path="res://scenes/core/level_game_hud/gesture_guide/aim.gdshader" id="8_aim"]
+[ext_resource type="Shader" path="res://scenes/core/level_game_hud/gesture_guide/shoot.gdshader" id="9_shoot"]
+[ext_resource type="Shader" path="res://scenes/core/level_game_hud/gesture_guide/turn.gdshader" id="10_turn"]
+[ext_resource type="Shader" path="res://scenes/core/level_game_hud/gesture_guide/zoom.gdshader" id="11_zoom"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_button_glass"]
+resource_local_to_scene = true
+shader = ExtResource("2_glass")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_card_glass"]
+resource_local_to_scene = true
+shader = ExtResource("2_glass")
+
+[node name="GestureGuide" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("1_guide")
+
+[node name="Behind" type="BackBufferCopy" parent="."]
+unique_name_in_owner = true
+copy_mode = 1
+
+[node name="Button" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = -32.0
+offset_bottom = 32.0
+mouse_filter = 1
+
+[node name="ButtonGlass" type="ColorRect" parent="Button"]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_button_glass")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Help" type="TextureRect" parent="Button"]
+unique_name_in_owner = true
+texture_filter = 4
+layout_mode = 0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = 28.0
+offset_bottom = 28.0
+pivot_offset = Vector2(12, 12)
+mouse_filter = 2
+texture = ExtResource("3_help")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Close" type="TextureRect" parent="Button"]
+unique_name_in_owner = true
+texture_filter = 4
+layout_mode = 0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = 28.0
+offset_bottom = 28.0
+pivot_offset = Vector2(12, 12)
+mouse_filter = 2
+texture = ExtResource("4_close")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Press" type="Node" parent="Button" node_paths=PackedStringArray("control")]
+unique_name_in_owner = true
+script = ExtResource("5_press")
+control = NodePath("..")
+input_config = ExtResource("6_input")
+priority = 1
+
+[node name="Card" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+theme_override_constants/margin_left = 0
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_right = 0
+theme_override_constants/margin_bottom = 0
+
+[node name="CardGlass" type="ColorRect" parent="Card"]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_card_glass")
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Padding" type="MarginContainer" parent="Card"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 6
+
+[node name="Rows" type="VBoxContainer" parent="Card/Padding"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Aim" parent="Card/Padding/Rows" instance=ExtResource("7_row")]
+layout_mode = 2
+icon = ExtResource("8_aim")
+text = "Pull back to aim"
+has_divider = false
+
+[node name="Shoot" parent="Card/Padding/Rows" instance=ExtResource("7_row")]
+layout_mode = 2
+icon = ExtResource("9_shoot")
+text = "Let go to shoot"
+still_phase = 0.97
+
+[node name="Turn" parent="Card/Padding/Rows" instance=ExtResource("7_row")]
+layout_mode = 2
+icon = ExtResource("10_turn")
+text = "Double-tap and drag to turn"
+still_phase = 0.3
+
+[node name="Zoom" parent="Card/Padding/Rows" instance=ExtResource("7_row")]
+layout_mode = 2
+icon = ExtResource("11_zoom")
+text = "Pinch to zoom"

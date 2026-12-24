@@ -1,8 +1,10 @@
-// The glass of the level game HUD's pill, and of its zoom: it shows what is behind it
-// blurred and a little more vivid, tinted, with a hairline around it. The blur reads the
+// The glass of the level game HUD's pill, of its zoom, and of its help button and gesture
+// guide: it shows what is behind it blurred and a little more vivid, tinted, with a hairline
+// around it. It is a pill unless its corners are given a smaller radius. The blur reads the
 // screen from a smaller copy of it, a few times around each pixel, which is cheap enough for
 // the Compatibility renderer. It is measured in the pill's own pixels, so it looks the same
-// on a dense screen. LevelGameHud sets the values from its config (HUD-01, HUD-02, PLAT-06).
+// on a dense screen. LevelGameHud and GestureGuide set the values from their config (HUD-01,
+// HUD-02, HUD-03, PLAT-06).
 shader_type canvas_item;
 
 // How far from the pixel the screen is read again, in pixels of the smaller copy.
@@ -23,11 +25,13 @@ uniform vec4 rim_color : source_color = vec4(1.0, 1.0, 1.0, 0.35);
 uniform float rim_width = 1.0;
 // How solid the whole glass is: 0 is no glass at all.
 uniform float opacity : hint_range(0.0, 1.0) = 1.0;
+// How round the corners are, in pixels: never more than a pill's, which is the default.
+uniform float corner_radius = 10000.0;
 
 // Returns the distance from the pill's edge in pixels: negative inside.
 float pill_distance(vec2 uv) {
 	vec2 from_centre = (uv - vec2(0.5)) * size;
-	float radius = min(size.x, size.y) * 0.5;
+	float radius = min(corner_radius, min(size.x, size.y) * 0.5);
 	vec2 corner = abs(from_centre) - size * 0.5 + vec2(radius);
 	return length(max(corner, vec2(0.0))) + min(max(corner.x, corner.y), 0.0) - radius;
 }

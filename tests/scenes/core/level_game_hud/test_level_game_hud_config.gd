@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
 ## LevelGameHudConfig: it picks the inks that read over a background, light ones over a dark
 ## background and dark ones over a light one, tints the glass with the other ink, and writes
-## the zoom as a percentage in steps. HUD-01, HUD-02, ART-01.
+## the zoom as a percentage in steps, and says how far around a glass the screen is copied.
+## HUD-01, HUD-02, HUD-03, ART-01.
 
 const TOLERANCE: float = 0.0001
 const DARK_SKY: Color = Color("#3A3647")
@@ -44,3 +45,12 @@ func test_the_zoom_is_a_percentage_to_the_nearest_step() -> void:
 	assert_int(_config.zoom_percent(1.52)).is_equal(150)
 	assert_int(_config.zoom_percent(1.53)).is_equal(155)
 	assert_int(_config.zoom_percent(3.0)).is_equal(300)
+
+
+func test_the_screen_is_copied_further_around_a_glass_that_blurs_more() -> void:
+	_config.blur = 3.0
+	var reach: float = _config.get_blur_reach()
+
+	_config.blur = 4.0
+
+	assert_float(_config.get_blur_reach()).is_equal_approx(reach * 2.0, TOLERANCE)

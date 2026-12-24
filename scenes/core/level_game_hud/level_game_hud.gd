@@ -2,12 +2,13 @@ class_name LevelGameHud
 extends Control
 ## The HUD of a level being played: a small glass pill in the top left corner, inside the
 ## safe area, with the shots taken and the time of the hole. It shows what it is told and
-## takes no input. While the view is zoomed in, the zoom shows right of the pill, on a small
-## glass of its own, after an icon.
+## takes no input, but for its help button. While the view is zoomed in, the zoom shows right
+## of the pill, on a small glass of its own, after an icon. The help button, in the top right
+## corner, opens the gesture guide: its draggable needs a router from whoever wires the HUD.
 ## Its ink follows the background it is over, so it reads on a dark sky and on a light one.
 ## The pill's digits change at once, without sliding, and the zoom comes and goes without
 ## fading, when the player's device asks for less motion.
-## FLOW-05, HUD-01, HUD-02, PLAT-07, ART-01.
+## FLOW-05, HUD-01, HUD-02, HUD-03, PLAT-07, ART-01.
 
 const HOLED_ICON: Texture2D = preload("res://scenes/core/level_game_hud/icons/holed.svg")
 const SECONDS_PER_MINUTE: int = 60
@@ -18,11 +19,6 @@ const GLASS_TINT: StringName = &"tint"
 const GLASS_RIM_COLOR: StringName = &"rim_color"
 const GLASS_RIM_WIDTH: StringName = &"rim_width"
 const GLASS_OPACITY: StringName = &"opacity"
-## How far around the pill the screen is copied for the glass, in pixels for each pixel of
-## blur. The blur reads outside the pill, and the smaller copies of the screen it reads from
-## are only right well inside what was copied.
-const BLUR_REACH: float = 8.0
-
 ## What the zoom is written with after its number.
 const PERCENT_SIGN: String = "%"
 ## The zoom at the whole hole, which is not shown.
@@ -35,8 +31,13 @@ const REDUCE_MOTION: int = 1
 @export var config: LevelGameHudConfig
 
 ## Whether digits change at once, without sliding, and the zoom comes and goes without
-## fading. Set from the device's own setting when the HUD enters the game.
-var reduces_motion: bool = false
+## fading, and the gesture guide comes at once with its pictures still. Set from the device's
+## own setting when the HUD enters the game.
+var reduces_motion: bool = false:
+	set(value):
+		reduces_motion = value
+		if is_node_ready():
+			_guide.reduces_motion = value
 
 ## The colour the HUD is over, to pick its ink: unset, the darkest one.
 var _background: Color
@@ -60,6 +61,7 @@ var _zoom_fade: Tween
 @onready var _zoom_glass: ColorRect = %ZoomGlass
 @onready var _zoom_row: Control = %ZoomRow
 @onready var _zoom_text: RollingText = %Zoom
+@onready var _guide: GestureGuide = %GestureGuide
 @onready var _shot_texture: Texture2D = _shot_icon.texture
 
 
@@ -71,6 +73,8 @@ static func format_time(seconds: int) -> String:
 
 func _ready() -> void:
 	reduces_motion = DisplayServer.accessibility_should_reduce_animation() == REDUCE_MOTION
+	_guide.reduces_motion = reduces_motion
+	_guide.config = config
 	config.changed.connect(_apply_config)
 	get_viewport().size_changed.connect(_place_on_screen)
 	# The pill is in no container, so nothing else shrinks it when it loses a digit.
@@ -125,12 +129,14 @@ func use_ink_for(background: Color) -> void:
 	_apply_ink()
 
 
-## Puts the pill in the top left corner of [param safe_area], given in viewport pixels.
+## Puts the pill in the top left corner of [param safe_area], given in viewport pixels, and
+## the help button in its top right corner, level with the pill.
 func place_in(safe_area: Rect2) -> void:
 	_pill.position = Vector2(
 		safe_area.position.x + config.margin,
 		maxf(safe_area.position.y + config.safe_area_gap, config.margin)
 	)
+	_guide.position = Vector2(safe_area.end.x - config.margin, _pill.position.y)
 	_place_zoom()
 
 
@@ -196,6 +202,7 @@ func _apply_ink() -> void:
 	_clock_icon.modulate = Color(ink, config.clock_opacity)
 	_time_text.modulate = Color(ink, config.waiting_time_opacity if _shots == 0 else 1.0)
 	_zoom_row.modulate = Color(ink, config.zoom_opacity)
+	_guide.use_ink_for(_background)
 
 
 func _on_glass_resized() -> void:
@@ -211,7 +218,7 @@ func _on_glass_resized() -> void:
 ## zoom is placed, when a glass changes size and when the window does: whatever else moves
 ## or scales the HUD, such as its layer, has to call this too.
 func _copy_behind_the_glass() -> void:
-	var reach: float = pow(2.0, config.blur) * BLUR_REACH
+	var reach: float = config.get_blur_reach()
 	_behind.rect = _glass.get_viewport_transform() * _glass.get_global_rect().grow(reach)
 	_zoom_behind.rect = (
 		_zoom_glass.get_viewport_transform() * _zoom_glass.get_global_rect().grow(reach)
