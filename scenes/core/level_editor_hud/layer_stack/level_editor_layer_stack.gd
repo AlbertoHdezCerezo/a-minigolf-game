@@ -3,7 +3,8 @@ extends VBoxContainer
 ## The layers of the level in the editor's HUD, the highest at the top: a row each with
 ## a tile seen from the side, white for the picked layer and faint for the others, its
 ## height, an eye that shows or hides it, a grip and a cross that removes it, between a
-## button that adds a layer above them and one that adds a layer below. A press on a row
+## button that adds a layer above them and one that adds a layer below. Under the pointer
+## a row fills with the ink, and all that is on it turns to the inverse. A press on a row
 ## picks its layer, and a drag puts it in another place. The last layer cannot be
 ## removed. It shows the layers it is told and asks for what the person does. While a
 ## row is dragged it moves the row itself, so the finger keeps it, and says where the
@@ -106,6 +107,7 @@ func _add_row() -> void:
 	row.kind = UiPressable.Kind.BARE
 	row.is_draggable = true
 	row.size_step = UiScalesConfig.ControlSize.SM
+	row.hover_fill = 1.0
 	_row_box.add_child(row)
 	var eye: UiIconButton = _make_button("Show or hide the layer")
 	var cross: UiIconButton = _make_button("Remove the layer")
@@ -120,6 +122,7 @@ func _add_row() -> void:
 	_tiles[row] = tile
 	_grips[row] = grip
 	row.pressed.connect(_on_row_pressed.bind(row))
+	row.fill_changed.connect(_show_row_inks.bind(row))
 	row.drag_started.connect(_on_row_drag_started.bind(row))
 	row.moved.connect(_on_row_moved.bind(row))
 	row.drag_ended.connect(_on_row_drag_ended.bind(row))
@@ -194,15 +197,28 @@ func _move_row(row: UiListRow, to: int) -> void:
 	_row_box.move_child(row, to)
 
 
-## Draws the tile of the picked layer in the main ink and the others faint.
 func _show_inks() -> void:
-	var quiet: Color = UiThemeConfig.ink_in(self, UiThemeConfig.INK_QUIET)
 	for row: UiListRow in _rows:
-		var role: StringName = UiThemeConfig.INK_FAINT
-		if row == _picked:
-			role = UiThemeConfig.INK_MAIN
-		_tiles[row].self_modulate = UiThemeConfig.ink_in(self, role)
-		_grips[row].self_modulate = quiet
+		_show_row_inks(row)
+
+
+## Draws the tile of the picked layer in the main ink and the others faint, and what is
+## on a row that fills with the ink in the inverse by as much.
+func _show_row_inks(row: UiListRow) -> void:
+	var fill: float = row.get_fill()
+	var role: StringName = UiThemeConfig.INK_MAIN if row == _picked else UiThemeConfig.INK_FAINT
+	_tiles[row].self_modulate = _ink_on(role, fill)
+	_grips[row].self_modulate = _ink_on(UiThemeConfig.INK_QUIET, fill)
+	_eyes[row].on_ink = fill
+	_crosses[row].on_ink = fill
+
+
+## Returns the ink named [param role] over something [param fill] filled with the ink:
+## the inverse, as solid as the ink was.
+func _ink_on(role: StringName, fill: float) -> Color:
+	var ink: Color = UiThemeConfig.ink_in(self, role)
+	var inverse: Color = UiThemeConfig.ink_in(self, UiThemeConfig.INK_INVERSE)
+	return ink.lerp(Color(inverse, ink.a), fill)
 
 
 func _on_eye_pressed(row: UiListRow) -> void:

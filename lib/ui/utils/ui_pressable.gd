@@ -6,7 +6,8 @@ extends UiPanel
 ## area to press no smaller than a fingertip (PLAT-11). Under the pointer it lights up: its
 ## border and content ease to the solid ink and it fills with the theme's hover colour.
 ## Under a finger it fills with the ink. On, it is filled with the ink and written in the
-## inverse ink. Disabled, it is faint and takes no press. ARC-21, ARC-11, PLAT-11.
+## inverse ink. Disabled, it is faint and takes no press. One that sits on another that
+## fills is told how much, and trades its inks by as much. ARC-21, ARC-11, PLAT-11.
 
 ## The finger lifted on it. A toggle has already changed.
 signal pressed
@@ -14,6 +15,8 @@ signal pressed
 signal hovered(is_hovered: bool)
 ## A finger went down on it, or is no longer down.
 signal held(is_held: bool)
+## How much of the ink fills it changed, as it eases under the pointer or a finger.
+signal fill_changed
 
 ## What it looks like at rest.
 enum Kind {
@@ -57,6 +60,14 @@ enum Kind {
 ## already has gives way: 0 is no change.
 @export_range(0.0, 1.0, 0.05) var held_fill: float = 1.0
 @export_range(0.0, 1.0, 0.05) var held_dim: float = 0.25
+## How much of the ink fills it under the pointer: 0 is the theme's hover colour alone.
+@export_range(0.0, 1.0, 0.05) var hover_fill: float = 0.0
+## How much of the ink fills what it sits on, as a row under the pointer: its inks trade
+## places by as much, so it is still seen.
+@export_range(0.0, 1.0, 0.05) var on_ink: float = 0.0:
+	set(value):
+		on_ink = value
+		_show()
 ## How small the area that takes its presses can be, on each side: a fingertip, where
 ## fingers press it. Nothing by default, for controls packed close together.
 @export_range(0.0, 96.0, 1.0, "suffix:px") var min_press_size: float = 0.0
@@ -106,6 +117,14 @@ func is_filled() -> bool:
 	return is_on or kind == Kind.INK or kind == Kind.DANGER
 
 
+## Returns how much of the ink fills it now: 1 when it is filled, and as much as the
+## pointer or a finger on it fills it otherwise.
+func get_fill() -> float:
+	if is_filled():
+		return 1.0
+	return maxf(hover_fill * _light, held_fill * _held)
+
+
 ## Returns the colour of what is written or drawn on it, the way it is now. At rest that is
 ## the ink named [param rest], one of the INK names.
 func get_content_color(rest: StringName = UiThemeConfig.INK_MAIN) -> Color:
@@ -114,7 +133,7 @@ func get_content_color(rest: StringName = UiThemeConfig.INK_MAIN) -> Color:
 	if is_disabled:
 		return _ink(UiThemeConfig.INK_FAINT)
 	var lit: Color = _ink(rest).lerp(_ink(UiThemeConfig.INK_MAIN), _light)
-	return lit.lerp(_ink(UiThemeConfig.INK_INVERSE), held_fill * _held)
+	return lit.lerp(_ink(UiThemeConfig.INK_INVERSE), get_fill())
 
 
 func _border_color() -> Color:
@@ -146,12 +165,21 @@ func _background_color() -> Color:
 		_:
 			pass
 	var lit: Color = rest.blend(Color(hover, hover.a * _light))
-	return lit.lerp(_ink(UiThemeConfig.INK_MAIN), held_fill * _held)
+	return lit.lerp(_ink(UiThemeConfig.INK_MAIN), get_fill())
 
 
-## Returns the colour named [param role], one of the INK names.
+## Returns the colour named [param role], one of the INK names. On something filled with
+## the ink, the ink and its inverse trade places and the others take the inverse's hue.
 func _ink(role: StringName) -> Color:
-	return UiThemeConfig.ink_in(self, role)
+	var ink: Color = UiThemeConfig.ink_in(self, role)
+	if on_ink <= 0.0 or role == UiThemeConfig.INK_DANGER:
+		return ink
+	var other: Color = UiThemeConfig.ink_in(self, UiThemeConfig.INK_INVERSE)
+	if role == UiThemeConfig.INK_INVERSE:
+		other = UiThemeConfig.ink_in(self, UiThemeConfig.INK_MAIN)
+	elif role != UiThemeConfig.INK_MAIN:
+		other.a = ink.a
+	return ink.lerp(other, on_ink)
 
 
 ## Whether a finger that lifts on it now presses it. A component that does something else
@@ -224,9 +252,11 @@ func _fill_up() -> void:
 func _show_held(held: float) -> void:
 	_held = held
 	_show()
+	fill_changed.emit()
 
 
 ## Shows it [param light] of its way from rest, 0, to lit, 1.
 func _show_light(light: float) -> void:
 	_light = light
 	_show()
+	fill_changed.emit()
