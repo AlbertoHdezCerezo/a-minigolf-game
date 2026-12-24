@@ -22,12 +22,13 @@ const MAX_COORDINATE: int = 512
 const MAX_GROUND_DEPTH: int = 64
 ## The longest name of a level, and the longest id of a tile or a biome.
 const MAX_NAME_LENGTH: int = 64
-## The ground mode of a rectangle with no ground under its tiles.
-const GROUND_NONE: String = "none"
-
 ## The most cells a level may leave without ground.
 const MAX_OPEN_CELLS: int = 4096
+## The largest file that is read, in bytes: a level of the most tiles is well under it.
+const MAX_FILE_BYTES: int = 1 << 20
 
+## The ground mode of a rectangle with no ground under its tiles.
+const _GROUND_NONE: String = "none"
 const _ID_PATTERN: String = "^[a-z0-9_]+\\z"
 const _LEVEL_KEYS: Array[String] = ["version", "name", "biome", "ground_depth", "layers", "ground"]
 const _LAYER_KEYS: Array[String] = ["tiles"]
@@ -38,12 +39,12 @@ const _NOT_WHOLE: int = -(1 << 30)
 ## Numbers further from 0 than this are not read as whole numbers.
 const _LARGEST_WHOLE: float = 1000000.0
 
+static var _id_pattern: RegEx = RegEx.create_from_string(_ID_PATTERN)
+
 ## The level read, or null when the text was refused.
 var level: LevelData
 ## Why the text was refused; empty when it was not.
 var error: String = ""
-
-var _tile_count: int = 0
 
 
 ## Reads the level saved at [param path]. The result holds the level, or the reason it was
@@ -53,7 +54,12 @@ static func read(path: String) -> LevelFile:
 		var missing := LevelFile.new()
 		missing.error = "There is no level file at %s." % path
 		return missing
-	return parse(FileAccess.get_file_as_string(path))
+	var source: FileAccess = FileAccess.open(path, FileAccess.READ)
+	if source == null or source.get_length() > MAX_FILE_BYTES:
+		var refused := LevelFile.new()
+		refused.error = "The level file at %s cannot be read, or is too large." % path
+		return refused
+	return parse(source.get_as_text())
 
 
 ## Reads a level from [param text]. The result holds the level, or the reason it was refused.
@@ -88,7 +94,10 @@ static func write(level: LevelData, path: String) -> Error:
 	file.close()
 	if error != OK:
 		return error
-	return DirAccess.rename_absolute(draft, path)
+	error = DirAccess.rename_absolute(draft, path)
+	if error != OK:
+		DirAccess.remove_absolute(draft)
+	return error
 
 
 ## Returns [param level] as the text of its file: tiles sorted by row then column, one per
@@ -111,7 +120,7 @@ static func to_text(level: LevelData) -> String:
 		var rect: Rect2i = rects[index]
 		var corners: Array[int] = [rect.position.x, rect.position.y, rect.end.x - 1, rect.end.y - 1]
 		var comma: String = "" if index == rects.size() - 1 else ","
-		lines.append('\t\t{ "rect": %s, "mode": "%s" }%s' % [corners, GROUND_NONE, comma])
+		lines.append('\t\t{ "rect": %s, "mode": "%s" }%s' % [corners, _GROUND_NONE, comma])
 	lines.append("\t]")
 	lines.append("}")
 	return "\n".join(lines) + "\n"
@@ -220,6 +229,7 @@ func _read_layers(data: Variant) -> String:
 	if layers.is_empty() or layers.size() > MAX_LAYERS:
 		return "layers is a list of 1 to %d layers." % MAX_LAYERS
 	level.layers.clear()
+	var tile_count: int = 0
 	for entry: Variant in layers:
 		var source: Dictionary = entry if entry is Dictionary else {}
 		if source.get("tiles") is not Array or _has_unknown_key(source, _LAYER_KEYS):
@@ -227,8 +237,8 @@ func _read_layers(data: Variant) -> String:
 		var layer := LevelLayer.new()
 		level.layers.append(layer)
 		var tiles: Array = source["tiles"]
-		_tile_count += tiles.size()
-		if _tile_count > MAX_TILES:
+		tile_count += tiles.size()
+		if tile_count > MAX_TILES:
 			return "A level has at most %d tiles." % MAX_TILES
 		for tile: Variant in tiles:
 			var error_text: String = _read_tile(tile, layer)
@@ -292,10 +302,11 @@ func _read_ground(data: Variant) -> String:
 	var open_cells: int = 0
 	for entry: Variant in areas:
 		var source: Dictionary = entry if entry is Dictionary else {}
-		if _has_unknown_key(source, _GROUND_KEYS) or source.get("mode") != GROUND_NONE:
+		var mode: Variant = source.get("mode")
+		if _has_unknown_key(source, _GROUND_KEYS) or mode is not String or mode != _GROUND_NONE:
 			return (
 				'a ground rectangle holds a rect and a mode; the only ground mode to list is "%s".'
-				% GROUND_NONE
+				% _GROUND_NONE
 			)
 		var rect: Array = source["rect"] if source.get("rect") is Array else []
 		if rect.size() != 4:
@@ -343,5 +354,4 @@ func _has_unknown_key(source: Dictionary, known: Array[String]) -> bool:
 func _is_id(value: String) -> bool:
 	if value.length() > MAX_NAME_LENGTH:
 		return false
-	var pattern := RegEx.create_from_string(_ID_PATTERN)
-	return pattern.search(value) != null
+	return _id_pattern.search(value) != null
