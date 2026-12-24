@@ -1,0 +1,105 @@
+extends GdUnitTestSuite
+## Water: it shows the mesh it was given, reflects the hole's meshes, says when the ball
+## falls in and splashes there, and leaves anything else alone.
+
+const BALL_SCENE: PackedScene = preload("res://scenes/core/ball/ball.tscn")
+const TILE: float = 0.25
+const HEIGHT: float = -0.03
+const TOLERANCE: float = 0.0005
+## Where the blocks of these waters go down to: further than the sensor does.
+const UNDERSIDE: float = -1.0
+## Long enough for a ball dropped just over the water to reach it.
+const MAX_STEPS: int = 60
+
+var _water: Water
+var _falls: Array[Ball] = []
+
+
+func before_test() -> void:
+	var builder := LevelWaterBuilder.new(CourseGridData.new())
+	builder.add(0, Vector2i.ZERO, UNDERSIDE)
+	builder.add(0, Vector2i(1, 0), UNDERSIDE)
+	_water = builder.waters([BoxMesh.new(), BoxMesh.new()])[0]
+	add_child(_water)
+	auto_free(_water)
+	_falls = []
+	_water.ball_fell_in.connect(func(ball: Ball) -> void: _falls.append(ball))
+
+
+func test_the_bed_and_the_surface_show_the_mesh_of_the_water() -> void:
+	var bed: MeshInstance3D = _water.get_node("%Bed")
+	var surface: MeshInstance3D = _water.get_node("%Surface")
+
+	assert_object(bed.mesh).is_same(_water.mesh)
+	assert_object(surface.mesh).is_same(_water.mesh)
+
+
+func test_its_height_is_the_height_of_its_mesh() -> void:
+	assert_float(_water.height()).is_equal_approx(HEIGHT, TOLERANCE)
+
+
+func test_each_mesh_of_the_hole_is_drawn_again_as_a_reflection() -> void:
+	var reflections: Node3D = _water.get_node("%Reflections")
+
+	assert_int(reflections.get_child_count()).is_equal(2)
+	var first: MeshInstance3D = reflections.get_child(0)
+	var material: ShaderMaterial = first.material_override
+	assert_object(first.mesh).is_same(_water.reflected[0])
+	assert_float(material.get_shader_parameter(&"water_height")).is_equal_approx(HEIGHT, TOLERANCE)
+	assert_object(material.get_shader_parameter(&"cells")).is_same(_water.cells)
+
+
+func test_the_sensor_has_a_shape_for_each_of_its_boxes() -> void:
+	var sensor: Area3D = _water.get_node("%Sensor")
+
+	assert_int(sensor.get_child_count()).is_equal(_water.sensor_boxes.size())
+
+
+func test_a_ball_that_drops_into_the_water_is_reported() -> void:
+	var ball: Ball = _drop_a_ball(Vector3(TILE * 0.5, 0.05, 0.0))
+
+	await _until_it_falls_in()
+
+	assert_array(_falls).contains_exactly([ball])
+
+
+func test_the_water_splashes_where_the_ball_fell_in() -> void:
+	_drop_a_ball(Vector3(TILE * 0.5, 0.05, 0.02))
+
+	await _until_it_falls_in()
+
+	var splash: WaterSplash = _water.get_node("%Splash")
+	assert_bool(splash.is_showing()).is_true()
+	assert_float(splash.position.x).is_equal_approx(TILE * 0.5, TOLERANCE)
+	assert_float(splash.position.y).is_equal_approx(HEIGHT, TOLERANCE)
+	assert_float(splash.position.z).is_equal_approx(0.02, TOLERANCE)
+
+
+func test_a_ball_beside_the_water_is_not_in_it() -> void:
+	_drop_a_ball(Vector3(-TILE, 0.05, 0.0))
+
+	for step: int in MAX_STEPS:
+		await get_tree().physics_frame
+
+	assert_array(_falls).is_empty()
+
+
+func test_no_splash_shows_before_anything_falls_in() -> void:
+	var splash: WaterSplash = _water.get_node("%Splash")
+
+	assert_bool(splash.is_showing()).is_false()
+
+
+func _drop_a_ball(place: Vector3) -> Ball:
+	var ball: Ball = BALL_SCENE.instantiate()
+	add_child(ball)
+	auto_free(ball)
+	ball.place_at(place)
+	return ball
+
+
+func _until_it_falls_in() -> void:
+	for step: int in MAX_STEPS:
+		if not _falls.is_empty():
+			return
+		await get_tree().physics_frame

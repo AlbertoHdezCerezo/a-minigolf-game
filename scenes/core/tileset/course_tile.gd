@@ -15,6 +15,8 @@ enum Kind {
 	RAMP,
 	## Something in the ball's way.
 	OBSTACLE,
+	## Water: the ball that falls in is lost.
+	WATER,
 }
 
 ## What stands on the tile besides its surface.
