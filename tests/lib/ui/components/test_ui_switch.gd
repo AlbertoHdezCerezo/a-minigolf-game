@@ -30,7 +30,7 @@ func test_a_press_turns_it_on() -> void:
 	_stage.tap(_switch)
 
 	assert_array(_toggles).is_equal([true])
-	assert_object(_stage.background_of(_switch)).is_equal(_stage.scheme.ink)
+	assert_object(_switch.get_fill_rect()).is_equal(Rect2(Vector2.ZERO, _switch.size))
 
 
 func test_a_second_press_turns_it_off() -> void:
@@ -46,6 +46,32 @@ func test_a_setting_given_from_code_says_nothing() -> void:
 
 	assert_array(_toggles).is_empty()
 	assert_bool(_switch.is_filled()).is_true()
+
+
+func test_its_knob_is_round_and_on_the_left_while_it_is_off() -> void:
+	var knob: Rect2 = _switch.get_knob_rect()
+
+	assert_float(knob.size.x).is_equal_approx(knob.size.y, 0.001)
+	assert_float(knob.position.x).is_equal_approx(_switch.knob_inset, 0.001)
+
+
+func test_off_it_has_no_fill() -> void:
+	assert_object(_switch.get_fill_rect()).is_equal(Rect2())
+
+
+func test_on_its_knob_is_at_the_right() -> void:
+	_switch.is_on = true
+
+	var knob: Rect2 = _switch.get_knob_rect()
+	assert_float(knob.end.x).is_equal_approx(_switch.size.x - _switch.knob_inset, 0.001)
+
+
+func test_under_a_finger_its_knob_is_wider_and_stays_inside() -> void:
+	_stage.screen.press(0, _stage.centre_of(_switch))
+
+	var knob: Rect2 = _switch.get_knob_rect()
+	assert_float(knob.size.x).is_greater(knob.size.y)
+	assert_float(knob.position.x).is_equal_approx(_switch.knob_inset, 0.001)
 
 
 func test_it_is_wider_than_it_is_tall() -> void:

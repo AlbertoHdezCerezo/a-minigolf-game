@@ -25,6 +25,9 @@ enum Kind {
 	BARE,
 	## Filled with the danger colour, for what cannot be undone.
 	DANGER,
+	## An outline over a fill of the inverse ink, for what sits over anything: an option of
+	## a menu.
+	SURFACE,
 }
 
 ## What it looks like at rest.
@@ -50,12 +53,9 @@ enum Kind {
 @export var hint: String = ""
 ## The key that does the same, for a tip.
 @export var hint_key: String = ""
-## Whether it sits on a fill of the ink, as in a menu: its inks are then the other way
-## round.
-@export var is_on_ink: bool = false:
-	set(value):
-		is_on_ink = value
-		_show()
+## How small it is while a finger is down on it, as a share of its size: it springs back
+## when the finger lifts. 1 is no change.
+@export_range(0.8, 1.0, 0.01) var held_scale: float = 0.95
 ## The size of a fingertip, for its DraggableControl.
 @export var input_config: InputConfig:
 	set(value):
@@ -93,6 +93,7 @@ var _is_pressed: bool = false
 ## How lit it is: 0 at rest, 1 under the pointer or a finger.
 var _light: float = 0.0
 var _lighting: Tween
+var _squeezing: Tween
 
 @onready var _press: DraggableControl = %Press
 
@@ -159,25 +160,20 @@ func _background_color() -> Color:
 		if is_disabled:
 			return _ink(UiThemeConfig.INK_FAINT)
 		return fill.lerp(_ink(UiThemeConfig.INK_INVERSE), hover.a * _light)
-	var rest: Color = Color(hover, 0.0) if kind == Kind.BARE else super()
+	var rest: Color = super()
+	match kind:
+		Kind.BARE:
+			rest = Color(hover, 0.0)
+		Kind.SURFACE:
+			rest = _ink(UiThemeConfig.INK_INVERSE)
+		_:
+			pass
 	return rest.blend(Color(hover, hover.a * _light))
 
 
-## Returns the colour named [param role], one of the INK names: the other way round when
-## it sits on a fill of the ink.
+## Returns the colour named [param role], one of the INK names.
 func _ink(role: StringName) -> Color:
-	if not is_on_ink:
-		return UiThemeConfig.ink_in(self, role)
-	var inverse: Color = UiThemeConfig.ink_in(self, UiThemeConfig.INK_INVERSE)
-	match role:
-		UiThemeConfig.INK_MAIN:
-			return inverse
-		UiThemeConfig.INK_INVERSE:
-			return UiThemeConfig.ink_in(self, UiThemeConfig.INK_MAIN)
-		UiThemeConfig.INK_DANGER, UiThemeConfig.INK_POSITIVE:
-			return UiThemeConfig.ink_in(self, role)
-		_:
-			return Color(inverse, UiThemeConfig.ink_in(self, role).a)
+	return UiThemeConfig.ink_in(self, role)
 
 
 ## Whether a finger that lifts on it now presses it. A component that does something else
@@ -195,18 +191,21 @@ func _on_hovered(is_hovered: bool) -> void:
 func _on_press_drag_started(_drag: DragData) -> void:
 	_is_pressed = true
 	_light_up()
+	_squeeze(true)
 	held.emit(true)
 
 
 func _on_press_drag_cancelled(_drag: DragData) -> void:
 	_is_pressed = false
 	_light_up()
+	_squeeze(false)
 	held.emit(false)
 
 
 func _on_press_drag_ended(drag: DragData) -> void:
 	_is_pressed = false
 	_light_up()
+	_squeeze(false)
 	held.emit(false)
 	# A finger that slid off it before lifting changed its mind.
 	if not _press.is_over(drag.position) or not _counts_as_press():
@@ -227,6 +226,25 @@ func _light_up() -> void:
 		return
 	_lighting = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_lighting.tween_method(_show_light, _light, light, time)
+
+
+## Makes it a little smaller under a finger, or lets it spring back to its size. With less
+## motion it keeps its size.
+func _squeeze(is_held: bool) -> void:
+	if _squeezing:
+		_squeezing.kill()
+	var time: float = UiThemeConfig.duration_in(self, UiThemeConfig.MOTION_FAST)
+	if time <= 0.0 or is_disabled:
+		scale = Vector2.ONE
+		return
+	pivot_offset = size / 2.0
+	_squeezing = create_tween()
+	if is_held:
+		_squeezing.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		_squeezing.tween_property(self, ^"scale", Vector2.ONE * held_scale, time / 2.0)
+	else:
+		_squeezing.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_squeezing.tween_property(self, ^"scale", Vector2.ONE, time * 1.5)
 
 
 ## Shows it [param light] of its way from rest, 0, to lit, 1.

@@ -25,7 +25,7 @@ const MARGIN_TOP: StringName = &"margin_top"
 const MARGIN_RIGHT: StringName = &"margin_right"
 const MARGIN_BOTTOM: StringName = &"margin_bottom"
 ## How many points draw one corner of an outline.
-const CORNER_POINTS: int = 9
+const CORNER_POINTS: int = 16
 
 ## Whether it has its surface's padding. Off, its content reaches its edges.
 @export var has_padding: bool = true:

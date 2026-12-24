@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## UiSelect: one of many, shown as the picked one until it is opened. A press opens its
-## menu; a row picks its option, closes it and says so; a press outside, Esc, or the
-## picked row close it and say nothing. ARC-21, ARC-11, PLAT-11.
+## menu; a pill picks its option, closes it and says so; a press outside, Esc, or the
+## picked pill close it and say nothing. ARC-21, ARC-11, PLAT-11.
 
 const UiStage := preload("res://tests/lib/ui/components/ui_stage.gd")
 
@@ -44,7 +44,7 @@ func test_a_press_opens_its_menu_under_it() -> void:
 
 	assert_bool(_select.is_open()).is_true()
 	assert_float(_menu().global_position.y).is_greater_equal(_select.get_global_rect().end.y)
-	assert_bool(_select.get_row(0).is_picked).is_true()
+	assert_bool(_select.get_option(0).is_on).is_true()
 
 
 func test_a_second_press_closes_it() -> void:
@@ -55,20 +55,20 @@ func test_a_second_press_closes_it() -> void:
 	assert_bool(_select.is_open()).is_false()
 
 
-func test_a_row_picks_its_option_and_closes_the_menu() -> void:
+func test_a_pill_picks_its_option_and_closes_the_menu() -> void:
 	await _open()
 
-	_stage.tap(_select.get_row(1))
+	_stage.tap(_select.get_option(1))
 
 	assert_array(_picks).is_equal([1])
 	assert_str(_select.text).is_equal("Moon")
 	assert_bool(_select.is_open()).is_false()
 
 
-func test_the_picked_row_closes_the_menu_and_says_nothing() -> void:
+func test_the_picked_pill_closes_the_menu_and_says_nothing() -> void:
 	await _open()
 
-	_stage.tap(_select.get_row(0))
+	_stage.tap(_select.get_option(0))
 
 	assert_array(_picks).is_empty()
 	assert_bool(_select.is_open()).is_false()

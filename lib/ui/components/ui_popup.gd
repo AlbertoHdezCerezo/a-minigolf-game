@@ -1,6 +1,6 @@
 class_name UiPopup
 extends UiPanel
-## What opens over the rest: a tip, a menu. It is filled with the ink, so it reads over
+## What opens over the rest: a tip. It is filled with the ink, so it reads over
 ## whatever is behind it, and what is on it is written in the inverse ink. Its corners and
 ## padding are those of the popup surface. ARC-21.
 

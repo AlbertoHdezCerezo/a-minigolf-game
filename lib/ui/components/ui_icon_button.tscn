@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://lib/ui/components/ui_icon_button.gd" id="2_button"]
 [ext_resource type="Script" path="res://lib/drag_input/draggable_control.gd" id="3_press"]
+[ext_resource type="Script" path="res://lib/ui/components/ui_icon.gd" id="icon_script"]
 
 [node name="UiIconButton" type="MarginContainer"]
 size_flags_vertical = 4
@@ -10,6 +11,7 @@ script = ExtResource("2_button")
 has_padding = false
 
 [node name="Icon" type="TextureRect" parent="."]
+script = ExtResource("icon_script")
 unique_name_in_owner = true
 texture_filter = 4
 custom_minimum_size = Vector2(24, 24)
@@ -21,6 +23,7 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="NextIcon" type="TextureRect" parent="."]
+script = ExtResource("icon_script")
 unique_name_in_owner = true
 texture_filter = 4
 custom_minimum_size = Vector2(24, 24)

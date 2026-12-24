@@ -129,8 +129,12 @@ func _show() -> void:
 	if not is_node_ready():
 		return
 	custom_minimum_size.y = UiThemeConfig.control_height_in(self, size_step)
-	_line.placeholder_text = placeholder
-	_line.max_length = max_length
+	if _line.placeholder_text != placeholder:
+		_line.placeholder_text = placeholder
+	# Giving the line its length again writes its text again, which sends the caret back
+	# to the start while the player types.
+	if _line.max_length != max_length:
+		_line.max_length = max_length
 	var ink: Color = UiThemeConfig.ink_in(self, UiThemeConfig.INK_MAIN)
 	var quiet: Color = UiThemeConfig.ink_in(self, UiThemeConfig.INK_QUIET)
 	var faint: Color = UiThemeConfig.ink_in(self, UiThemeConfig.INK_FAINT)

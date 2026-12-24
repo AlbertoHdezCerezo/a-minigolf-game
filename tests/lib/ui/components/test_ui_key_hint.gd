@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## UiKeyHint: quiet words that show a key, or a key cap when it is boxed. With no key, or
+## UiKeyHint: a key cap that shows a key, or quiet words when it is not boxed. With no key, or
 ## on a device with no keyboard, it is hidden. ARC-21, PLAT-11.
 
 const UiStage := preload("res://tests/lib/ui/components/ui_stage.gd")
@@ -52,14 +52,14 @@ func test_on_a_fill_of_the_ink_its_key_is_in_the_inverse_ink() -> void:
 	assert_object(_ink()).is_equal(_stage.scheme.ink_inverse)
 
 
-func test_it_has_no_outline() -> void:
-	assert_float(_stage.border_of(_hint).a).is_equal(0.0)
-
-
-func test_boxed_it_has_an_outline() -> void:
-	_hint.is_boxed = true
-
+func test_it_has_an_outline() -> void:
 	assert_object(_stage.border_of(_hint)).is_equal(_stage.scheme.ink_faint)
+
+
+func test_not_boxed_it_has_no_outline() -> void:
+	_hint.is_boxed = false
+
+	assert_float(_stage.border_of(_hint).a).is_equal(0.0)
 
 
 func _label() -> Label:

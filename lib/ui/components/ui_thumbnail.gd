@@ -2,7 +2,8 @@ class_name UiThumbnail
 extends UiPressable
 ## A picture that can be picked: a tile, a level, a biome. It is given its picture and
 ## never makes it. Its picture sits a little inside its box and is a little faint at rest.
-## Picked, it has a ring in the ink and a light fill. One that can be marked has a star in
+## A large one can have its name under its picture. Picked, it has a ring in the ink and a
+## light fill. One that can be marked has a star in
 ## its corner, which shows while it is marked or under the pointer: a press on the star
 ## marks it, and is not a press on the picture. ARC-21, ARC-11.
 
@@ -13,6 +14,12 @@ signal marked(is_marked: bool)
 @export var picture: Texture2D:
 	set(value):
 		picture = value
+		_show()
+## Its name, written under its picture: a large one, as a preview of a biome or a level,
+## has one. Without it, it is its picture alone.
+@export var title: String = "":
+	set(value):
+		title = value
 		_show()
 ## Whether it is the one picked in its list.
 @export var is_picked: bool = false:
@@ -42,6 +49,7 @@ signal marked(is_marked: bool)
 		_show()
 
 @onready var _picture: TextureRect = %Picture
+@onready var _title: Label = %Title
 @onready var _star: UiIconButton = %Star
 
 
@@ -57,6 +65,9 @@ func _show() -> void:
 	if not is_node_ready():
 		return
 	_picture.texture = picture
+	_title.text = title
+	_title.visible = not title.is_empty()
+	_title.add_theme_color_override(UiThemeConfig.FONT_COLOR, _ink(UiThemeConfig.INK_MAIN))
 	_picture.self_modulate.a = 1.0 if is_on else lerpf(rest_strength, 1.0, _light)
 	_star.is_on = is_marked
 	_star.visible = can_be_marked and (is_marked or _is_hovered or _star.is_lit())

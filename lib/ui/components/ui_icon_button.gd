@@ -29,13 +29,13 @@ const QUARTER_TURN: float = PI / 2.0
 var _turn: float = 0.0
 var _turning: Tween
 
-@onready var _icon: TextureRect = %Icon
-@onready var _next_icon: TextureRect = %NextIcon
+@onready var _icon: UiIcon = %Icon
+@onready var _next_icon: UiIcon = %NextIcon
 
 
 func _ready() -> void:
 	super()
-	_icon.texture = icon
+	_icon.picture = icon
 	_icon.resized.connect(_centre_pivots)
 	_centre_pivots()
 	_show_turn(0.0)
@@ -46,12 +46,12 @@ func _ready() -> void:
 ## its way, it goes on from where it is.
 func show_icon(texture: Texture2D, is_animated: bool = true) -> void:
 	var turn: float = 0.0
-	if texture != _icon.texture:
-		if texture != _next_icon.texture and _turn > 0.0:
+	if texture != _icon.picture:
+		if texture != _next_icon.picture and _turn > 0.0:
 			# A third icon asked for on the way: the turn under way is taken as done.
-			_icon.texture = _next_icon.texture
+			_icon.picture = _next_icon.picture
 			_turn = 0.0
-		_next_icon.texture = texture
+		_next_icon.picture = texture
 		turn = 1.0
 	if _turning:
 		_turning.kill()
@@ -91,10 +91,10 @@ func _show_turn(turn: float) -> void:
 ## The turn is over: the next icon is now the one it shows.
 func _settle_turn() -> void:
 	if _turn >= 1.0:
-		_icon.texture = _next_icon.texture
+		_icon.picture = _next_icon.picture
 		_show_turn(0.0)
 	if _turn <= 0.0:
-		_next_icon.texture = null
+		_next_icon.picture = null
 
 
 func _centre_pivots() -> void:

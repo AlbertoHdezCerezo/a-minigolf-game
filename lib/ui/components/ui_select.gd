@@ -1,16 +1,16 @@
 class_name UiSelect
 extends UiButton
 ## One of many, shown as the one picked until it is opened: a biome, a variant. Closed, it
-## is a button with the picked option and a chevron. Open, a menu of rows drops under it,
-## inside the screen. A press outside it, or Esc, closes it and picks nothing. An option
-## picked from code is shown and says nothing. Its scene holds a disabled DraggableControl
-## named Wiring: the router and the fingertip size given to it reach the rows it makes.
-## ARC-21, ARC-11, PLAT-11.
+## is a button with the picked option and a chevron. Open, its options drop under it as a
+## stack of pills, inside the screen: the picked one filled with the ink. A press outside
+## it, or Esc, closes it and picks nothing. An option picked from code is shown and says
+## nothing. Its scene holds a disabled DraggableControl named Wiring: the router and the
+## fingertip size given to it reach the pills it makes. ARC-21, ARC-11, PLAT-11.
 
 ## The player picked another option.
 signal picked(index: int)
 
-const ROW: PackedScene = preload("res://lib/ui/components/ui_list_row.tscn")
+const PILL: PackedScene = preload("res://lib/ui/components/ui_button.tscn")
 
 ## The words of each option.
 @export var options: PackedStringArray = []:
@@ -24,16 +24,16 @@ const ROW: PackedScene = preload("res://lib/ui/components/ui_list_row.tscn")
 		_show()
 ## The space between it and its menu.
 @export_range(0, 24, 1, "suffix:px") var menu_gap: int = 4
-## Which presses the rows of its menu win: above what the menu covers.
+## Which presses the pills of its menu win: above what the menu covers.
 @export var menu_priority: int = 20
 
-var _rows: Array[UiListRow] = []
+var _pills: Array[UiButton] = []
 ## The router it follows while it is open.
 var _router: DragInputRouter
 
 @onready var _chevron: TextureRect = %Chevron
-@onready var _menu: UiPopup = %Menu
-@onready var _row_box: VBoxContainer = %Rows
+@onready var _menu: MarginContainer = %Menu
+@onready var _pill_box: VBoxContainer = %Pills
 @onready var _wiring: DraggableControl = %Wiring
 
 
@@ -83,9 +83,9 @@ func close() -> void:
 	set_process(false)
 
 
-## Returns the row of the option at [param index].
-func get_row(index: int) -> UiListRow:
-	return _rows[index]
+## Returns the pill of the option at [param index].
+func get_option(index: int) -> UiButton:
+	return _pills[index]
 
 
 func _show() -> void:
@@ -98,33 +98,38 @@ func _show() -> void:
 	if not is_node_ready():
 		return
 	_chevron.self_modulate = get_content_color()
-	for index: int in _rows.size():
-		_rows[index].is_picked = index == picked_index
+	for index: int in _pills.size():
+		_pills[index].is_on = index == picked_index
+
+
+## Its chevron sits nearer the edge than its words would, as an icon does on the other side.
+func _pad(margins: Dictionary[StringName, int]) -> void:
+	margins[MARGIN_RIGHT] = maxi(margins[MARGIN_RIGHT] - icon_pull, 0)
+	super(margins)
 
 
 func _has_picked() -> bool:
 	return picked_index >= 0 and picked_index < options.size()
 
 
-## Makes a row for each option again.
+## Makes a pill for each option again.
 func _build() -> void:
 	if not is_node_ready():
 		return
-	for row: UiListRow in _rows:
-		_row_box.remove_child(row)
-		row.queue_free()
-	_rows.clear()
+	for pill: UiButton in _pills:
+		_pill_box.remove_child(pill)
+		pill.queue_free()
+	_pills.clear()
 	for index: int in options.size():
-		var row: UiListRow = ROW.instantiate()
-		row.title = options[index]
-		row.is_on_ink = true
-		row.size_step = UiScalesConfig.ControlSize.SM
-		row.router = _wiring.router
-		row.input_config = _wiring.input_config
-		row.press_priority = menu_priority
-		row.pressed.connect(_on_row_pressed.bind(index))
-		_row_box.add_child(row)
-		_rows.append(row)
+		var pill: UiButton = PILL.instantiate()
+		pill.text = options[index]
+		pill.kind = Kind.SURFACE
+		pill.router = _wiring.router
+		pill.input_config = _wiring.input_config
+		pill.press_priority = menu_priority
+		pill.pressed.connect(_on_pill_pressed.bind(index))
+		_pill_box.add_child(pill)
+		_pills.append(pill)
 	_show()
 
 
@@ -153,7 +158,7 @@ func _listen_to_router(is_on_now: bool) -> void:
 ## A press began somewhere: one that is neither on it nor on its menu closes it.
 func _on_router_drag_started(drag: DragData) -> void:
 	var taker: DraggableControl = drag.taker as DraggableControl
-	var is_mine: bool = taker != null and (taker.control == self or taker.control in _rows)
+	var is_mine: bool = taker != null and (taker.control == self or taker.control in _pills)
 	if not is_mine:
 		close()
 
@@ -165,7 +170,7 @@ func _on_pressed() -> void:
 		open()
 
 
-func _on_row_pressed(index: int) -> void:
+func _on_pill_pressed(index: int) -> void:
 	close()
 	if index == picked_index:
 		return

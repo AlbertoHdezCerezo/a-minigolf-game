@@ -32,6 +32,21 @@ func test_it_shows_its_picture() -> void:
 	assert_object(picture.texture).is_same(_thumbnail.picture)
 
 
+func test_without_a_name_it_is_its_picture_alone() -> void:
+	var title: Label = _thumbnail.get_node("%Title")
+
+	assert_bool(title.visible).is_false()
+
+
+func test_it_shows_its_name_under_its_picture() -> void:
+	var title: Label = _thumbnail.get_node("%Title")
+
+	_thumbnail.title = "Moon harbour"
+
+	assert_bool(title.visible).is_true()
+	assert_str(title.text).is_equal("Moon harbour")
+
+
 func test_a_press_on_it_says_pressed() -> void:
 	_stage.screen.tap(0, _thumbnail.get_global_rect().end - Vector2(6.0, 6.0))
 

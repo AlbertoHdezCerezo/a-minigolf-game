@@ -104,8 +104,16 @@ func _draw() -> void:
 	var grown: float = lerpf(1.0, held_knob_scale, _grip)
 	if track == null:
 		var line: Color = _ink(UiThemeConfig.INK_FAINT if is_disabled else UiThemeConfig.INK_QUIET)
-		draw_line(Vector2(0.0, middle), Vector2(size.x, middle), line, track_width, true)
-		draw_circle(knob_at, knob_size / 2.0 * grown, ink, true, -1.0, true)
+		# A box on whole pixels: a smoothed line is soft along its whole length.
+		var top_edge: float = roundf(middle - track_width / 2.0)
+		# The line stops at the knob: under a see-through knob it would show as a darker
+		# bar across it.
+		var reach: float = knob_size / 2.0 * grown
+		var left_end: float = maxf(knob_at.x - reach, 0.0)
+		var right_start: float = minf(knob_at.x + reach, size.x)
+		draw_rect(Rect2(0.0, top_edge, left_end, track_width), line)
+		draw_rect(Rect2(right_start, top_edge, size.x - right_start, track_width), line)
+		draw_circle(knob_at, reach, ink, true, -1.0, true)
 		return
 	var top: float = middle - colour_track_width / 2.0
 	_draw_colours(top)
