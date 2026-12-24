@@ -4,9 +4,7 @@ extends VBoxContainer
 ## a palette of colours to take one from. The track of each slider shows the colours a drag
 ## along it would give. A whole drag is one change for its owner to keep, or none when it
 ## is called off. The hue is kept while the colour is grey, so a drag back finds it again.
-## A colour given from code is shown and says nothing. Its scene holds a disabled
-## DraggableControl named Wiring: the router and the fingertip size given to it reach the
-## swatches it makes. ARC-21, ARC-11.
+## A colour given from code is shown and says nothing. ARC-21, ARC-11.
 
 ## A finger went down on one of its sliders.
 signal drag_started
@@ -65,7 +63,6 @@ var _swatches: Array[UiColourSwatch] = []
 @onready var _light_value: Label = %LightValue
 @onready var _palette: HBoxContainer = %Palette
 @onready var _refusal: Timer = %Refusal
-@onready var _wiring: DraggableControl = %Wiring
 
 
 ## Returns [param of] as a hue, a saturation and a light, each from 0 to 1.
@@ -171,8 +168,6 @@ func _build_palette() -> void:
 	for index: int in palette.size():
 		var swatch: UiColourSwatch = SWATCH.instantiate()
 		swatch.colour = palette[index]
-		swatch.router = _wiring.router
-		swatch.input_config = _wiring.input_config
 		swatch.pressed.connect(_on_palette_swatch_pressed.bind(index))
 		_palette.add_child(swatch)
 		_swatches.append(swatch)

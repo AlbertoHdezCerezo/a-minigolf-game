@@ -17,8 +17,6 @@ const REFUSED_NAME: String = "con"
 @export var editor_theme: UiThemeConfig
 ## The theme of the game.
 @export var game_theme: UiThemeConfig
-## The size of a fingertip on this page.
-@export var input_config: InputConfig
 ## The sky behind the page when it is dark.
 @export var dark_sky: Color = Color("#2A2F4A")
 ## The sky behind the page when it is light.
@@ -27,7 +25,6 @@ const REFUSED_NAME: String = "con"
 var _settings: UiSettings = UiSettings.new()
 
 @onready var _sky: ColorRect = %Sky
-@onready var _router: DragInputRouter = %Router
 @onready var _root: UiRoot = %Root
 @onready var _theme_choice: UiChoice = %Theme
 @onready var _sky_choice: UiChoice = %SkySide
@@ -49,8 +46,6 @@ func _ready() -> void:
 	_root.settings = _settings
 	_root.ui_theme = editor_theme
 	_show_sky(dark_sky)
-	DraggableControl.configure_all_in(self, input_config)
-	Draggable.connect_all_in(self, _router)
 	UiTooltip.connect_all_in(self, _tooltip)
 	_theme_choice.picked.connect(_on_theme_picked)
 	_sky_choice.picked.connect(_on_sky_picked)

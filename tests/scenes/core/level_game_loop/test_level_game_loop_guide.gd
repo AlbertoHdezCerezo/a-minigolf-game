@@ -62,6 +62,24 @@ func test_without_the_focus_a_tap_on_the_button_opens_nothing() -> void:
 	assert_bool(_card.visible).is_false()
 
 
+func test_given_the_focus_again_a_tap_on_the_button_opens_the_guide() -> void:
+	_loop.controller.enabled = false
+	_loop.controller.enabled = true
+
+	_screen.tap(0, _on_the_button)
+
+	assert_bool(_card.visible).is_true()
+
+
+func test_a_press_on_the_button_is_called_off_when_the_focus_goes() -> void:
+	_screen.press(0, _on_the_button)
+
+	_loop.controller.enabled = false
+	_screen.release(0)
+
+	assert_bool(_card.visible).is_false()
+
+
 func test_with_the_guide_open_a_pull_back_still_aims() -> void:
 	_screen.tap(0, _on_the_button)
 

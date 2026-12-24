@@ -1,7 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://lib/ui/components/ui_button.gd" id="script"]
-[ext_resource type="Script" path="res://lib/drag_input/draggable_control.gd" id="press"]
 [ext_resource type="PackedScene" path="res://lib/ui/components/ui_key_hint.tscn" id="key"]
 [ext_resource type="Script" path="res://lib/ui/components/ui_icon.gd" id="icon_script"]
 
@@ -34,9 +33,3 @@ vertical_alignment = 1
 [node name="Key" parent="Content" instance=ExtResource("key")]
 unique_name_in_owner = true
 layout_mode = 2
-
-[node name="Press" type="Node" parent="." node_paths=PackedStringArray("control")]
-unique_name_in_owner = true
-script = ExtResource("press")
-control = NodePath("..")
-priority = 1

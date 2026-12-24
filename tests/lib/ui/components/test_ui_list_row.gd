@@ -62,7 +62,6 @@ func test_a_press_on_a_button_inside_it_is_the_buttons() -> void:
 	var button_presses: Array[bool] = []
 	button.pressed.connect(func() -> void: button_presses.append(true))
 	_row.get_trailing().add_child(button)
-	_stage.wire(button)
 	await get_tree().process_frame
 
 	_stage.tap(button)

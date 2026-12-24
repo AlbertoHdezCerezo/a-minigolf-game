@@ -1,12 +1,12 @@
 class_name UiPressable
 extends UiPanel
 ## A panel a finger or the pointer presses: the base of the buttons, the rows and the
-## thumbnails. Pressed through its DraggableControl, which whoever wires the UI gives a
-## router (ARC-11): it says pressed when the finger lifts still on it. Under the pointer or
-## a finger it lights up: its border and content ease to the solid ink and it fills with
-## the theme's hover colour. On, it is filled with the ink and written in the inverse ink.
-## Disabled, it is faint and takes no press. Its scene holds the DraggableControl, named
-## Press. ARC-21, ARC-11, PLAT-11.
+## thumbnails. It answers to a press by itself, with nothing to wire: it says pressed when
+## the finger lifts still on it, and the press stops there (ARC-11). It can be given an
+## area to press no smaller than a fingertip (PLAT-11). Under the pointer it lights up: its
+## border and content ease to the solid ink and it fills with the theme's hover colour.
+## Under a finger it fills with the ink. On, it is filled with the ink and written in the
+## inverse ink. Disabled, it is faint and takes no press. ARC-21, ARC-11, PLAT-11.
 
 ## The finger lifted on it. A toggle has already changed.
 signal pressed
@@ -47,7 +47,7 @@ enum Kind {
 	set(value):
 		is_disabled = value
 		if is_node_ready():
-			_press.enabled = not is_disabled
+			_finger.enabled = not is_disabled
 			_show()
 ## What it does, in a few words, for a tip.
 @export var hint: String = ""
@@ -57,38 +57,10 @@ enum Kind {
 ## already has gives way: 0 is no change.
 @export_range(0.0, 1.0, 0.05) var held_fill: float = 1.0
 @export_range(0.0, 1.0, 0.05) var held_dim: float = 0.25
-## The size of a fingertip, for its DraggableControl.
-@export var input_config: InputConfig:
-	set(value):
-		input_config = value
-		if is_node_ready():
-			_press.input_config = input_config
+## How small the area that takes its presses can be, on each side: a fingertip, where
+## fingers press it. Nothing by default, for controls packed close together.
+@export_range(0.0, 96.0, 1.0, "suffix:px") var min_press_size: float = 0.0
 
-## The router its presses come from. Whoever wires the UI gives it, to this or to every
-## Draggable under a root; a component that makes pressables later passes its own on.
-var router: DragInputRouter:
-	get:
-		return _given_router if _press == null else _press.router
-	set(value):
-		_given_router = value
-		if _press != null:
-			_press.router = value
-
-## Which presses it wins: a higher one takes the press from what is under it. Its
-## DraggableControl's own, until it is set.
-var press_priority: int:
-	get:
-		return _own_priority if _has_own_priority or _press == null else _press.priority
-	set(value):
-		_own_priority = value
-		_has_own_priority = true
-		if _press != null:
-			_press.priority = value
-
-## The router it was given before its DraggableControl was there to take it.
-var _given_router: DragInputRouter
-var _own_priority: int = 0
-var _has_own_priority: bool = false
 var _is_hovered: bool = false
 var _is_pressed: bool = false
 ## How lit it is: 0 at rest, 1 under the pointer or a finger.
@@ -97,30 +69,31 @@ var _lighting: Tween
 var _held: float = 0.0
 var _filling: Tween
 
-@onready var _press: DraggableControl = %Press
+var _finger: UiFinger = UiFinger.new()
 
 
 func _init() -> void:
 	super()
-	# It passes the pointer's events on, so the router still gets the press.
+	# It passes on what it does not take, as the wheel, to a box that scrolls.
 	mouse_filter = MOUSE_FILTER_PASS
+	add_child(_finger, false, INTERNAL_MODE_BACK)
 
 
 func _ready() -> void:
 	super()
-	if input_config != null:
-		_press.input_config = input_config
-	_press.enabled = not is_disabled
-	if _given_router != null:
-		_press.router = _given_router
-	if _has_own_priority:
-		_press.priority = _own_priority
-	_press.drag_started.connect(_on_press_drag_started)
-	_press.drag_ended.connect(_on_press_drag_ended)
-	_press.drag_cancelled.connect(_on_press_drag_cancelled)
+	_finger.enabled = not is_disabled
+	_finger.went_down.connect(_on_finger_went_down)
+	_finger.lifted.connect(_on_finger_lifted)
+	_finger.called_off.connect(_on_finger_called_off)
 	mouse_entered.connect(_on_hovered.bind(true))
 	mouse_exited.connect(_on_hovered.bind(false))
 	_show_light(0.0)
+
+
+## Takes a press a little outside it when it is smaller than a fingertip.
+func _has_point(point: Vector2) -> bool:
+	var missing: Vector2 = (Vector2.ONE * min_press_size - size).max(Vector2.ZERO) / 2.0
+	return Rect2(-missing, size + missing * 2.0).has_point(point)
 
 
 ## Whether the pointer or a finger is on it.
@@ -193,31 +166,30 @@ func _on_hovered(is_hovered: bool) -> void:
 	hovered.emit(is_hovered)
 
 
-func _on_press_drag_started(_drag: DragData) -> void:
-	_is_pressed = true
-	_light_up()
-	_fill_up()
-	held.emit(true)
+func _on_finger_went_down(_at: Vector2) -> void:
+	_hold(true)
 
 
-func _on_press_drag_cancelled(_drag: DragData) -> void:
-	_is_pressed = false
-	_light_up()
-	_fill_up()
-	held.emit(false)
+func _on_finger_called_off() -> void:
+	_hold(false)
 
 
-func _on_press_drag_ended(drag: DragData) -> void:
-	_is_pressed = false
-	_light_up()
-	_fill_up()
-	held.emit(false)
+func _on_finger_lifted(at: Vector2) -> void:
+	_hold(false)
 	# A finger that slid off it before lifting changed its mind.
-	if not _press.is_over(drag.position) or not _counts_as_press():
+	var is_on_it: bool = _has_point(get_global_transform_with_canvas().affine_inverse() * at)
+	if not is_on_it or not is_visible_in_tree() or not _counts_as_press():
 		return
 	if is_toggle:
 		is_on = not is_on
 	pressed.emit()
+
+
+func _hold(is_held: bool) -> void:
+	_is_pressed = is_held
+	_light_up()
+	_fill_up()
+	held.emit(is_held)
 
 
 ## Lights it up under the pointer or a finger, or lets it rest, from wherever it was left.

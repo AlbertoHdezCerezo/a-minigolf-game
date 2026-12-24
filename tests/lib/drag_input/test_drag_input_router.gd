@@ -141,8 +141,13 @@ func test_a_touch_on_a_ui_control_reaches_no_draggable() -> void:
 # cancel
 
 
-func test_a_second_finger_cancels_the_drag() -> void:
+func test_a_second_finger_cancels_the_drag_even_on_a_ui_control() -> void:
 	var events: Array[StringName] = _record(_add_draggable(1))
+	var button: Control = auto_free(Control.new())
+	button.mouse_filter = Control.MOUSE_FILTER_STOP
+	button.position = CENTRE + Vector2(60.0, 0.0)
+	button.size = Vector2(100.0, 100.0)
+	_game.add_child(button)
 	_screen.press(0, CENTRE)
 
 	_screen.press(1, CENTRE + Vector2(80.0, 0.0))

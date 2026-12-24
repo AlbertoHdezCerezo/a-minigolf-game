@@ -2,9 +2,10 @@ class_name LevelGameLoop
 extends Loop
 ## The game's flow while a level is played: it starts with the ball on the tee, puts it back
 ## there when its controller asks or when it is lost, and ends when the ball is holed. Its
-## controller's router feeds the drags of the level and of the HUD's help button, and its
-## pinches zoom the level's view, which the HUD shows. It tells a LevelGameState what the
-## ball, the cup and the level report, and acts when the status changes. A ball that comes to
+## controller's router feeds the drags of the level, its HUD takes presses only while the
+## controller is on, and its pinches zoom the level's view, which the HUD shows. It tells a
+## LevelGameState what the ball, the cup and the level report, and acts when the status
+## changes. A ball that comes to
 ## rest ready for a shot shows its ready pulse. It feeds the state the time that goes by, and
 ## its HUD shows the state's shots and time. FLOW-01, FLOW-02, FLOW-03, FLOW-04, FLOW-05,
 ## HUD-01, HUD-02, HUD-03, SCN-08, BALL-09, ARC-14.
@@ -40,7 +41,8 @@ func _ready() -> void:
 		_hud.use_ink_for(_level.biome.sky.top_color)
 	_controller.reset_requested.connect(reset)
 	Draggable.connect_all_in(_level, _controller.drag_input_router)
-	Draggable.connect_all_in(_hud, _controller.drag_input_router)
+	_controller.enabled_changed.connect(_on_controller_enabled_changed)
+	_on_controller_enabled_changed(_controller.enabled)
 	_controller.pinch_detector.pinched.connect(_level.camera_rig.zoom_by)
 	_controller.pinch_detector.pinch_ended.connect(_level.camera_rig.settle_zoom)
 	_level.camera_rig.zoom_changed.connect(_hud.show_zoom)
@@ -95,3 +97,12 @@ func _end_after_the_drop() -> void:
 	await get_tree().create_timer(hole_out_delay).timeout
 	if is_inside_tree() and drop == _drops and get_status() == LevelGameState.Status.HOLED:
 		end(HOLED)
+
+
+## The HUD answers the player only while this loop has the focus (ARC-17).
+func _on_controller_enabled_changed(is_enabled: bool) -> void:
+	if not is_enabled:
+		UiFinger.call_off_all_in(_hud)
+	_hud.mouse_behavior_recursive = (
+		Control.MOUSE_BEHAVIOR_INHERITED if is_enabled else Control.MOUSE_BEHAVIOR_DISABLED
+	)

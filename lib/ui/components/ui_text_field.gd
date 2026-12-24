@@ -3,9 +3,9 @@ extends MarginContainer
 ## A line to type in, with an underline and no box. Enter keeps what was typed and lets go
 ## of the focus; Esc puts the text back; losing the focus keeps it, so what is being typed
 ## is never lost. A press on it gives it the focus, and a press anywhere else takes it
-## away: both come through the DragInputRouter its DraggableControl is given. Text given
-## from code is shown and says nothing. While it is typed in, the screen's shortcuts are
-## its owner's to turn off: it asks [method is_typing]. ARC-21, ARC-11, PLAT-11.
+## away, with nothing to wire. Text given from code is shown and says nothing. While it
+## is typed in, the screen's shortcuts are its owner's to turn off: it asks
+## [method is_typing]. ARC-21, ARC-11, PLAT-11.
 
 ## The player kept what was typed.
 signal submitted(text: String)
@@ -47,11 +47,13 @@ signal text_edited(text: String)
 var _text_before: String = ""
 ## Whether the focus is being let go by Enter or Esc, which already said what happened.
 var _is_settled: bool = false
-
-var _router: DragInputRouter
+var _finger: UiFinger = UiFinger.new()
 
 @onready var _line: LineEdit = %Line
-@onready var _press: DraggableControl = %Press
+
+
+func _init() -> void:
+	add_child(_finger, false, INTERNAL_MODE_BACK)
 
 
 func _ready() -> void:
@@ -61,14 +63,17 @@ func _ready() -> void:
 	_line.focus_entered.connect(_on_line_focus_entered)
 	_line.focus_exited.connect(_on_line_focus_exited)
 	_line.gui_input.connect(_on_line_gui_input)
-	_press.drag_ended.connect(_on_press_drag_ended)
-	_press.router_changed.connect(_follow_router)
-	_follow_router()
+	_finger.lifted.connect(_on_finger_lifted)
 	_show()
 
 
-func _exit_tree() -> void:
-	_listen_to_router(false)
+## A press began somewhere: one that is not on it takes the focus away.
+func _input(event: InputEvent) -> void:
+	var touch: InputEventScreenTouch = event as InputEventScreenTouch
+	if touch == null or not touch.pressed or not _line.has_focus():
+		return
+	if not _is_over(touch.position):
+		_line.release_focus()
 
 
 func _notification(what: int) -> void:
@@ -100,21 +105,10 @@ func start_typing() -> void:
 	_line.select_all()
 
 
-## Follows every press of the router its DraggableControl has now.
-func _follow_router() -> void:
-	_listen_to_router(false)
-	_router = _press.router
-	_listen_to_router(true)
-
-
-func _listen_to_router(is_on: bool) -> void:
-	if _router == null:
-		return
-	var started: Signal = _router.drag_started
-	if is_on and not started.is_connected(_on_router_drag_started):
-		started.connect(_on_router_drag_started)
-	elif not is_on and started.is_connected(_on_router_drag_started):
-		started.disconnect(_on_router_drag_started)
+## Whether [param screen_position] is on it.
+func _is_over(screen_position: Vector2) -> bool:
+	var at: Vector2 = get_global_transform_with_canvas().affine_inverse() * screen_position
+	return Rect2(Vector2.ZERO, size).has_point(at)
 
 
 ## Esc was pressed: puts the text back and says so.
@@ -175,14 +169,7 @@ func _on_line_gui_input(event: InputEvent) -> void:
 		_cancel()
 
 
-## A press began somewhere: one that is not on it takes the focus away.
-func _on_router_drag_started(drag: DragData) -> void:
-	var on_screen: Rect2 = get_global_transform_with_canvas() * Rect2(Vector2.ZERO, size)
-	if _line.has_focus() and not on_screen.has_point(drag.start_position):
-		_line.release_focus()
-
-
-## A finger lifted on it: it is typed in, as after a click.
-func _on_press_drag_ended(drag: DragData) -> void:
-	if _press.is_over(drag.position) and not _line.has_focus():
+## A finger that went down on it lifted: on it still, it is typed in, as after a click.
+func _on_finger_lifted(at: Vector2) -> void:
+	if _is_over(at) and not _line.has_focus():
 		start_typing()

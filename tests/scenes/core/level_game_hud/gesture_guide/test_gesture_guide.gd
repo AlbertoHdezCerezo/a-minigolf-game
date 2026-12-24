@@ -38,10 +38,6 @@ func before_test() -> void:
 	_guide.config = _config
 	_guide.position = CORNER
 	_root.add_child(_guide)
-	var router: DragInputRouter = auto_free(DragInputRouter.new())
-	router.config = InputConfig.new()
-	add_child(router)
-	Draggable.connect_all_in(_guide, router)
 	_card = _guide.get_node("%Card")
 	_screen = FakeTouchScreen.new(get_viewport())
 	# The card's containers give it its size on the next frame.

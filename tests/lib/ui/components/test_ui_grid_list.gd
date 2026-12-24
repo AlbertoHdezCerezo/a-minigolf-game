@@ -106,7 +106,6 @@ func test_a_hidden_cell_keeps_its_number() -> void:
 func test_a_cell_added_later_is_picked_too() -> void:
 	var cell: UiThumbnail = THUMBNAIL.instantiate()
 	_grid.add_child(cell)
-	_stage.wire(cell)
 	await get_tree().process_frame
 
 	_stage.tap(cell)

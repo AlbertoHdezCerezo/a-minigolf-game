@@ -1,7 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://lib/ui/components/ui_text_field.gd" id="script"]
-[ext_resource type="Script" path="res://lib/drag_input/draggable_control.gd" id="press"]
 
 [node name="UiTextField" type="MarginContainer"]
 size_flags_vertical = 4
@@ -16,9 +15,3 @@ mouse_filter = 1
 context_menu_enabled = false
 flat = true
 caret_blink = true
-
-[node name="Press" type="Node" parent="." node_paths=PackedStringArray("control")]
-unique_name_in_owner = true
-script = ExtResource("press")
-control = NodePath("..")
-priority = 1

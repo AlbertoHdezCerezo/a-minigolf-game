@@ -1,7 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://lib/ui/components/ui_colour_picker.gd" id="script"]
-[ext_resource type="Script" path="res://lib/drag_input/draggable_control.gd" id="press"]
 [ext_resource type="PackedScene" path="res://lib/ui/components/ui_colour_swatch.tscn" id="swatch"]
 [ext_resource type="PackedScene" path="res://lib/ui/components/ui_text_field.tscn" id="field"]
 [ext_resource type="PackedScene" path="res://lib/ui/components/ui_slider.tscn" id="slider"]
@@ -111,8 +110,3 @@ theme_override_constants/separation = 6
 unique_name_in_owner = true
 wait_time = 0.8
 one_shot = true
-
-[node name="Wiring" type="Node" parent="."]
-unique_name_in_owner = true
-script = ExtResource("press")
-enabled = false

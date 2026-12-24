@@ -49,6 +49,17 @@ func test_turned_off_again_the_nodes_under_it_receive_no_input() -> void:
 	assert_int(_reader.received).is_equal(0)
 
 
+func test_it_says_when_it_is_turned_on_or_off() -> void:
+	var changes: Array[bool] = []
+	_controller.enabled_changed.connect(func(is_enabled: bool) -> void: changes.append(is_enabled))
+
+	_controller.enabled = true
+	_controller.enabled = true
+	_controller.enabled = false
+
+	assert_array(changes).is_equal([true, false])
+
+
 func _press_a_key() -> void:
 	var key := InputEventKey.new()
 	key.physical_keycode = KEY_SPACE

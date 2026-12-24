@@ -34,7 +34,6 @@ func before_test() -> void:
 	_inside = BUTTON.instantiate()
 	_inside.text = "Delete"
 	_window.get_body().add_child(_inside)
-	_stage.wire(_window)
 	_inside.pressed.connect(func() -> void: _inside_presses.append(true))
 	_window.closed.connect(func() -> void: _closes.append(true))
 	await get_tree().process_frame
@@ -100,7 +99,6 @@ func test_what_is_put_on_its_card_while_open_is_pressed() -> void:
 	var later_presses: Array[bool] = []
 	later.pressed.connect(func() -> void: later_presses.append(true))
 	_window.get_body().add_child(later)
-	_stage.wire(later)
 	await get_tree().process_frame
 	await get_tree().process_frame
 
