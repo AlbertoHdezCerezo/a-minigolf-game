@@ -301,6 +301,16 @@ While the view is zoomed in (SCN-08), the zoom shows as a percentage, such as `1
 - **Numbers.** The number changes at once, with no slide: a pinch changes it faster than a digit can slide, and sliding digits would show numbers the zoom never had. Every digit is as wide as the widest, and the number moves in steps, so it stays steady during a pinch.
 - **Less motion.** When the device asks for less motion, the zoom comes and goes at once, without fading.
 
+#### HUD-03 · Gesture guide
+
+A round help button in the top right corner of the screen opens a small card that shows the gestures of the game: pull back to aim, let go to shoot, double-tap and drag to turn the view, pinch to zoom (SHOT-01, SCN-04, SCN-08). It is there for whoever wants it and never opens by itself.
+
+- **Button.** Of the pill's glass and ink, as tall as the pill and level with it, inside the safe area (PLAT-07). At rest its mark is as quiet as the pill's clock and its rim is the pill's; under the pointer or a finger both are solid. It shows a question mark, which turns into a cross while the card is open. A tap on it opens the card and the next one closes it; it aims no shot and turns no view. It can be pressed on an area no smaller than a fingertip.
+- **Card.** Under the button, their right edges together. It blurs what is behind it under a black tint, with a white hairline around it, so it reads the same in every biome. One row for each gesture: a small moving picture of a hand making it, then a short line in white Jost Light. The card is as wide as its longest line.
+- **Pictures.** White drawings that loop together every few seconds: the finger goes down, makes the gesture and lifts.
+- **The game goes on.** The card takes no input and stops nothing: the hole plays on beside it and under it, so a gesture can be tried while reading about it.
+- **Motion.** The card slides in from the right edge of the screen, slowing down as it arrives, and slides back out past it, gathering speed. The button's mark and rim ease to their solid ink under the pointer or a finger, and back. On a device set to reduce motion it comes and goes at once and its pictures stand still.
+
 ## 3 · Art direction
 
 ### 3.1 · Inspiration and references
@@ -574,7 +584,7 @@ utils/                  shared building blocks that know nothing about minigolf
   scripts/              plain code: camera_frame_settings, device_screen, screen_projection, occlusion_cutout_parameters, collision_3d
 lib/                    libraries: one folder per pattern the game is built on
   loop/                 loop, game_loop, loop_controller (ARC-17)
-  drag_input/           drag_input_router, draggable, draggable_3d, drag_data (ARC-11)
+  drag_input/           drag_input_router, draggable, draggable_3d, draggable_control, drag_data (ARC-11)
   feedback/             core/ and sound/: what things give back for what happens to them (ARC-18)
   contact_sound/        what two materials sound like in contact: sources, sounds, tones and their player (ARC-09)
   ui/                   themes/: the scales, roles and surfaces a UI is drawn with; ui_settings (ARC-20)
@@ -625,7 +635,7 @@ func get_display_name() -> String:
 | `CameraConfig` | elevation, start angle, turning, settling, flick, margin, view depth, closest zoom, zoom easing and overshoot, the zoom the ball is centred by | `CameraRig` |
 | `BiomeConfig` | five small configs: `SkyConfig`, `AmbientConfig`, `DepthConfig`, `PaletteConfig`, `FogConfig` | `Biome` |
 | `LevelEnvironmentConfig` | two small configs: `SunConfig` (direction, height, strength and softness of the shadows) and `WindConfig` (direction, strength) | `LevelEnvironment` |
-| `InputConfig` | double-press time and distance, touch size, velocity window, tap time and distance, wheel zoom step and pace | `DragInputRouter`, `TapDetector`, `PinchDetector`, `Draggable3D` |
+| `InputConfig` | double-press time and distance, touch size, velocity window, tap time and distance, wheel zoom step and pace | `DragInputRouter`, `TapDetector`, `PinchDetector`, `Draggable3D`, `DraggableControl` |
 | `UiThemeConfig` | the look of the UI, in small configs: `UiScalesConfig` (text sizes, spaces, radii, times), one `UiTextRoleConfig` for each kind of text, two `UiColourSchemeConfig` and one `UiSurfaceConfig` for each kind of glass | the UI (ARC-20) |
 | `OcclusionCutoutConfig` | radius, fade time and curve, ring and glow of the cutout | `OcclusionCutout` |
 | `TrajectoryPreviewConfig` | not built yet (DBG-03): on or off, how much to show, the line's look | `TrajectoryPreview` |
@@ -948,11 +958,11 @@ One input layer turns mouse and touch into the same gestures (SHOT-01, SCN-04, S
 - **Router and tap detector.** The `DragInputRouter` follows only the finger of the drag. A separate `TapDetector` counts fingers for taps and reports `tapped(finger_count)`. It watches touches without taking them, and the router turns it off while a drag is taken, so a shot or a turn never ends in a reset. A second finger cancels the drag and turns it back on, so a two-finger tap that starts on the ball still resets.
 - **Pinch detector.** A `PinchDetector` follows two fingers and reports `pinched(factor)` and `pinch_ended`: how much the fingers spread since the last event. A pinch starts once a finger moves past `InputConfig.tap_distance`, so a gesture is a tap or a pinch, never both. A third finger, a lost touch, losing focus or being turned off ends it. On desktop and the web, the mouse wheel, a trackpad pinch (`InputEventMagnifyGesture`) and a trackpad scroll (`InputEventPanGesture`) are each a whole short pinch, `pinched` then `pinch_ended`, and are ignored while a finger is down. A browser sends a trackpad's scroll and pinch as a burst of wheel notches, so notches closer than `InputConfig.wheel_notch_time` count for less. It watches touches without taking them, like the tap detector; the wheel and the trackpad it takes, after the UI had its turn.
 - **One finger alone drags.** The router counts the fingers down and starts a drag only for a press with no other finger down. A pinch finger lifted and put down again, with the other still down, therefore aims nothing.
-- **`Draggable`** is a node component added to whatever can be dragged. It says which gesture it answers to and where it can be grabbed. `Draggable3D` can only be grabbed within a circle around a 3D node on screen, at least `InputConfig.min_touch_size` across.
+- **`Draggable`** is a node component added to whatever can be dragged. It says which gesture it answers to and where it can be grabbed. `Draggable3D` can only be grabbed within a circle around a 3D node on screen, at least `InputConfig.min_touch_size` across. `DraggableControl` can only be grabbed on a control, on an area at least as wide and as tall as that, and answers to a press and to a double press alike, so two quick taps on a button are two presses.
 - **The router only reads.** It turns touches into events (`drag_offered`, `drag_started`, `drag_moved`, `drag_ended`, `drag_cancelled`) and knows no draggable.
 - **Draggables connect.** A draggable is given its router (`Draggable.router`) and connects itself; without one it is never dragged. Whoever wires a part of the game hands its router to the draggables under it (`Draggable.connect_all_in`). There is no global group, so two routers never feed each other's draggables.
 - **Who gets a drag.** On each press, the router offers the drag. Every connected, enabled draggable that accepts it bids on the drag itself (`DragData.bid`); the highest priority keeps it (`DragData.taker`). Every draggable hears the events that follow, and only the taker passes them on. The shot answers to a press on the ball; the camera to a double press anywhere.
-- **UI first.** The router listens to unhandled input, so on-screen controls such as the config panel take their events first.
+- **UI first.** The router listens to unhandled input, so on-screen controls such as the config panel take their events first. The game's own buttons are not such controls: Godot's buttons answer the mouse, not a finger, so a button of the HUD is a control with a `DraggableControl`, with a priority above the shot's and the turn's (HUD-03).
 - **Cancel.** Losing focus or going to the background mid-drag cancels the drag. So does a second finger: the gesture is then a possible multi-finger tap, so a reset never starts a shot, and fingers pressed within `tap_time` after it start no drag. A Draggable disabled or taken out of the tree mid-drag cancels its own drag and gives it up. A router turned off, as when its loop loses the focus, cancels the drag under way. A lift can be lost (released outside the page): the finger pressed again starts afresh. A press with another finger counts as a second finger, so that one press is lost and the next one drags.
 
 ```gdscript
@@ -1314,7 +1324,7 @@ Feedback (BallFeedback)
 
 #### ARC-19 · Level game HUD
 
-The pill with the shots and the time (HUD-01), and the zoom beside it (HUD-02). `LevelGameHud` is a `Control` on a `CanvasLayer` of the level game loop. It shows what it is told and knows nothing about the rules.
+The pill with the shots and the time (HUD-01), the zoom beside it (HUD-02) and the help button with its gesture guide (HUD-03). `LevelGameHud` is a `Control` on a `CanvasLayer` of the level game loop. It shows what it is told and knows nothing about the rules.
 
 ```gdscript
 class_name LevelGameHud
@@ -1337,8 +1347,13 @@ func place_in(safe_area: Rect2) -> void
 - **Place.** The HUD asks `DeviceScreen` for the safe area and puts the pill in its corner, again when the window changes (PLAT-07).
 - **Digits.** `RollingText` (in `utils/nodes/`) shows a text as one `RollingTextCell` per character, and only the characters that change slide. Every digit takes the width of the widest one, so the pill does not shake as the time runs.
 - **Zoom.** A second, small pill right of the first, in no container of the pill's, so the pill keeps its size: its own glass (the same shader, with its own copy of the screen behind it), an icon and a `RollingText`, which is never animated here and gives the digits their even width. It shows the zoom the view is heading for, rounded to `LevelGameHudConfig.zoom_step` (`zoom_percent`), and fades in and out over `zoom_fade_time` (HUD-02). The glass draws what is behind it whatever its node is tinted with, so the fade also sets the shader's `opacity`. Faded out, it is hidden, so nothing is copied for it, and it keeps its last number, so it never counts down to 100% on its way out.
+- **Guide.** `GestureGuide` is a part of the HUD with a folder of its own, `gesture_guide/`: the help button, the card and one `GestureGuideRow` for each gesture (HUD-03). The HUD gives it its config and its ink, as the shot HUD does with its parts, and puts it in the top right corner of the safe area.
+  - **Presses.** The button holds a `DraggableControl` (ARC-11). The loop hands it its controller's router, so a press on the button is a drag the button wins over the shot and the turn, and the button goes quiet when the loop loses the focus. The guide opens or closes when that drag ends with the finger still on the button.
+  - **Reveal.** One value, from 0 to 1, moves everything: the card's way in from the right edge of the screen, and the turn of the question mark into the cross. A second value lights the button: the control passes the pointer's events on, so it knows when it is hovered and the router still gets the press. Away, the card is hidden, so nothing is copied for its glass and its pictures stop.
+  - **Glass.** The button's glass is the pill's. The card's is the same shader with a `corner_radius`, a black tint and a white rim. One copy of the screen serves the two.
+  - **Pictures.** Each picture is one quad whose shader draws its gesture at a `phase` of its loop, from 0 to 1, with shapes worked out from distances, so it is sharp on any screen. What the four share (the hand, lines, rings) is in `gesture_icon.gdshaderinc`. The guide moves the phase of every row while the card shows.
 - **Font.** Jost Light, in `assets/fonts/`, under the Open Font License (PLAT-09).
-- **Tuned live.** Inks, glass, margins and the slide time are in `LevelGameHudConfig` (ARC-03).
+- **Tuned live.** Inks, glass, margins, the slide time and the guide's sizes, colours and times are in `LevelGameHudConfig` (ARC-03).
 
 #### ARC-20 · UI theme
 
@@ -1472,7 +1487,8 @@ One command on the developer's Mac exports the iOS project and the Android packa
 | **Hit pop** | The burst of sharp particles round the ball when the dot hits it (ART-04). |
 | **Ready pulse** | The cue a ball shows when it is fully stopped and ready to be hit again: it pops, and an echo of it grows out and fades (ART-03). |
 | **Shot HUD** | The aiming marks around the ball during a drag: every term above. |
-| **Level game HUD** | The glass pill in the top left corner with the shots and the time of the hole (HUD-01), and the zoom beside it while the view is zoomed in (HUD-02). |
+| **Level game HUD** | The glass pill in the top left corner with the shots and the time of the hole (HUD-01), the zoom beside it while the view is zoomed in (HUD-02), and the help button in the top right corner with its gesture guide (HUD-03). |
+| **Gesture guide** | The card under the help button that shows the gestures of the game, each with a moving picture (HUD-03). |
 
 ### A.5 · Development
 
