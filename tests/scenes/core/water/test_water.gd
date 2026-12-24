@@ -49,6 +49,25 @@ func test_each_mesh_of_the_hole_is_drawn_again_as_a_reflection() -> void:
 	assert_object(material.get_shader_parameter(&"cells")).is_same(_water.cells)
 
 
+func test_a_thing_it_is_told_to_reflect_is_drawn_again_where_it_is() -> void:
+	var reflections: Node3D = _water.get_node("%Reflections")
+	var thing := MeshInstance3D.new()
+	thing.mesh = SphereMesh.new()
+	add_child(thing)
+	auto_free(thing)
+	thing.position = Vector3(TILE * 0.5, 0.1, 0.02)
+
+	_water.reflect(thing)
+	thing.position.x = TILE
+	await get_tree().process_frame
+
+	assert_int(reflections.get_child_count()).is_equal(3)
+	var reflection: MeshInstance3D = reflections.get_child(2)
+	var moved: Vector3 = reflection.get_instance_shader_parameter(&"moved")
+	assert_object(reflection.mesh).is_same(thing.mesh)
+	assert_vector(moved).is_equal_approx(Vector3(TILE, 0.1, 0.02), Vector3.ONE * TOLERANCE)
+
+
 func test_the_sensor_has_a_shape_for_each_of_its_boxes() -> void:
 	var sensor: Area3D = _water.get_node("%Sensor")
 

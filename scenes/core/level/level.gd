@@ -125,6 +125,7 @@ func _open(another: Course) -> void:
 		_course.cup.ball_left.connect(_on_cup_ball_left.unbind(1))
 	for water: Water in _course.waters:
 		water.ball_fell_in.connect(_on_water_ball_fell_in.unbind(1))
+		water.reflect(_ball.shown)
 	reset()
 	course_changed.emit()
 

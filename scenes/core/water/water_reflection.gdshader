@@ -2,7 +2,8 @@
 // water, as one flat shape in the biome's reflection colour. It is given the hole's own
 // meshes, turns each over at the height of the water and lays it flat on the water, moved
 // along the camera's rays, so it stays where it is on screen and nothing under the water
-// hides it. It shows only over the cells that hold water. The surface drawn over it bends
+// hides it. It shows only over the cells that hold water. A thing that moves over the hole
+// is reflected the same way, from where it is. The surface drawn over it bends
 // it (water_surface.gdshader).
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
@@ -30,11 +31,16 @@ uniform float lift = 0.012;
 uniform float order = 0.002;
 uniform float min_lift = 0.002;
 
+// Where a thing that moves over the hole is, for the reflection of one: its mesh is drawn
+// from here, not from where the hole starts.
+instance uniform vec3 moved = vec3(0.0);
+
 varying float depth;
 varying vec2 place;
 
 void vertex() {
-	vec3 turned = vec3(VERTEX.x, water_height - (VERTEX.y - water_height) * stretch, VERTEX.z);
+	vec3 shown = VERTEX + moved;
+	vec3 turned = vec3(shown.x, water_height - (shown.y - water_height) * stretch, shown.z);
 	vec3 toward = water_toward_camera(MODELVIEW_MATRIX, PROJECTION_MATRIX, turned);
 	depth = water_height - turned.y;
 	// A camera that does not look down sees no reflection: every point then lands on one

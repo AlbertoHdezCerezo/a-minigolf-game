@@ -20,6 +20,7 @@ const _SPLASH: StringName = &"splash"
 const _SPLASH_HEADING: StringName = &"splash_heading"
 const _RING_DELAY: StringName = &"ring_delay"
 const _RING_LIFE: StringName = &"ring_life"
+const _MOVED: StringName = &"moved"
 ## The rings of a splash, as many as the surface's shader draws.
 const _RINGS: int = 3
 ## Far enough for a reflection never to be left out as off screen: turned over, its mesh
@@ -58,6 +59,11 @@ var _rings_time: float = 0.0
 var _splash_age: float = 0.0
 var _splash_place: Vector2
 var _splash_strength: float = 1.0
+var _is_splashing: bool = false
+## The reflections' material with this water's height and cells.
+var _reflection_material: ShaderMaterial
+## The things that move over the hole and the reflection of each.
+var _moving: Dictionary[MeshInstance3D, MeshInstance3D] = {}
 
 @onready var _bed: MeshInstance3D = %Bed
 @onready var _surface: MeshInstance3D = %Surface
@@ -87,14 +93,10 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	_splash_age += delta
-	if _splash_age > _rings_time:
-		_surface.set_instance_shader_parameter(_SPLASH, _NO_SPLASH)
-		set_process(false)
-		return
-	_surface.set_instance_shader_parameter(
-		_SPLASH, Vector4(_splash_place.x, _splash_place.y, _splash_age, _splash_strength)
-	)
+	_follow_what_moves()
+	if _is_splashing:
+		_age_the_splash(delta)
+	set_process(_is_splashing or not _moving.is_empty())
 
 
 ## The height of the water, in the hole.
@@ -124,6 +126,7 @@ func splash_at(place: Vector3, strength: float = 1.0, heading: Vector2 = Vector2
 	_splash_place = Vector2(local.x, local.z)
 	_splash_strength = strength
 	_splash_age = 0.0
+	_is_splashing = true
 	_surface.set_instance_shader_parameter(_SPLASH_HEADING, heading)
 	_surface.set_instance_shader_parameter(
 		_SPLASH, Vector4(_splash_place.x, _splash_place.y, 0.0, strength)
@@ -131,14 +134,51 @@ func splash_at(place: Vector3, strength: float = 1.0, heading: Vector2 = Vector2
 	set_process(true)
 
 
+## Reflects [param shown], a thing that moves over the hole, as the hole is reflected: its
+## mesh drawn again, wherever it goes. The reflection does not turn with it: for round
+## things, such as the ball.
+func reflect(shown: MeshInstance3D) -> void:
+	var reflection: MeshInstance3D = _reflection_of(shown.mesh)
+	# It is drawn from where the thing is seen, between two steps of the physics too.
+	reflection.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_moving[shown] = reflection
+	_follow_what_moves()
+	set_process(true)
+
+
+## Puts each reflection of a thing that moves where the thing is seen, and lets go of the
+## things that are gone.
+func _follow_what_moves() -> void:
+	for shown: MeshInstance3D in _moving.keys():
+		var reflection: MeshInstance3D = _moving[shown]
+		if not is_instance_valid(shown):
+			_moving.erase(shown)
+			reflection.queue_free()
+			continue
+		reflection.visible = shown.is_visible_in_tree()
+		var seen: Vector3 = shown.get_global_transform_interpolated().origin
+		reflection.set_instance_shader_parameter(_MOVED, to_local(seen))
+
+
+func _age_the_splash(delta: float) -> void:
+	_splash_age += delta
+	if _splash_age > _rings_time:
+		_is_splashing = false
+		_surface.set_instance_shader_parameter(_SPLASH, _NO_SPLASH)
+		return
+	_surface.set_instance_shader_parameter(
+		_SPLASH, Vector4(_splash_place.x, _splash_place.y, _splash_age, _splash_strength)
+	)
+
+
 ## The hole drawn again for the reflection: each of its meshes with the reflection's
 ## material, which turns it over. The material is this water's own, for its height and its
 ## cells are: baked with the hole, as its meshes are.
 func _render_reflections() -> void:
-	var material: ShaderMaterial = REFLECTION_MATERIAL.duplicate()
-	material.set_shader_parameter(_WATER_HEIGHT, height())
-	material.set_shader_parameter(_CELLS, cells)
-	material.set_shader_parameter(
+	_reflection_material = REFLECTION_MATERIAL.duplicate()
+	_reflection_material.set_shader_parameter(_WATER_HEIGHT, height())
+	_reflection_material.set_shader_parameter(_CELLS, cells)
+	_reflection_material.set_shader_parameter(
 		_CELLS_REGION,
 		Vector4(
 			cells_region.position.x,
@@ -148,12 +188,18 @@ func _render_reflections() -> void:
 		)
 	)
 	for reflected_mesh: Mesh in reflected:
-		var reflection := MeshInstance3D.new()
-		reflection.mesh = reflected_mesh
-		reflection.material_override = material
-		reflection.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		reflection.extra_cull_margin = _REFLECTION_CULL_MARGIN
-		_reflections.add_child(reflection)
+		_reflection_of(reflected_mesh)
+
+
+## A mesh drawn again as a reflection on this water.
+func _reflection_of(reflected_mesh: Mesh) -> MeshInstance3D:
+	var reflection := MeshInstance3D.new()
+	reflection.mesh = reflected_mesh
+	reflection.material_override = _reflection_material
+	reflection.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	reflection.extra_cull_margin = _REFLECTION_CULL_MARGIN
+	_reflections.add_child(reflection)
+	return reflection
 
 
 func _on_sensor_body_entered(body: Node3D) -> void:
