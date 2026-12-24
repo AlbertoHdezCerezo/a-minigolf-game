@@ -1,12 +1,12 @@
 class_name UiTextField
 extends MarginContainer
-## A line to type in, with an underline and no box. With the focus, a heavier line in
-## the main ink grows over the underline from its middle, and draws back without it.
-## Enter keeps what was typed and lets go of the focus; Esc puts the text back; losing the focus keeps it, so what is being typed
-## is never lost. A press on it gives it the focus, and a press anywhere else takes it
-## away, with nothing to wire. Text given from code is shown and says nothing. While it
-## is typed in, the screen's shortcuts are its owner's to turn off: it asks
-## [method is_typing]. ARC-21, ARC-11, PLAT-11.
+## A line to type in, with an underline and no box. With the focus, a heavier line in the
+## main ink grows over the underline from its middle, and draws back without it. Enter
+## keeps what was typed and lets go of the focus; Esc puts the text back; losing the
+## focus keeps it, so what is being typed is never lost. A press on it gives it the
+## focus, and a press anywhere else takes it away, with nothing to wire. Text given from
+## code is shown and says nothing. While it is typed in, the screen's shortcuts are its
+## owner's to turn off: it asks [method is_typing]. ARC-21, ARC-11, PLAT-11.
 
 ## The player kept what was typed.
 signal submitted(text: String)
