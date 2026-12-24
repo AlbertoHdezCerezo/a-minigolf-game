@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" path="res://lib/ui/components/icons/search.svg" id="search"]
 [ext_resource type="Texture2D" path="res://lib/ui/components/icons/close.svg" id="close"]
 [ext_resource type="Script" path="res://lib/drag_input/draggable_control.gd" id="press"]
+[ext_resource type="Script" path="res://lib/ui/components/ui_icon.gd" id="icon_script"]
 
 [node name="UiSearchField" type="MarginContainer"]
 custom_minimum_size = Vector2(140, 0)
@@ -15,6 +16,7 @@ layout_mode = 2
 theme_override_constants/separation = 4
 
 [node name="Magnifier" type="TextureRect" parent="Content"]
+script = ExtResource("icon_script")
 unique_name_in_owner = true
 texture_filter = 4
 custom_minimum_size = Vector2(16, 16)

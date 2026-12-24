@@ -375,11 +375,11 @@ tone = 2
 [node name="KeyEsc" parent="Root/Page/Sections/Status" instance=ExtResource("e18")]
 layout_mode = 2
 key = "Esc"
-is_boxed = true
 
 [node name="KeyShift" parent="Root/Page/Sections/Status" instance=ExtResource("e18")]
 layout_mode = 2
 key = "Shift"
+is_boxed = false
 
 [node name="Steps" type="Control" parent="Root/Page/Sections/Status"]
 layout_mode = 2
@@ -496,6 +496,43 @@ picture = SubResource("t_Dusk")
 hint = "Dusk"
 can_be_marked = true
 is_marked = false
+
+[node name="PreviewsHeading" type="Label" parent="Root/Page/Sections"]
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "UIGRIDLIST OF LARGE UITHUMBNAIL (A PREVIEW WITH ITS NAME)"
+
+[node name="Previews" type="Container" parent="Root/Page/Sections"]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+script = ExtResource("e24")
+cell_size = Vector2(120, 108)
+gap = 10
+picked_index = 1
+
+[node name="PreviewCoral" parent="Root/Page/Sections/Previews" instance=ExtResource("e25")]
+layout_mode = 2
+picture = SubResource("t_Coral")
+title = "Coral cliff"
+hint = "Coral cliff"
+
+[node name="PreviewMoon" parent="Root/Page/Sections/Previews" instance=ExtResource("e25")]
+layout_mode = 2
+picture = SubResource("t_Moon")
+title = "Moon harbour"
+hint = "Moon harbour"
+
+[node name="PreviewRose" parent="Root/Page/Sections/Previews" instance=ExtResource("e25")]
+layout_mode = 2
+picture = SubResource("t_Rose")
+title = "Rose terrace"
+hint = "Rose terrace"
+
+[node name="PreviewMoss" parent="Root/Page/Sections/Previews" instance=ExtResource("e25")]
+layout_mode = 2
+picture = SubResource("t_Moss")
+title = "Moss garden"
+hint = "Moss garden"
 
 [node name="ListHeading" type="Label" parent="Root/Page/Sections"]
 layout_mode = 2

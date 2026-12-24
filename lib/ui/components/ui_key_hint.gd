@@ -1,7 +1,7 @@
 class_name UiKeyHint
 extends UiPanel
-## The key that does something, shown in a hint or inside a button: quiet words, or a key
-## cap when it is boxed. It shows and never listens. On a device with no keyboard it is
+## The key that does something, shown in a hint or inside a button: a key cap, or quiet
+## words when it is not boxed. It shows and never listens. On a device with no keyboard it is
 ## hidden. ARC-21, PLAT-11.
 
 ## The key, as it is written on a keyboard.
@@ -11,7 +11,7 @@ extends UiPanel
 		_show()
 ## Whether it is drawn as a key cap, with an outline and room around its words. It decides
 ## the panel's has_padding.
-@export var is_boxed: bool = false:
+@export var is_boxed: bool = true:
 	set(value):
 		is_boxed = value
 		has_padding = is_boxed

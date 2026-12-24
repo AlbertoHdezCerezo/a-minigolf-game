@@ -93,6 +93,13 @@ func test_a_danger_kind_is_filled_with_the_danger_colour() -> void:
 	assert_object(_stage.background_of(_button)).is_equal(_stage.scheme.danger)
 
 
+func test_a_surface_kind_is_an_outline_over_the_inverse_ink() -> void:
+	_button.kind = UiPressable.Kind.SURFACE
+
+	assert_object(_stage.background_of(_button)).is_equal(_stage.scheme.ink_inverse)
+	assert_bool(_button.is_filled()).is_false()
+
+
 func test_a_bare_kind_has_no_border_at_rest() -> void:
 	_button.kind = UiPressable.Kind.BARE
 
@@ -118,14 +125,6 @@ func test_under_the_pointer_it_is_filled_with_the_hover_colour() -> void:
 	_stage.point_at(_stage.centre_of(_button))
 
 	assert_object(_stage.background_of(_button)).is_equal(_stage.scheme.hover)
-
-
-func test_on_a_fill_of_the_ink_its_inks_are_the_other_way_round() -> void:
-	_button.is_on_ink = true
-
-	assert_object(_button.get_content_color()).is_equal(_stage.scheme.ink_inverse)
-	_button.is_on = true
-	assert_object(_button.get_content_color()).is_equal(_stage.scheme.ink)
 
 
 func test_a_priority_given_before_it_is_ready_is_kept() -> void:

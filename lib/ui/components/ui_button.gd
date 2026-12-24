@@ -1,8 +1,8 @@
 class_name UiButton
 extends UiPressable
-## A pill with words, and if it is given them an icon and a key: the text button of a
+## A pill with words, and if it is given them an icon and a key cap: the text button of a
 ## UI. It is as tall as a step of the theme's control sizes and as wide as what it holds.
-## It never reads a key: the key only shows what the screen listens for. ARC-21,
+## It never reads a key: the key cap only shows what the screen listens for. ARC-21,
 ## ARC-11, PLAT-11.
 
 ## Its words.
@@ -26,7 +26,7 @@ extends UiPressable
 		size_step = value
 		_show()
 ## How much of its height its icon takes.
-@export_range(0.1, 1.0, 0.05) var icon_share: float = 0.5:
+@export_range(0.1, 1.0, 0.05) var icon_share: float = 0.6:
 	set(value):
 		icon_share = value
 		_show()
@@ -37,7 +37,7 @@ extends UiPressable
 		icon_pull = value
 		_show()
 
-@onready var _icon: TextureRect = %Icon
+@onready var _icon: UiIcon = %Icon
 @onready var _label: Label = %Text
 @onready var _key: UiKeyHint = %Key
 
@@ -52,7 +52,7 @@ func _show() -> void:
 	_label.text = text
 	_label.visible = not text.is_empty()
 	_label.add_theme_color_override(UiThemeConfig.FONT_COLOR, content)
-	_icon.texture = icon
+	_icon.picture = icon
 	_icon.visible = icon != null
 	_icon.custom_minimum_size = Vector2.ONE * roundf(height * icon_share)
 	_icon.self_modulate = content
