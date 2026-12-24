@@ -1,7 +1,8 @@
 class_name LevelEditorLayerStack
 extends VBoxContainer
 ## The layers of the level in the editor's HUD, the highest at the top: a row each with
-## its height, an eye that shows or hides it and a cross that removes it, between a
+## a tile seen from the side, white for the picked layer and faint for the others, its
+## height, an eye that shows or hides it, a grip and a cross that removes it, between a
 ## button that adds a layer above them and one that adds a layer below. A press on a row
 ## picks its layer, and a drag puts it in another place. The last layer cannot be
 ## removed. It shows the layers it is told and asks for what the person does. While a
@@ -24,12 +25,22 @@ const ROW: PackedScene = preload("res://lib/ui/components/ui_list_row.tscn")
 const ICON_BUTTON: PackedScene = preload("res://lib/ui/components/ui_icon_button.tscn")
 const EYE: Texture2D = preload("res://scenes/core/level_editor_hud/icons/eye.svg")
 const EYE_OFF: Texture2D = preload("res://scenes/core/level_editor_hud/icons/eye_off.svg")
+const LAYER: Texture2D = preload("res://scenes/core/level_editor_hud/icons/layer.svg")
+const GRIP: Texture2D = preload("res://scenes/core/level_editor_hud/icons/grip.svg")
+const ICON: Script = preload("res://lib/ui/components/ui_icon.gd")
+## How large a layer's tile is drawn, and its grip.
+const TILE_SIZE: Vector2 = Vector2(48.0, 22.0)
+const GRIP_SIZE: Vector2 = Vector2(14.0, 14.0)
 const CROSS: Texture2D = preload("res://lib/ui/components/icons/close.svg")
 
 ## The rows, from the top, and the eye and the cross of each.
 var _rows: Array[UiListRow] = []
 var _eyes: Dictionary[UiListRow, UiIconButton] = {}
 var _crosses: Dictionary[UiListRow, UiIconButton] = {}
+var _tiles: Dictionary[UiListRow, TextureRect] = {}
+var _grips: Dictionary[UiListRow, TextureRect] = {}
+## The row of the picked layer.
+var _picked: UiListRow
 ## Where the row being dragged was when its drag began, or -1.
 var _drag_from: int = -1
 ## Whether the layer of each row is hidden.
@@ -45,6 +56,11 @@ func _ready() -> void:
 	_add_below.pressed.connect(layer_add_requested.emit.bind(false))
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_THEME_CHANGED:
+		_show_inks()
+
+
 ## Shows a row for each of [param heights], from the top, with the one at [param picked]
 ## picked and those at [param hidden] with their eye shut.
 func show_layers(
@@ -57,16 +73,22 @@ func show_layers(
 	for index: int in _rows.size():
 		var row: UiListRow = _rows[index]
 		row.title = str(heights[index])
-		row.is_picked = index == picked
+		if index == picked:
+			_picked = row
 		_hidden[row] = index in hidden
 		_eyes[row].icon = EYE_OFF if _hidden[row] else EYE
 		_crosses[row].is_disabled = _rows.size() <= 1
-		_show_ink(row)
+	_show_inks()
 
 
 ## Returns the row of the layer at [param index].
 func get_row(index: int) -> UiListRow:
 	return _rows[index]
+
+
+## Returns the tile of the layer at [param index].
+func get_tile(index: int) -> TextureRect:
+	return _tiles[_rows[index]]
 
 
 ## Returns the eye of the layer at [param index].
@@ -88,8 +110,15 @@ func _add_row() -> void:
 	var eye: UiIconButton = _make_button("Show or hide the layer")
 	var cross: UiIconButton = _make_button("Remove the layer")
 	cross.icon = CROSS
+	var tile: TextureRect = _make_picture(LAYER, TILE_SIZE)
+	var grip: TextureRect = _make_picture(GRIP, GRIP_SIZE)
+	grip.set_script(ICON)
+	row.get_leading().add_child(tile)
 	row.get_trailing().add_child(eye)
+	row.get_trailing().add_child(grip)
 	row.get_trailing().add_child(cross)
+	_tiles[row] = tile
+	_grips[row] = grip
 	row.pressed.connect(_on_row_pressed.bind(row))
 	row.drag_started.connect(_on_row_drag_started.bind(row))
 	row.moved.connect(_on_row_moved.bind(row))
@@ -109,11 +138,24 @@ func _make_button(hint: String) -> UiIconButton:
 	return button
 
 
+func _make_picture(picture: Texture2D, picture_size: Vector2) -> TextureRect:
+	var rect := TextureRect.new()
+	rect.texture = picture
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	rect.custom_minimum_size = picture_size
+	rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return rect
+
+
 func _remove_row(row: UiListRow) -> void:
 	_rows.erase(row)
 	_eyes.erase(row)
 	_crosses.erase(row)
 	_hidden.erase(row)
+	_tiles.erase(row)
+	_grips.erase(row)
 	_row_box.remove_child(row)
 	row.queue_free()
 
@@ -152,11 +194,15 @@ func _move_row(row: UiListRow, to: int) -> void:
 	_row_box.move_child(row, to)
 
 
-## Draws the buttons of [param row] as what they are on: the picked row is filled, and
-## so are its buttons, which gives them the other ink in every scheme.
-func _show_ink(row: UiListRow) -> void:
-	_eyes[row].is_on = row.is_picked
-	_crosses[row].is_on = row.is_picked
+## Draws the tile of the picked layer in the main ink and the others faint.
+func _show_inks() -> void:
+	var quiet: Color = UiThemeConfig.ink_in(self, UiThemeConfig.INK_QUIET)
+	for row: UiListRow in _rows:
+		var role: StringName = UiThemeConfig.INK_FAINT
+		if row == _picked:
+			role = UiThemeConfig.INK_MAIN
+		_tiles[row].self_modulate = UiThemeConfig.ink_in(self, role)
+		_grips[row].self_modulate = quiet
 
 
 func _on_eye_pressed(row: UiListRow) -> void:

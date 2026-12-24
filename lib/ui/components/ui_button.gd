@@ -42,6 +42,13 @@ extends UiPressable
 @onready var _key: UiKeyHint = %Key
 
 
+## Puts [param control] in front of its icon and its words: a sample, a picture.
+func add_leading(control: Control) -> void:
+	var content: Node = _icon.get_parent()
+	content.add_child(control)
+	content.move_child(control, 0)
+
+
 func _show() -> void:
 	super()
 	if not is_node_ready():

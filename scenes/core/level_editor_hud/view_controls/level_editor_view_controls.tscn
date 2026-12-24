@@ -11,6 +11,7 @@
 
 [node name="LevelEditorViewControls" type="VBoxContainer"]
 mouse_filter = 2
+theme_override_constants/separation = 10
 alignment = 2
 script = ExtResource("script")
 
@@ -27,6 +28,7 @@ icon = ExtResource("grid")
 [node name="Row" type="HBoxContainer" parent="."]
 layout_mode = 2
 mouse_filter = 2
+theme_override_constants/separation = 10
 
 [node name="PhoneFrame" parent="Row" instance=ExtResource("icon_button")]
 unique_name_in_owner = true

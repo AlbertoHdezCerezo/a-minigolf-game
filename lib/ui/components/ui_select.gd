@@ -4,7 +4,8 @@ extends UiButton
 ## is a button with the picked option and a chevron. Open, its options drop under it as a
 ## stack of pills, inside the screen: the picked one filled with the ink. A press outside
 ## it, or Esc, closes it and picks nothing. An option picked from code is shown and says
-## nothing. ARC-21, ARC-11, PLAT-11.
+## nothing. Given a gradient for each option, it shows a round sample of it in front of
+## the option's words. ARC-21, ARC-11, PLAT-11.
 
 ## The player picked another option.
 signal picked(index: int)
@@ -16,6 +17,11 @@ const PILL: PackedScene = preload("res://lib/ui/components/ui_button.tscn")
 	set(value):
 		options = value
 		_build()
+## A gradient for each option, or none: a sample of it goes in front of its words.
+@export var swatches: Array[Gradient] = []:
+	set(value):
+		swatches = value
+		_build()
 ## The option that is picked.
 @export var picked_index: int = 0:
 	set(value):
@@ -25,6 +31,10 @@ const PILL: PackedScene = preload("res://lib/ui/components/ui_button.tscn")
 @export_range(0, 24, 1, "suffix:px") var menu_gap: int = 4
 
 var _pills: Array[UiButton] = []
+## The samples of the options that have one.
+var _pill_swatches: Array[UiGradientSwatch] = []
+## The sample of the picked option.
+var _swatch := UiGradientSwatch.new()
 
 @onready var _chevron: TextureRect = %Chevron
 @onready var _menu: MarginContainer = %Menu
@@ -37,6 +47,7 @@ func _ready() -> void:
 	set_process(false)
 	set_process_input(false)
 	pressed.connect(_on_pressed)
+	add_leading(_swatch)
 	_menu.minimum_size_changed.connect(_place_menu)
 	_build()
 
@@ -103,6 +114,12 @@ func _show() -> void:
 	if not is_node_ready():
 		return
 	_chevron.self_modulate = get_content_color()
+	_fit_swatch(_swatch)
+	for swatch: UiGradientSwatch in _pill_swatches:
+		_fit_swatch(swatch)
+	_swatch.visible = _has_picked() and picked_index < swatches.size()
+	if _swatch.visible:
+		_swatch.gradient = swatches[picked_index]
 	for index: int in _pills.size():
 		_pills[index].is_on = index == picked_index
 
@@ -125,14 +142,27 @@ func _build() -> void:
 		_pill_box.remove_child(pill)
 		pill.queue_free()
 	_pills.clear()
+	_pill_swatches.clear()
 	for index: int in options.size():
 		var pill: UiButton = PILL.instantiate()
 		pill.text = options[index]
 		pill.kind = Kind.SURFACE
 		pill.pressed.connect(_on_pill_pressed.bind(index))
 		_pill_box.add_child(pill)
+		if index < swatches.size():
+			var swatch := UiGradientSwatch.new()
+			swatch.gradient = swatches[index]
+			pill.add_leading(swatch)
+			_pill_swatches.append(swatch)
 		_pills.append(pill)
 	_show()
+
+
+## Makes [param swatch] as large as an icon of the button.
+func _fit_swatch(swatch: UiGradientSwatch) -> void:
+	var side: float = roundf(UiThemeConfig.control_height_in(self, size_step) * icon_share)
+	swatch.custom_minimum_size = Vector2(side, side)
+	swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 
 ## Puts the menu under the button, as wide at least, and inside the screen.

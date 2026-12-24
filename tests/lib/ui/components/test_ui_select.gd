@@ -107,3 +107,18 @@ func _open() -> void:
 	_select.open()
 	await get_tree().process_frame
 	await get_tree().process_frame
+
+
+func test_given_a_gradient_for_each_option_it_shows_a_sample_of_the_picked_one() -> void:
+	var first := Gradient.new()
+	var second := Gradient.new()
+	_select.swatches = [first, second] as Array[Gradient]
+	_select.picked_index = 1
+
+	var samples: Array[Node] = _select.find_children("*", "UiGradientSwatch", true, false)
+	var own: UiGradientSwatch = samples[0]
+	assert_bool(own.visible).is_true()
+	assert_object(own.gradient).is_same(second)
+	assert_float(own.custom_minimum_size.x).is_greater(8.0)
+	# One of its own, and one for each of the two options that have a gradient.
+	assert_int(samples.size()).is_equal(3)

@@ -39,11 +39,9 @@ func _tap(node: Node) -> void:
 	_screen.tap(0, (node as Control).get_global_rect().get_center())
 
 
-func test_it_shows_a_row_for_each_layer_with_one_picked() -> void:
+func test_it_shows_a_row_for_each_layer() -> void:
 	assert_str(_part.get_row(0).title).is_equal("2")
 	assert_str(_part.get_row(2).title).is_equal("0")
-	assert_bool(_part.get_row(1).is_picked).is_true()
-	assert_bool(_part.get_row(0).is_picked).is_false()
 
 
 func test_a_hidden_layer_has_its_eye_shut() -> void:
@@ -60,7 +58,7 @@ func test_shown_again_with_fewer_layers_it_drops_the_rows_left_over() -> void:
 
 
 func test_a_press_on_a_row_picks_its_layer() -> void:
-	_screen.tap(0, _part.get_row(2).get_global_rect().position + Vector2(8.0, 8.0))
+	_tap(_part.get_tile(2))
 
 	assert_array(_said).is_equal([[&"picked", 2]])
 
@@ -86,11 +84,11 @@ func test_the_buttons_at_its_ends_ask_for_a_layer_above_and_below() -> void:
 	assert_array(_said).is_equal([[&"add", true], [&"add", false]])
 
 
-func test_the_buttons_of_the_picked_row_are_in_the_other_ink() -> void:
-	var inverse: Color = UiThemeConfig.ink_in(_part, UiThemeConfig.INK_INVERSE)
+func test_the_tile_of_the_picked_layer_is_in_the_main_ink() -> void:
+	var main: Color = UiThemeConfig.ink_in(_part, UiThemeConfig.INK_MAIN)
 
-	assert_bool(_part.get_eye(1).get_content_color().is_equal_approx(inverse)).is_true()
-	assert_bool(_part.get_eye(0).get_content_color().is_equal_approx(inverse)).is_false()
+	assert_bool(_part.get_tile(1).self_modulate.is_equal_approx(main)).is_true()
+	assert_bool(_part.get_tile(0).self_modulate.is_equal_approx(main)).is_false()
 
 
 func test_a_row_dragged_two_places_down_says_so_once_the_finger_lifts() -> void:
