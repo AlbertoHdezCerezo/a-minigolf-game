@@ -1,11 +1,12 @@
 class_name LevelFile
 extends RefCounted
-## A level as a file: one readable JSON text, one tile per line so changes stay small. Reading
-## checks every field and its limits, because a level file is written by people, by agents
-## and by the editor at runtime: a file that does not pass is refused whole, with a message.
+## The format of a level file: one readable JSON text, one tile per line so changes stay
+## small. Reading checks every field and its limits, because a level file is written by
+## people, by agents and by the editor at runtime: a text that does not pass is refused
+## whole, with a message. It knows nothing of the disk: [LevelStore] loads and saves.
 ##
 ## [codeblock]
-## var file: LevelFile = LevelFile.read("res://resources/core/levels/first_steps.json")
+## var file: LevelFile = LevelFile.parse(text)
 ## if file.level == null:
 ##     push_error(file.error)
 ## [/codeblock]
@@ -24,8 +25,6 @@ const MAX_GROUND_DEPTH: int = 64
 const MAX_NAME_LENGTH: int = 64
 ## The most cells a level may leave without ground.
 const MAX_OPEN_CELLS: int = 4096
-## The largest file that is read, in bytes: a level of the most tiles is well under it.
-const MAX_FILE_BYTES: int = 1 << 20
 
 ## The ground mode of a rectangle with no ground under its tiles.
 const _GROUND_NONE: String = "none"
@@ -47,21 +46,6 @@ var level: LevelData
 var error: String = ""
 
 
-## Reads the level saved at [param path]. The result holds the level, or the reason it was
-## refused.
-static func read(path: String) -> LevelFile:
-	if not FileAccess.file_exists(path):
-		var missing := LevelFile.new()
-		missing.error = "There is no level file at %s." % path
-		return missing
-	var source: FileAccess = FileAccess.open(path, FileAccess.READ)
-	if source == null or source.get_length() > MAX_FILE_BYTES:
-		var refused := LevelFile.new()
-		refused.error = "The level file at %s cannot be read, or is too large." % path
-		return refused
-	return parse(source.get_as_text())
-
-
 ## Reads a level from [param text]. The result holds the level, or the reason it was refused.
 static func parse(text: String) -> LevelFile:
 	var file := LevelFile.new()
@@ -73,31 +57,6 @@ static func parse(text: String) -> LevelFile:
 	if not file.error.is_empty():
 		file.level = null
 	return file
-
-
-## Saves [param level] at [param path], making its folder if needed. A level that could not
-## be read back (too many tiles, a cell too far out) is not saved: ERR_INVALID_DATA. The file
-## is written beside the old one and then takes its place, so a failed save loses nothing.
-static func write(level: LevelData, path: String) -> Error:
-	var text: String = to_text(level)
-	if parse(text).level == null:
-		return ERR_INVALID_DATA
-	var error: Error = DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-	if error != OK:
-		return error
-	var draft: String = path + ".tmp"
-	var file: FileAccess = FileAccess.open(draft, FileAccess.WRITE)
-	if file == null:
-		return FileAccess.get_open_error()
-	file.store_string(text)
-	error = file.get_error()
-	file.close()
-	if error != OK:
-		return error
-	error = DirAccess.rename_absolute(draft, path)
-	if error != OK:
-		DirAccess.remove_absolute(draft)
-	return error
 
 
 ## Returns [param level] as the text of its file: tiles sorted by row then column, one per
