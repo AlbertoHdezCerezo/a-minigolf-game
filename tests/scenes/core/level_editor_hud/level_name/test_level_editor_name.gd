@@ -41,7 +41,7 @@ func test_it_shows_the_name_it_is_given() -> void:
 	assert_bool(_part.is_renaming()).is_false()
 
 
-func test_a_press_on_the_arrow_asks_for_the_levels() -> void:
+func test_a_press_on_its_button_asks_for_the_levels() -> void:
 	_tap(_part.get_node("%Levels"))
 
 	assert_int(_asked.size()).is_equal(1)
@@ -81,6 +81,36 @@ func test_giving_up_brings_the_name_back_and_says_nothing() -> void:
 
 	assert_array(_typed).is_empty()
 	assert_bool((_part.get_node("%Title") as Label).visible).is_true()
+
+
+func test_while_it_is_typed_a_tick_and_a_cross_take_the_place_of_its_buttons() -> void:
+	_part.start_renaming()
+
+	assert_bool((_part.get_node("%Keep") as Control).visible).is_true()
+	assert_bool((_part.get_node("%GiveUp") as Control).visible).is_true()
+	assert_bool((_part.get_node("%Levels") as Control).visible).is_false()
+
+
+func test_a_press_on_the_tick_keeps_the_name_typed() -> void:
+	_part.start_renaming()
+	_field().text = "Second tiles"
+	await get_tree().process_frame
+
+	_tap(_part.get_node("%Keep"))
+
+	assert_array(_typed).is_equal(["Second tiles"])
+	assert_bool(_part.is_renaming()).is_false()
+
+
+func test_a_press_on_the_cross_gives_the_name_typed_up() -> void:
+	_part.start_renaming()
+	_field().text = "Second tiles"
+	await get_tree().process_frame
+
+	_tap(_part.get_node("%GiveUp"))
+
+	assert_array(_typed).is_empty()
+	assert_bool(_part.is_renaming()).is_false()
 
 
 func _field() -> UiTextField:

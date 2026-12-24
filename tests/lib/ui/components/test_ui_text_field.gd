@@ -134,3 +134,26 @@ func test_the_line_of_the_focus_shows_with_the_focus_and_goes_without_it() -> vo
 
 func test_the_line_has_no_box_with_the_focus() -> void:
 	assert_object(_line().get_theme_stylebox(&"focus")).is_instanceof(StyleBoxEmpty)
+
+
+func test_a_press_on_a_control_that_goes_with_it_leaves_it_the_focus() -> void:
+	var button := Control.new()
+	button.size = Vector2(40.0, 40.0)
+	_stage.add(button, AT + Vector2(0.0, 200.0))
+	_field.add_companion(button)
+	_field.start_typing()
+
+	_stage.screen.press(0, _stage.centre_of(button))
+
+	assert_bool(_field.is_typing()).is_true()
+	assert_array(_kept).is_empty()
+
+
+func test_told_to_give_up_it_puts_the_text_back_and_says_so() -> void:
+	_field.start_typing()
+	_field.text = "Tunnel"
+
+	_field.give_up()
+
+	assert_str(_field.text).is_equal("Bridge")
+	assert_array(_cancels).is_equal([true])
