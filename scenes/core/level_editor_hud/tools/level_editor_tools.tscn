@@ -21,9 +21,11 @@ mouse_filter = 2
 [node name="ToolColumn" type="VBoxContainer" parent="."]
 layout_mode = 2
 mouse_filter = 2
+theme_override_constants/separation = 12
 
 [node name="Heading" type="Label" parent="ToolColumn"]
 layout_mode = 2
+size_flags_horizontal = 4
 theme_type_variation = &"Caption"
 text = "Tools"
 horizontal_alignment = 1

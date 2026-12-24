@@ -85,3 +85,14 @@ func test_the_tools_stay_where_they_are_whichever_is_picked() -> void:
 
 	assert_vector(choice.global_position).is_equal(before)
 	assert_float(_part.size.y).is_equal(height)
+
+
+func test_its_heading_is_over_the_middle_of_the_tools() -> void:
+	var heading: Control = _part.get_node("ToolColumn/Heading")
+	var choice: Control = _part.get_node("%Choice")
+
+	var off: float = (
+		heading.get_global_rect().get_center().x - choice.get_global_rect().get_center().x
+	)
+	assert_float(absf(off)).is_less_equal(0.5)
+	assert_float(choice.global_position.y - heading.get_global_rect().end.y).is_greater_equal(10.0)
