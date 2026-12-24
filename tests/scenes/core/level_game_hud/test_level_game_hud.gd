@@ -62,7 +62,7 @@ func test_the_pill_keeps_its_width_when_the_shots_reach_two_digits() -> void:
 
 
 func test_a_digit_that_changes_slides() -> void:
-	_hud.reduces_motion = false
+	_hud.settings.reduces_motion = false
 
 	_hud.show_shots(1)
 
@@ -70,7 +70,7 @@ func test_a_digit_that_changes_slides() -> void:
 
 
 func test_a_digit_changes_at_once_when_motion_is_reduced() -> void:
-	_hud.reduces_motion = true
+	_hud.settings.reduces_motion = true
 
 	_hud.show_shots(1)
 
@@ -153,6 +153,14 @@ func test_the_ink_is_light_over_a_dark_background() -> void:
 	_hud.use_ink_for(DARK_SKY)
 
 	assert_object(_shots.modulate).is_equal(_config.light_ink)
+
+
+func test_over_a_light_background_the_digits_are_tinted_once() -> void:
+	_hud.use_ink_for(LIGHT_SKY)
+	await get_tree().process_frame
+
+	var digit: Label = _shots.find_children("*", "Label", true, false)[0]
+	assert_object(digit.get_theme_color(&"font_color")).is_equal(Color.WHITE)
 
 
 func test_the_ink_is_dark_over_a_light_background() -> void:

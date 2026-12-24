@@ -2,27 +2,27 @@ extends GdUnitTestSuite
 ## GestureGuide: its card is away until a tap on the help button, shows the four gestures
 ## under the button, sliding in from the right edge of the screen, and goes with the next
 ## tap, even a quick one; a finger that slides off the button, or a tap beside it, opens
-## nothing. Open, its pictures move and the screen is copied around the card's way in too; on
-## a device that asks for less motion it comes at once and its pictures stand still. The
-## button takes the ink of its background, quiet at rest and solid under the pointer or a
-## finger. HUD-03, ART-01, ARC-19.
+## nothing. Open, the button shows a cross and the pictures move; for a player who asks for
+## less motion the card comes at once and its pictures stand still. Its rows are drawn in
+## the theme it is given for the card. HUD-03, ART-01, ARC-19, ARC-21.
 
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
+const UiRootFixture := preload("res://tests/lib/ui/components/ui_root_fixture.gd")
 
 const GESTURE_GUIDE: PackedScene = preload(
 	"res://scenes/core/level_game_hud/gesture_guide/gesture_guide.tscn"
 )
+const CLOSE_ICON: Texture2D = preload("res://scenes/core/level_game_hud/gesture_guide/close.svg")
 const TOLERANCE: Vector2 = Vector2.ONE * 0.01
 ## The top right corner of the help button.
 const CORNER: Vector2 = Vector2(386.0, 60.0)
 ## The middle of the help button, from its corner.
 const ON_THE_BUTTON: Vector2 = Vector2(-16.0, 16.0)
 const FAR: Vector2 = Vector2(-200.0, 300.0)
-const LIGHT_SKY: Color = Color("#BFE3DC")
-## A reveal short enough to wait for, and more frames than it can take.
-const REVEAL_TIME: float = 0.1
+## More frames than the card can take to slide in.
 const MAX_FRAMES: int = 600
 
+var _root: UiRoot
 var _guide: GestureGuide
 var _config: LevelGameHudConfig
 var _card: Control
@@ -30,13 +30,14 @@ var _screen: FakeTouchScreen
 
 
 func before_test() -> void:
-	_config = LevelGameHudConfig.new()
 	# The card comes and goes at once, unless a test gives it time.
-	_config.guide_reveal_time = 0.0
-	_guide = auto_free(GESTURE_GUIDE.instantiate())
+	_root = auto_free(UiRootFixture.make())
+	add_child(_root)
+	_config = LevelGameHudConfig.new()
+	_guide = GESTURE_GUIDE.instantiate()
 	_guide.config = _config
 	_guide.position = CORNER
-	add_child(_guide)
+	_root.add_child(_guide)
 	var router: DragInputRouter = auto_free(DragInputRouter.new())
 	router.config = InputConfig.new()
 	add_child(router)
@@ -99,7 +100,7 @@ func test_the_card_shows_the_four_gestures() -> void:
 
 
 func test_the_card_is_under_the_button_their_right_edges_together() -> void:
-	var button: Control = _guide.get_node("%Button")
+	var button: Control = _guide.get_node("%Help")
 
 	_screen.tap(0, CORNER + ON_THE_BUTTON)
 
@@ -111,7 +112,9 @@ func test_the_card_is_under_the_button_their_right_edges_together() -> void:
 
 
 func test_open_its_pictures_move() -> void:
+	_root.settings.reduces_motion = false
 	_screen.tap(0, CORNER + ON_THE_BUTTON)
+	await _wait_for_the_card()
 
 	assert_bool(_guide.is_processing()).is_true()
 
@@ -124,17 +127,26 @@ func test_closed_its_pictures_stop() -> void:
 	assert_bool(_guide.is_processing()).is_false()
 
 
+func test_open_the_button_shows_a_cross() -> void:
+	_screen.tap(0, CORNER + ON_THE_BUTTON)
+
+	var icon: TextureRect = _guide.get_node("%Help").get_node("%Icon")
+	assert_object(icon.texture).is_same(CLOSE_ICON)
+
+
 func test_with_time_the_card_slides_in_from_the_right_edge_of_the_screen() -> void:
-	_config.guide_reveal_time = REVEAL_TIME
+	_root.settings.reduces_motion = false
 	var screen_edge: float = get_viewport().get_visible_rect().size.x
 
 	_screen.tap(0, CORNER + ON_THE_BUTTON)
 
 	assert_bool(_card.visible).is_false()
-	await get_tree().process_frame
-	await get_tree().process_frame
-	var on_its_way: float = _card.get_global_rect().position.x
-	assert_bool(_card.visible).is_true()
+	var on_its_way: float = screen_edge
+	for _frame: int in MAX_FRAMES:
+		if _card.visible:
+			on_its_way = _card.get_global_rect().position.x
+			break
+		await get_tree().process_frame
 	assert_float(on_its_way).is_between(CORNER.x - _card.size.x, screen_edge)
 	for _frame: int in MAX_FRAMES:
 		if is_equal_approx(_card.get_global_rect().end.x, CORNER.x):
@@ -145,9 +157,6 @@ func test_with_time_the_card_slides_in_from_the_right_edge_of_the_screen() -> vo
 
 
 func test_with_less_motion_the_card_comes_at_once_and_its_pictures_stand_still() -> void:
-	_config.guide_reveal_time = REVEAL_TIME
-	_guide.reduces_motion = true
-
 	_screen.tap(0, CORNER + ON_THE_BUTTON)
 
 	assert_bool(_card.visible).is_true()
@@ -155,105 +164,28 @@ func test_with_less_motion_the_card_comes_at_once_and_its_pictures_stand_still()
 	assert_bool(_guide.is_processing()).is_false()
 
 
-func test_closed_the_screen_is_copied_around_the_button_only() -> void:
-	var button_glass: Control = _guide.get_node("%ButtonGlass")
-
-	_assert_copies(button_glass.get_global_rect())
-
-
-func test_open_the_screen_is_copied_around_the_cards_way_in_too() -> void:
-	var button_glass: Control = _guide.get_node("%ButtonGlass")
-	var screen_edge: float = get_viewport().get_visible_rect().size.x
-
+func test_asked_for_less_motion_while_open_its_pictures_stop() -> void:
+	_root.settings.reduces_motion = false
 	_screen.tap(0, CORNER + ON_THE_BUTTON)
+	await _wait_for_the_card()
 
-	var way_in: Rect2 = _card.get_global_rect()
-	way_in.end.x = screen_edge
-	_assert_copies(button_glass.get_global_rect().merge(way_in))
+	_root.settings.reduces_motion = true
 
-
-func test_at_rest_the_button_writes_in_the_quiet_ink_of_its_background() -> void:
-	var help: TextureRect = _guide.get_node("%Help")
-
-	_guide.use_ink_for(LIGHT_SKY)
-
-	assert_object(help.self_modulate).is_equal(
-		Color(_config.dark_ink, _config.guide_button_opacity)
-	)
-	assert_object(_rim()).is_equal(Color(_config.dark_ink, _config.rim_opacity))
+	assert_bool(_guide.is_processing()).is_false()
 
 
-func test_under_a_finger_the_mark_and_the_rim_are_solid() -> void:
-	var help: TextureRect = _guide.get_node("%Help")
-	_config.guide_light_time = 0.0
+func test_its_rows_are_drawn_in_the_theme_given_for_the_card() -> void:
+	var on_light: UiColourSchemeConfig = _root.ui_theme.on_light
+	var picture: ColorRect = _guide.get_node("%Rows").get_child(0).get_node("%Picture")
 
-	_screen.press(0, CORNER + ON_THE_BUTTON)
+	_guide.card_theme = _root.ui_theme.build_theme(_root.settings, on_light)
 
-	assert_object(help.self_modulate).is_equal(_config.light_ink)
-	assert_object(_rim()).is_equal(_config.light_ink)
-
-
-func test_the_finger_lifted_the_button_rests_again() -> void:
-	var help: TextureRect = _guide.get_node("%Help")
-	_config.guide_light_time = 0.0
-	_screen.press(0, CORNER + ON_THE_BUTTON)
-
-	_screen.release(0)
-
-	assert_object(help.self_modulate).is_equal(
-		Color(_config.light_ink, _config.guide_button_opacity)
-	)
+	assert_object(picture.color).is_equal(on_light.ink)
 
 
-func test_under_the_pointer_the_mark_and_the_rim_are_solid() -> void:
-	var help: TextureRect = _guide.get_node("%Help")
-	_config.guide_light_time = 0.0
-
-	_move_pointer_to(CORNER + ON_THE_BUTTON)
-
-	assert_object(help.self_modulate).is_equal(_config.light_ink)
-	assert_object(_rim()).is_equal(_config.light_ink)
-
-
-func test_the_pointer_gone_the_button_rests_again() -> void:
-	_config.guide_light_time = 0.0
-	_move_pointer_to(CORNER + ON_THE_BUTTON)
-
-	_move_pointer_to(CORNER + FAR)
-
-	assert_object(_rim()).is_equal(Color(_config.light_ink, _config.rim_opacity))
-
-
-func test_with_time_the_button_lights_up_little_by_little() -> void:
-	var help: TextureRect = _guide.get_node("%Help")
-	_config.guide_light_time = REVEAL_TIME
-
-	_screen.press(0, CORNER + ON_THE_BUTTON)
-
-	assert_float(help.self_modulate.a).is_equal(_config.guide_button_opacity)
+## Waits until the card shows, on its way in.
+func _wait_for_the_card() -> void:
 	for _frame: int in MAX_FRAMES:
-		if is_equal_approx(help.self_modulate.a, 1.0):
+		if _card.visible:
 			break
 		await get_tree().process_frame
-	assert_float(help.self_modulate.a).is_equal_approx(1.0, TOLERANCE.x)
-
-
-func _rim() -> Color:
-	var glass: ColorRect = _guide.get_node("%ButtonGlass")
-	return (glass.material as ShaderMaterial).get_shader_parameter(&"rim_color")
-
-
-func _move_pointer_to(at: Vector2) -> void:
-	var motion := InputEventMouseMotion.new()
-	motion.position = at
-	motion.global_position = at
-	get_viewport().push_input(motion, true)
-
-
-func _assert_copies(around: Rect2) -> void:
-	var behind: BackBufferCopy = _guide.get_node("%Behind")
-	var expected: Rect2 = (
-		get_viewport().get_final_transform() * around.grow(_config.get_blur_reach())
-	)
-	assert_vector(behind.rect.position).is_equal_approx(expected.position, TOLERANCE)
-	assert_vector(behind.rect.size).is_equal_approx(expected.size, TOLERANCE)

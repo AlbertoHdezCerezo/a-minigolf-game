@@ -23,7 +23,7 @@ func before_test() -> void:
 
 
 func test_the_button_is_in_the_top_right_corner_of_the_safe_area() -> void:
-	var button: Control = _guide.get_node("%Button")
+	var button: Control = _guide.get_node("%Help")
 	var pill: Control = _hud.get_node("%Pill")
 
 	_hud.place_in(WITH_INSETS)
@@ -36,7 +36,7 @@ func test_the_button_is_in_the_top_right_corner_of_the_safe_area() -> void:
 
 
 func test_the_button_is_as_tall_as_the_pill() -> void:
-	var button: Control = _guide.get_node("%Button")
+	var button: Control = _guide.get_node("%Help")
 	var pill: Control = _hud.get_node("%Pill")
 	# The pill's containers give it its size on the next frame.
 	await get_tree().process_frame
@@ -49,16 +49,26 @@ func test_the_guide_reads_the_config_of_the_hud() -> void:
 
 
 func test_the_button_writes_in_the_ink_of_the_hud() -> void:
-	var help: TextureRect = _guide.get_node("%Help")
+	var icon: TextureRect = _guide.get_node("%Help").get_node("%Icon")
 
 	_hud.use_ink_for(LIGHT_SKY)
 
-	assert_object(help.self_modulate).is_equal(
-		Color(_config.dark_ink, _config.guide_button_opacity)
-	)
+	assert_object(icon.self_modulate).is_equal(_hud.ui_theme.on_light.ink_quiet)
 
 
-func test_the_guide_asks_for_less_motion_when_the_hud_does() -> void:
-	_hud.reduces_motion = true
+func test_the_rows_of_the_card_keep_the_light_ink_over_a_light_sky() -> void:
+	var picture: ColorRect = _guide.get_node("%Rows").get_child(0).get_node("%Picture")
 
-	assert_bool(_guide.reduces_motion).is_true()
+	_hud.use_ink_for(LIGHT_SKY)
+
+	assert_object(picture.color).is_equal(_hud.ui_theme.on_dark.ink)
+
+
+func test_the_guide_asks_for_less_motion_when_the_player_does() -> void:
+	_hud.settings.reduces_motion = false
+	var with_time: float = UiThemeConfig.duration_in(_guide, UiThemeConfig.MOTION_NORMAL)
+
+	_hud.settings.reduces_motion = true
+
+	assert_float(with_time).is_greater(0.0)
+	assert_float(UiThemeConfig.duration_in(_guide, UiThemeConfig.MOTION_NORMAL)).is_equal(0.0)

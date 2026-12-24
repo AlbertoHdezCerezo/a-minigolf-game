@@ -3,7 +3,7 @@
 // blur reads the screen from a smaller copy of it, a few times around each pixel, which is
 // cheap enough for the Compatibility renderer. It is measured in its own pixels, so it looks
 // the same on a dense screen. A UiPanel with this as its material tells it its size, corners,
-// tint, rim and opacity; the level game HUD and its gesture guide still set them by hand
+// tint, rim and opacity; the pill and the zoom of the level game HUD still set them by hand
 // (ARC-21, HUD-01, HUD-02, HUD-03, PLAT-06).
 shader_type canvas_item;
 

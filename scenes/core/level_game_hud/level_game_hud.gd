@@ -1,14 +1,16 @@
 class_name LevelGameHud
-extends Control
-## The HUD of a level being played: a small glass pill in the top left corner, inside the
-## safe area, with the shots taken and the time of the hole. It shows what it is told and
+extends UiRoot
+## The HUD of a level being played, and the root of its UI: what is under it is drawn with
+## the UI theme, over the sky of the level, and with the player's settings, which it makes at
+## their defaults when it is given none. It has a small glass pill in the top left corner,
+## inside the safe area, with the shots taken and the time of the hole. It shows what it is told and
 ## takes no input, but for its help button. While the view is zoomed in, the zoom shows right
 ## of the pill, on a small glass of its own, after an icon. The help button, in the top right
 ## corner, opens the gesture guide: its draggable needs a router from whoever wires the HUD.
 ## Its ink follows the background it is over, so it reads on a dark sky and on a light one.
 ## The pill's digits change at once, without sliding, and the zoom comes and goes without
 ## fading, when the player's device asks for less motion.
-## FLOW-05, HUD-01, HUD-02, HUD-03, PLAT-07, ART-01.
+## FLOW-05, HUD-01, HUD-02, HUD-03, PLAT-07, PLAT-11, ART-01, ARC-19, ARC-20.
 
 const HOLED_ICON: Texture2D = preload("res://scenes/core/level_game_hud/icons/holed.svg")
 const SECONDS_PER_MINUTE: int = 60
@@ -30,17 +32,6 @@ const REDUCE_MOTION: int = 1
 ## The look of the HUD.
 @export var config: LevelGameHudConfig
 
-## Whether digits change at once, without sliding, and the zoom comes and goes without
-## fading, and the gesture guide comes at once with its pictures still. Set from the device's
-## own setting when the HUD enters the game.
-var reduces_motion: bool = false:
-	set(value):
-		reduces_motion = value
-		if is_node_ready():
-			_guide.reduces_motion = value
-
-## The colour the HUD is over, to pick its ink: unset, the darkest one.
-var _background: Color
 var _shots: int = 0
 var _is_holed: bool = false
 var _is_zoom_shown: bool = false
@@ -72,8 +63,12 @@ static func format_time(seconds: int) -> String:
 
 
 func _ready() -> void:
-	reduces_motion = DisplayServer.accessibility_should_reduce_animation() == REDUCE_MOTION
-	_guide.reduces_motion = reduces_motion
+	if settings == null:
+		# Until the game has a settings screen, each HUD makes its own. Given them, it
+		# builds its theme.
+		settings = _make_settings()
+	else:
+		super()
 	_guide.config = config
 	config.changed.connect(_apply_config)
 	get_viewport().size_changed.connect(_place_on_screen)
@@ -90,16 +85,26 @@ func _ready() -> void:
 	_on_glass_resized()
 
 
+func _build() -> void:
+	super()
+	if ui_theme == null or ui_theme.card == null or theme == null:
+		return
+	# A card with its own colours is the same over every sky, so its rows take the inks
+	# for its colour, not for the sky.
+	var card: UiSurfaceConfig = ui_theme.card
+	_guide.card_theme = _theme_over(card.own_background) if card.has_own_colours else theme
+
+
 ## Shows [param shots] as the shots taken. With none taken, the time is shown waiting.
 func show_shots(shots: int) -> void:
 	_shots = shots
-	_shots_text.show_text(str(shots), not reduces_motion)
+	_shots_text.show_text(str(shots), not settings.reduces_motion)
 	_apply_ink()
 
 
 ## Shows [param seconds] as the time of the hole.
 func show_time(seconds: int) -> void:
-	_time_text.show_text(format_time(seconds), not reduces_motion)
+	_time_text.show_text(format_time(seconds), not settings.reduces_motion)
 
 
 ## Shows the hole as holed, with a mark in place of the shot icon, or as still in play.
@@ -124,8 +129,8 @@ func show_zoom(zoom: float) -> void:
 
 
 ## Picks the ink that reads over [param background]: light on a dark one, dark on a light one.
-func use_ink_for(background: Color) -> void:
-	_background = background
+func use_ink_for(new_background: Color) -> void:
+	background = new_background
 	_apply_ink()
 
 
@@ -158,7 +163,11 @@ func _fade_zoom() -> void:
 	if _zoom_fade:
 		_zoom_fade.kill()
 	var presence: float = 1.0 if _is_zoom_shown else 0.0
-	if config.zoom_fade_time <= 0.0 or reduces_motion or is_equal_approx(presence, _zoom_presence):
+	if (
+		config.zoom_fade_time <= 0.0
+		or settings.reduces_motion
+		or is_equal_approx(presence, _zoom_presence)
+	):
 		_show_zoom_at(presence)
 		return
 	_zoom_fade = create_tween()
@@ -173,6 +182,15 @@ func _show_zoom_at(presence: float) -> void:
 	_readout.modulate.a = presence
 	# The glass draws what is behind it, whatever its node is tinted with.
 	(_zoom_glass.material as ShaderMaterial).set_shader_parameter(GLASS_OPACITY, presence)
+
+
+## Returns the default settings, with less motion when the device asks for it: digits then
+## change at once, the zoom comes and goes without fading, and the gesture guide comes at
+## once with its pictures still.
+func _make_settings() -> UiSettings:
+	var made := UiSettings.new()
+	made.reduces_motion = DisplayServer.accessibility_should_reduce_animation() == REDUCE_MOTION
+	return made
 
 
 func _place_on_screen() -> void:
@@ -192,17 +210,16 @@ func _apply_config() -> void:
 
 
 func _apply_ink() -> void:
-	var ink: Color = config.ink_on(_background)
+	var ink: Color = config.ink_on(background)
 	for glass: ShaderMaterial in [_glass.material, _zoom_glass.material]:
-		glass.set_shader_parameter(GLASS_TINT, config.tint_on(_background))
+		glass.set_shader_parameter(GLASS_TINT, config.tint_on(background))
 		glass.set_shader_parameter(GLASS_RIM_COLOR, Color(ink, config.rim_opacity))
-	_shot_icon.modulate = config.accent_on(_background) if _is_holed else ink
+	_shot_icon.modulate = config.accent_on(background) if _is_holed else ink
 	_shots_text.modulate = ink
 	_divider.color = Color(ink, config.divider_opacity)
 	_clock_icon.modulate = Color(ink, config.clock_opacity)
 	_time_text.modulate = Color(ink, config.waiting_time_opacity if _shots == 0 else 1.0)
 	_zoom_row.modulate = Color(ink, config.zoom_opacity)
-	_guide.use_ink_for(_background)
 
 
 func _on_glass_resized() -> void:
