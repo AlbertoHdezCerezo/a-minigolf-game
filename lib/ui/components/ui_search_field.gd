@@ -13,7 +13,7 @@ func _ready() -> void:
 	_clear.pressed.connect(_on_clear_pressed)
 
 
-func _cancel() -> void:
+func give_up() -> void:
 	if text.is_empty():
 		super()
 	else:
