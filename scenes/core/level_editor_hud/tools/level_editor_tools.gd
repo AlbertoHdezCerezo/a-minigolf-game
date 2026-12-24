@@ -70,8 +70,9 @@ func _show_picked() -> void:
 	_place_options.call_deferred()
 
 
-## Puts the options at the height of the picked tool's button, as wide as they need and
-## no taller than they are: their place gives them width, never height.
+## Puts the options at the height of the picked tool's button, or as low as the tools go
+## when they are taller than that leaves, as wide as they need and no taller than they
+## are: their place gives them width, never height.
 func _place_options() -> void:
 	var wanted: Vector2 = _options.get_combined_minimum_size()
 	_option_place.custom_minimum_size.x = wanted.x
@@ -81,6 +82,8 @@ func _place_options() -> void:
 		return
 	var button: Control = _choice.get_button(picked_index)
 	var drop: float = button.global_position.y - _option_place.global_position.y
+	# Options too tall to hang from a low tool end with the tools, not under them.
+	drop = minf(drop, _option_place.size.y - wanted.y)
 	_options.position = Vector2(0.0, maxf(drop, 0.0))
 
 

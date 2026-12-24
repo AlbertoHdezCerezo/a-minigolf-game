@@ -7,16 +7,26 @@ extends Control
 
 const CHOICE: PackedScene = preload("res://lib/ui/components/ui_choice.tscn")
 const ICONS: String = "res://scenes/core/level_editor_hud/icons/"
-const TOOLS: PackedStringArray = ["tool_tile", "tool_area", "tool_ramp", "tool_move"]
-const TOOL_HINTS: PackedStringArray = ["Tiles", "Areas", "Ramps", "Move"]
-const TOOL_KEYS: PackedStringArray = ["1", "2", "3", "4"]
+const OPTIONS: String = "res://scenes/core/level_editor_hud/tool_options/"
+const TOOLS: PackedStringArray = ["tool_tile", "tool_area", "tool_ramp", "tool_move", "tool_ground"]
+const TOOL_HINTS: PackedStringArray = ["Tiles", "Areas", "Ramps", "Move", "Ground"]
+const TOOL_KEYS: PackedStringArray = ["1", "2", "3", "4", "5"]
+## The options of each tool but the first, whose picker is yet to come.
+const TOOL_OPTIONS: Array[PackedScene] = [
+	null,
+	preload(OPTIONS + "level_editor_area_options.tscn"),
+	preload(OPTIONS + "level_editor_ramp_options.tscn"),
+	preload(OPTIONS + "level_editor_move_options.tscn"),
+	preload(OPTIONS + "level_editor_ground_options.tscn"),
+]
+const RAMP_HINT: String = "Drag over the tiles the ramp starts from"
 ## The top and the bottom of the sky of each biome of the scene.
 const SKIES: Array[Array] = [
 	[Color(0.45, 0.72, 0.85), Color(0.85, 0.93, 0.7)],
 	[Color(0.95, 0.6, 0.35), Color(0.98, 0.85, 0.6)],
 	[Color(0.11, 0.13, 0.22), Color(0.2, 0.23, 0.36)],
 ]
-const TOOL_OPTIONS: PackedStringArray = ["Draw", "Erase", "Walls"]
+const TILE_OPTIONS: PackedStringArray = ["Draw", "Erase"]
 
 ## The layers shown, from the top: their heights, their names, which are hidden and
 ## which is picked.
@@ -24,6 +34,8 @@ var _heights: Array[int] = [2, 1, 0]
 var _names: Array[String] = ["", "", ""]
 var _shut: Array[bool] = [true, false, false]
 var _picked: int = 1
+## The options of each tool, of which the picked tool's show.
+var _options: Array[Control] = []
 
 ## How the window stretched its picture before the scene, to put back after it.
 var _mode_before: Window.ContentScaleMode
@@ -63,11 +75,36 @@ func _ready() -> void:
 	tools.icons = icons
 	tools.hints = TOOL_HINTS
 	tools.keys = TOOL_KEYS
-	var options: UiChoice = CHOICE.instantiate()
-	options.options = TOOL_OPTIONS
-	options.is_joined = false
-	options.is_vertical = true
-	tools.get_options().add_child(options)
+	_add_options(tools)
+	tools.picked.connect(_show_options)
+	_show_options(tools.picked_index)
+
+
+## Makes the options of every tool, beside the tools.
+func _add_options(tools: LevelEditorTools) -> void:
+	for scene: PackedScene in TOOL_OPTIONS:
+		var options: Control
+		if scene == null:
+			var choice: UiChoice = CHOICE.instantiate()
+			choice.options = TILE_OPTIONS
+			choice.is_joined = false
+			choice.is_vertical = true
+			options = choice
+		else:
+			options = scene.instantiate()
+		tools.get_options().add_child(options)
+		_options.append(options)
+		var ramp: LevelEditorRampOptions = options as LevelEditorRampOptions
+		var move: LevelEditorMoveOptions = options as LevelEditorMoveOptions
+		if ramp != null:
+			ramp.step_hint = RAMP_HINT
+		if move != null:
+			move.outside_count = 3
+
+
+func _show_options(tool_index: int) -> void:
+	for index: int in _options.size():
+		_options[index].visible = index == tool_index
 
 
 func _connect_layers() -> void:

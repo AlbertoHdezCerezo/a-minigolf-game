@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/level_editor_hud/tool_options/level_editor_move_options.gd" id="script"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_button.tscn" id="button"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_chip.tscn" id="chip"]
+
+[node name="LevelEditorMoveOptions" type="VBoxContainer"]
+mouse_filter = 2
+theme_override_constants/separation = 10
+script = ExtResource("script")
+
+[node name="Centre" parent="." instance=ExtResource("button")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 8
+hint = "Put the level in the middle of the frame"
+hint_key = "C"
+text = "Centre"
+
+[node name="Outside" parent="." instance=ExtResource("chip")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 8
+tone = 2
