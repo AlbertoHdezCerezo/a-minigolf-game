@@ -4,7 +4,8 @@ extends MarginContainer
 ## main ink grows over the underline from its middle, and draws back without it. Enter
 ## keeps what was typed and lets go of the focus; Esc puts the text back; losing the
 ## focus keeps it, so what is being typed is never lost. A press on it gives it the
-## focus, and a press anywhere else takes it away, with nothing to wire. Text given from
+## focus, and a press anywhere else takes it away, with nothing to wire, but for a press
+## on a control that goes with it, as a button that keeps or gives up. Text given from
 ## code is shown and says nothing. While it is typed in, the screen's shortcuts are its
 ## owner's to turn off: it asks [method is_typing]. ARC-21, ARC-11, PLAT-11.
 
@@ -57,6 +58,9 @@ var _focusing: Tween
 ## What the line is drawn in: nothing.
 var _no_box := StyleBoxEmpty.new()
 
+## The controls that go with it: a press on one leaves it the focus.
+var _companions: Array[Control] = []
+
 @onready var _line: LineEdit = %Line
 
 
@@ -80,8 +84,12 @@ func _input(event: InputEvent) -> void:
 	var touch: InputEventScreenTouch = event as InputEventScreenTouch
 	if touch == null or not touch.pressed or not _line.has_focus():
 		return
-	if not _is_over(touch.position):
-		_line.release_focus()
+	if _is_over(touch.position):
+		return
+	for companion: Control in _companions:
+		if companion.is_visible_in_tree() and _is_on(companion, touch.position):
+			return
+	_line.release_focus()
 
 
 func _notification(what: int) -> void:
@@ -126,10 +134,33 @@ func start_typing() -> void:
 	_line.select_all()
 
 
+## Has [param control] go with it, as a button that keeps what is typed or gives it up:
+## a press on it leaves the line its focus.
+func add_companion(control: Control) -> void:
+	_companions.append(control)
+
+
+## Keeps what is typed, as Enter does.
+func keep() -> void:
+	_on_line_text_submitted(_line.text)
+
+
+## Puts the text back as it was and says so, as Esc does.
+func give_up() -> void:
+	text = _text_before
+	_is_settled = true
+	_line.release_focus()
+	cancelled.emit()
+
+
 ## Whether [param screen_position] is on it.
 func _is_over(screen_position: Vector2) -> bool:
-	var at: Vector2 = get_global_transform_with_canvas().affine_inverse() * screen_position
-	return Rect2(Vector2.ZERO, size).has_point(at)
+	return _is_on(self, screen_position)
+
+
+func _is_on(control: Control, screen_position: Vector2) -> bool:
+	var to_control: Transform2D = control.get_global_transform_with_canvas().affine_inverse()
+	return Rect2(Vector2.ZERO, control.size).has_point(to_control * screen_position)
 
 
 ## Grows the line of the focus, or draws it back, in the time of the theme.
@@ -148,14 +179,6 @@ func _show_focus(is_focused: bool) -> void:
 func _set_focus(shown: float) -> void:
 	_focus = shown
 	queue_redraw()
-
-
-## Esc was pressed: puts the text back and says so.
-func _cancel() -> void:
-	text = _text_before
-	_is_settled = true
-	_line.release_focus()
-	cancelled.emit()
 
 
 func _show() -> void:
@@ -210,7 +233,7 @@ func _on_line_focus_exited() -> void:
 func _on_line_gui_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"ui_cancel"):
 		_line.accept_event()
-		_cancel()
+		give_up()
 
 
 ## A finger that went down on it lifted: on it still, it is typed in, as after a click.
