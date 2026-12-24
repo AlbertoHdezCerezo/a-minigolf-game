@@ -123,3 +123,17 @@ func test_the_top_row_dragged_up_stays_and_says_nothing() -> void:
 	row.drag_ended.emit(true)
 
 	assert_array(_said).is_empty()
+
+
+func test_under_the_pointer_a_row_fills_and_what_is_on_it_turns_to_the_inverse() -> void:
+	var inverse: Color = UiThemeConfig.ink_in(_part, UiThemeConfig.INK_INVERSE)
+	var motion := InputEventMouseMotion.new()
+	motion.position = _part.get_row(1).get_global_rect().get_center()
+	motion.global_position = motion.position
+
+	get_viewport().push_input(motion, true)
+
+	assert_float(_part.get_row(1).get_fill()).is_equal(1.0)
+	assert_bool(_part.get_tile(1).self_modulate.is_equal_approx(inverse)).is_true()
+	assert_float(_part.get_eye(1).on_ink).is_equal(1.0)
+	assert_float(_part.get_eye(0).on_ink).is_equal(0.0)

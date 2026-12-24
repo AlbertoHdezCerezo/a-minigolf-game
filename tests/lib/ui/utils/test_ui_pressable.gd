@@ -161,3 +161,22 @@ func test_it_is_pressed_with_nothing_wired() -> void:
 	_stage.screen.tap(0, alone.get_global_rect().get_center())
 
 	assert_int(presses.size()).is_equal(1)
+
+
+func test_told_to_fill_under_the_pointer_it_fills_with_the_ink() -> void:
+	_button.hover_fill = 1.0
+
+	_stage.point_at(_stage.centre_of(_button))
+
+	assert_float(_button.get_fill()).is_equal(1.0)
+	assert_bool(_stage.background_of(_button).is_equal_approx(_stage.scheme.ink)).is_true()
+	var inverse: Color = UiThemeConfig.ink_in(_button, UiThemeConfig.INK_INVERSE)
+	assert_bool(_button.get_content_color().is_equal_approx(inverse)).is_true()
+
+
+func test_on_something_filled_with_the_ink_it_is_drawn_in_the_inverse() -> void:
+	var inverse: Color = UiThemeConfig.ink_in(_button, UiThemeConfig.INK_INVERSE)
+
+	_button.on_ink = 1.0
+
+	assert_bool(_button.get_content_color().is_equal_approx(inverse)).is_true()
