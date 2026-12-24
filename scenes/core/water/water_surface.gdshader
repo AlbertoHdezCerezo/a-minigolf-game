@@ -1,6 +1,7 @@
 // The surface of the water, drawn over its bed and the reflection lying on it: it shows
 // what is behind it through a thin coat of the water's colour, bends it, and adds the band
-// along the shore, which laps, and the rings of a splash.
+// along the shore, which laps, and the rings of a splash. What fell in is seen through it
+// for a moment, sinking out of sight.
 //
 // A splash also lifts the surface itself: a swell that bobs where the thing fell in and a
 // low wave under each ring, lit on the side that faces the biome's light. Both die away
@@ -95,9 +96,20 @@ uniform float wave_shade : hint_range(0.0, 1.0) = 0.5;
 uniform float heading_reach : hint_range(0.0, 0.9) = 0.45;
 uniform float heading_height : hint_range(0.0, 1.0) = 0.6;
 
+// What sank: how long it stays in sight, how far it drifts the way it was moving (in
+// tiles) and how much of its size is left when it is gone.
+uniform float sink_time = 0.7;
+uniform float sink_drift = 0.3;
+uniform float sink_shrink : hint_range(0.0, 1.0) = 0.55;
+
 // The splash: where it is (x, z of the hole), how old, in seconds (no splash under 0), and
 // how strong: 1 is the splash the numbers above describe.
 instance uniform vec4 splash = vec4(0.0, 0.0, -1.0, 1.0);
+
+// What sank at the splash, seen through the water as it goes down: its colour and its
+// radius, in metres (0 for nothing).
+instance uniform vec4 sunk_color : source_color = vec4(1.0);
+instance uniform float sunk_radius = 0.0;
 
 // The way the thing that fell in was moving over the water (x, z of the hole): no length
 // for a thing that fell straight down, 1 for the most a splash leans.
@@ -260,6 +272,16 @@ void fragment() {
 	float band = (1.0 - smoothstep(solid - edge, width + edge, shore)) * foam_opacity;
 	color = mix(color, water_foam_color.rgb, band);
 	vec3 result = mix(behind, color, max(cover, band));
+	// What sank shows under the water, smaller and fainter as it goes down.
+	if (sunk_radius > 0.0 && splash.z >= 0.0 && splash.z < sink_time) {
+		float gone = splash.z / sink_time;
+		float size = sunk_radius / tile_size * mix(1.0, sink_shrink, gone);
+		float away = length(from_splash - splash_heading * sink_drift * gone);
+		float soft = fwidth(away);
+		float disc = 1.0 - smoothstep(size - soft, size + soft, away);
+		float left = (1.0 - gone) * (1.0 - gone);
+		result = mix(result, mix(sunk_color.rgb, color, gone), disc * left);
+	}
 	// A wave is lit where it climbs away from the light, and dark on its other side.
 	float towards_light = swell(from_splash + ambient_light_direction * SLOPE_STEP);
 	float lit = (here - towards_light) / SLOPE_STEP * calm * wave_shade;

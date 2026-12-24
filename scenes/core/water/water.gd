@@ -21,6 +21,8 @@ const _SPLASH_HEADING: StringName = &"splash_heading"
 const _RING_DELAY: StringName = &"ring_delay"
 const _RING_LIFE: StringName = &"ring_life"
 const _MOVED: StringName = &"moved"
+const _SUNK_COLOR: StringName = &"sunk_color"
+const _SUNK_RADIUS: StringName = &"sunk_radius"
 ## The rings of a splash, as many as the surface's shader draws.
 const _RINGS: int = 3
 ## Far enough for a reflection never to be left out as off screen: turned over, its mesh
@@ -120,8 +122,27 @@ func splash_heading(velocity: Vector3) -> Vector2:
 
 ## Splashes at [param place] of the world, as strongly as [param strength] says and
 ## leaning as [param heading] says (see [method splash_heading]): rings and a swell on the
-## surface.
+## surface. Nothing is seen sinking there: see [method sink_at].
 func splash_at(place: Vector3, strength: float = 1.0, heading: Vector2 = Vector2.ZERO) -> void:
+	_surface.set_instance_shader_parameter(_SUNK_RADIUS, 0.0)
+	_splash(place, strength, heading)
+
+
+## Splashes at [param place] of the world as [method splash_at] does, and shows a round
+## thing of [param radius] and [param color] sinking there, out of sight.
+func sink_at(
+	place: Vector3,
+	radius: float,
+	color: Color,
+	strength: float = 1.0,
+	heading: Vector2 = Vector2.ZERO
+) -> void:
+	_surface.set_instance_shader_parameter(_SUNK_RADIUS, radius)
+	_surface.set_instance_shader_parameter(_SUNK_COLOR, color)
+	_splash(place, strength, heading)
+
+
+func _splash(place: Vector3, strength: float, heading: Vector2) -> void:
 	var local: Vector3 = to_local(place)
 	_splash_place = Vector2(local.x, local.z)
 	_splash_strength = strength
@@ -209,5 +230,11 @@ func _on_sensor_body_entered(body: Node3D) -> void:
 	# How fast it goes says how strong the splash is; how it moves over the water, how the
 	# splash leans.
 	var velocity: Vector3 = ball.linear_velocity
-	splash_at(ball.global_position, splash_strength(velocity.length()), splash_heading(velocity))
+	sink_at(
+		ball.global_position,
+		ball.config.radius,
+		ball.config.color,
+		splash_strength(velocity.length()),
+		splash_heading(velocity)
+	)
 	ball_fell_in.emit(ball)

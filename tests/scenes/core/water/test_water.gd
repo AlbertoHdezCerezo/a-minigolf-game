@@ -93,6 +93,28 @@ func test_the_water_splashes_where_the_ball_fell_in() -> void:
 	assert_float(splash.z).is_greater_equal(0.0)
 
 
+func test_the_ball_that_fell_in_is_seen_sinking() -> void:
+	var ball: Ball = _drop_a_ball(Vector3(TILE * 0.5, 0.05, 0.02))
+	var surface: MeshInstance3D = _water.get_node("%Surface")
+
+	await _until_it_falls_in()
+
+	var radius: float = surface.get_instance_shader_parameter(&"sunk_radius")
+	var color: Color = surface.get_instance_shader_parameter(&"sunk_color")
+	assert_float(radius).is_equal_approx(ball.config.radius, TOLERANCE)
+	assert_bool(color.is_equal_approx(ball.config.color)).is_true()
+
+
+func test_a_splash_alone_shows_nothing_sinking() -> void:
+	var surface: MeshInstance3D = _water.get_node("%Surface")
+	_water.sink_at(Vector3.ZERO, 0.02, Color.RED)
+
+	_water.splash_at(Vector3.ZERO)
+
+	var radius: float = surface.get_instance_shader_parameter(&"sunk_radius")
+	assert_float(radius).is_equal(0.0)
+
+
 func test_a_splash_is_as_strong_as_the_thing_is_fast() -> void:
 	var full: float = _water.full_splash_speed
 
