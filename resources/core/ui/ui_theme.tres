@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="UiThemeConfig" format=3]
+
+[ext_resource type="Script" path="res://lib/ui/themes/ui_theme_config.gd" id="1_script"]
+[ext_resource type="Script" path="res://lib/ui/themes/ui_text_role_config.gd" id="2_role"]
+[ext_resource type="Resource" path="res://resources/core/ui/ui_scales.tres" id="3_scales"]
+[ext_resource type="Resource" path="res://resources/core/ui/ui_on_dark.tres" id="4_dark"]
+[ext_resource type="Resource" path="res://resources/core/ui/ui_on_light.tres" id="5_light"]
+[ext_resource type="Resource" path="res://resources/core/ui/ui_surface_panel.tres" id="6_panel"]
+[ext_resource type="Resource" path="res://resources/core/ui/ui_surface_card.tres" id="7_card"]
+
+[sub_resource type="Resource" id="Resource_title"]
+script = ExtResource("2_role")
+size = 3
+
+[sub_resource type="Resource" id="Resource_body"]
+script = ExtResource("2_role")
+
+[sub_resource type="Resource" id="Resource_numeric"]
+script = ExtResource("2_role")
+size = 2
+has_even_digits = true
+
+[sub_resource type="Resource" id="Resource_caption"]
+script = ExtResource("2_role")
+size = 0
+ink = 1
+
+[resource]
+script = ExtResource("1_script")
+scales = ExtResource("3_scales")
+title = SubResource("Resource_title")
+body = SubResource("Resource_body")
+numeric = SubResource("Resource_numeric")
+caption = SubResource("Resource_caption")
+on_dark = ExtResource("4_dark")
+on_light = ExtResource("5_light")
+panel = ExtResource("6_panel")
+card = ExtResource("7_card")

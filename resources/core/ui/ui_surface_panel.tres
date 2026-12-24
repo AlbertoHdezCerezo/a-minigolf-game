@@ -1,0 +1,6 @@
+[gd_resource type="Resource" script_class="UiSurfaceConfig" format=3]
+
+[ext_resource type="Script" path="res://lib/ui/themes/ui_surface_config.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
