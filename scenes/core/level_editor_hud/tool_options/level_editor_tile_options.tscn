@@ -1,0 +1,90 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/level_editor_hud/tool_options/level_editor_tile_options.gd" id="script"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_search_field.tscn" id="search"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_select.tscn" id="select"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_scroll_area.tscn" id="scroll"]
+[ext_resource type="Script" path="res://lib/ui/components/ui_grid_list.gd" id="grid"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_choice.tscn" id="choice"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_icon_button.tscn" id="icon_button"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_button.tscn" id="button"]
+[ext_resource type="Texture2D" path="res://scenes/core/level_editor_hud/icons/turn.svg" id="turn"]
+
+[node name="LevelEditorTileOptions" type="VBoxContainer"]
+mouse_filter = 2
+theme_override_constants/separation = 10
+script = ExtResource("script")
+
+[node name="Find" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Search" parent="Find" instance=ExtResource("search")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder = "Search tiles"
+
+[node name="Kinds" parent="Find" instance=ExtResource("select")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(112, 0)
+layout_mode = 2
+hint = "Kind of tile"
+
+[node name="Scroll" parent="." instance=ExtResource("scroll")]
+custom_minimum_size = Vector2(0, 232)
+layout_mode = 2
+
+[node name="Tiles" type="Container" parent="Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("grid")
+columns = 3
+cell_size = Vector2(72, 72)
+gap = 8
+empty_note = "No tiles match"
+
+[node name="How" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Mode" parent="How" instance=ExtResource("choice")]
+unique_name_in_owner = true
+layout_mode = 2
+options = PackedStringArray("Draw", "Erase")
+hints = PackedStringArray("Draw tiles", "Erase tiles (or hold Shift)")
+
+[node name="Gap" type="Control" parent="How"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Turn" parent="How" instance=ExtResource("icon_button")]
+unique_name_in_owner = true
+layout_mode = 2
+hint = "Turn the tile"
+hint_key = "R"
+icon = ExtResource("turn")
+
+[node name="Sides" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Walls" parent="Sides" instance=ExtResource("select")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+hint = "Walls the tile is placed with"
+
+[node name="Edges" parent="Sides" instance=ExtResource("button")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 10
+is_toggle = true
+hint = "Switch the wall of one edge with a press"
+hint_key = "E"
+text = "Edges"
