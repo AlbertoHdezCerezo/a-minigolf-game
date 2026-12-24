@@ -75,17 +75,31 @@ func test_the_water_splashes_where_the_ball_fell_in() -> void:
 	assert_float(splash.position.z).is_equal_approx(0.02, TOLERANCE)
 
 
-func test_a_splash_is_as_strong_as_the_fall_is_fast() -> void:
+func test_a_splash_is_as_strong_as_the_thing_is_fast() -> void:
 	var full: float = _water.full_splash_speed
 
-	assert_float(_water.splash_strength(-full)).is_equal_approx(1.0, TOLERANCE)
-	assert_float(_water.splash_strength(-full * 1.5)).is_equal_approx(1.5, TOLERANCE)
+	assert_float(_water.splash_strength(full)).is_equal_approx(1.0, TOLERANCE)
+	assert_float(_water.splash_strength(full * 1.5)).is_equal_approx(1.5, TOLERANCE)
 
 
 func test_a_splash_is_never_weaker_or_stronger_than_its_limits() -> void:
 	assert_float(_water.splash_strength(0.0)).is_equal_approx(_water.min_splash_strength, TOLERANCE)
-	assert_float(_water.splash_strength(-100.0)).is_equal_approx(
+	assert_float(_water.splash_strength(100.0)).is_equal_approx(
 		_water.max_splash_strength, TOLERANCE
+	)
+
+
+func test_a_splash_leans_the_way_the_thing_moves_over_the_water() -> void:
+	var full: float = _water.full_lean_speed
+
+	assert_vector(_water.splash_heading(Vector3(full * 0.5, -3.0, 0.0))).is_equal_approx(
+		Vector2(0.5, 0.0), Vector2.ONE * TOLERANCE
+	)
+	assert_vector(_water.splash_heading(Vector3(0.0, -3.0, full * 4.0))).is_equal_approx(
+		Vector2(0.0, 1.0), Vector2.ONE * TOLERANCE
+	)
+	assert_vector(_water.splash_heading(Vector3.DOWN)).is_equal_approx(
+		Vector2.ZERO, Vector2.ONE * TOLERANCE
 	)
 
 

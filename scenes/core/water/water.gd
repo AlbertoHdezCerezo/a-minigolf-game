@@ -17,6 +17,7 @@ const _CELLS: StringName = &"cells"
 const _CELLS_REGION: StringName = &"cells_region"
 const _TILE_SIZE: StringName = &"tile_size"
 const _SPLASH: StringName = &"splash"
+const _SPLASH_HEADING: StringName = &"splash_heading"
 const _RING_DELAY: StringName = &"ring_delay"
 const _RING_LIFE: StringName = &"ring_life"
 ## The rings of a splash, as many as the surface's shader draws.
@@ -27,13 +28,17 @@ const _REFLECTION_CULL_MARGIN: float = 16384.0
 ## The splash the surface shows when there is none.
 const _NO_SPLASH: Vector4 = Vector4(0.0, 0.0, -1.0, 1.0)
 
-## How fast something must fall into the water for a splash of strength 1. A splash is as
-## strong as the fall is fast, between the two strengths below.
-@export_range(0.1, 10.0, 0.01, "suffix:m/s") var full_splash_speed: float = 1.0
+## How fast something must go as it enters the water for a splash of strength 1. A splash
+## is as strong as the thing is fast, between the two strengths below.
+@export_range(0.1, 10.0, 0.01, "suffix:m/s") var full_splash_speed: float = 1.5
 ## The weakest splash: what slips into the water still stirs it.
 @export_range(0.0, 1.0, 0.01) var min_splash_strength: float = 0.35
-## The strongest splash, however fast the fall.
+## The strongest splash, however fast the thing.
 @export_range(1.0, 5.0, 0.01) var max_splash_strength: float = 2.2
+
+## How fast something must move over the water as it falls in for its splash to lean all
+## the way: slower, the splash leans in proportion.
+@export_range(0.1, 10.0, 0.01, "suffix:m/s") var full_lean_speed: float = 1.5
 
 ## The water's cells as one flat mesh, with what the surface's shader reads from each.
 var mesh: ArrayMesh
@@ -98,21 +103,31 @@ func height() -> float:
 	return mesh.get_aabb().position.y if mesh != null else 0.0
 
 
-## How strong the splash of something that falls in at [param fall_speed] is: 1 at
+## How strong the splash of something that enters the water at [param speed] is: 1 at
 ## [member full_splash_speed], and in proportion to the speed around it.
-func splash_strength(fall_speed: float) -> float:
-	return clampf(absf(fall_speed) / full_splash_speed, min_splash_strength, max_splash_strength)
+func splash_strength(speed: float) -> float:
+	return clampf(absf(speed) / full_splash_speed, min_splash_strength, max_splash_strength)
 
 
-## Splashes at [param place] of the world, as strongly as [param strength] says: rings
-## and a swell on the surface, a column and a few drops.
-func splash_at(place: Vector3, strength: float = 1.0) -> void:
+## How far the splash of something that moves at [param velocity] of the world leans, and
+## which way over the water (x, z): no length for a thing that falls straight down, 1 at
+## [member full_lean_speed] and faster.
+func splash_heading(velocity: Vector3) -> Vector2:
+	var local: Vector3 = global_basis.inverse() * velocity
+	return (Vector2(local.x, local.z) / full_lean_speed).limit_length(1.0)
+
+
+## Splashes at [param place] of the world, as strongly as [param strength] says and
+## leaning as [param heading] says (see [method splash_heading]): rings and a swell on the
+## surface, a column and a few drops.
+func splash_at(place: Vector3, strength: float = 1.0, heading: Vector2 = Vector2.ZERO) -> void:
 	var local: Vector3 = to_local(place)
 	_splash_place = Vector2(local.x, local.z)
 	_splash_strength = strength
 	_splash_age = 0.0
+	_surface.set_instance_shader_parameter(_SPLASH_HEADING, heading)
 	set_process(true)
-	_splash.play_at(Vector3(local.x, height(), local.z), strength)
+	_splash.play_at(Vector3(local.x, height(), local.z), strength, heading)
 
 
 ## The hole drawn again for the reflection: each of its meshes with the reflection's
@@ -144,6 +159,8 @@ func _on_sensor_body_entered(body: Node3D) -> void:
 	var ball: Ball = body as Ball
 	if ball == null:
 		return
-	# Only how fast it dives counts: a ball that skims in fast barely stirs the water.
-	splash_at(ball.global_position, splash_strength(ball.linear_velocity.y))
+	# How fast it goes says how strong the splash is; how it moves over the water, how the
+	# splash leans.
+	var velocity: Vector3 = ball.linear_velocity
+	splash_at(ball.global_position, splash_strength(velocity.length()), splash_heading(velocity))
 	ball_fell_in.emit(ball)
