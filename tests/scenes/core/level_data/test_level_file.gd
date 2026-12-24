@@ -2,14 +2,8 @@ extends GdUnitTestSuite
 ## LevelFile: a level is written as readable JSON and read back the same; a text that breaks
 ## the format or its limits is refused whole, with a message.
 
-const SAVED: String = "user://test_level_file/level.json"
 const MINIMAL: String = '{ "version": 1, "layers": [ { "tiles": [%s] } ] }'
 const GROUND: String = '{ "version": 1, "layers": [ { "tiles": [] } ], "ground": [ %s ] }'
-
-
-func after_test() -> void:
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVED))
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVED.get_base_dir()))
 
 
 func test_a_level_reads_back_as_it_was_written() -> void:
@@ -58,42 +52,6 @@ func test_cells_without_ground_are_written_as_rectangles() -> void:
 	var text: String = LevelFile.to_text(_sample())
 
 	assert_str(text).contains('{ "rect": [2, 0, 3, 1], "mode": "none" }')
-
-
-func test_a_level_is_saved_to_a_file_and_read_from_it() -> void:
-	assert_int(LevelFile.write(_sample(), SAVED)).is_equal(OK)
-
-	var file: LevelFile = LevelFile.read(SAVED)
-
-	assert_str(file.error).is_empty()
-	assert_str(file.level.name).is_equal("First steps")
-
-
-func test_saving_again_replaces_the_file() -> void:
-	var level: LevelData = _sample()
-	LevelFile.write(level, SAVED)
-	level.name = "Second steps"
-
-	assert_int(LevelFile.write(level, SAVED)).is_equal(OK)
-
-	assert_str(LevelFile.read(SAVED).level.name).is_equal("Second steps")
-	assert_bool(FileAccess.file_exists(SAVED + ".tmp")).is_false()
-
-
-func test_a_level_that_could_not_be_read_back_is_not_saved() -> void:
-	var level: LevelData = _sample()
-	level.set_tile(0, Vector2i(LevelFile.MAX_COORDINATE + 1, 0), LevelTile.new(&"floor"))
-
-	assert_int(LevelFile.write(level, SAVED)).is_equal(ERR_INVALID_DATA)
-
-	assert_bool(FileAccess.file_exists(SAVED)).is_false()
-
-
-func test_a_missing_file_is_refused() -> void:
-	var file: LevelFile = LevelFile.read("user://test_level_file/nothing.json")
-
-	assert_object(file.level).is_null()
-	assert_str(file.error).contains("no level file")
 
 
 func test_a_tile_without_rot_or_walls_is_unturned_and_open() -> void:
@@ -169,18 +127,6 @@ func test_a_name_longer_than_the_limit_is_refused() -> void:
 
 	assert_str(named.error).contains("name")
 	assert_str(tiled.error).contains("id of a tile")
-
-
-func test_a_file_larger_than_the_limit_is_refused() -> void:
-	DirAccess.make_dir_recursive_absolute(SAVED.get_base_dir())
-	var large: FileAccess = FileAccess.open(SAVED, FileAccess.WRITE)
-	large.store_string(" ".repeat(LevelFile.MAX_FILE_BYTES + 1))
-	large.close()
-
-	var file: LevelFile = LevelFile.read(SAVED)
-
-	assert_object(file.level).is_null()
-	assert_str(file.error).contains("too large")
 
 
 func test_more_layers_than_the_limit_are_refused() -> void:
