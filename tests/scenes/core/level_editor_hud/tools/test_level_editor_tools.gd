@@ -96,3 +96,18 @@ func test_its_heading_is_over_the_middle_of_the_tools() -> void:
 	)
 	assert_float(absf(off)).is_less_equal(0.5)
 	assert_float(choice.global_position.y - heading.get_global_rect().end.y).is_greater_equal(10.0)
+
+
+func test_options_too_tall_for_a_low_tool_end_with_the_tools() -> void:
+	var option := Control.new()
+	option.custom_minimum_size = Vector2(60.0, 80.0)
+	_part.get_options().add_child(option)
+	var choice: Control = _part.get_node("%Choice")
+
+	_part.picked_index = _part.icons.size() - 1
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	assert_float(option.get_global_rect().end.y).is_equal_approx(
+		choice.get_global_rect().end.y, 1.0
+	)

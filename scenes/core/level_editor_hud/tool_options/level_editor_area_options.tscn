@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/level_editor_hud/tool_options/level_editor_area_options.gd" id="script"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_choice.tscn" id="choice"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_button.tscn" id="button"]
+
+[node name="LevelEditorAreaOptions" type="VBoxContainer"]
+mouse_filter = 2
+theme_override_constants/separation = 10
+script = ExtResource("script")
+
+[node name="Mode" parent="." instance=ExtResource("choice")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 8
+options = PackedStringArray("Draw", "Erase")
+hints = PackedStringArray("Draw an area of floor", "Erase an area (or hold Shift)")
+is_joined = false
+is_vertical = true
+
+[node name="Walls" parent="." instance=ExtResource("button")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 8
+is_toggle = true
+is_on = true
+hint = "Put walls round an area drawn"
+hint_key = "W"
+text = "Walls"

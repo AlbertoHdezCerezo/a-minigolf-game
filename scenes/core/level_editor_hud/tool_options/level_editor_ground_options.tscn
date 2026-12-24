@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/level_editor_hud/tool_options/level_editor_ground_options.gd" id="script"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_choice.tscn" id="choice"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_slider.tscn" id="slider"]
+
+[node name="LevelEditorGroundOptions" type="VBoxContainer"]
+mouse_filter = 2
+theme_override_constants/separation = 10
+script = ExtResource("script")
+
+[node name="Kind" parent="." instance=ExtResource("choice")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 8
+options = PackedStringArray("No ground", "Solid")
+hints = PackedStringArray("Leave the ground out, as under a bridge", "Put the ground back (or hold Shift)")
+is_joined = false
+is_vertical = true
+
+[node name="DepthRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="DepthName" type="Label" parent="DepthRow"]
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "Depth"
+vertical_alignment = 1
+
+[node name="Depth" parent="DepthRow" instance=ExtResource("slider")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(70, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+step = 1.0
+
+[node name="DepthValue" type="Label" parent="DepthRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(14, 0)
+layout_mode = 2
+theme_type_variation = &"Numeric"
+horizontal_alignment = 2
+vertical_alignment = 1
