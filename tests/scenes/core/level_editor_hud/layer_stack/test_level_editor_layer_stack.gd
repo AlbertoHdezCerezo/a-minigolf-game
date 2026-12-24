@@ -180,3 +180,16 @@ func test_one_more_layer_comes_in_where_it_belongs_and_the_others_keep_their_row
 	assert_object(_part.get_row(3)).is_same(bottom)
 	assert_str(_part.get_row(0).title).is_equal("3")
 	assert_str(_part.get_row(4).title).is_equal("-1")
+
+
+func test_a_row_is_as_wide_as_a_long_name_needs() -> void:
+	var before: float = _part.get_row(0).size.x
+
+	_part.show_layers(
+		PackedInt32Array([2, 1, 0]), 1, [], PackedStringArray(["The highest roof", "", ""])
+	)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	assert_float(_part.get_row(0).size.x).is_greater(before)
+	assert_float(_part.get_row(1).size.x).is_equal(_part.get_row(0).size.x)

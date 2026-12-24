@@ -8,7 +8,8 @@ extends VBoxContainer
 ## ink, and all that is on it turns to the inverse. A press on a row picks its layer,
 ## and a drag puts it in another place. While a layer is named, a line takes the place
 ## of its name, with a tick that keeps it and a cross that gives it up. The last layer
-## cannot be removed. A layer that comes in among those shown opens up in its place. It
+## cannot be removed. A layer that comes in among those shown opens up in its place, and
+## one that goes closes up. A row is as wide as its name needs. It
 ## shows the layers it is told and asks for what the person does. While a row is dragged
 ## it moves the row itself, so the finger keeps it, and says where the layer went once
 ## the finger lifts; a drag that is called off puts the row back. ARC-21.
@@ -38,8 +39,9 @@ const PENCIL: Texture2D = preload("res://scenes/core/level_editor_hud/icons/penc
 const CROSS: Texture2D = preload("res://lib/ui/components/icons/close.svg")
 const CHECK: Texture2D = preload("res://lib/ui/components/icons/check.svg")
 const ICON: Script = preload("res://lib/ui/components/ui_icon.gd")
-## How large a layer's tile is drawn, and its grip.
-const TILE_SIZE: Vector2 = Vector2(48.0, 22.0)
+## How large a layer's tile is drawn, the size it is drawn at so it is not stretched,
+## and its grip.
+const TILE_SIZE: Vector2 = Vector2(48.0, 24.0)
 const GRIP_SIZE: Vector2 = Vector2(14.0, 14.0)
 ## How wide the line a layer is named in is, and how long its name can be.
 const FIELD_WIDTH: float = 96.0
@@ -95,16 +97,19 @@ func _notification(what: int) -> void:
 ## Shows a row for each of [param heights], from the top, with the one at [param picked]
 ## picked, those at [param hidden] with their eye shut, and the name of each from
 ## [param names], or its height where it has none. One more layer than it showed, among
-## the same ones, opens up where it comes in.
+## the same ones, opens up where it comes in, and one fewer closes up where it was.
 func show_layers(
 	heights: PackedInt32Array,
 	picked: int,
 	hidden: PackedInt32Array = PackedInt32Array(),
 	names: PackedStringArray = PackedStringArray()
 ) -> void:
-	var came_in: int = _find_new_layer(heights)
-	if came_in >= 0:
+	var came_in: int = _find_odd_one(heights, _heights())
+	var went: int = _find_odd_one(_heights(), heights)
+	if came_in >= 0 and not _layers.is_empty():
 		_open_up(_add_layer(came_in))
+	elif went >= 0:
+		_close_up(_layers[went])
 	while _layers.size() < heights.size():
 		_add_layer(_layers.size())
 	while _layers.size() > heights.size():
@@ -161,16 +166,23 @@ func get_slot(index: int) -> Control:
 	return _layers[index].slot
 
 
-## Returns where one more layer comes in among those shown, or -1 when [param heights]
-## is not the layers shown with one more.
-func _find_new_layer(heights: PackedInt32Array) -> int:
-	if _layers.is_empty() or heights.size() != _layers.size() + 1:
+func _heights() -> PackedInt32Array:
+	var heights: PackedInt32Array = []
+	for layer: Layer in _layers:
+		heights.append(layer.height)
+	return heights
+
+
+## Returns where [param longer] has one more than [param shorter], or -1 when it is not
+## the same heights with one more.
+func _find_odd_one(longer: PackedInt32Array, shorter: PackedInt32Array) -> int:
+	if longer.size() != shorter.size() + 1:
 		return -1
 	var at: int = 0
-	while at < _layers.size() and _layers[at].height == heights[at]:
+	while at < shorter.size() and shorter[at] == longer[at]:
 		at += 1
-	for index: int in range(at, _layers.size()):
-		if _layers[index].height != heights[index + 1]:
+	for index: int in range(at, shorter.size()):
+		if shorter[index] != longer[index + 1]:
 			return -1
 	return at
 
@@ -185,10 +197,13 @@ func _add_layer(at: int) -> Layer:
 	layer.row.is_draggable = true
 	layer.row.size_step = UiScalesConfig.ControlSize.SM
 	layer.row.hover_fill = 1.0
+	layer.row.fits_title = true
 	layer.slot.add_child(layer.row)
 	layer.row.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	_row_box.add_child(layer.slot)
-	_row_box.move_child(layer.slot, at)
+	if at < _layers.size():
+		# Not its place in the list: a row that is closing up is still among them.
+		_row_box.move_child(layer.slot, _layers[at].slot.get_index())
 	layer.tile = _make_picture(LAYER, TILE_SIZE)
 	layer.grip = _make_picture(GRIP, GRIP_SIZE)
 	layer.grip.set_script(ICON)
@@ -279,6 +294,24 @@ func _open_up(layer: Layer) -> void:
 	opening.tween_callback(_fit.bind(layer))
 
 
+## Takes [param layer] out of the layers and closes its row up to nothing, in the time
+## of the theme, before it goes. It takes no press on its way out.
+func _close_up(layer: Layer) -> void:
+	var time: float = UiThemeConfig.duration_in(self, UiThemeConfig.MOTION_NORMAL)
+	if time <= 0.0:
+		_remove_layer(layer)
+		return
+	_layers.erase(layer)
+	layer.row.is_disabled = true
+	for button: UiIconButton in [layer.pencil, layer.eye, layer.cross]:
+		button.is_disabled = true
+	var wanted: Vector2 = layer.slot.custom_minimum_size
+	var closing: Tween = layer.slot.create_tween()
+	closing.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	closing.tween_method(_show_open.bind(layer, wanted), 1.0, 0.0, time)
+	closing.tween_callback(layer.slot.queue_free)
+
+
 ## Shows the row of [param layer] [param open] of its way from shut, 0, to open, 1.
 func _show_open(open: float, layer: Layer, wanted: Vector2) -> void:
 	layer.slot.custom_minimum_size = Vector2(wanted.x, wanted.y * open)
@@ -337,9 +370,10 @@ func _move(layer: Layer, to: int) -> void:
 	to = clampi(to, 0, _layers.size() - 1)
 	if to == from:
 		return
+	var place: int = _layers[to].slot.get_index()
 	_layers.remove_at(from)
 	_layers.insert(to, layer)
-	_row_box.move_child(layer.slot, to)
+	_row_box.move_child(layer.slot, place)
 
 
 ## Draws the tile of the picked layer in the main ink and the others faint, and what is

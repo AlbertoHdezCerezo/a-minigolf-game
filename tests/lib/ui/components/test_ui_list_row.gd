@@ -142,3 +142,12 @@ func test_a_drag_called_off_says_it_is_not_kept() -> void:
 	_stage.screen.cancel(0)
 
 	assert_array(_ends).is_equal([false])
+
+
+func test_told_to_fit_its_name_it_is_as_wide_as_the_name_needs() -> void:
+	_row.title = "A name far too long for a row to hold"
+	var cut: float = _row.get_combined_minimum_size().x
+
+	_row.fits_title = true
+
+	assert_float(_row.get_combined_minimum_size().x).is_greater(cut)
