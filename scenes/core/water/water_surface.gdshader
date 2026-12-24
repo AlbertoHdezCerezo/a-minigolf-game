@@ -24,6 +24,7 @@ render_mode unshaded, depth_draw_never, shadows_disabled, fog_disabled;
 global uniform vec4 water_color : source_color;
 global uniform vec4 water_deep_color : source_color;
 global uniform vec4 water_foam_color : source_color;
+global uniform vec4 water_reflection_color : source_color;
 // Where the light comes from, flat on the ground.
 global uniform vec2 ambient_light_direction;
 
@@ -106,9 +107,8 @@ uniform float sink_shrink : hint_range(0.0, 1.0) = 0.55;
 // how strong: 1 is the splash the numbers above describe.
 instance uniform vec4 splash = vec4(0.0, 0.0, -1.0, 1.0);
 
-// What sank at the splash, seen through the water as it goes down: its colour and its
-// radius, in metres (0 for nothing).
-instance uniform vec4 sunk_color : source_color = vec4(1.0);
+// What sank at the splash, seen through the water as it goes down, in the colour of the
+// reflections: its radius, in metres (0 for nothing).
 instance uniform float sunk_radius = 0.0;
 
 // The way the thing that fell in was moving over the water (x, z of the hole): no length
@@ -280,7 +280,7 @@ void fragment() {
 		float soft = fwidth(away);
 		float disc = 1.0 - smoothstep(size - soft, size + soft, away);
 		float left = (1.0 - gone) * (1.0 - gone);
-		result = mix(result, mix(sunk_color.rgb, color, gone), disc * left);
+		result = mix(result, mix(water_reflection_color.rgb, color, gone), disc * left);
 	}
 	// A wave is lit where it climbs away from the light, and dark on its other side.
 	float towards_light = swell(from_splash + ambient_light_direction * SLOPE_STEP);

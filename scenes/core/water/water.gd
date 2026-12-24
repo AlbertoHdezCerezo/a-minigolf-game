@@ -21,7 +21,6 @@ const _SPLASH_HEADING: StringName = &"splash_heading"
 const _RING_DELAY: StringName = &"ring_delay"
 const _RING_LIFE: StringName = &"ring_life"
 const _MOVED: StringName = &"moved"
-const _SUNK_COLOR: StringName = &"sunk_color"
 const _SUNK_RADIUS: StringName = &"sunk_radius"
 ## The rings of a splash, as many as the surface's shader draws.
 const _RINGS: int = 3
@@ -129,16 +128,11 @@ func splash_at(place: Vector3, strength: float = 1.0, heading: Vector2 = Vector2
 
 
 ## Splashes at [param place] of the world as [method splash_at] does, and shows a round
-## thing of [param radius] and [param color] sinking there, out of sight.
+## thing of [param radius] sinking there, out of sight, in the colour of the reflections.
 func sink_at(
-	place: Vector3,
-	radius: float,
-	color: Color,
-	strength: float = 1.0,
-	heading: Vector2 = Vector2.ZERO
+	place: Vector3, radius: float, strength: float = 1.0, heading: Vector2 = Vector2.ZERO
 ) -> void:
 	_surface.set_instance_shader_parameter(_SUNK_RADIUS, radius)
-	_surface.set_instance_shader_parameter(_SUNK_COLOR, color)
 	_splash(place, strength, heading)
 
 
@@ -233,7 +227,6 @@ func _on_sensor_body_entered(body: Node3D) -> void:
 	sink_at(
 		ball.global_position,
 		ball.config.radius,
-		ball.config.color,
 		splash_strength(velocity.length()),
 		splash_heading(velocity)
 	)

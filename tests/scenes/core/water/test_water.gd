@@ -100,14 +100,12 @@ func test_the_ball_that_fell_in_is_seen_sinking() -> void:
 	await _until_it_falls_in()
 
 	var radius: float = surface.get_instance_shader_parameter(&"sunk_radius")
-	var color: Color = surface.get_instance_shader_parameter(&"sunk_color")
 	assert_float(radius).is_equal_approx(ball.config.radius, TOLERANCE)
-	assert_bool(color.is_equal_approx(ball.config.color)).is_true()
 
 
 func test_a_splash_alone_shows_nothing_sinking() -> void:
 	var surface: MeshInstance3D = _water.get_node("%Surface")
-	_water.sink_at(Vector3.ZERO, 0.02, Color.RED)
+	_water.sink_at(Vector3.ZERO, 0.02)
 
 	_water.splash_at(Vector3.ZERO)
 
