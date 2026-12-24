@@ -97,10 +97,12 @@ uniform float wave_shade : hint_range(0.0, 1.0) = 0.5;
 uniform float heading_reach : hint_range(0.0, 0.9) = 0.45;
 uniform float heading_height : hint_range(0.0, 1.0) = 0.6;
 
-// What sank: how long it stays in sight, how far it drifts the way it was moving (in
-// tiles) and how much of its size is left when it is gone.
+// What sank: how long it stays in sight and how much of its size is left when it is gone.
 uniform float sink_time = 0.7;
-uniform float sink_drift = 0.3;
+// How fast the water slows what dives in (the higher, the shorter its dive) and how fast
+// it then goes on sinking, in metres a second.
+uniform float sink_drag = 8.0;
+uniform float sink_speed = 0.06;
 uniform float sink_shrink : hint_range(0.0, 1.0) = 0.55;
 
 // The splash: where it is (x, z of the hole), how old, in seconds (no splash under 0), and
@@ -110,6 +112,8 @@ instance uniform vec4 splash = vec4(0.0, 0.0, -1.0, 1.0);
 // What sank at the splash, seen through the water as it goes down, in the colour of the
 // reflections: its radius, in metres (0 for nothing).
 instance uniform float sunk_radius = 0.0;
+// How it was moving as it went under, in metres a second: it dives on that way.
+instance uniform vec3 sunk_velocity = vec3(0.0);
 
 // The way the thing that fell in was moving over the water (x, z of the hole): no length
 // for a thing that fell straight down, 1 for the most a splash leans.
@@ -125,6 +129,8 @@ varying float far_shore;
 varying vec2 place;
 // How far a tile to the east and a tile to the south reach on the screen.
 varying vec2 east_on_screen;
+// The way the camera looks, in the water's own space.
+varying vec3 view_ray;
 varying vec2 south_on_screen;
 
 vec2 on_screen(mat4 to_clip, vec3 vertex) {
@@ -218,6 +224,7 @@ float swell(vec2 from_splash) {
 }
 
 void vertex() {
+	view_ray = normalize((inverse(MODELVIEW_MATRIX) * vec4(0.0, 0.0, -1.0, 0.0)).xyz);
 	cell = UV;
 	shores = UV2.x;
 	far_shore = UV2.y;
@@ -276,7 +283,12 @@ void fragment() {
 	if (sunk_radius > 0.0 && splash.z >= 0.0 && splash.z < sink_time) {
 		float gone = splash.z / sink_time;
 		float size = sunk_radius / tile_size * mix(1.0, sink_shrink, gone);
-		float away = length(from_splash - splash_heading * sink_drift * gone);
+		// It dives on the way it came, slowed by the water, and sinks. Seen from the
+		// camera, what is deeper lies nearer on the water.
+		float travelled = (1.0 - exp(-splash.z * sink_drag)) / sink_drag;
+		vec3 dived = sunk_velocity * travelled - vec3(0.0, sink_speed * splash.z, 0.0);
+		vec2 seen = dived.xz - view_ray.xz * (min(dived.y, 0.0) / min(view_ray.y, -0.05));
+		float away = length(from_splash - seen / tile_size);
 		float soft = fwidth(away);
 		float disc = 1.0 - smoothstep(size - soft, size + soft, away);
 		float left = (1.0 - gone) * (1.0 - gone);

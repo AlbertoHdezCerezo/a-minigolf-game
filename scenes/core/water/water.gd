@@ -22,6 +22,7 @@ const _RING_DELAY: StringName = &"ring_delay"
 const _RING_LIFE: StringName = &"ring_life"
 const _MOVED: StringName = &"moved"
 const _SUNK_RADIUS: StringName = &"sunk_radius"
+const _SUNK_VELOCITY: StringName = &"sunk_velocity"
 ## The rings of a splash, as many as the surface's shader draws.
 const _RINGS: int = 3
 ## Far enough for a reflection never to be left out as off screen: turned over, its mesh
@@ -127,13 +128,14 @@ func splash_at(place: Vector3, strength: float = 1.0, heading: Vector2 = Vector2
 	_splash(place, strength, heading)
 
 
-## Splashes at [param place] of the world as [method splash_at] does, and shows a round
-## thing of [param radius] sinking there, out of sight, in the colour of the reflections.
-func sink_at(
-	place: Vector3, radius: float, strength: float = 1.0, heading: Vector2 = Vector2.ZERO
-) -> void:
+## Shows a round thing of [param radius] that went under at [param place] of the world,
+## moving at [param velocity] of the world: it splashes as hard as it was fast, leaning
+## the way it moved, and is seen diving on that way, out of sight, in the colour of the
+## reflections.
+func sink_at(place: Vector3, radius: float, velocity: Vector3) -> void:
 	_surface.set_instance_shader_parameter(_SUNK_RADIUS, radius)
-	_splash(place, strength, heading)
+	_surface.set_instance_shader_parameter(_SUNK_VELOCITY, global_basis.inverse() * velocity)
+	_splash(place, splash_strength(velocity.length()), splash_heading(velocity))
 
 
 func _splash(place: Vector3, strength: float, heading: Vector2) -> void:
@@ -221,13 +223,5 @@ func _on_sensor_body_entered(body: Node3D) -> void:
 	var ball: Ball = body as Ball
 	if ball == null:
 		return
-	# How fast it goes says how strong the splash is; how it moves over the water, how the
-	# splash leans.
-	var velocity: Vector3 = ball.linear_velocity
-	sink_at(
-		ball.global_position,
-		ball.config.radius,
-		splash_strength(velocity.length()),
-		splash_heading(velocity)
-	)
+	sink_at(ball.global_position, ball.config.radius, ball.linear_velocity)
 	ball_fell_in.emit(ball)

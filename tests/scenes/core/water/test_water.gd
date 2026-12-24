@@ -103,9 +103,21 @@ func test_the_ball_that_fell_in_is_seen_sinking() -> void:
 	assert_float(radius).is_equal_approx(ball.config.radius, TOLERANCE)
 
 
+func test_what_sinks_dives_on_the_way_it_was_moving() -> void:
+	var surface: MeshInstance3D = _water.get_node("%Surface")
+	var velocity := Vector3(1.0, -2.0, 0.5)
+
+	_water.sink_at(Vector3.ZERO, 0.02, velocity)
+
+	var dives: Vector3 = surface.get_instance_shader_parameter(&"sunk_velocity")
+	var strength: float = _splash_on_the_surface().w
+	assert_vector(dives).is_equal_approx(velocity, Vector3.ONE * TOLERANCE)
+	assert_float(strength).is_equal_approx(_water.splash_strength(velocity.length()), TOLERANCE)
+
+
 func test_a_splash_alone_shows_nothing_sinking() -> void:
 	var surface: MeshInstance3D = _water.get_node("%Surface")
-	_water.sink_at(Vector3.ZERO, 0.02)
+	_water.sink_at(Vector3.ZERO, 0.02, Vector3.DOWN)
 
 	_water.splash_at(Vector3.ZERO)
 
