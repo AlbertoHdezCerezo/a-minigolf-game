@@ -4,9 +4,10 @@ extends VBoxContainer
 ## press from the level behind it: a line to search the tiles on, their kinds, and the
 ## tiles themselves as pictures to pick one from, each with a star that marks a favourite.
 ## Under the card, the keys that erase and turn the tile, shown where there is a keyboard:
-## it reads none of them. It lists the tiles it is given, each drawn live by a preview of
-## its own, and hides those the search and the kind leave out; it says what the person
-## picks and keeps it, the favourites too. ARC-21.
+## it reads none of them, and lights each while its owner says its key is held. It lists
+## the tiles it is given, each drawn live by a preview of its own, and hides those the
+## search and the kind leave out; it says what the person picks and keeps it, the
+## favourites too. ARC-21.
 
 ## The person picked the tile called [param id].
 signal tile_picked(id: StringName)
@@ -44,6 +45,16 @@ const KINDS: Dictionary[int, String] = {
 	set(value):
 		picked_tile = value
 		_show_picked()
+## Whether the key that erases is held, and the one that turns the tile: each lights its
+## key under the card.
+@export var is_erase_held: bool = false:
+	set(value):
+		is_erase_held = value
+		_show_keys()
+@export var is_turn_held: bool = false:
+	set(value):
+		is_turn_held = value
+		_show_keys()
 
 ## The kind whose tiles show, and the words searched for.
 var _kind: int = EVERY_KIND
@@ -58,6 +69,8 @@ var _previews: Array[LevelEditorTilePreview] = []
 @onready var _kinds: UiChoice = %Kinds
 @onready var _grid: UiGridList = %Tiles
 @onready var _shortcuts: Control = %Shortcuts
+@onready var _erase_key: UiKeyHint = %EraseKey
+@onready var _turn_key: UiKeyHint = %TurnKey
 
 
 func _ready() -> void:
@@ -69,6 +82,7 @@ func _ready() -> void:
 	_grid.picked.connect(_on_grid_picked)
 	_show_tiles()
 	_show_shortcuts()
+	_show_keys()
 
 
 func _notification(what: int) -> void:
@@ -140,6 +154,12 @@ func _show_picked() -> void:
 func _show_shortcuts() -> void:
 	if is_node_ready():
 		_shortcuts.visible = UiThemeConfig.has_keyboard_in(self)
+
+
+func _show_keys() -> void:
+	if is_node_ready():
+		_erase_key.is_lit = is_erase_held
+		_turn_key.is_lit = is_turn_held
 
 
 ## Returns where the tile called [param id] is among the tiles, or -1.

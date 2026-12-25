@@ -147,3 +147,19 @@ func test_with_no_keyboard_the_keys_are_not_shown() -> void:
 	_root.settings.has_keyboard = false
 
 	assert_bool(shortcuts.visible).is_false()
+
+
+func test_a_key_said_to_be_held_is_lit() -> void:
+	var erase: UiKeyHint = _part.get_node("%EraseKey")
+	var turn: UiKeyHint = _part.get_node("%TurnKey")
+
+	_part.is_erase_held = true
+
+	assert_bool(erase.is_lit).is_true()
+	assert_bool(turn.is_lit).is_false()
+
+	_part.is_erase_held = false
+	_part.is_turn_held = true
+
+	assert_bool(erase.is_lit).is_false()
+	assert_bool(turn.is_lit).is_true()

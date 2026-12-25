@@ -39,6 +39,9 @@ var _options: Array[Control] = []
 var _mode_before: Window.ContentScaleMode
 var _factor_before: float = 1.0
 
+## The options of the Tiles tool.
+var _tiles: LevelEditorTileOptions
+
 @onready var _hud: LevelEditorHud = %Hud
 
 
@@ -54,6 +57,18 @@ func _exit_tree() -> void:
 	var window: Window = get_window()
 	window.content_scale_mode = _mode_before
 	window.content_scale_factor = _factor_before
+
+
+## Lights the picker's keys as they are held, as the editor will. Debug only: the editor
+## reads its keys through its input config.
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key == null or key.echo:
+		return
+	if key.keycode == KEY_SHIFT:
+		_tiles.is_erase_held = key.pressed
+	elif key.keycode == KEY_R:
+		_tiles.is_turn_held = key.pressed
 
 
 func _ready() -> void:
@@ -90,6 +105,7 @@ func _add_options(tools: LevelEditorTools) -> void:
 		if tile != null:
 			tile.tiles = TILES.tiles
 			tile.picked_tile = TILES.tiles[0].id
+			_tiles = tile
 		if ramp != null:
 			ramp.step_hint = RAMP_HINT
 		if move != null:

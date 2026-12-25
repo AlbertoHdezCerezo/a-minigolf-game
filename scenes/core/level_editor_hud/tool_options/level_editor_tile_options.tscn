@@ -71,6 +71,7 @@ mouse_filter = 2
 theme_override_constants/separation = 6
 
 [node name="EraseKey" parent="Shortcuts/Hints" instance=ExtResource("key_hint")]
+unique_name_in_owner = true
 layout_mode = 2
 key = "Shift"
 
@@ -85,6 +86,7 @@ layout_mode = 2
 mouse_filter = 2
 
 [node name="TurnKey" parent="Shortcuts/Hints" instance=ExtResource("key_hint")]
+unique_name_in_owner = true
 layout_mode = 2
 key = "R"
 
