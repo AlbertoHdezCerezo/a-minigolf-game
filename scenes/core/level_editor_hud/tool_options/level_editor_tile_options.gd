@@ -1,27 +1,17 @@
 class_name LevelEditorTileOptions
-extends MarginContainer
-## The options of the Tiles tool, beside it in the editor's HUD: a line to search the
-## tiles on, their kinds, the tiles themselves as pictures to pick one from, each with a
-## star that marks a favourite, and under them whether a press draws or erases, a button
-## that turns the tile, the walls a new tile comes with, and a mode in which a press on
-## an edge of a tile adds or takes away its wall. It lists the tiles it is given, each
-## drawn live by a preview of its own, and hides those the search and the kind leave out;
-## it says what the person picks and keeps it, the favourites too. A tile picked that has
-## not the walls picked before takes its first: its owner reads them once the tile is
-## said. ARC-21.
+extends VBoxContainer
+## The options of the Tiles tool, beside it in the editor's HUD. On a card that keeps the
+## press from the level behind it: a line to search the tiles on, their kinds, and the
+## tiles themselves as pictures to pick one from, each with a star that marks a favourite.
+## Under the card, the keys that erase and turn the tile, shown where there is a keyboard:
+## it reads none of them. It lists the tiles it is given, each drawn live by a preview of
+## its own, and hides those the search and the kind leave out; it says what the person
+## picks and keeps it, the favourites too. ARC-21.
 
 ## The person picked the tile called [param id].
 signal tile_picked(id: StringName)
 ## The person marked the tile called [param id] as a favourite, or took the mark away.
 signal favourite_toggled(id: StringName, is_favourite: bool)
-## The person picked drawing, or erasing.
-signal erasing_picked(is_erasing: bool)
-## The person asked to turn the tile a quarter turn.
-signal turn_requested
-## The person picked the walls called [param variant] for the picked tile.
-signal variant_picked(variant: String)
-## The person turned the edges mode on or off.
-signal edges_toggled(is_on: bool)
 
 ## The picture of a tile.
 const THUMBNAIL: PackedScene = preload("res://lib/ui/components/ui_thumbnail.tscn")
@@ -54,21 +44,6 @@ const KINDS: Dictionary[int, String] = {
 	set(value):
 		picked_tile = value
 		_show_picked()
-## Whether a press erases.
-@export var is_erasing: bool = false:
-	set(value):
-		is_erasing = value
-		_show_modes()
-## The walls the picked tile is placed with, one of the names of its sets of walls.
-@export var picked_variant: String = "":
-	set(value):
-		picked_variant = value
-		_show_picked()
-## Whether a press switches the wall of an edge.
-@export var is_editing_edges: bool = false:
-	set(value):
-		is_editing_edges = value
-		_show_modes()
 
 ## The kind whose tiles show, and the words searched for.
 var _kind: int = EVERY_KIND
@@ -78,27 +53,27 @@ var _cells: Array[UiThumbnail] = []
 ## The preview that draws each of those pictures.
 var _previews: Array[LevelEditorTilePreview] = []
 
+@onready var _card: UiPanel = %Card
 @onready var _search: UiSearchField = %Search
-@onready var _kinds: UiSelect = %Kinds
+@onready var _kinds: UiChoice = %Kinds
 @onready var _grid: UiGridList = %Tiles
-@onready var _mode: UiChoice = %Mode
-@onready var _turn: UiIconButton = %Turn
-@onready var _walls: UiSelect = %Walls
-@onready var _walls_title: Label = %WallsTitle
-@onready var _edges: UiButton = %Edges
+@onready var _shortcuts: Control = %Shortcuts
 
 
 func _ready() -> void:
+	# A panel lets a press through: this one is a menu over the level, so it keeps it.
+	_card.mouse_filter = MOUSE_FILTER_STOP
 	_kinds.options = PackedStringArray(KINDS.values())
 	_search.text_edited.connect(_on_search_text_edited)
 	_kinds.picked.connect(_on_kinds_picked)
 	_grid.picked.connect(_on_grid_picked)
-	_mode.picked.connect(_on_mode_picked)
-	_turn.pressed.connect(turn_requested.emit)
-	_walls.picked.connect(_on_walls_picked)
-	_edges.pressed.connect(_on_edges_pressed)
 	_show_tiles()
-	_show_modes()
+	_show_shortcuts()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_THEME_CHANGED:
+		_show_shortcuts()
 
 
 ## Returns the picture of the tile at [param index] of the tiles.
@@ -162,32 +137,15 @@ func _is_listed(tile: CourseTile) -> bool:
 	return _words.is_empty() or tile.display_name.to_lower().contains(_words)
 
 
-## Marks the picked tile and lists the walls it can be placed with.
 func _show_picked() -> void:
-	if not is_node_ready():
-		return
-	var picked: int = _find(picked_tile)
-	_grid.picked_index = picked
-	var variants: PackedStringArray = []
-	if picked >= 0:
-		variants = PackedStringArray(tiles[picked].wall_variants.keys())
-	if _walls.options != variants:
-		_walls.options = variants
-	_walls.visible = not variants.is_empty()
-	_walls_title.visible = _walls.visible
-	var shown: int = maxi(variants.find(picked_variant), 0)
-	_walls.picked_index = shown
-	# The walls picked are always some the tile has: its first, or none.
-	var walls: String = variants[shown] if shown < variants.size() else ""
-	if picked_variant != walls:
-		picked_variant = walls
+	if is_node_ready():
+		_grid.picked_index = _find(picked_tile)
 
 
-func _show_modes() -> void:
-	if not is_node_ready():
-		return
-	_mode.picked_index = 1 if is_erasing else 0
-	_edges.is_on = is_editing_edges
+## Shows the keys only where there is a keyboard.
+func _show_shortcuts() -> void:
+	if is_node_ready():
+		_shortcuts.visible = UiThemeConfig.has_keyboard_in(self)
 
 
 ## Returns where the tile called [param id] is among the tiles, or -1.
@@ -221,18 +179,3 @@ func _on_cell_marked(is_marked: bool, cell: UiThumbnail) -> void:
 		favourites.erase(id)
 	_show_filtered()
 	favourite_toggled.emit(id, is_marked)
-
-
-func _on_mode_picked(index: int) -> void:
-	is_erasing = index == 1
-	erasing_picked.emit(is_erasing)
-
-
-func _on_walls_picked(index: int) -> void:
-	picked_variant = _walls.options[index]
-	variant_picked.emit(picked_variant)
-
-
-func _on_edges_pressed() -> void:
-	is_editing_edges = _edges.is_on
-	edges_toggled.emit(is_editing_edges)
