@@ -87,3 +87,19 @@ func _write(text: String) -> void:
 	var file: FileAccess = FileAccess.open(PATH, FileAccess.WRITE)
 	file.store_string(text)
 	file.close()
+
+
+func test_a_file_that_is_not_there_is_refused() -> void:
+	_watcher.watch(FOLDER + "/nowhere.json")
+
+	assert_array(_biomes).is_empty()
+	assert_int(_reasons.size()).is_equal(1)
+
+
+func test_a_file_larger_than_any_biome_is_refused_without_being_read_whole() -> void:
+	FileAccess.open(PATH, FileAccess.WRITE).store_string(" ".repeat(BiomeFile.MAX_BYTES + 64))
+
+	_watcher.watch(PATH)
+
+	assert_array(_biomes).is_empty()
+	assert_str(_reasons[0]).contains("at most")

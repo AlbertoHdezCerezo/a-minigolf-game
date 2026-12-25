@@ -94,7 +94,9 @@ func apply_environment(config: LevelEnvironmentConfig) -> void:
 
 
 ## Shows the biome file `id` as the place around the hole, and keeps showing it as the file
-## changes. No id, or an id with no file, shows the library's default biome.
+## changes. No id, or an id with no file, shows the library's default biome. When nothing is
+## shown yet and the file is refused, the biome the game shipped under that id shows, or the
+## default one: a hole is never left with no biome.
 func show_biome(id: StringName) -> void:
 	var library := BiomeLibrary.new()
 	var path: String = library.path_of(id)
@@ -106,6 +108,11 @@ func show_biome(id: StringName) -> void:
 		path = library.path_of(BiomeLibrary.DEFAULT)
 	biome_id = id
 	_biome_watcher.watch(path)
+	var shipped := BiomeLibrary.new([BiomeLibrary.SHIPPED_DIRECTORY])
+	for other: StringName in [id, BiomeLibrary.DEFAULT]:
+		var other_path: String = shipped.path_of(other)
+		if biome == null and not other_path.is_empty() and other_path != path:
+			_biome_watcher.watch(other_path)
 
 
 ## Lays the sensor under the hole, its top at the course's out-of-bounds height. Its box is far
