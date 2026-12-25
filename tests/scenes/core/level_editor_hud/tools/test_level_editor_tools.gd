@@ -111,3 +111,18 @@ func test_options_too_tall_for_a_low_tool_end_with_the_tools() -> void:
 	assert_float(option.get_global_rect().end.y).is_equal_approx(
 		choice.get_global_rect().end.y, 1.0
 	)
+
+
+func test_options_taller_than_the_tools_start_at_the_first_tool() -> void:
+	var option := Control.new()
+	option.custom_minimum_size = Vector2(60.0, 2000.0)
+	_part.get_options().add_child(option)
+	var choice: UiChoice = _part.get_node("%Choice")
+
+	_part.picked_index = _part.icons.size() - 1
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	assert_float(option.global_position.y).is_equal_approx(
+		choice.get_button(0).global_position.y, 1.0
+	)

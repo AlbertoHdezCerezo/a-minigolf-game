@@ -71,8 +71,8 @@ func _show_picked() -> void:
 
 
 ## Puts the options at the height of the picked tool's button, or as low as the tools go
-## when they are taller than that leaves, as wide as they need and no taller than they
-## are: their place gives them width, never height.
+## when they are taller than that leaves, but never above the first tool's button, as wide
+## as they need and no taller than they are: their place gives them width, never height.
 func _place_options() -> void:
 	var wanted: Vector2 = _options.get_combined_minimum_size()
 	_option_place.custom_minimum_size.x = wanted.x
@@ -80,11 +80,13 @@ func _place_options() -> void:
 	if icons.is_empty() or picked_index < 0 or picked_index >= icons.size():
 		_options.position = Vector2.ZERO
 		return
-	var button: Control = _choice.get_button(picked_index)
-	var drop: float = button.global_position.y - _option_place.global_position.y
-	# Options too tall to hang from a low tool end with the tools, not under them.
+	var place_top: float = _option_place.global_position.y
+	var drop: float = _choice.get_button(picked_index).global_position.y - place_top
+	# Options too tall to hang from a low tool end with the tools, not under them, and
+	# never start above the first tool: the heading over the tools is not one.
 	drop = minf(drop, _option_place.size.y - wanted.y)
-	_options.position = Vector2(0.0, maxf(drop, 0.0))
+	var first_top: float = _choice.get_button(0).global_position.y - place_top
+	_options.position = Vector2(0.0, maxf(drop, first_top))
 
 
 func _on_choice_picked(index: int) -> void:
