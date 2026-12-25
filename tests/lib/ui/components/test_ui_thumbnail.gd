@@ -85,7 +85,8 @@ func test_marked_it_shows_its_star() -> void:
 	_thumbnail.is_marked = true
 
 	assert_bool(_star().visible).is_true()
-	assert_bool(_star().is_on).is_true()
+	assert_object(_star().icon).is_same(UiThumbnail.STAR_MARKED)
+	assert_bool(_star().is_filled()).is_false()
 	assert_array(_marks).is_empty()
 
 

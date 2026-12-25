@@ -4,8 +4,8 @@ extends ScrollContainer
 ## A finger scrolls it, with nothing to wire: a drag that starts on it or on what is
 ## inside it and moves past a small distance along its way scrolls it, and calls off the
 ## press under way on what is inside it. A control that keeps its finger, as a slider
-## does, is left alone. It takes the wheel even at an end, so what is behind it does not
-## zoom or pan. ARC-21, ARC-11.
+## does, is left alone. The wheel scrolls it along its way, and it takes the wheel even at
+## an end, so what is behind it does not zoom or pan. ARC-21, ARC-11.
 
 ## Farther than any finger travels, so the engine's own touch scrolling never starts and
 ## its own is the only one.
@@ -17,10 +17,18 @@ const WHEELS: Array[MouseButton] = [
 	MOUSE_BUTTON_WHEEL_RIGHT,
 ]
 
+## How far one step of the wheel scrolls it.
+const WHEEL_STEP: float = 40.0
+
 ## Whether it scrolls sideways instead of up and down.
 @export var is_sideways: bool = false:
 	set(value):
 		is_sideways = value
+		_show()
+## Whether it shows its bar. Without it, what is cut off at its edge says there is more.
+@export var has_bar: bool = true:
+	set(value):
+		has_bar = value
 		_show()
 ## How wide its bar is.
 @export_range(2, 16, 1, "suffix:px") var bar_width: int = 6:
@@ -62,15 +70,25 @@ func _notification(what: int) -> void:
 
 func _gui_input(event: InputEvent) -> void:
 	var click: InputEventMouseButton = event as InputEventMouseButton
-	if click != null and click.button_index in WHEELS:
-		accept_event()
+	if click == null or click.button_index not in WHEELS:
+		return
+	accept_event()
+	if not click.pressed:
+		return
+	var back: bool = click.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_LEFT]
+	var step: int = roundi(WHEEL_STEP * maxf(click.factor, 1.0) * (-1.0 if back else 1.0))
+	if is_sideways:
+		scroll_horizontal += step
+	else:
+		scroll_vertical += step
 
 
 func _show() -> void:
 	if not is_node_ready():
 		return
-	horizontal_scroll_mode = SCROLL_MODE_AUTO if is_sideways else SCROLL_MODE_DISABLED
-	vertical_scroll_mode = SCROLL_MODE_DISABLED if is_sideways else SCROLL_MODE_AUTO
+	var along: ScrollMode = SCROLL_MODE_AUTO if has_bar else SCROLL_MODE_SHOW_NEVER
+	horizontal_scroll_mode = along if is_sideways else SCROLL_MODE_DISABLED
+	vertical_scroll_mode = SCROLL_MODE_DISABLED if is_sideways else along
 	_grabber.bg_color = UiThemeConfig.ink_in(self, UiThemeConfig.INK_QUIET)
 	_grabber.set_corner_radius_all(bar_width)
 	_track.bg_color = UiThemeConfig.ink_in(self, UiThemeConfig.INK_FAINT)

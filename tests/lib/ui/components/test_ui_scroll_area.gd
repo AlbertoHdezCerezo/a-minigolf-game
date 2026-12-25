@@ -67,6 +67,35 @@ func test_a_drag_along_its_way_scrolls_it() -> void:
 	assert_int(_area.scroll_vertical).is_equal(70)
 
 
+func test_the_wheel_scrolls_it() -> void:
+	var at: Vector2 = _button.get_global_rect().get_center()
+	var move := InputEventMouseMotion.new()
+	move.position = at
+	move.global_position = at
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	wheel.pressed = true
+	wheel.position = at
+	wheel.global_position = at
+
+	get_viewport().push_input(move, true)
+	get_viewport().push_input(wheel, true)
+
+	assert_int(_area.scroll_vertical).is_equal(roundi(UiScrollArea.WHEEL_STEP))
+
+
+func test_without_its_bar_it_has_none_and_a_drag_still_scrolls_it() -> void:
+	_area.has_bar = false
+
+	var start: Vector2 = AT + Vector2(120.0, 100.0)
+	_stage.screen.press(0, start)
+	_stage.screen.drag(0, start - Vector2(0.0, 50.0))
+	_stage.screen.drag(0, start - Vector2(0.0, 70.0))
+
+	assert_int(_area.vertical_scroll_mode).is_equal(ScrollContainer.SCROLL_MODE_SHOW_NEVER)
+	assert_int(_area.scroll_vertical).is_equal(70)
+
+
 func test_a_small_wobble_does_not_scroll_it() -> void:
 	var start: Vector2 = AT + Vector2(120.0, 100.0)
 	_stage.screen.press(0, start)
