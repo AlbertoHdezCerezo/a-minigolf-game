@@ -43,7 +43,7 @@ func watch(file_path: String) -> void:
 	if not FileAccess.file_exists(_path):
 		biome_refused.emit("There is no biome file at %s." % _path)
 		return
-	_read(FileAccess.get_file_as_string(_path))
+	_read(_text_of_file())
 
 
 ## Stops watching.
@@ -56,15 +56,24 @@ func stop() -> void:
 func check() -> void:
 	if _path.is_empty() or not FileAccess.file_exists(_path):
 		return
-	var text: String = FileAccess.get_file_as_string(_path)
+	var text: String = _text_of_file()
 	if text != _text:
 		_read(text)
 
 
 ## Whether the file being watched can change while the game runs: one the game shipped with
-## only does while the game is being made.
+## only does when the game runs from its project.
 func _can_change() -> bool:
-	return not _path.is_empty() and (OS.is_debug_build() or not _path.begins_with("res://"))
+	return not _path.is_empty() and (OS.has_feature("editor") or not _path.begins_with("res://"))
+
+
+## Returns the text of the watched file, or its first part when it is larger than any biome
+## file: enough for it to be refused as too long, without reading the rest.
+func _text_of_file() -> String:
+	if not BiomeFile.is_too_large(_path):
+		return FileAccess.get_file_as_string(_path)
+	var file: FileAccess = FileAccess.open(_path, FileAccess.READ)
+	return file.get_buffer(BiomeFile.MAX_BYTES + 1).get_string_from_ascii()
 
 
 func _read(text: String) -> void:

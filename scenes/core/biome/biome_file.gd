@@ -22,10 +22,13 @@ const VERSION: int = 1
 const MAX_NAME_LENGTH: int = 64
 ## The longest text read as a biome file: a real one is a tenth of it.
 const MAX_LENGTH: int = 16384
+## The largest file opened as a biome file: no character of one takes more than four bytes.
+const MAX_BYTES: int = MAX_LENGTH * 4
 ## The parts of a biome, in the order they are written.
 const SECTIONS: Array[StringName] = [&"palette", &"sky", &"ambient", &"depth", &"fog"]
 
 const _KEYS: Array[String] = ["version", "name"]
+const _TOO_LONG: String = "A biome file is at most %d characters long." % MAX_LENGTH
 const _COLOR_PATTERN: String = "^#[0-9A-Fa-f]{6}\\z"
 
 static var _color_format: RegEx = RegEx.create_from_string(_COLOR_PATTERN)
@@ -40,16 +43,24 @@ var error: String
 static func read(path: String) -> BiomeFile:
 	if not FileAccess.file_exists(path):
 		return _refused("There is no biome file at %s." % path)
+	if is_too_large(path):
+		return _refused(_TOO_LONG)
 	return parse(FileAccess.get_file_as_string(path))
+
+
+## Whether the file at [param path] is larger than any biome file, told without reading it.
+static func is_too_large(path: String) -> bool:
+	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
+	return file != null and file.get_length() > MAX_BYTES
 
 
 ## Reads the biome in [param text].
 static func parse(text: String) -> BiomeFile:
 	if text.length() > MAX_LENGTH:
-		return _refused("A biome file is at most %d characters long." % MAX_LENGTH)
+		return _refused(_TOO_LONG)
 	var json := JSON.new()
 	if json.parse(text) != OK:
-		return _refused("Line %d: %s." % [json.get_error_line(), json.get_error_message()])
+		return _refused("Line %d: %s." % [json.get_error_line() + 1, json.get_error_message()])
 	if json.data is not Dictionary:
 		return _refused("A biome file is one JSON object.")
 	var source: Dictionary = json.data
