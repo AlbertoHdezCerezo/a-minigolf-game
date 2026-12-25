@@ -1,0 +1,94 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/level_editor_hud/tool_options/level_editor_tile_options.gd" id="script"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_search_field.tscn" id="search"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_scroll_area.tscn" id="scroll"]
+[ext_resource type="Script" path="res://lib/ui/components/ui_grid_list.gd" id="grid"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_choice.tscn" id="choice"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_key_hint.tscn" id="key_hint"]
+[ext_resource type="Script" path="res://lib/ui/components/ui_panel.gd" id="panel"]
+
+[node name="LevelEditorTileOptions" type="VBoxContainer"]
+mouse_filter = 2
+theme_override_constants/separation = 16
+script = ExtResource("script")
+
+[node name="Card" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"UiCard"
+script = ExtResource("panel")
+
+[node name="Rows" type="VBoxContainer" parent="Card"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Search" parent="Card/Rows" instance=ExtResource("search")]
+unique_name_in_owner = true
+layout_mode = 2
+placeholder = "Search tiles"
+
+[node name="KindScroll" parent="Card/Rows" instance=ExtResource("scroll")]
+layout_mode = 2
+is_sideways = true
+has_bar = false
+
+[node name="Kinds" parent="Card/Rows/KindScroll" instance=ExtResource("choice")]
+unique_name_in_owner = true
+layout_mode = 2
+is_joined = false
+size_step = 0
+
+[node name="Scroll" parent="Card/Rows" instance=ExtResource("scroll")]
+custom_minimum_size = Vector2(0, 232)
+layout_mode = 2
+
+[node name="Tiles" type="Container" parent="Card/Rows/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("grid")
+columns = 3
+cell_size = Vector2(72, 72)
+gap = 8
+empty_note = "No tiles match"
+
+[node name="Shortcuts" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Title" type="Label" parent="Shortcuts"]
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "Keyboard Shortcuts"
+
+[node name="Hints" type="HBoxContainer" parent="Shortcuts"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="EraseKey" parent="Shortcuts/Hints" instance=ExtResource("key_hint")]
+layout_mode = 2
+key = "Shift"
+
+[node name="Erase" type="Label" parent="Shortcuts/Hints"]
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "Erase"
+
+[node name="Gap" type="Control" parent="Shortcuts/Hints"]
+custom_minimum_size = Vector2(10, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="TurnKey" parent="Shortcuts/Hints" instance=ExtResource("key_hint")]
+layout_mode = 2
+key = "R"
+
+[node name="Turn" type="Label" parent="Shortcuts/Hints"]
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "Turn"
