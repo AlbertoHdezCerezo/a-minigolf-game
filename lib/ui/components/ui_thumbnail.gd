@@ -3,12 +3,16 @@ extends UiPressable
 ## A picture that can be picked: a tile, a level, a biome. It is given its picture and
 ## never makes it. Its picture sits a little inside its box and is a little faint at rest.
 ## A large one can have its name under its picture. Picked, it has a ring in the ink and a
-## light fill. One that can be marked has a star in
-## its corner, which shows while it is marked or under the pointer: a press on the star
-## marks it, and is not a press on the picture. ARC-21, ARC-11.
+## light fill. One that can be marked has a star in its corner, which shows while it is
+## marked, filled, or under the pointer: a press on the star marks it, and is not a press
+## on the picture. ARC-21, ARC-11.
 
 ## The player marked it, or took the mark away.
 signal marked(is_marked: bool)
+
+## Its star, and its star while it is marked: filled, with nothing round it.
+const STAR: Texture2D = preload("res://lib/ui/components/icons/star.svg")
+const STAR_MARKED: Texture2D = preload("res://lib/ui/components/icons/star_filled.svg")
 
 ## Its picture.
 @export var picture: Texture2D:
@@ -69,7 +73,7 @@ func _show() -> void:
 	_title.visible = not title.is_empty()
 	_title.add_theme_color_override(UiThemeConfig.FONT_COLOR, _ink(UiThemeConfig.INK_MAIN))
 	_picture.self_modulate.a = 1.0 if is_on else lerpf(rest_strength, 1.0, _light)
-	_star.is_on = is_marked
+	_star.icon = STAR_MARKED if is_marked else STAR
 	_star.visible = can_be_marked and (is_marked or _is_hovered or _star.is_lit())
 
 
