@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "name": "Moon harbour",
+  "palette": {
+    "ground_top_color": "#7C9BEA",
+    "ground_lit_color": "#5568D6",
+    "ground_shade_color": "#3B3BA0",
+    "floor_top_color": "#F2CD8E",
+    "floor_lit_color": "#D2A677",
+    "floor_shade_color": "#A6806F",
+    "wall_top_color": "#F8F0E2",
+    "wall_lit_color": "#E6E0E2",
+    "wall_shade_color": "#CFCBDA",
+    "tee_color": "#F8F0E2",
+    "cup_color": "#3A2F4A",
+    "flag_color": "#FF6B6B",
+    "trail_color": "#D2A677"
+  },
+  "sky": {
+    "top_color": "#162136",
+    "center_color": "#24395A",
+    "bottom_color": "#162136",
+    "center_height": 0.5
+  },
+  "ambient": {
+    "shadow_tint": "#8080A8"
+  },
+  "depth": {
+    "strength": 0.16,
+    "color": "#1B1F6B",
+    "top_height": 0.5,
+    "distance": 0.8
+  },
+  "fog": {
+    "strength": 1.0,
+    "top": -0.1,
+    "bottom": -0.85
+  }
+}
