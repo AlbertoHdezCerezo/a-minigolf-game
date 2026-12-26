@@ -2,8 +2,11 @@ class_name LevelData
 extends RefCounted
 ## A level as data: layers of tiles on the grid, where the ground under them is left out, how
 ## deep the ground goes, and the level's name and biome. One layer is one height step: a tile
-## on layer 3 has its floor three steps up. LevelFile saves it; the course builder turns it
-## into a course.
+## on layer 3 has its floor three steps up. Its [member store] saves it; the course builder
+## turns it into a course.
+
+## Where levels are kept on the disk.
+static var store := LevelStore.new()
 
 ## The name people read.
 var name: String = ""
