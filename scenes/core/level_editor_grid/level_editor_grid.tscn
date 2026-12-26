@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/level_editor_grid/level_editor_grid.gd" id="1_grid"]
+[ext_resource type="Resource" path="res://resources/core/level_editor_grid.tres" id="2_config"]
+[ext_resource type="Shader" path="res://scenes/core/level_editor_grid/level_editor_grid.gdshader" id="3_shader"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_grid"]
+size = Vector2(1, 1)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_grid"]
+resource_local_to_scene = true
+shader = ExtResource("3_shader")
+
+[node name="LevelEditorGrid" type="Node3D"]
+script = ExtResource("1_grid")
+config = ExtResource("2_config")
+
+[node name="Plane" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_grid")
+material_override = SubResource("ShaderMaterial_grid")
