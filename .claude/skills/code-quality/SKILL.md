@@ -90,7 +90,7 @@ The spec is the GDD (`docs/gdd/`). A rule that comes from it names the requireme
 - Signals are connected in `_ready()` (or in the editor when the scene owns both ends), never inside `_process` or repeated callbacks. 🔴 A node whose source can be swapped at runtime connects where it is swapped, disconnecting the old one first, as `BiomePart.apply()` does (ARC-04); a node built in code is connected where it is created.
 - No autoloads in Prototype I, so no event bus yet: a parent connects its children's signals, or gives one a typed reference through an export (CODE-03). 🔴 From later prototypes on, events between unrelated systems (gameplay to audio, haptics, camera) go through the `Events` autoload: typed signals, emitted by the system that knows, with a Resource or typed values as payload, never a loose `Dictionary`. A parent talking to its own child through the bus: 🟡 (use a direct call or signal). A bus handler that re-emits what it handles, or a chain of bus handlers that call each other: 🔴 Passing a child's signal up to the parent's own listeners, as `Level` does with `ball_fell_out`, is fine (ARC-10).
 - Groups are an informal interface: a group a script relies on is a `StringName` constant, named in its doc comment. 🟡
-- No circular dependencies between scenes or scripts (A preloads B, B preloads A; A listens to B, B calls A). 🔴
+- No circular dependencies between scenes or scripts (A preloads B, B preloads A; A listens to B, B calls A). 🔴 The one allowed circle is the storage convention of §6: a data class names its store, whose format builds that data class.
 
 ## 6. Resources and data
 
@@ -101,6 +101,7 @@ The spec is the GDD (`docs/gdd/`). A rule that comes from it names the requireme
 - No materials, meshes or shaders built in code; they are resources. The exceptions are geometry the GDD builds in code: the trail's ribbon at runtime (ARC-09) and the course the baker bakes in the editor (ARC-05). One shared material per look, with per-instance values through instance uniforms, not a unique material per instance. 🟡
 - Enums for fixed sets compared in code; strings only when they are shown or saved. ⚪
 - From later prototypes on (Prototype I keeps no progress): save data and settings are versioned from the first version, saved to `user://`, written so a crash mid-write can't corrupt the last good save, and read with defaults for missing fields. 🔴
+- Data kept in a file the game reads and writes itself (a level, a biome; progress and settings later) goes through `lib/storage/`: a `*Format` (extends `TextFormat` or `JsonFormat`) turns it into text and back and checks every field, a `*Store` (extends `FileStore`) names the format and the largest file, and the data class names its store as `static var store` (`LevelData.store.load_from(path)`, `BiomeConfig.store.save_to(biome, path)`). No other code opens, parses or writes such a file; ids in it are checked with `StorageId`. `tests/scenes/core/test_stored_data.gd` checks every kind. 🔴 for a second parser or writer of such a file, 🟡 otherwise.
 - **Never load player-shared, downloaded or saved-and-reloaded content as `.tres`, `.tscn` or `.res`**: Godot resources can carry scripts that run on load. Configs and biomes the debug tools save into the project (`resources/core/`, DBG-01, DBG-02) are authored content, not this; anything read back from `user://` is. That data is plain (JSON or `ConfigFile`), validated field by field with size and count limits. No `str_to_var` or `bytes_to_var` with objects allowed, and no `call()`/`set()` with names from such data unless they are checked against an allowlist. 🔴
 
 ## 7. Node lifetime and async
@@ -167,6 +168,7 @@ Suggest a pattern only when it removes a real bug risk, duplication or coupling 
 
 Smells to look for first: 🟡
 - a new part of the game (a level being played, a level selection, a menu) wired into another part, or deciding itself what comes next: a `Loop` that ends with an outcome, with its transition declared in `Game` (ARC-17, [`references/patterns.md`](references/patterns.md) §Loops);
+- `FileAccess`, `JSON` or a `.tmp` file used to keep the game's own data, outside a format or a store: a `*Format` and a `*Store` from `lib/storage/` ([`references/resources.md`](references/resources.md) §Data kept in files);
 - a thing that owns a sound player, a particle node or a pulse and plays it itself, or a new effect written outside the thing's `Feedback`: a `FeedbackChannel` under an event of its feedback (ARC-18, [`references/patterns.md`](references/patterns.md) §Feedback);
 - booleans that can contradict each other (`is_rolling`, `can_hit`, `is_transitioning`): a state machine;
 - input code moving the ball directly: `ShotController` turns the drag into an `AimData` and calls `Ball.shoot(velocity)` (ARC-12);
