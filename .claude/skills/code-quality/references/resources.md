@@ -84,17 +84,63 @@ const SAVE_VERSION: int = 1
 - Save to `user://`, never `res://` (read-only in exports).
 - Version the format from the first save, and migrate older versions step by step on load.
 - Read with defaults for every missing field, so an old or damaged save still loads.
-- Write to a temporary file, then rename it over the old one, so a crash mid-write leaves the last good save.
+- Write to a temporary file, then rename it over the old one, so a crash mid-write leaves the last good save: `FileStore.save_to()` does (see Data kept in files).
 - Keep settings (sound, haptics) apart from progress (unlocked holes).
 - Save at safe points and when the app is paused (see the input and mobile reference).
 - Store ids and resource paths, never node paths or object references.
+
+## Data kept in files
+
+What the game reads from and writes to its own files (levels, biomes; progress and settings from later prototypes on) is built one way, with `lib/storage/`. Three small classes per kind of data:
+
+```gdscript
+class_name LevelFormat          # what the text says: parse it, write it, check every field
+extends JsonFormat
+
+func _read(source: Dictionary) -> Parsed: ...
+func _to_text(value: Variant) -> String: ...
+```
+
+```gdscript
+class_name LevelStore           # the disk: which format, and the largest file read
+extends FileStore
+
+const MAX_FILE_BYTES: int = 1 << 20
+
+func _init() -> void:
+	super(LevelFormat.new(), MAX_FILE_BYTES)
+```
+
+```gdscript
+class_name LevelData            # the data names its store
+static var store := LevelStore.new()
+```
+
+```gdscript
+var parsed: Parsed = LevelData.store.load_from(path)
+if parsed.value == null:
+	push_warning(parsed.error)
+	return
+var level: LevelData = parsed.value
+LevelData.store.save_to(level, path)
+```
+
+- The **format** knows nothing of the disk. It refuses a text whole, with a reason a person can act on, and never guesses. `JsonFormat` already refuses what is not JSON or not an object; `_to_text` returns an empty text for a value of another kind.
+- The **store** adds nothing but its format and its limit. `FileStore` refuses a missing or too large file, and saves through a draft beside the old file, so a failed save loses nothing. A value that could not be read back is not saved (`ERR_INVALID_DATA`).
+- The **data class** stays plain data: its one line names the store, so a caller never needs the store's name.
+- `Parsed` holds the value or the reason, never both: check `value == null`, then give the value its type.
+- Ids written in such files, and used as file names, pass `StorageId.is_valid()`.
+- Code that needs the text itself (a watcher comparing it) asks the store: `store.text_at(path)`, then `store.read(text)`.
+- `tests/scenes/core/test_stored_data.gd` finds every class with a `store` and every `FileStore` by itself, and fails until each store belongs to one data class, loads back what it saves, and refuses other text with a reason. Its first test names the kinds the game stores: a new kind is added there.
+- A format and a store are shared by every caller (one instance in the static `store`), so they hold no state of a read or a save in members: pass it down as parameters.
+- Configs saved by the debug tools as `.tres` in `resources/core/` are project files, not this.
 
 ## Untrusted content
 
 Anything that came from outside the build is untrusted: shared levels (planned), downloads, and even the game's own save files, which a player can edit.
 
 - **Never load it as `.tres`, `.tscn` or `.res`.** Godot resources can embed scripts that run when loaded.
-- Use plain data: JSON (`JSON.parse_string()`) or `ConfigFile`, then validate every field (type, range, length) and cap sizes and counts before using it.
+- Use plain data: JSON or `ConfigFile`, then validate every field (type, range, length) and cap sizes and counts before using it. A format and a store from `lib/storage/` are where that lives (see Data kept in files).
 - No `str_to_var()` / `bytes_to_var()` with objects allowed on such data (`bytes_to_var` without objects is fine).
 - No `call()`, `set()` or `get()` with a name read from such data unless it's checked against a `const` allowlist.
 - No keys, keystores, signing passwords or tokens in the repo or in `export_presets.cfg`; CI reads them from secrets.
