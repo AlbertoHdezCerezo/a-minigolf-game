@@ -5,6 +5,9 @@ extends EditableConfig
 ## changed, so whoever listens to the old part picks up the new one. ARC-04, SCN-05, SCN-06,
 ## ART-01.
 
+## Where biomes are kept on the disk.
+static var store := BiomeStore.new()
+
 ## The background behind the hole.
 @export var sky: SkyConfig
 ## The painted tones of the faces and of the shadows.
