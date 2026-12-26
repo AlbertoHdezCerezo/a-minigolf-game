@@ -12,14 +12,14 @@ func before_test() -> void:
 
 
 func test_the_hole_shows_the_biome_file_it_names() -> void:
-	var garden: BiomeConfig = BiomeLibrary.new().read(&"garden_at_dusk").biome
+	var garden: BiomeConfig = BiomeLibrary.new().read(&"garden_at_dusk").value
 
 	assert_str(_level.biome.resource_name).is_equal(garden.resource_name)
 	assert_that(_level.biome.palette.flag_color).is_equal(garden.palette.flag_color)
 
 
 func test_a_biome_that_is_not_there_shows_the_default_one() -> void:
-	var default_biome: BiomeConfig = BiomeLibrary.new().read(BiomeLibrary.DEFAULT).biome
+	var default_biome: BiomeConfig = BiomeLibrary.new().read(BiomeLibrary.DEFAULT).value
 
 	_level.show_biome(&"nowhere")
 
@@ -27,7 +27,7 @@ func test_a_biome_that_is_not_there_shows_the_default_one() -> void:
 
 
 func test_a_saved_biome_that_is_broken_shows_the_default_one_when_none_is_shown() -> void:
-	var default_biome: BiomeConfig = BiomeLibrary.new().read(BiomeLibrary.DEFAULT).biome
+	var default_biome: BiomeConfig = BiomeLibrary.new().read(BiomeLibrary.DEFAULT).value
 	var path: String = BiomeLibrary.SAVED_DIRECTORY.path_join("broken_for_a_test.json")
 	DirAccess.make_dir_recursive_absolute(BiomeLibrary.SAVED_DIRECTORY)
 	FileAccess.open(path, FileAccess.WRITE).store_string("not a biome")
