@@ -1,7 +1,8 @@
 class_name UiKeyHint
 extends UiPanel
 ## The key that does something, shown in a hint or inside a button: a key cap, or quiet
-## words when it is not boxed. It shows and never listens. On a device with no keyboard it is
+## words when it is not boxed. It shows and never listens: its owner lights it while its
+## key is held. On a device with no keyboard it is
 ## hidden. ARC-21, PLAT-11.
 
 ## The key, as it is written on a keyboard.
@@ -19,6 +20,12 @@ extends UiPanel
 @export var is_inverse: bool = false:
 	set(value):
 		is_inverse = value
+		_show()
+
+## Whether its key is held: it is then filled with the ink and written in the inverse ink.
+@export var is_lit: bool = false:
+	set(value):
+		is_lit = value
 		_show()
 
 @onready var _label: Label = %Key
@@ -41,14 +48,19 @@ func _show() -> void:
 func _border_color() -> Color:
 	if not is_boxed:
 		return Color.TRANSPARENT
+	if is_lit:
+		return UiThemeConfig.ink_in(self, UiThemeConfig.INK_MAIN)
 	var role: StringName = UiThemeConfig.INK_INVERSE if is_inverse else UiThemeConfig.INK_FAINT
 	return UiThemeConfig.ink_in(self, role)
 
 
 func _background_color() -> Color:
-	return Color(_border_color(), 0.0)
+	return Color(_border_color(), 1.0 if is_lit else 0.0)
 
 
 func _content_color() -> Color:
-	var role: StringName = UiThemeConfig.INK_INVERSE if is_inverse else UiThemeConfig.INK_QUIET
+	var is_on_ink: bool = is_inverse or (is_lit and is_boxed)
+	var role: StringName = UiThemeConfig.INK_INVERSE if is_on_ink else UiThemeConfig.INK_QUIET
+	if is_lit and not is_boxed:
+		role = UiThemeConfig.INK_MAIN
 	return UiThemeConfig.ink_in(self, role)

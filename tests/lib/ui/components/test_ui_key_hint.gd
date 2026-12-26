@@ -52,6 +52,18 @@ func test_on_a_fill_of_the_ink_its_key_is_in_the_inverse_ink() -> void:
 	assert_object(_ink()).is_equal(_stage.scheme.ink_inverse)
 
 
+func test_lit_it_is_filled_with_the_ink_and_written_in_the_inverse_ink() -> void:
+	_hint.is_lit = true
+
+	assert_object(_stage.background_of(_hint)).is_equal(_stage.scheme.ink)
+	assert_object(_ink()).is_equal(_stage.scheme.ink_inverse)
+
+	_hint.is_lit = false
+
+	assert_float(_stage.background_of(_hint).a).is_equal(0.0)
+	assert_object(_ink()).is_equal(_stage.scheme.ink_quiet)
+
+
 func test_it_has_an_outline() -> void:
 	assert_object(_stage.border_of(_hint)).is_equal(_stage.scheme.ink_faint)
 
