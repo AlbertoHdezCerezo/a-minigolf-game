@@ -1,15 +1,17 @@
 extends GdUnitTestSuite
-## LevelFile: a level is written as readable JSON and read back the same; a text that breaks
+## LevelFormat: a level is written as readable JSON and read back the same; a text that breaks
 ## the format or its limits is refused whole, with a message.
 
 const MINIMAL: String = '{ "version": 1, "layers": [ { "tiles": [%s] } ] }'
 const GROUND: String = '{ "version": 1, "layers": [ { "tiles": [] } ], "ground": [ %s ] }'
 
+var _format := LevelFormat.new()
+
 
 func test_a_level_reads_back_as_it_was_written() -> void:
 	var level: LevelData = _sample()
 
-	var read: LevelData = LevelFile.parse(LevelFile.to_text(level)).level
+	var read: LevelData = _format.parse(_format.to_text(level)).value
 
 	assert_str(read.name).is_equal("First steps")
 	assert_str(String(read.biome)).is_equal("rose_terrace")
@@ -25,13 +27,13 @@ func test_a_level_reads_back_as_it_was_written() -> void:
 
 
 func test_the_text_is_the_same_after_a_round_trip() -> void:
-	var text: String = LevelFile.to_text(_sample())
+	var text: String = _format.to_text(_sample())
 
-	assert_str(LevelFile.to_text(LevelFile.parse(text).level)).is_equal(text)
+	assert_str(_format.to_text(_format.parse(text).value)).is_equal(text)
 
 
 func test_each_tile_is_written_on_its_own_line() -> void:
-	var text: String = LevelFile.to_text(_sample())
+	var text: String = _format.to_text(_sample())
 
 	assert_str(text).contains(
 		'\t\t\t{ "x": 0, "y": 0, "tile": "tee", "rot": 1, "walls": ["north", "west"] },\n'
@@ -43,21 +45,21 @@ func test_tiles_are_written_row_by_row_whatever_the_order_they_were_placed_in() 
 	level.set_tile(0, Vector2i(1, 1), LevelTile.new(&"cup"))
 	level.set_tile(0, Vector2i(0, 0), LevelTile.new(&"tee"))
 
-	var text: String = LevelFile.to_text(level)
+	var text: String = _format.to_text(level)
 
 	assert_bool(text.find('"tee"') < text.find('"cup"')).is_true()
 
 
 func test_cells_without_ground_are_written_as_rectangles() -> void:
-	var text: String = LevelFile.to_text(_sample())
+	var text: String = _format.to_text(_sample())
 
 	assert_str(text).contains('{ "rect": [2, 0, 3, 1], "mode": "none" }')
 
 
 func test_a_tile_without_rot_or_walls_is_unturned_and_open() -> void:
-	var file: LevelFile = LevelFile.parse(MINIMAL % '{ "x": 1, "y": 2, "tile": "floor" }')
+	var level: LevelData = _format.parse(MINIMAL % '{ "x": 1, "y": 2, "tile": "floor" }').value
 
-	var tile: LevelTile = file.level.tile_at(0, Vector2i(1, 2))
+	var tile: LevelTile = level.tile_at(0, Vector2i(1, 2))
 	assert_bool(tile.equals(LevelTile.new(&"floor"))).is_true()
 
 
@@ -109,21 +111,19 @@ func test_a_broken_text_is_refused_with_a_message(
 		[MINIMAL % '{ "x": 0, "y": 0, "tile": "floor", "walls": "north" }', "walls"],
 	]
 ) -> void:
-	var file: LevelFile = LevelFile.parse(text)
+	var file: Parsed = _format.parse(text)
 
-	assert_object(file.level).is_null()
+	assert_that(file.value).is_null()
 	assert_str(file.error).contains(message)
 
 
 func test_a_name_longer_than_the_limit_is_refused() -> void:
-	var long_name: String = "a".repeat(LevelFile.MAX_NAME_LENGTH + 1)
+	var long_name: String = "a".repeat(LevelFormat.MAX_NAME_LENGTH + 1)
 
-	var named: LevelFile = LevelFile.parse(
+	var named: Parsed = _format.parse(
 		'{ "version": 1, "name": "%s", "layers": [ { "tiles": [] } ] }' % long_name
 	)
-	var tiled: LevelFile = LevelFile.parse(
-		MINIMAL % ('{ "x": 0, "y": 0, "tile": "%s" }' % long_name)
-	)
+	var tiled: Parsed = _format.parse(MINIMAL % ('{ "x": 0, "y": 0, "tile": "%s" }' % long_name))
 
 	assert_str(named.error).contains("name")
 	assert_str(tiled.error).contains("id of a tile")
@@ -131,23 +131,23 @@ func test_a_name_longer_than_the_limit_is_refused() -> void:
 
 func test_more_layers_than_the_limit_are_refused() -> void:
 	var layers: Array[String] = []
-	layers.resize(LevelFile.MAX_LAYERS + 1)
+	layers.resize(LevelFormat.MAX_LAYERS + 1)
 	layers.fill('{ "tiles": [] }')
 
-	var file: LevelFile = LevelFile.parse('{ "version": 1, "layers": [%s] }' % ", ".join(layers))
+	var file: Parsed = _format.parse('{ "version": 1, "layers": [%s] }' % ", ".join(layers))
 
-	assert_object(file.level).is_null()
+	assert_that(file.value).is_null()
 	assert_str(file.error).contains("layers")
 
 
 func test_more_tiles_than_the_limit_are_refused() -> void:
 	var tiles: Array[String] = []
-	for index: int in LevelFile.MAX_TILES + 1:
+	for index: int in LevelFormat.MAX_TILES + 1:
 		tiles.append('{ "x": %d, "y": %d, "tile": "floor" }' % [index % 100, index / 100])
 
-	var file: LevelFile = LevelFile.parse(MINIMAL % ", ".join(tiles))
+	var file: Parsed = _format.parse(MINIMAL % ", ".join(tiles))
 
-	assert_object(file.level).is_null()
+	assert_that(file.value).is_null()
 	assert_str(file.error).contains("at most")
 
 
