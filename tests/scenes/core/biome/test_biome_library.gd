@@ -36,12 +36,12 @@ func test_every_shipped_biome_loads_and_is_written_as_the_library_would_write_it
 	var shipped := BiomeLibrary.new(PackedStringArray([BiomeLibrary.SHIPPED_DIRECTORY]))
 
 	for id: StringName in SHIPPED_IDS:
-		var file: BiomeFile = shipped.read(id)
+		var file: Parsed = shipped.read(id)
 		assert_str(file.error).override_failure_message("%s: %s" % [id, file.error]).is_empty()
 		# Every setting is in the file, in the library's own words: nothing falls back to a
 		# default without being seen.
 		var text: String = FileAccess.get_file_as_string(shipped.path_of(id))
-		assert_str(BiomeFile.to_text(file.biome)).is_equal(text)
+		assert_str(BiomeConfig.store.format.to_text(file.value)).is_equal(text)
 
 
 func test_biomes_are_listed_by_id_in_alphabetical_order() -> void:
@@ -62,20 +62,16 @@ func test_a_saved_biome_takes_the_place_of_a_shipped_one() -> void:
 
 	assert_array(_library.ids()).is_equal([&"moon"])
 	assert_str(_library.path_of(&"moon")).starts_with(SAVED)
-	assert_str(_library.read(&"moon").biome.resource_name).is_equal("My moon")
+	var read: BiomeConfig = _library.read(&"moon").value
+	assert_str(read.resource_name).is_equal("My moon")
 
 
 func test_a_biome_that_is_not_there_has_no_path() -> void:
 	assert_str(_library.path_of(&"nowhere")).is_empty()
-	assert_object(_library.read(&"nowhere").biome).is_null()
+	assert_that(_library.read(&"nowhere").value).is_null()
 
 
-func test_an_id_is_lower_case_letters_digits_and_underscores() -> void:
-	assert_bool(BiomeLibrary.is_id("rose_terrace_2")).is_true()
-	assert_bool(BiomeLibrary.is_id("Rose")).is_false()
-	assert_bool(BiomeLibrary.is_id("../rose")).is_false()
-	assert_bool(BiomeLibrary.is_id("rose\n")).is_false()
-	assert_bool(BiomeLibrary.is_id("")).is_false()
+func test_a_biome_is_not_saved_under_what_is_not_an_id() -> void:
 	assert_int(_library.save(&"../rose", BiomeConfig.new())).is_equal(ERR_INVALID_PARAMETER)
 
 

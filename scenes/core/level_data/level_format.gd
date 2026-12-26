@@ -1,14 +1,14 @@
-class_name LevelFile
-extends RefCounted
+class_name LevelFormat
+extends JsonFormat
 ## The format of a level file: one readable JSON text, one tile per line so changes stay
 ## small. Reading checks every field and its limits, because a level file is written by
 ## people, by agents and by the editor at runtime: a text that does not pass is refused
 ## whole, with a message. It knows nothing of the disk: [LevelStore] loads and saves.
 ##
 ## [codeblock]
-## var file: LevelFile = LevelFile.parse(text)
-## if file.level == null:
-##     push_error(file.error)
+## var parsed: Parsed = LevelFormat.new().parse(text)
+## if parsed.value == null:
+##     push_error(parsed.error)
 ## [/codeblock]
 
 ## The version of the format this code writes and reads.
@@ -21,14 +21,13 @@ const MAX_TILES: int = 4096
 const MAX_COORDINATE: int = 512
 ## The deepest the ground may go, in height steps.
 const MAX_GROUND_DEPTH: int = 64
-## The longest name of a level, and the longest id of a tile or a biome.
+## The longest name of a level.
 const MAX_NAME_LENGTH: int = 64
 ## The most cells a level may leave without ground.
 const MAX_OPEN_CELLS: int = 4096
 
 ## The ground mode of a rectangle with no ground under its tiles.
 const _GROUND_NONE: String = "none"
-const _ID_PATTERN: String = "^[a-z0-9_]+\\z"
 const _LEVEL_KEYS: Array[String] = ["version", "name", "biome", "ground_depth", "layers", "ground"]
 const _LAYER_KEYS: Array[String] = ["tiles"]
 const _TILE_KEYS: Array[String] = ["x", "y", "tile", "rot", "walls"]
@@ -38,30 +37,13 @@ const _NOT_WHOLE: int = -(1 << 30)
 ## Numbers further from 0 than this are not read as whole numbers.
 const _LARGEST_WHOLE: float = 1000000.0
 
-static var _id_pattern: RegEx = RegEx.create_from_string(_ID_PATTERN)
 
-## The level read, or null when the text was refused.
-var level: LevelData
-## Why the text was refused; empty when it was not.
-var error: String = ""
-
-
-## Reads a level from [param text]. The result holds the level, or the reason it was refused.
-static func parse(text: String) -> LevelFile:
-	var file := LevelFile.new()
-	var json := JSON.new()
-	if json.parse(text) != OK:
-		file.error = "Not JSON: %s (line %d)." % [json.get_error_message(), json.get_error_line()]
-		return file
-	file.error = file._read_level(json.data)
-	if not file.error.is_empty():
-		file.level = null
-	return file
-
-
-## Returns [param level] as the text of its file: tiles sorted by row then column, one per
+## Returns a level as the text of its file: tiles sorted by row then column, one per
 ## line, and the cells without ground gathered into rectangles.
-static func to_text(level: LevelData) -> String:
+func _to_text(value: Variant) -> String:
+	if value is not LevelData:
+		return ""
+	var level: LevelData = value
 	var lines := PackedStringArray()
 	lines.append("{")
 	lines.append('\t"version": %d,' % VERSION)
@@ -142,25 +124,21 @@ static func _rectangles(cells: Array[Vector2i]) -> Array[Rect2i]:
 	return rects
 
 
-## Fills [member level] from parsed JSON. Returns why it cannot, or an empty string.
-func _read_level(data: Variant) -> String:
-	if data is not Dictionary:
-		return "A level is a JSON object."
-	var source: Dictionary = data
+func _read(source: Dictionary) -> Parsed:
 	if _has_unknown_key(source, _LEVEL_KEYS):
-		return "A level holds only %s." % ", ".join(_LEVEL_KEYS)
+		return Parsed.refused("A level holds only %s." % ", ".join(_LEVEL_KEYS))
 	if _whole(source.get("version")) != VERSION:
-		return "Only version %d is understood." % VERSION
-	level = LevelData.new()
-	var error_text: String = _read_settings(source)
-	if error_text.is_empty():
-		error_text = _read_layers(source.get("layers"))
-	if error_text.is_empty():
-		error_text = _read_ground(source.get("ground", []))
-	return error_text
+		return Parsed.refused("Only version %d is understood." % VERSION)
+	var level := LevelData.new()
+	var reason: String = _read_settings(source, level)
+	if reason.is_empty():
+		reason = _read_layers(source.get("layers"), level)
+	if reason.is_empty():
+		reason = _read_ground(source.get("ground", []), level)
+	return Parsed.of(level) if reason.is_empty() else Parsed.refused(reason)
 
 
-func _read_settings(source: Dictionary) -> String:
+func _read_settings(source: Dictionary, level: LevelData) -> String:
 	var name: Variant = source.get("name", "")
 	if name is not String:
 		return "name is a text."
@@ -171,7 +149,7 @@ func _read_settings(source: Dictionary) -> String:
 	if biome is not String:
 		return "biome is the id of a biome."
 	var biome_id: String = biome
-	if not (biome_id.is_empty() or _is_id(biome_id)):
+	if not (biome_id.is_empty() or StorageId.is_valid(biome_id)):
 		return "biome is the id of a biome."
 	level.biome = StringName(biome_id)
 	var depth: int = _whole(source.get("ground_depth", level.ground_depth))
@@ -181,7 +159,7 @@ func _read_settings(source: Dictionary) -> String:
 	return ""
 
 
-func _read_layers(data: Variant) -> String:
+func _read_layers(data: Variant, level: LevelData) -> String:
 	if data is not Array:
 		return "layers is a list of 1 to %d layers." % MAX_LAYERS
 	var layers: Array = data
@@ -225,7 +203,7 @@ func _read_tile(data: Variant, layer: LevelLayer) -> String:
 func _read_tile_at(cell: Vector2i, source: Dictionary, layer: LevelLayer) -> String:
 	var id: Variant = source.get("tile")
 	var tile_id: String = id if id is String else ""
-	if not _is_id(tile_id):
+	if not StorageId.is_valid(tile_id):
 		return "tile at %s is the id of a tile." % cell
 	var turns: int = _whole(source.get("rot", 0))
 	if turns < 0 or turns >= GridSide.TURNS:
@@ -254,7 +232,7 @@ func _read_walls(data: Variant) -> int:
 	return sides
 
 
-func _read_ground(data: Variant) -> String:
+func _read_ground(data: Variant, level: LevelData) -> String:
 	if data is not Array:
 		return "ground is a list of rectangles."
 	var areas: Array = data
@@ -308,9 +286,3 @@ func _has_unknown_key(source: Dictionary, known: Array[String]) -> bool:
 		if key is not String or not known.has(key):
 			return true
 	return false
-
-
-func _is_id(value: String) -> bool:
-	if value.length() > MAX_NAME_LENGTH:
-		return false
-	return _id_pattern.search(value) != null

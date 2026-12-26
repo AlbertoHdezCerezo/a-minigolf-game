@@ -97,7 +97,7 @@ func test_a_file_that_is_not_there_is_refused() -> void:
 
 
 func test_a_file_larger_than_any_biome_is_refused_without_being_read_whole() -> void:
-	FileAccess.open(PATH, FileAccess.WRITE).store_string(" ".repeat(BiomeFile.MAX_BYTES + 64))
+	FileAccess.open(PATH, FileAccess.WRITE).store_string(" ".repeat(BiomeStore.MAX_FILE_BYTES + 64))
 
 	_watcher.watch(PATH)
 
