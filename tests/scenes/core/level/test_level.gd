@@ -8,7 +8,6 @@ extends GdUnitTestSuite
 const LEVEL_SCENE: PackedScene = preload("res://scenes/core/level/level.tscn")
 const Parameters = preload("res://scenes/core/biome/biome_shader_parameters.gd")
 const TOWER_STAIR: String = "res://resources/core/levels/tower_stair.json"
-const FIRST_TILES: String = "res://resources/core/levels/first_tiles.json"
 const NOT_A_LEVEL: String = "res://project.godot"
 const TOLERANCE: float = 0.0001
 ## Physics frames for a sensor to see a ball that was put somewhere.
@@ -38,7 +37,7 @@ func test_the_hole_opens_in_its_biome() -> void:
 func test_a_level_file_is_played_with_the_ball_on_its_tee_in_the_biome_it_names() -> void:
 	var level: Level = _open(LEVEL_SCENE.instantiate() as Level)
 
-	level.open_file(FIRST_TILES)
+	level.open_file(TOWER_STAIR)
 
 	var tee: Vector3 = level.course.tee.ball_position(level.ball.config.radius)
 	assert_object(level.course.cup).is_not_null()

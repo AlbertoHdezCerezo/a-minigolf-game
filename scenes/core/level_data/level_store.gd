@@ -4,7 +4,7 @@ extends FileStore
 ## [LevelFormat]'s business.
 ##
 ## [codeblock]
-## var parsed: Parsed = LevelData.store.load_from("res://resources/core/levels/first_tiles.json")
+## var parsed: Parsed = LevelData.store.load_from("res://resources/core/levels/tower_stair.json")
 ## if parsed.value == null:
 ##     push_error(parsed.error)
 ## [/codeblock]
