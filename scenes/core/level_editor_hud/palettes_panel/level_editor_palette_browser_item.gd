@@ -8,6 +8,9 @@ extends UiBrowserItem
 ## of.
 const NOTE_NOT_SAVED: String = "Not saved"
 const NOTE_IN_USE: String = "In use"
+## What its state says of the colours changed, beside its name in the details.
+const CHANGED_ONE: String = "Not saved · 1 colour changed"
+const CHANGED_MANY: String = "Not saved · %d colours changed"
 ## What a palette with no name is called.
 const NO_NAME: String = "No name"
 ## The palette it lists, as it is shown: with its changes not saved.
@@ -22,12 +25,21 @@ func _init(of_id: StringName) -> void:
 	picture = ImageTexture.new()
 
 
-## Shows [param shown], which can be deleted or not, has changes not saved or not, and is
-## the one the biome has the colours of or not.
-func show_palette(shown: ColourPalette, can_delete: bool, has_draft: bool, is_in_use: bool) -> void:
+## Shows [param shown], which can be deleted or not, has changes not saved or not, in
+## [param changed_count] of its colours, and is the one the biome has the colours of or
+## not.
+func show_palette(
+	shown: ColourPalette, can_delete: bool, has_draft: bool, is_in_use: bool, changed_count: int = 0
+) -> void:
 	palette = shown
 	title = shown.resource_name if not shown.resource_name.is_empty() else NO_NAME
 	note = NOTE_NOT_SAVED if has_draft else (NOTE_IN_USE if is_in_use else "")
+	state = note
+	if has_draft and changed_count == 1:
+		state = CHANGED_ONE
+	elif has_draft and changed_count > 1:
+		state = CHANGED_MANY % changed_count
+	is_state_positive = is_in_use and not has_draft
 	can_be_copied = true
 	can_be_deleted = can_delete
 	is_changed = has_draft

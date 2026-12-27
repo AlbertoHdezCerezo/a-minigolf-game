@@ -28,10 +28,6 @@ const SWATCH: PackedScene = preload("res://lib/ui/components/ui_colour_swatch.ts
 const COLOUR_ENDING: String = "_color"
 ## The part whose colours are called by their own names alone.
 const PLAIN_SECTION: StringName = &"palette"
-const IN_USE: String = "In use"
-const NOT_SAVED: String = "Not saved"
-const CHANGED_ONE: String = "Not saved · 1 colour changed"
-const CHANGED_MANY: String = "Not saved · %d colours changed"
 
 ## The palette it shows. None, and it shows nothing.
 var palette: ColourPalette:
@@ -51,11 +47,6 @@ var is_changed: bool = false:
 	set(value):
 		is_changed = value
 		_show()
-## Whether the biome has the colours of the palette.
-var is_in_use: bool = false:
-	set(value):
-		is_in_use = value
-		_show()
 ## The key of the colour picked, or none.
 var picked_colour: StringName = &"":
 	set(value):
@@ -72,7 +63,6 @@ var _is_asking: bool = false
 ## The swatch of each colour a biome has, in the order of ColourPalette.keys().
 var _swatches: Array[UiColourSwatch] = []
 
-@onready var _state: UiChip = %State
 @onready var _name: UiTextField = %Name
 @onready var _swatch_list: HFlowContainer = %Swatches
 @onready var _picker: UiColourPicker = %Picker
@@ -142,7 +132,6 @@ func _show() -> void:
 		swatch.colour = palette.colours.get(keys[index], Color.BLACK)
 		swatch.is_picked = keys[index] == picked_colour
 		swatch.is_changed = keys[index] in changed
-	_show_state(changed.size())
 	_show_picker(picked_colour in changed)
 	# Typing sets the name it is given back: the line keeps what is being typed.
 	if _name.text != palette.resource_name:
@@ -154,20 +143,6 @@ func _show() -> void:
 	_editing.visible = is_changed and not _is_asking
 	_save.is_disabled = _name.is_refused
 	_asking.visible = _is_asking
-
-
-## Says what state the palette is in, when there is something to say.
-func _show_state(changed_count: int) -> void:
-	_state.visible = is_changed or is_in_use
-	_state.tone = UiChip.Tone.PLAIN if is_changed else UiChip.Tone.POSITIVE
-	if not is_changed:
-		_state.text = IN_USE
-	elif changed_count == 0:
-		_state.text = NOT_SAVED
-	elif changed_count == 1:
-		_state.text = CHANGED_ONE
-	else:
-		_state.text = CHANGED_MANY % changed_count
 
 
 ## Shows the picker on the picked colour.
