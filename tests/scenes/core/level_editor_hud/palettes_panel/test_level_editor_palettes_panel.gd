@@ -86,11 +86,12 @@ func test_applying_says_the_palette_and_changes_no_biome() -> void:
 func test_the_palette_the_biome_has_the_colours_of_is_in_use() -> void:
 	_stage.status.picked_id = &"dusk"
 	await _stage.settle()
-	assert_bool(_stage.shows("State")).is_false()
+	var state: UiChip = _stage.panel.get_browser().get_node("%PickedState")
+	assert_bool(state.is_visible_in_tree()).is_false()
 
 	_stage.biome.palette.set_value(&"flag_color", Stage.DUSK_FLAG)
 
-	assert_bool(_stage.shows("State")).is_true()
+	assert_bool(state.is_visible_in_tree()).is_true()
 	assert_str(_stage.item(&"dusk").note).contains(LevelEditorPaletteBrowserItem.NOTE_IN_USE)
 
 

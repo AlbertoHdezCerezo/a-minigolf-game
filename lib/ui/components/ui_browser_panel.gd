@@ -168,6 +168,7 @@ var _keys: Array[UiKeyHint] = []
 @onready var _picked_picture: UiPicture = %PickedPicture
 @onready var _picked_name: Label = %PickedName
 @onready var _picked_note: Label = %PickedNote
+@onready var _picked_state: UiChip = %PickedState
 @onready var _details: Control = %Details
 @onready var _shortcuts: HBoxContainer = %Shortcuts
 
@@ -344,8 +345,14 @@ func _show_picked() -> void:
 		_picked_picture.texture = null
 		return
 	_picked_picture.texture = items[index].picture
-	_picked_name.text = items[index].title
-	_picked_note.text = items[index].note
+	var item: UiBrowserItem = items[index]
+	_picked_name.text = item.title
+	# Its state is a tag at the right of its name, and then its note says no more.
+	_picked_state.visible = not item.state.is_empty()
+	_picked_state.text = item.state
+	_picked_state.tone = UiChip.Tone.POSITIVE if item.is_state_positive else UiChip.Tone.PLAIN
+	_picked_note.text = item.note
+	_picked_note.visible = item.state.is_empty() and not item.note.is_empty()
 
 
 ## Makes a key and its words for each shortcut.

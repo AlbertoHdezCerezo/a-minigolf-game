@@ -132,7 +132,11 @@ func _show_palettes() -> void:
 		var item: LevelEditorPaletteBrowserItem = _items.get(id)
 		if item == null:
 			item = LevelEditorPaletteBrowserItem.new(id)
-		item.show_palette(_shown(id), _can_delete(id), id in status.drafts, _is_in_use(id))
+		var kept: ColourPalette = _kept.get(id)
+		var changed_count: int = _shown(id).differs_at(kept).size() if kept != null else 0
+		item.show_palette(
+			_shown(id), _can_delete(id), id in status.drafts, _is_in_use(id), changed_count
+		)
 		items[id] = item
 		listed.append(item)
 	_items = items
@@ -151,7 +155,6 @@ func _show_picked() -> void:
 		return
 	_details.saved = _kept.get(id)
 	_details.is_changed = id in status.drafts
-	_details.is_in_use = _is_in_use(id)
 	_details.picked_colour = status.picked_colour
 	_details.problem = _problem if _problem_id == id else ""
 	_details.palette = _shown(id)

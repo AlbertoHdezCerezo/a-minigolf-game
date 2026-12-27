@@ -47,6 +47,21 @@ func test_it_is_noted_by_the_state_it_is_in() -> void:
 	assert_bool(item.is_changed).is_true()
 
 
+func test_its_state_says_how_many_colours_are_changed() -> void:
+	var item := LevelEditorPaletteBrowserItem.new(&"dusk")
+
+	item.show_palette(_palette("Dusk"), true, false, true)
+	assert_str(item.state).is_equal("In use")
+	assert_bool(item.is_state_positive).is_true()
+
+	item.show_palette(_palette("Dusk"), true, true, true, 2)
+	assert_str(item.state).is_equal("Not saved · 2 colours changed")
+	assert_bool(item.is_state_positive).is_false()
+
+	item.show_palette(_palette("Dusk"), true, true, false, 1)
+	assert_str(item.state).is_equal("Not saved · 1 colour changed")
+
+
 func test_it_can_be_copied_and_deleted_only_if_it_is_told_so() -> void:
 	var item := LevelEditorPaletteBrowserItem.new(&"dusk")
 

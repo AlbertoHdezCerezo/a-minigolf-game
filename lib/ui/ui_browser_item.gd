@@ -21,3 +21,8 @@ var can_be_copied: bool = false
 var can_be_deleted: bool = false
 ## Whether it has changes not kept yet: a list with names marks it.
 var is_changed: bool = false
+## A word or two on the state it is in, shown as a tag beside its name in the details, in
+## place of its note there: "In use", "Not saved". None, and it has no tag.
+var state: String = ""
+## Whether that state is a good one, said by the tag's dot.
+var is_state_positive: bool = false

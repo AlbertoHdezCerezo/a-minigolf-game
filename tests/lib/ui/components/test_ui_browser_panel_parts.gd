@@ -119,3 +119,18 @@ func test_a_copy_or_a_delete_asked_in_the_list_is_said_with_the_item() -> void:
 
 	assert_array(asked).is_equal(["copy floor", "delete floor"])
 	assert_str(_panel.status.picked_id).is_empty()
+
+
+func test_the_state_of_the_picked_item_is_a_tag_beside_its_name_in_place_of_its_note() -> void:
+	var state: UiChip = _panel.get_node("%PickedState")
+	var note: Label = _panel.get_node("%PickedNote")
+	_panel.status.picked_id = &"floor"
+	assert_bool(state.is_visible_in_tree()).is_false()
+	assert_bool(note.is_visible_in_tree()).is_true()
+
+	_panel.items[0].state = "Not saved"
+	_panel.items = _panel.items
+
+	assert_bool(state.is_visible_in_tree()).is_true()
+	assert_str(state.text).is_equal("Not saved")
+	assert_bool(note.is_visible_in_tree()).is_false()
