@@ -1,10 +1,10 @@
 class_name LevelEditorTilesPanel
 extends MarginContainer
 ## The tiles panel of the level editor, beside the Tiles tool: a browser panel of the
-## tiles it is given, each drawn live by a preview of its own, kept by their categories.
-## It turns the tiles into the items the browser lists, and leaves it the rest: the
-## search, the stars, the pick. Its owner fills the slot under the picked tile with the
-## tile's options. It shows only while its status is open. It reads no key and changes no
+## tiles it is given, kept by their categories. It turns the tiles into the items the
+## browser lists, puts the preview of each in the tree, and leaves the browser the rest: the
+## search, the stars, the pick. It has no large picture of the picked tile: the level
+## shows it. It shows only while its status is open. It reads no key and changes no
 ## level. EDIT-08, ARC-21.
 
 ## The person picked the tile called [param id].
@@ -34,8 +34,8 @@ signal tile_picked(id: StringName)
 		held_actions = value
 		_show_held()
 
-## The preview that draws each tile, in the order of the tiles.
-var _tile_previews: Array[LevelEditorTilePreview] = []
+## The item of each tile, in the order of the tiles.
+var _items: Array[LevelEditorTileBrowserItem] = []
 
 @onready var _browser: UiBrowserPanel = %Browser
 @onready var _previews: Node = %Previews
@@ -53,12 +53,6 @@ func _ready() -> void:
 	_show_held()
 
 
-## Returns the slot under the picked tile, which the owner fills with the tile's options
-## (its walls, its turn). It shows only while a tile is picked.
-func get_details() -> Control:
-	return _browser.get_details()
-
-
 ## Returns the browser that lists the tiles.
 func get_browser() -> UiBrowserPanel:
 	return _browser
@@ -66,29 +60,31 @@ func get_browser() -> UiBrowserPanel:
 
 ## Returns the preview that draws the tile at [param index] of the tiles.
 func get_preview(index: int) -> LevelEditorTilePreview:
-	return _tile_previews[index]
+	return _items[index].preview
 
 
-## Gives the browser an item for each tile. A preview is kept for as long as there is a
-## tile at its place, so tiles given again keep their pictures.
+## Gives the browser an item for each tile, and puts the preview of each in the tree,
+## where it draws. An item is kept for as long as its tile is at its place, so tiles given
+## again keep their pictures.
 func _show_tiles() -> void:
 	if not is_node_ready():
 		return
-	while _tile_previews.size() > tiles.size():
-		var preview: LevelEditorTilePreview = _tile_previews.pop_back()
-		_previews.remove_child(preview)
-		preview.queue_free()
-	while _tile_previews.size() < tiles.size():
-		var preview := LevelEditorTilePreview.new()
-		_previews.add_child(preview)
-		_tile_previews.append(preview)
-	var items: Array[UiBrowserItem] = []
+	var items: Array[LevelEditorTileBrowserItem] = []
 	for index: int in tiles.size():
-		var preview: LevelEditorTilePreview = _tile_previews[index]
-		if preview.tile != tiles[index]:
-			preview.tile = tiles[index]
-		items.append(LevelEditorTileBrowserItem.new(tiles[index], preview.get_texture()))
-	_browser.items = items
+		if index < _items.size() and _items[index].tile == tiles[index]:
+			items.append(_items[index])
+			continue
+		var item := LevelEditorTileBrowserItem.new(tiles[index])
+		_previews.add_child(item.preview)
+		items.append(item)
+	for item: LevelEditorTileBrowserItem in _items:
+		if item not in items:
+			_previews.remove_child(item.preview)
+			item.preview.queue_free()
+	_items = items
+	var listed: Array[UiBrowserItem] = []
+	listed.assign(_items)
+	_browser.items = listed
 
 
 func _show_status() -> void:

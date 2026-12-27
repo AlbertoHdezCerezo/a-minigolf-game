@@ -2,13 +2,13 @@ class_name UiBrowserPanel
 extends VBoxContainer
 ## A panel to browse a set of things and pick one: tiles, biomes, levels. On a card that
 ## keeps the press from what is behind it, it has five areas: a line to search on and the
-## filters; the starred items as a column at the left, whatever is searched; the items
-## themselves as pictures, each with a star; the picked item large at the right, with a
-## slot under it that its owner fills with the item's options; and the keys that go with
-## it at the bottom, shown where there is a keyboard. It draws what its status says, and
-## writes to it only what the person does. It reads no key, and lights each key while
-## its owner says its action is held. It knows nothing of what the items are. ARC-21,
-## PLAT-11.
+## filters; the starred items as a column at the left, whatever is searched, each with a
+## bin that takes its star away; the items themselves as pictures, each with a star; the
+## picked item large at the right, with a slot under it that its owner fills with the
+## item's options, in the panels that have details; and the keys that go with it at the
+## bottom, shown where there is a keyboard. It draws what its status says, and writes to
+## it only what the person does. It reads no key, and lights each key while its owner
+## says its action is held. It knows nothing of what the items are. ARC-21, PLAT-11.
 
 ## The person picked the item called [param id].
 signal item_picked(id: StringName)
@@ -22,6 +22,8 @@ const SEARCHED: StringName = &"title"
 const SHORTCUT_GAP: float = 10.0
 ## How thick the lines between its areas are.
 const DIVIDER_WIDTH: float = 1.0
+## How many columns the items have beside the picked item. Without it, as many as fit.
+const COLUMNS_BESIDE_DETAILS: int = 3
 
 ## What it shows. Given none, it makes its own, open.
 @export var status: UiBrowserPanelStatus:
@@ -37,6 +39,12 @@ const DIVIDER_WIDTH: float = 1.0
 	set(value):
 		filters = value
 		_show_filters()
+## Whether it shows the picked item large at the right, with the slot for its options.
+## Without it the items take that room.
+@export var has_details: bool = true:
+	set(value):
+		has_details = value
+		_show_details()
 ## The keys that go with it, listed at the bottom.
 @export var shortcuts: Array[UiShortcut] = []:
 	set(value):
@@ -104,7 +112,9 @@ var _keys: Array[UiKeyHint] = []
 @onready var _star_icon: UiIcon = %StarIcon
 @onready var _starred: UiGridList = %StarredItems
 @onready var _none_starred: UiPressable = %NoneStarred
+@onready var _scroll: Control = %Scroll
 @onready var _grid: UiGridList = %Items
+@onready var _details_area: Control = %DetailsArea
 @onready var _nothing_picked: UiBlankSlate = %NothingPicked
 @onready var _picked: Control = %Picked
 @onready var _picked_picture: TextureRect = %PickedPicture
@@ -126,6 +136,7 @@ func _ready() -> void:
 	_areas.draw.connect(_draw_dividers)
 	_areas.sort_children.connect(_areas.queue_redraw)
 	_show_words()
+	_show_details()
 	_show_filters()
 	# The pictures first: showing a status reads them.
 	_show_items()
@@ -140,7 +151,7 @@ func _notification(what: int) -> void:
 
 
 ## Returns the slot under the picked item, which the owner fills with the item's options.
-## It shows only while an item is picked.
+## It shows only while an item is picked, and only in a panel that has details.
 func get_details() -> Control:
 	return _details
 
@@ -172,6 +183,15 @@ func _show_words() -> void:
 	_none_starred.hint = nothing_starred_hint
 
 
+func _show_details() -> void:
+	if not is_node_ready():
+		return
+	_details_area.visible = has_details
+	_scroll.size_flags_horizontal = SIZE_FILL if has_details else SIZE_EXPAND_FILL
+	_grid.columns = COLUMNS_BESIDE_DETAILS if has_details else 0
+	_areas.queue_redraw()
+
+
 func _show_filters() -> void:
 	if not is_node_ready():
 		return
@@ -196,7 +216,9 @@ func _show_items() -> void:
 		_grid.add_child(cell)
 		cell.marked.connect(_on_cell_marked.bind(cell))
 		var starred_cell: UiThumbnail = THUMBNAIL.instantiate()
+		starred_cell.can_be_removed = true
 		_starred.add_child(starred_cell)
+		starred_cell.removed.connect(_on_starred_cell_removed.bind(starred_cell))
 		_cells.append(cell)
 		_starred_cells.append(starred_cell)
 	for index: int in items.size():
@@ -294,6 +316,8 @@ func _draw_dividers() -> void:
 	var before: Control = null
 	for child: Node in _areas.get_children():
 		var area: Control = child as Control
+		if not area.visible:
+			continue
 		if before != null:
 			var middle: float = (before.position.x + before.size.x + area.position.x) / 2.0
 			var line := Rect2(middle - DIVIDER_WIDTH / 2.0, 0.0, DIVIDER_WIDTH, _areas.size.y)
@@ -348,3 +372,7 @@ func _on_grid_empty_action_pressed() -> void:
 
 func _on_cell_marked(is_marked: bool, cell: UiThumbnail) -> void:
 	status.set_starred(items[_cells.find(cell)].id, is_marked)
+
+
+func _on_starred_cell_removed(cell: UiThumbnail) -> void:
+	status.set_starred(items[_starred_cells.find(cell)].id, false)

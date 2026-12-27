@@ -174,9 +174,15 @@ func test_the_picked_item_is_shown_large_with_its_name_and_note() -> void:
 	assert_bool(_panel.get_cell(1).is_on).is_true()
 
 
-func test_with_no_item_picked_it_says_so_and_hides_the_details() -> void:
+func test_with_no_item_picked_or_no_details_it_hides_the_details() -> void:
 	assert_bool(_part("NothingPicked").visible).is_true()
 	assert_bool(_panel.get_details().is_visible_in_tree()).is_false()
+
+	_status.picked_id = &"gate"
+	_panel.has_details = false
+
+	assert_bool(_part("DetailsArea").visible).is_false()
+	assert_int((_part("Items") as UiGridList).columns).is_equal(0)
 
 
 func test_an_item_starred_is_kept_in_the_status_and_listed_at_the_left() -> void:
@@ -197,6 +203,18 @@ func test_a_starred_item_stays_at_the_left_whatever_is_searched() -> void:
 
 	assert_array(_listed()).is_equal([false, false, true])
 	assert_array(_starred()).is_equal([true, false, false])
+
+
+func test_the_bin_of_a_starred_item_takes_its_star_away_and_does_not_pick_it() -> void:
+	_status.set_starred(&"floor", true)
+	await _settle()
+	var bin: Control = _panel.get_starred_cell(0).get_node("%Bin")
+
+	_screen.tap(0, bin.get_global_rect().get_center())
+
+	assert_array(_status.starred_ids).is_empty()
+	assert_array(_starred()).is_equal([false, false, false])
+	assert_array(_picks).is_empty()
 
 
 func test_a_press_on_a_starred_item_picks_it() -> void:
@@ -249,7 +267,7 @@ func test_a_press_on_the_card_does_not_reach_what_is_behind_it() -> void:
 	assert_array(presses).is_empty()
 
 
-func test_shortcuts_given_later_are_listed_and_with_none_the_row_is_hidden() -> void:
+func test_shortcuts_given_later_are_listed_and_with_none_or_no_keyboard_hidden() -> void:
 	_panel.shortcuts = []
 	assert_bool(_part("Shortcuts").visible).is_false()
 
@@ -257,10 +275,6 @@ func test_shortcuts_given_later_are_listed_and_with_none_the_row_is_hidden() -> 
 
 	assert_bool(_part("Shortcuts").visible).is_true()
 	assert_str(_panel.get_key(0).key).is_equal("E")
-
-
-func test_with_no_keyboard_the_keys_are_not_shown() -> void:
-	assert_bool(_part("Shortcuts").visible).is_true()
 
 	_root.settings.has_keyboard = false
 

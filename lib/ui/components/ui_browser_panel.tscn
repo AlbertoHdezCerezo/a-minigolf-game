@@ -88,6 +88,7 @@ cell_size = Vector2(48, 48)
 gap = 6
 
 [node name="Scroll" parent="Card/Rows/Areas" instance=ExtResource("scroll")]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(244, 232)
 layout_mode = 2
 
@@ -102,6 +103,7 @@ cell_size = Vector2(72, 72)
 gap = 8
 
 [node name="DetailsArea" type="VBoxContainer" parent="Card/Rows/Areas"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(176, 0)
 layout_mode = 2
 size_flags_horizontal = 3
