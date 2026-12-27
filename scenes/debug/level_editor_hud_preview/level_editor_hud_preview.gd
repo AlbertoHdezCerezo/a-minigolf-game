@@ -11,7 +11,7 @@ const TOOLS: PackedStringArray = ["tool_tile", "tool_area", "tool_ramp", "tool_m
 const TOOL_HINTS: PackedStringArray = ["Tiles", "Areas", "Ramps", "Move", "Ground"]
 const TOOL_KEYS: PackedStringArray = ["1", "2", "3", "4", "5"]
 const TOOL_OPTIONS: Array[PackedScene] = [
-	preload(OPTIONS + "level_editor_tile_options.tscn"),
+	preload("res://scenes/core/level_editor_hud/tiles_panel/level_editor_tiles_panel.tscn"),
 	preload(OPTIONS + "level_editor_area_options.tscn"),
 	preload(OPTIONS + "level_editor_ramp_options.tscn"),
 	preload(OPTIONS + "level_editor_move_options.tscn"),
@@ -24,6 +24,8 @@ const SKIES: Array[Array] = [
 	[Color(0.95, 0.6, 0.35), Color(0.98, 0.85, 0.6)],
 	[Color(0.11, 0.13, 0.22), Color(0.2, 0.23, 0.36)],
 ]
+## The actions of the Tiles tool's keys, by key.
+const TILE_KEYS: Dictionary[Key, StringName] = {KEY_SHIFT: &"erase", KEY_R: &"turn"}
 const TILES: CourseTileLibrary = preload("res://resources/core/tile_libraries/course_tiles.tres")
 
 ## The layers shown, from the top: their heights, their names, which are hidden and
@@ -39,8 +41,10 @@ var _options: Array[Control] = []
 var _mode_before: Window.ContentScaleMode
 var _factor_before: float = 1.0
 
-## The options of the Tiles tool.
-var _tiles: LevelEditorTileOptions
+## What the tiles panel shows: the scene holds it, as the editor's HUD will.
+var _tiles_status: LevelEditorTilesPanelStatus = LevelEditorTilesPanelStatus.new()
+## The tiles panel, the options of the Tiles tool.
+var _tiles: LevelEditorTilesPanel
 
 @onready var _hud: LevelEditorHud = %Hud
 
@@ -59,16 +63,18 @@ func _exit_tree() -> void:
 	window.content_scale_factor = _factor_before
 
 
-## Lights the picker's keys as they are held, as the editor will. Debug only: the editor
-## reads its keys through its input config.
+## Lights the tiles panel's keys as they are held, as the editor will. Debug only: the
+## editor reads its keys through its input config.
 func _unhandled_key_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
-	if key == null or key.echo:
+	if key == null or key.echo or key.keycode not in TILE_KEYS:
 		return
-	if key.keycode == KEY_SHIFT:
-		_tiles.is_erase_held = key.pressed
-	elif key.keycode == KEY_R:
-		_tiles.is_turn_held = key.pressed
+	var action: StringName = TILE_KEYS[key.keycode]
+	var held: Array[StringName] = _tiles.held_actions.duplicate()
+	held.erase(action)
+	if key.pressed:
+		held.append(action)
+	_tiles.held_actions = held
 
 
 func _ready() -> void:
@@ -101,10 +107,14 @@ func _add_options(tools: LevelEditorTools) -> void:
 		_options.append(options)
 		var ramp: LevelEditorRampOptions = options as LevelEditorRampOptions
 		var move: LevelEditorMoveOptions = options as LevelEditorMoveOptions
-		var tile: LevelEditorTileOptions = options as LevelEditorTileOptions
+		var tile: LevelEditorTilesPanel = options as LevelEditorTilesPanel
 		if tile != null:
+			_tiles_status.picked_tile_id = TILES.tiles[0].id
+			tile.status = _tiles_status
 			tile.tiles = TILES.tiles
-			tile.picked_tile = TILES.tiles[0].id
+			tile.shortcuts = [
+				_shortcut("Shift", "Erase", &"erase"), _shortcut("R", "Turn", &"turn")
+			]
 			_tiles = tile
 		if ramp != null:
 			ramp.step_hint = RAMP_HINT
@@ -112,9 +122,22 @@ func _add_options(tools: LevelEditorTools) -> void:
 			move.outside_count = 3
 
 
+func _shortcut(key: String, words: String, action: StringName) -> UiShortcut:
+	var shortcut := UiShortcut.new()
+	shortcut.key = key
+	shortcut.words = words
+	shortcut.action = action
+	return shortcut
+
+
+## Shows the options of the picked tool. The tiles panel shows itself, while its status
+## is open.
 func _show_options(tool_index: int) -> void:
 	for index: int in _options.size():
-		_options[index].visible = index == tool_index
+		if _options[index] == _tiles:
+			_tiles_status.is_open = index == tool_index
+		else:
+			_options[index].visible = index == tool_index
 
 
 func _connect_layers() -> void:
