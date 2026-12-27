@@ -1,0 +1,161 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/level_editor_hud/tiles_panel/level_editor_tiles_panel.gd" id="script"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_search_field.tscn" id="search"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_scroll_area.tscn" id="scroll"]
+[ext_resource type="Script" path="res://lib/ui/components/ui_grid_list.gd" id="grid"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_choice.tscn" id="choice"]
+[ext_resource type="Script" path="res://lib/ui/utils/ui_pressable.gd" id="pressable"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_blank_slate.tscn" id="blank_slate"]
+[ext_resource type="Script" path="res://lib/ui/components/ui_panel.gd" id="panel"]
+[ext_resource type="Script" path="res://lib/ui/components/ui_icon.gd" id="icon_script"]
+[ext_resource type="Texture2D" path="res://lib/ui/components/icons/star.svg" id="star"]
+
+[node name="LevelEditorTilesPanel" type="VBoxContainer"]
+mouse_filter = 2
+script = ExtResource("script")
+
+[node name="Card" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"UiCard"
+script = ExtResource("panel")
+
+[node name="Rows" type="VBoxContainer" parent="Card"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Header" type="HBoxContainer" parent="Card/Rows"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Search" parent="Card/Rows/Header" instance=ExtResource("search")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+placeholder = "Search tiles"
+
+[node name="Categories" parent="Card/Rows/Header" instance=ExtResource("choice")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 10
+is_joined = false
+size_step = 0
+
+[node name="Areas" type="HBoxContainer" parent="Card/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 24
+
+[node name="Starred" type="VBoxContainer" parent="Card/Rows/Areas"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="StarIcon" type="TextureRect" parent="Card/Rows/Areas/Starred"]
+unique_name_in_owner = true
+texture_filter = 4
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("star")
+expand_mode = 1
+stretch_mode = 5
+script = ExtResource("icon_script")
+
+[node name="NoneStarred" type="MarginContainer" parent="Card/Rows/Areas/Starred"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+theme_type_variation = &"UiPopup"
+script = ExtResource("pressable")
+is_disabled = true
+hint = "Star a tile to keep it here"
+
+[node name="StarredScroll" parent="Card/Rows/Areas/Starred" instance=ExtResource("scroll")]
+layout_mode = 2
+size_flags_vertical = 3
+has_bar = false
+
+[node name="StarredTiles" type="Container" parent="Card/Rows/Areas/Starred/StarredScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("grid")
+columns = 1
+cell_size = Vector2(48, 48)
+gap = 6
+
+[node name="Scroll" parent="Card/Rows/Areas" instance=ExtResource("scroll")]
+custom_minimum_size = Vector2(244, 232)
+layout_mode = 2
+
+[node name="Tiles" type="Container" parent="Card/Rows/Areas/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+script = ExtResource("grid")
+columns = 3
+cell_size = Vector2(72, 72)
+gap = 8
+empty_note = "No tiles match"
+empty_action = "Show all"
+
+[node name="DetailsArea" type="VBoxContainer" parent="Card/Rows/Areas"]
+custom_minimum_size = Vector2(176, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="NothingPicked" parent="Card/Rows/Areas/DetailsArea" instance=ExtResource("blank_slate")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+title = "No tile picked"
+note = "Pick a tile to place it"
+
+[node name="Picked" type="VBoxContainer" parent="Card/Rows/Areas/DetailsArea"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="PickedPicture" type="TextureRect" parent="Card/Rows/Areas/DetailsArea/Picked"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Names" type="VBoxContainer" parent="Card/Rows/Areas/DetailsArea/Picked"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="PickedName" type="Label" parent="Card/Rows/Areas/DetailsArea/Picked/Names"]
+unique_name_in_owner = true
+layout_mode = 2
+text_overrun_behavior = 3
+
+[node name="PickedCategory" type="Label" parent="Card/Rows/Areas/DetailsArea/Picked/Names"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Caption"
+
+[node name="Details" type="VBoxContainer" parent="Card/Rows/Areas/DetailsArea/Picked"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Shortcuts" type="HBoxContainer" parent="Card/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
