@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
-## LevelEditorHud: it shows whether the level is saved and what can be undone, and asks
-## for what the person presses at its top right. ARC-21, ARC-20.
+## LevelEditorHud: it shows whether the level is saved and what can be undone, asks for
+## what the person presses at its top right, and opens the biomes panel under the level's
+## biome, with the palettes panel in its place when asked. ARC-21, ARC-20.
 
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
 const HUD: PackedScene = preload("res://scenes/core/level_editor_hud/level_editor_hud.tscn")
@@ -17,6 +18,10 @@ func before_test() -> void:
 	_asked = []
 	_hud = auto_free(HUD.instantiate())
 	add_child(_hud)
+	# The biomes of the game alone, whatever is saved on this device.
+	_hud.get_biomes_panel().library = BiomeLibrary.new(
+		PackedStringArray([BiomeLibrary.SHIPPED_DIRECTORY])
+	)
 	_hud.undo_requested.connect(_asked.append.bind(&"undo"))
 	_hud.redo_requested.connect(_asked.append.bind(&"redo"))
 	_hud.save_requested.connect(_asked.append.bind(&"save"))
@@ -112,32 +117,76 @@ func test_a_level_with_changes_says_it_is_not_saved() -> void:
 	assert_int(_save_state().tone).is_equal(UiChip.Tone.DANGER)
 
 
-func test_it_shows_the_biomes_with_the_level_s_one_picked() -> void:
-	_hud.biomes = PackedStringArray(["Meadow", "Desert"])
-	_hud.picked_biome = 1
+func test_its_biome_button_is_called_by_the_biome_of_the_level() -> void:
+	_hud.biome_id = &"moon_harbour"
 
-	var select: UiSelect = _hud.get_node("%Biome")
-	assert_array(select.options).is_equal(PackedStringArray(["Meadow", "Desert"]))
-	assert_int(select.picked_index).is_equal(1)
+	assert_str(_biome_button().text).is_equal("Moon harbour")
 
 
-func test_a_biome_picked_in_the_list_is_said() -> void:
-	_hud.biomes = PackedStringArray(["Meadow", "Desert"])
-	var picked: Array[int] = []
-	_hud.biome_picked.connect(func(index: int) -> void: picked.append(index))
+func test_a_press_on_the_biome_opens_the_biomes_panel_and_another_closes_it() -> void:
+	assert_bool(_hud.get_biomes_panel().visible).is_false()
 
-	(_hud.get_node("%Biome") as UiSelect).picked.emit(1)
+	_screen.tap(0, _biome_button().get_global_rect().get_center())
+	assert_bool(_hud.get_biomes_panel().visible).is_true()
 
-	assert_array(picked).is_equal([1])
-	assert_int(_hud.picked_biome).is_equal(1)
+	_screen.tap(0, _biome_button().get_global_rect().get_center())
+	assert_bool(_hud.get_biomes_panel().visible).is_false()
 
 
-func test_a_press_on_the_button_by_the_biome_asks_for_a_new_one() -> void:
-	_hud.biome_new_requested.connect(_asked.append.bind(&"new biome"))
+func test_a_biome_asked_for_the_level_is_said_and_is_then_the_level_s() -> void:
+	var used: Array[StringName] = []
+	_hud.biome_used.connect(func(id: StringName) -> void: used.append(id))
 
-	_screen.tap(0, (_hud.get_node("%NewBiome") as Control).get_global_rect().get_center())
+	_hud.get_biomes_panel().biome_used.emit(&"ember_canyon")
 
-	assert_array(_asked).is_equal([&"new biome"])
+	assert_array(used).is_equal([&"ember_canyon"])
+	assert_str(_hud.biome_id).is_equal("ember_canyon")
+	assert_str(_biome_button().text).is_equal("Ember canyon")
+
+
+func test_the_biome_of_the_level_is_said_when_it_is_another() -> void:
+	var said: Array[BiomeConfig] = []
+	_hud.biome_changed.connect(func(biome: BiomeConfig) -> void: said.append(biome))
+
+	_hud.biome_id = &"coral_cliff"
+
+	assert_int(said.size()).is_equal(1)
+	assert_str(said[0].resource_name).is_equal("Coral cliff")
+
+
+func test_the_palettes_take_the_place_of_the_biomes_on_the_picked_biome() -> void:
+	var biomes: LevelEditorBiomesPanel = _hud.get_biomes_panel()
+	biomes.status.is_open = true
+	biomes.status.picked_id = &"coral_cliff"
+
+	biomes.palettes_requested.emit()
+
+	assert_bool(biomes.visible).is_false()
+	assert_bool(_hud.get_palettes_panel().visible).is_true()
+	assert_object(_hud.get_palettes_panel().biome).is_same(biomes.get_picked_biome())
+
+
+func test_a_palette_applied_goes_to_the_picked_biome_and_the_biomes_show_again() -> void:
+	var biomes: LevelEditorBiomesPanel = _hud.get_biomes_panel()
+	biomes.status.picked_id = &"coral_cliff"
+	biomes.palettes_requested.emit()
+	var palette: ColourPalette = ColourPalette.of(biomes.get_picked_biome())
+	palette.colours[&"palette/flag_color"] = Color("#102030")
+
+	_hud.get_palettes_panel().palette_applied.emit(palette)
+
+	assert_that(biomes.get_picked_biome().palette.flag_color).is_equal(Color("#102030"))
+	assert_bool(biomes.visible).is_true()
+	assert_bool(_hud.get_palettes_panel().visible).is_false()
+
+
+func test_a_press_on_the_biome_goes_back_from_the_palettes_to_the_biomes() -> void:
+	_hud.get_biomes_panel().palettes_requested.emit()
+
+	_screen.tap(0, _biome_button().get_global_rect().get_center())
+
+	assert_bool(_hud.get_biomes_panel().visible).is_true()
+	assert_bool(_hud.get_palettes_panel().visible).is_false()
 
 
 func test_its_parts_are_at_their_sides_of_the_screen() -> void:
@@ -166,3 +215,7 @@ func _save_state() -> UiChip:
 func _tap(button: StringName) -> void:
 	var control: Control = _hud.get_node("%" + button)
 	_screen.tap(0, control.get_global_rect().get_center())
+
+
+func _biome_button() -> UiButton:
+	return _hud.get_node("%Biome")

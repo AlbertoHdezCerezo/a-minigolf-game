@@ -26,6 +26,13 @@ func test_it_shows_a_name_three_layers_and_five_tools() -> void:
 	assert_int(_hud.get_tools().icons.size()).is_equal(5)
 
 
+func test_it_shows_the_sky_of_the_biome_the_hud_says_the_level_has() -> void:
+	var biome: Biome = _tabs.get_parent().get_node("%Biome")
+
+	assert_object(biome.config).is_same(_hud.get_biomes_panel().get_level_biome())
+	assert_object(biome.config).is_not_null()
+
+
 func test_its_tools_are_named_by_the_tip() -> void:
 	var choice: UiChoice = _hud.get_tools().get_node("%Choice")
 

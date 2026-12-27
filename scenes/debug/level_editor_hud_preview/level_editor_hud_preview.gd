@@ -2,11 +2,11 @@ extends Control
 ## The level editor's HUD over a sky, under the tabs of a few made-up levels, filled with
 ## what a level would give it, to look at and to press. It keeps the layers the HUD shows,
 ## so they are added, named, picked, moved and removed as the HUD asks, and they are the
-## same under every tab. It opens and closes the levels as the tabs ask, and saves none
-## before closing it; a level that is named or saved shows so on its tab; nothing else
-## listens to it. The game stretches its picture to the window, which blurs fine lines:
-## while it is shown, this scene draws the window at the screen's own scale, a whole
-## number, as the editor will. Debug only.
+## same under every tab, as is the biome, whose sky it shows as the HUD says it. It opens
+## and closes the levels as the tabs ask, and saves none before closing it; a level that
+## is named or saved shows so on its tab; nothing else listens to it. The game stretches
+## its picture to the window, which blurs fine lines: while it is shown, this scene draws
+## the window at the screen's own scale, a whole number, as the editor will. Debug only.
 
 const ICONS: String = "res://scenes/core/level_editor_hud/icons/"
 const OPTIONS: String = "res://scenes/core/level_editor_hud/tool_options/"
@@ -21,18 +21,11 @@ const TOOL_OPTIONS: Array[PackedScene] = [
 	preload(OPTIONS + "level_editor_ground_options.tscn"),
 ]
 const RAMP_HINT: String = "Drag over the tiles the ramp starts from"
-## The top and the bottom of the sky of each biome of the scene.
-const SKIES: Array[Array] = [
-	[Color(0.45, 0.72, 0.85), Color(0.85, 0.93, 0.7)],
-	[Color(0.95, 0.6, 0.35), Color(0.98, 0.85, 0.6)],
-	[Color(0.11, 0.13, 0.22), Color(0.2, 0.23, 0.36)],
-]
 ## The actions of the Tiles tool's keys, by key.
 const TILE_KEYS: Dictionary[Key, StringName] = {KEY_SHIFT: &"erase", KEY_R: &"turn"}
 ## The names of the levels open at the start, and which of them has changes not saved.
 const LEVELS: PackedStringArray = ["First tiles", "Tower stair", "Over the bridge"]
 const NOT_SAVED_LEVEL: int = 1
-const BIOMES: PackedStringArray = ["Meadow", "Desert", "Night"]
 const TILES: CourseTileLibrary = preload("res://resources/core/tile_libraries/course_tiles.tres")
 
 ## The layers shown, from the top: their heights, their names, which are hidden and
@@ -55,6 +48,7 @@ var _tiles: LevelEditorTilesPanel
 
 @onready var _tabs: LevelEditorTabs = %Tabs
 @onready var _hud: LevelEditorHud = _tabs.get_hud()
+@onready var _biome: Biome = %Biome
 
 
 func _enter_tree() -> void:
@@ -86,13 +80,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _ready() -> void:
-	var skies: Array[Gradient] = []
-	for sky: Array in SKIES:
-		var gradient := Gradient.new()
-		gradient.colors = PackedColorArray(sky)
-		skies.append(gradient)
-	_hud.biome_skies = skies
-	_hud.biomes = BIOMES
+	_hud.biome_changed.connect(_on_hud_biome_changed)
+	_hud.biome_id = BiomeLibrary.DEFAULT
 	_hud.can_undo = true
 	_open_levels()
 	_connect_layers()
@@ -259,3 +248,11 @@ func _on_level_name_typed(text: String) -> void:
 func _on_save_requested() -> void:
 	_tabs.get_shown().is_saved = true
 	_tabs.show_changes()
+
+
+## The tabs and the HUD are told what is behind them, so their inks are the ones that read
+## over that sky.
+func _on_hud_biome_changed(biome: BiomeConfig) -> void:
+	_biome.config = biome
+	if biome != null and biome.sky != null:
+		_tabs.background = biome.sky.center_color

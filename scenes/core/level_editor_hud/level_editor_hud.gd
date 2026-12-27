@@ -2,14 +2,17 @@ class_name LevelEditorHud
 extends UiRoot
 ## What the level editor draws over its view, and the root of its UI: controls of the UI
 ## library over the sky, in the dense theme of the tools, with no panel behind them. At
-## the top left it has the biome and a button for a new one, at the left the layers, at
+## the top left it has the biome of the level, which opens the biomes panel under it, and
+## from there the palettes panel in its place, at the left the layers, at
 ## the top the level's name, at the top right whether the level is saved with undo,
 ## redo, save and play, at the right the tools, and at the bottom left how the level is
 ## looked at. It shows what it is told
 ## and asks for what the person presses; whoever owns it decides what to do, and listens
-## to its parts for what is theirs. Its tip names every control in it. Its spaces are
-## steps of its theme. A tool for the desktop: it keeps no safe area, and given no
-## settings it makes its own at their defaults. ARC-21, ARC-20.
+## to its parts for what is theirs. Between its two panels it is the one that wires: the
+## palette a person applies goes to the biome picked in the biomes panel. Its tip names
+## every control in it. Its spaces are steps of its theme. A tool for the desktop: it
+## keeps no safe area, and given no
+## settings it makes its own at their defaults. ARC-21, ARC-20, EDIT-13.
 
 ## The person asked to undo the last change.
 signal undo_requested
@@ -19,16 +22,19 @@ signal redo_requested
 signal save_requested
 ## The person asked to play the level.
 signal play_requested
-## The person picked the biome at [param index].
-signal biome_picked(index: int)
-## The person asked for a new biome.
-signal biome_new_requested
+## The person asked for the level to have the biome called [param id].
+signal biome_used(id: StringName)
+## The biome of the level is now [param biome]: another one, or the same with changes
+## not saved, to show as they are made.
+signal biome_changed(biome: BiomeConfig)
 
 ## What the save state says of a level with no change to save, and of one with some.
 const SAVED: String = "Saved"
 const NOT_SAVED: String = "Not saved"
 ## What goes between the two parts of the save state.
 const JOIN: String = " · "
+## What the biome's button says when the level's biome is not one there is.
+const NO_BIOME: String = "Biome"
 
 ## Whether there is a change to undo.
 @export var can_undo: bool = false:
@@ -51,21 +57,17 @@ const JOIN: String = " · "
 		file_name = value
 		_show()
 
-## The names of the biomes to pick from.
-@export var biomes: PackedStringArray = []:
+## The id of the biome of the level.
+@export var biome_id: StringName = &"":
 	set(value):
-		biomes = value
+		biome_id = value
+		if is_node_ready():
+			_biomes.used_id = value
 		_show()
-## The sky of each biome, shown beside its name.
-@export var biome_skies: Array[Gradient] = []:
-	set(value):
-		biome_skies = value
-		_show()
-## The biome of the level.
-@export var picked_biome: int = 0:
-	set(value):
-		picked_biome = value
-		_show()
+
+## What its two panels show. Both start closed.
+var _biomes_status := LevelEditorBiomesPanelStatus.new()
+var _palettes_status := LevelEditorPalettesPanelStatus.new()
 
 @onready var _top_left: VBoxContainer = %TopLeft
 @onready var _left: VBoxContainer = %Left
@@ -73,8 +75,10 @@ const JOIN: String = " · "
 @onready var _right: HBoxContainer = %Right
 @onready var _bottom_left: VBoxContainer = %BottomLeft
 @onready var _biome_row: HBoxContainer = %BiomeRow
-@onready var _biome: UiSelect = %Biome
-@onready var _new_biome: UiButton = %NewBiome
+@onready var _biome: UiButton = %Biome
+@onready var _panels: HBoxContainer = %Panels
+@onready var _biomes: LevelEditorBiomesPanel = %BiomesPanel
+@onready var _palettes: LevelEditorPalettesPanel = %PalettesPanel
 @onready var _top_right: HBoxContainer = %TopRight
 @onready var _save_state: UiChip = %SaveState
 @onready var _undo: UiIconButton = %Undo
@@ -96,8 +100,14 @@ func _ready() -> void:
 	_redo.pressed.connect(redo_requested.emit)
 	_save.pressed.connect(save_requested.emit)
 	_play.pressed.connect(play_requested.emit)
-	_biome.picked.connect(_on_biome_picked)
-	_new_biome.pressed.connect(biome_new_requested.emit)
+	_biomes.status = _biomes_status
+	_palettes.status = _palettes_status
+	_biomes.used_id = biome_id
+	_biome.pressed.connect(_on_biome_pressed)
+	_biomes.biome_used.connect(_on_biome_used)
+	_biomes.level_biome_changed.connect(_on_level_biome_changed)
+	_biomes.palettes_requested.connect(_on_palettes_requested)
+	_palettes.palette_applied.connect(_on_palette_applied)
 	UiTooltip.connect_all_in(self, _tooltip)
 	get_tree().node_added.connect(_on_tree_node_added)
 	_show()
@@ -123,6 +133,16 @@ func get_view_controls() -> LevelEditorViewControls:
 	return %ViewControls
 
 
+## Returns the biomes panel, under the biome of the level.
+func get_biomes_panel() -> LevelEditorBiomesPanel:
+	return %BiomesPanel
+
+
+## Returns the palettes panel, which takes the place of the biomes panel.
+func get_palettes_panel() -> LevelEditorPalettesPanel:
+	return %PalettesPanel
+
+
 ## Puts its places a large space from the sides of the screen, with the usual space
 ## between what is in them. Each is anchored to its side and grows away from it.
 func _place() -> void:
@@ -135,6 +155,8 @@ func _place() -> void:
 	for place: BoxContainer in places + [_biome_row]:
 		place.add_theme_constant_override(&"separation", scales.space_md)
 	_set_offsets(_top_left, side, top)
+	# The panels drop under the biome's button.
+	_set_offsets(_panels, side, top + scales.control_md + scales.space_md)
 	_set_offsets(_left, side, 0.0)
 	_set_offsets(_top, 0.0, top)
 	_set_offsets(_top_right, -side, top)
@@ -157,11 +179,9 @@ func _show() -> void:
 	var state: String = SAVED if is_saved else NOT_SAVED
 	_save_state.text = state if file_name.is_empty() else state + JOIN + file_name
 	_save_state.tone = UiChip.Tone.POSITIVE if is_saved else UiChip.Tone.DANGER
-	if _biome.options != biomes:
-		_biome.options = biomes
-	if _biome.swatches != biome_skies:
-		_biome.swatches = biome_skies
-	_biome.picked_index = picked_biome
+	var biome: BiomeConfig = _biomes.get_level_biome()
+	var title: String = biome.resource_name if biome != null else ""
+	_biome.text = title if not title.is_empty() else NO_BIOME
 
 
 ## Has the tip name a control that comes later: a layer's row, a tool, its options.
@@ -170,6 +190,36 @@ func _on_tree_node_added(node: Node) -> void:
 		_tooltip.follow(node as UiPressable)
 
 
-func _on_biome_picked(index: int) -> void:
-	picked_biome = index
-	biome_picked.emit(index)
+## The button opens the biomes panel and closes it. From the palettes panel it goes back
+## to the biomes.
+func _on_biome_pressed() -> void:
+	if _palettes_status.is_open:
+		_palettes_status.is_open = false
+		_biomes_status.is_open = true
+	else:
+		_biomes_status.is_open = not _biomes_status.is_open
+
+
+func _on_biome_used(id: StringName) -> void:
+	biome_id = id
+	biome_used.emit(id)
+
+
+func _on_level_biome_changed(biome: BiomeConfig) -> void:
+	_show()
+	biome_changed.emit(biome)
+
+
+## The palettes panel takes the place of the biomes panel, on the biome picked there.
+func _on_palettes_requested() -> void:
+	_palettes.shown_biome = _biomes.get_level_biome()
+	_palettes.biome = _biomes.get_picked_biome()
+	_biomes_status.is_open = false
+	_palettes_status.is_open = true
+
+
+## The palette goes to the biome picked in the biomes panel, which shows again.
+func _on_palette_applied(palette: ColourPalette) -> void:
+	_biomes.apply_palette(palette)
+	_palettes_status.is_open = false
+	_biomes_status.is_open = true

@@ -29,6 +29,9 @@ const NOT_DELETED: String = "It could not be deleted: %s."
 		biome = value
 		_watch_biome()
 		_show_palettes()
+## The biome the game shows, put back after the pictures are drawn. Given none, it is the
+## biome above.
+@export var shown_biome: BiomeConfig
 ## What it shows. Given none, it makes its own, open.
 @export var status: LevelEditorPalettesPanelStatus:
 	set(value):
@@ -142,8 +145,9 @@ func _show_palettes() -> void:
 	_items = items
 	_browser.items = listed
 	_show_picked()
-	if not _is_drawing:
+	if status.is_open and not _is_drawing:
 		# Once for all that changes in a frame, and after the preview's hole has its place.
+		# A panel that is closed shows no picture: they are drawn when it opens.
 		_is_drawing = true
 		_draw_pictures.call_deferred()
 
@@ -173,7 +177,7 @@ func _draw_pictures() -> void:
 			item.show_picture(_preview.draw_under(under))
 			is_drawn = true
 	if is_drawn:
-		_preview.put_back(biome)
+		_preview.put_back(shown_biome if shown_biome != null else biome)
 
 
 ## Returns a biome to change apart from the one it is given: a copy of it, or one as a
