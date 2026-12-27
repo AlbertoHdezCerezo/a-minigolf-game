@@ -1,0 +1,108 @@
+class_name LevelEditorPalettePreview
+extends SubViewport
+## Draws the pictures of the palettes panel: one small hole, baked as the game bakes a
+## level, under a biome of its own, seen from the editor's angle. It is drawn once for each
+## palette, in a biome that has the palette's colours, so a palette looks in the panel as
+## it will on a level: its colours side by side, under its sky, with the painted light.
+##
+## The colours of a biome reach every shader of the game at once (ARC-16), so one biome
+## shows at a time: each picture is drawn on its own, between two frames of the game and
+## never put on the screen, and whoever asks for pictures says the biome to put back
+## afterwards. EDIT-13, ARC-21.
+
+## The hole the pictures show, and the tiles it is made of.
+const LEVEL: String = "res://resources/core/levels/palette_preview.json"
+const TILES: CourseTileLibrary = preload("res://resources/core/tile_libraries/course_tiles.tres")
+const BIOME: PackedScene = preload("res://scenes/core/biome/biome.tscn")
+## The side of a picture, in pixels: enough for the large one on a dense screen.
+const SIDE: int = 400
+## How much of the picture the hole takes, at most.
+const SHARE: float = 0.92
+## How the camera looks at the hole: as the editor's view does when it opens.
+const ELEVATION_DEGREES: float = 45.0
+const YAW_DEGREES: float = 45.0
+const _VIEW_DEPTH: float = 16.0
+## What the screen is called where there is none, and so nothing is drawn.
+const _NO_SCREEN: String = "headless"
+
+var _camera: Camera3D = Camera3D.new()
+var _biome: Biome
+
+
+func _init() -> void:
+	size = Vector2i(SIDE, SIDE)
+	own_world_3d = true
+	msaa_3d = Viewport.MSAA_4X
+	render_target_update_mode = SubViewport.UPDATE_DISABLED
+	# Nothing in a picture moves, and one may be drawn before the first step of the
+	# physics: what is in it is where it is put at once, not glided to.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_camera.near = 0.05
+	_camera.far = _VIEW_DEPTH
+	add_child(_camera)
+	# The sun gives a floor its full colour and casts no shadow from straight above. The
+	# tones of the sides are the biome's own, as on a level.
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees.x = -90.0
+	add_child(sun)
+	_biome = BIOME.instantiate()
+	# The scene's own biome would be shown, over the game's, as it enters the tree.
+	_biome.config = null
+	add_child(_biome)
+
+
+func _ready() -> void:
+	var parsed: Parsed = LevelData.store.load_from(LEVEL)
+	if parsed.value == null:
+		push_error("The hole of the palettes' pictures is not read: %s" % parsed.error)
+		return
+	var level: LevelData = parsed.value
+	var course: Course = TileCourseBaker.new(TILES).bake(level)
+	# A picture needs nothing for a ball to touch, but the cup, which is made of what it
+	# senses the ball with. The course is not in the tree yet, so the bodies can go at once.
+	for body: Node in course.find_children("*", "CollisionObject3D", true, false):
+		if course.cup == null or not course.cup.is_ancestor_of(body):
+			body.free()
+	add_child(course)
+	var box: AABB = course.playing_bounds
+	box.position.y -= level.ground_depth * TILES.grid.height_step
+	box.size.y += level.ground_depth * TILES.grid.height_step
+	_frame(box)
+
+
+## Returns a picture of the hole under [param biome], or null where nothing is drawn, as
+## in a test with no screen. The game is left showing that biome: call [method put_back]
+## after the last picture.
+func draw_under(biome: BiomeConfig) -> Image:
+	_biome.apply(biome)
+	if DisplayServer.get_name() == _NO_SCREEN:
+		return null
+	render_target_update_mode = SubViewport.UPDATE_ONCE
+	RenderingServer.force_draw(false)
+	return get_texture().get_image()
+
+
+## Has the game show [param biome] again, the one it showed before the pictures. Given
+## none, it is left showing the biome of the last picture.
+func put_back(biome: BiomeConfig) -> void:
+	if biome != null:
+		_biome.apply(biome)
+	_biome.apply(null)
+
+
+## Points the camera at the middle of [param box] from the editor's angle, far enough for
+## all of it to show.
+func _frame(box: AABB) -> void:
+	var basis := Basis.from_euler(
+		Vector3(deg_to_rad(-ELEVATION_DEGREES), deg_to_rad(YAW_DEGREES), 0.0)
+	)
+	var shown := Rect2()
+	for index: int in 8:
+		var corner: Vector3 = box.get_endpoint(index) - box.get_center()
+		var point := Vector2(corner.dot(basis.x), corner.dot(basis.y))
+		shown = Rect2(point, Vector2.ZERO) if index == 0 else shown.expand(point)
+	_camera.size = maxf(shown.size.x, shown.size.y) / SHARE
+	_camera.transform = Transform3D(basis, box.get_center() + basis.z * _VIEW_DEPTH * 0.5)
+	# A picture may be drawn before the frame in which the camera would be told its place.
+	_camera.force_update_transform()

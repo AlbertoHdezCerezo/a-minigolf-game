@@ -1,0 +1,131 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/level_editor_hud/palettes_panel/level_editor_palette_details.gd" id="script"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_button.tscn" id="button"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_chip.tscn" id="chip"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_text_field.tscn" id="field"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_colour_picker.tscn" id="picker"]
+
+[node name="LevelEditorPaletteDetails" type="VBoxContainer"]
+custom_minimum_size = Vector2(300, 0)
+mouse_filter = 2
+theme_override_constants/separation = 10
+script = ExtResource("script")
+
+[node name="State" parent="." instance=ExtResource("chip")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+
+[node name="Name" parent="." instance=ExtResource("field")]
+unique_name_in_owner = true
+layout_mode = 2
+placeholder = "Name"
+max_length = 64
+
+[node name="Swatches" type="HFlowContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+
+[node name="Picker" parent="." instance=ExtResource("picker")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="PutBack" parent="." instance=ExtResource("button")]
+unique_name_in_owner = true
+layout_mode = 2
+kind = 2
+text = "Put back as saved"
+size_step = 0
+size_flags_horizontal = 0
+[node name="Problem" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Caption"
+autowrap_mode = 3
+
+[node name="Looking" type="HFlowContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+
+[node name="Apply" parent="Looking" instance=ExtResource("button")]
+unique_name_in_owner = true
+layout_mode = 2
+kind = 1
+text = "Apply to biome"
+size_step = 0
+
+[node name="Edit" parent="Looking" instance=ExtResource("button")]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Edit"
+size_step = 0
+
+[node name="Copy" parent="Looking" instance=ExtResource("button")]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Edit a copy"
+size_step = 0
+
+[node name="Delete" parent="Looking" instance=ExtResource("button")]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Delete"
+size_step = 0
+
+[node name="New" parent="Looking" instance=ExtResource("button")]
+unique_name_in_owner = true
+layout_mode = 2
+kind = 2
+text = "New palette"
+size_step = 0
+
+[node name="Editing" type="HFlowContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+
+[node name="Save" parent="Editing" instance=ExtResource("button")]
+unique_name_in_owner = true
+layout_mode = 2
+kind = 1
+text = "Save changes"
+size_step = 0
+
+[node name="Cancel" parent="Editing" instance=ExtResource("button")]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Cancel"
+size_step = 0
+
+[node name="Asking" type="HFlowContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+
+[node name="Question" type="Label" parent="Asking"]
+layout_mode = 2
+text = "Delete it for good?"
+
+[node name="DeleteYes" parent="Asking" instance=ExtResource("button")]
+unique_name_in_owner = true
+layout_mode = 2
+kind = 3
+text = "Delete"
+size_step = 0
+
+[node name="DeleteNo" parent="Asking" instance=ExtResource("button")]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Keep it"
+size_step = 0
