@@ -16,6 +16,8 @@ func before_test() -> void:
 	_panel = SCENE.instantiate()
 	var item := UiBrowserItem.new()
 	item.id = &"floor"
+	item.title = "Floor"
+	item.note = "A tile"
 	_panel.items = [item]
 	root.add_child(_panel)
 	_panel.position = Vector2(40.0, 40.0)
@@ -81,3 +83,12 @@ func test_beside_the_details_its_items_have_the_columns_it_is_told() -> void:
 	_panel.columns_beside_details = 2
 
 	assert_int(grid.columns).is_equal(2)
+
+
+func test_with_names_each_item_has_its_name_and_its_note_in_the_list() -> void:
+	assert_str(_panel.get_cell(0).title).is_empty()
+
+	_panel.has_names = true
+
+	assert_str(_panel.get_cell(0).title).is_equal("Floor")
+	assert_str(_panel.get_cell(0).note).is_equal("A tile")

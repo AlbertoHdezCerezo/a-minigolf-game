@@ -27,7 +27,7 @@ func before_test() -> void:
 
 
 func test_it_shows_its_picture() -> void:
-	var picture: TextureRect = _thumbnail.get_node("%Picture")
+	var picture: UiPicture = _thumbnail.get_node("%Picture")
 
 	assert_object(picture.texture).is_same(_thumbnail.picture)
 
@@ -54,14 +54,14 @@ func test_a_press_on_it_says_pressed() -> void:
 
 
 func test_at_rest_it_has_no_outline_and_its_picture_is_a_little_faint() -> void:
-	var picture: TextureRect = _thumbnail.get_node("%Picture")
+	var picture: UiPicture = _thumbnail.get_node("%Picture")
 
 	assert_float(_stage.border_of(_thumbnail).a).is_equal(0.0)
 	assert_float(picture.self_modulate.a).is_equal_approx(_thumbnail.rest_strength, 0.001)
 
 
 func test_picked_its_picture_is_whole() -> void:
-	var picture: TextureRect = _thumbnail.get_node("%Picture")
+	var picture: UiPicture = _thumbnail.get_node("%Picture")
 
 	_thumbnail.is_picked = true
 
@@ -140,3 +140,17 @@ func test_a_press_on_its_bin_asks_to_remove_it_and_is_not_a_press_on_it() -> voi
 
 func _bin() -> UiIconButton:
 	return _thumbnail.get_node("%Bin")
+
+
+func test_with_a_note_it_is_a_card_with_its_name_and_its_note_at_the_left() -> void:
+	var title: Label = _thumbnail.get_node("%Title")
+	var note: Label = _thumbnail.get_node("%Note")
+	_thumbnail.title = "Moon harbour"
+	assert_bool(note.visible).is_false()
+	assert_int(title.horizontal_alignment).is_equal(HORIZONTAL_ALIGNMENT_CENTER)
+
+	_thumbnail.note = "Comes with the game"
+
+	assert_bool(note.visible).is_true()
+	assert_str(note.text).is_equal("Comes with the game")
+	assert_int(title.horizontal_alignment).is_equal(HORIZONTAL_ALIGNMENT_LEFT)
