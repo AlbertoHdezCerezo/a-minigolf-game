@@ -74,14 +74,15 @@ func _ready() -> void:
 	_details.name_edited.connect(_on_name_edited)
 	_details.colour_picked.connect(_on_colour_picked)
 	_details.colour_changed.connect(_on_colour_changed)
-	if status == null:
-		status = _make_own_status()
-	else:
-		_show_status()
+	# The library first: what its status says is shown with what the library keeps.
 	if library == null:
 		library = ColourPaletteLibrary.new()
 	else:
 		refresh()
+	if status == null:
+		status = _make_own_status()
+	else:
+		_show_status()
 
 
 ## Returns the browser that lists the palettes.
@@ -119,7 +120,7 @@ func _show_status() -> void:
 ## shows the picked one. An item is kept for as long as its palette is listed, so its
 ## picture is.
 func _show_palettes() -> void:
-	if not is_node_ready() or status == null:
+	if not is_node_ready() or status == null or library == null:
 		return
 	visible = status.is_open
 	var ids: Array[StringName] = _kept.keys()

@@ -1,9 +1,9 @@
 class_name LevelEditorPalettesPanelStatus
 extends UiBrowserPanelStatus
-## What the palettes panel of the level editor shows: the palette picked, the ones starred,
-## the words searched for and the filter, as any browser panel, and with them the changes
-## not saved yet, kept for each palette, so looking at another one loses none. A palette is
-## being changed for as long as it has a draft. EDIT-13, ARC-21.
+## What the palettes panel of the level editor shows: the palette picked, the words
+## searched for and the filter, as any browser panel, and with them the changes not saved
+## yet, kept for each palette, so looking at another one loses none. A palette is being
+## changed for as long as it has a draft. EDIT-13, ARC-21.
 
 ## The changes not saved yet: the palette as it is being changed, by its id. Change them
 ## with set_draft and drop_draft, which announce it.

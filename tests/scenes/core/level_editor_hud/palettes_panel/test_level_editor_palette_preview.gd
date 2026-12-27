@@ -3,6 +3,8 @@ extends GdUnitTestSuite
 ## and has the game show its biome again afterwards. What it draws is checked by eye.
 ## EDIT-13, ARC-21.
 
+const Parameters := preload("res://scenes/core/biome/biome_shader_parameters.gd")
+
 var _preview: LevelEditorPalettePreview
 
 
@@ -47,12 +49,49 @@ func test_the_biome_put_back_is_shown_again() -> void:
 	assert_that(_sky_top()).is_equal(Color("#405060"))
 
 
+func test_the_biome_put_back_keeps_its_depth_its_fog_and_its_shadow_tint() -> void:
+	var back: BiomeConfig = _biome(Color("#405060"))
+	back.depth.strength = 0.4
+	back.fog.strength = 0.7
+	back.ambient.shadow_tint = Color("#8090a0")
+	var drawn: BiomeConfig = _biome(Color("#102030"))
+	drawn.depth = null
+	drawn.fog = null
+	drawn.ambient = null
+	_preview.draw_under(drawn)
+	assert_float(Parameters.read(Parameters.FOG_STRENGTH)).is_equal(0.0)
+
+	_preview.put_back(back)
+	await get_tree().process_frame
+
+	assert_float(Parameters.read(Parameters.DEPTH_STRENGTH)).is_equal_approx(0.4, 0.001)
+	assert_float(Parameters.read(Parameters.FOG_STRENGTH)).is_equal_approx(0.7, 0.001)
+	assert_that(Parameters.read(Parameters.AMBIENT_SHADOW_TINT)).is_equal(Color("#8090a0"))
+
+
+func test_it_writes_nothing_before_its_first_picture() -> void:
+	var shown: BiomeConfig = _biome(Color("#405060"))
+	shown.fog.strength = 0.7
+	_preview.draw_under(shown)
+	_preview.put_back(shown)
+	await get_tree().process_frame
+
+	var other: LevelEditorPalettePreview = auto_free(LevelEditorPalettePreview.new())
+	add_child(other)
+	await get_tree().process_frame
+
+	assert_float(Parameters.read(Parameters.FOG_STRENGTH)).is_equal_approx(0.7, 0.001)
+	assert_that(_sky_top()).is_equal(Color("#405060"))
+
+
 func test_it_listens_to_no_biome_once_one_is_put_back() -> void:
 	var drawn: BiomeConfig = _biome(Color("#102030"))
 	var back: BiomeConfig = _biome(Color("#405060"))
 	_preview.draw_under(drawn)
 
 	_preview.put_back(back)
+	await get_tree().process_frame
 
 	assert_bool(drawn.changed.has_connections()).is_false()
 	assert_bool(back.changed.has_connections()).is_false()
+	assert_bool(back.fog.changed.has_connections()).is_false()

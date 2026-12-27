@@ -172,3 +172,20 @@ func test_a_copy_of_a_palette_of_the_game_is_a_draft_of_its_own() -> void:
 	assert_str(_stage.status.drafts[&"moon_copy"].resource_name).is_equal("Moon copy")
 	assert_that(_stage.status.drafts[&"moon_copy"].colours[Stage.FLAG]).is_equal(Stage.MOON_FLAG)
 	assert_bool(_stage.shows("Save")).is_true()
+
+
+func test_a_panel_given_a_status_with_changes_not_saved_shows_them() -> void:
+	var status := LevelEditorPalettesPanelStatus.new()
+	status.is_open = true
+	var draft: ColourPalette = ColourPalette.of(Stage.new_biome("Draft"))
+	draft.resource_name = "Draft"
+	status.set_draft(&"draft", draft)
+	status.picked_id = &"draft"
+	var panel: LevelEditorPalettesPanel = auto_free(Stage.SCENE.instantiate())
+	panel.status = status
+
+	_stage.panel.get_parent().add_child(panel)
+	await _stage.settle()
+
+	assert_bool(panel.get_details().is_editing).is_true()
+	assert_object(panel.get_details().palette).is_same(draft)

@@ -3,6 +3,7 @@ extends GdUnitTestSuite
 ## picture, shows what can be done with the picked one, says the palette to apply and
 ## deletes one through its library. EDIT-13, ARC-21.
 
+const Parameters := preload("res://scenes/core/biome/biome_shader_parameters.gd")
 const Stage := preload(
 	"res://tests/scenes/core/level_editor_hud/palettes_panel/palettes_panel_stage.gd"
 )
@@ -40,11 +41,15 @@ func test_every_palette_listed_is_given_its_picture() -> void:
 
 func test_the_game_shows_its_biome_again_after_the_pictures_are_drawn() -> void:
 	_stage.biome.sky.set_value(&"top_color", Color("#123456"))
+	_stage.biome.fog.set_value(&"strength", 0.7)
+	_stage.biome.depth.set_value(&"strength", 0.4)
 	_stage.panel.get_browser().nothing_picked_action_pressed.emit()
 	await _stage.settle()
 
 	var sky: ShaderMaterial = BiomeSky.ENVIRONMENT.sky.sky_material
 	assert_that(sky.get_shader_parameter(&"top_color")).is_equal(Color("#123456"))
+	assert_float(Parameters.read(Parameters.FOG_STRENGTH)).is_equal_approx(0.7, 0.001)
+	assert_float(Parameters.read(Parameters.DEPTH_STRENGTH)).is_equal_approx(0.4, 0.001)
 
 
 func test_a_press_on_a_palette_picks_it_in_its_status() -> void:
