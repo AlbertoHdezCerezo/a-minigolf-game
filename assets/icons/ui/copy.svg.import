@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://xtjf35f24l8h"
-path="res://.godot/imported/pencil.svg-6e4b86d91b5d7e177d8ed3a609aa9108.ctex"
+uid="uid://bvjr71vq6pb4d"
+path="res://.godot/imported/copy.svg-9ee79f9cdcbe500f21e87b3f9cf794fc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://lib/ui/components/icons/pencil.svg"
-dest_files=["res://.godot/imported/pencil.svg-6e4b86d91b5d7e177d8ed3a609aa9108.ctex"]
+source_file="res://assets/icons/ui/copy.svg"
+dest_files=["res://.godot/imported/copy.svg-9ee79f9cdcbe500f21e87b3f9cf794fc.ctex"]
 
 [params]
 
