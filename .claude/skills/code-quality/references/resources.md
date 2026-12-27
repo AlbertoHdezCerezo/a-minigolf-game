@@ -9,7 +9,7 @@ A custom Resource is a typed data class you edit in the inspector and save as `.
 GDD 1's type names say what a class holds (ARC-02):
 
 - **`*Config`**: values tuned by playing. It extends `EditableConfig`, a Resource the config panel can edit live (ARC-03, DBG-01).
-- **`*Data`**: data that is authored or passed around. Authored data is a Resource (`LevelLayoutData`, ARC-05); data that is only passed around (`AimData`, `BallImpactData`, `DragData`) can be a plain `RefCounted`.
+- **`*Data`**: data that is authored or passed around. Authored data is a Resource (`CourseTile`, `CourseGridData`); data that is only passed around (`AimData`, `BallImpactData`, `DragData`) can be a plain `RefCounted`.
 
 ```gdscript
 class_name BallConfig

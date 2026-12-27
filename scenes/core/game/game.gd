@@ -1,17 +1,15 @@
 class_name Game
 extends GameLoop
-## The main scene of release builds: the game's loops and how one leads to the next. It
-## starts straight into the first hole, built from tiles; holing out leads to the Tower
-## Stair, and holing out there closes the game, or starts the first hole again where the game
-## cannot close itself. FLOW-01, FLOW-02, ARC-17.
+## The main scene of release builds: the game's holes, in the order they are played. Each
+## hole is the level loop started with one level file. It starts straight into the first
+## hole; holing out leads to the next one, and holing out the last closes the game, or
+## starts the first hole again where the game cannot close itself. FLOW-01, FLOW-02, ARC-17.
 
-## The loop that plays the first hole, built from tiles.
-const TILE_HOLE: StringName = &"tile_hole"
-## The loop that plays the Tower Stair, the hole of Prototype I.
-const TOWER_STAIR: StringName = &"tower_stair"
-const TILE_HOLE_GAME_LOOP: PackedScene = preload(
-	"res://scenes/core/level_game_loop/tile_hole_game_loop.tscn"
-)
+## The level files of the game's holes, in the order they are played.
+const HOLES: PackedStringArray = [
+	"res://resources/core/levels/first_tiles.json",
+	"res://resources/core/levels/tower_stair.json",
+]
 const LEVEL_GAME_LOOP: PackedScene = preload(
 	"res://scenes/core/level_game_loop/level_game_loop.tscn"
 )
@@ -22,10 +20,16 @@ var can_close: bool = not (OS.has_feature("web") or OS.has_feature("mobile"))
 
 
 func _ready() -> void:
-	add_loop(TILE_HOLE, TILE_HOLE_GAME_LOOP)
-	add_loop(TOWER_STAIR, LEVEL_GAME_LOOP)
-	add_transition(TILE_HOLE, LevelGameLoop.HOLED, TOWER_STAIR)
+	for index: int in HOLES.size():
+		add_loop(loop_of(index), LEVEL_GAME_LOOP, {LevelGameLoop.LEVEL: HOLES[index]})
+		if index > 0:
+			add_transition(loop_of(index - 1), LevelGameLoop.HOLED, loop_of(index))
 	if not can_close:
-		add_transition(TOWER_STAIR, LevelGameLoop.HOLED, TILE_HOLE)
+		add_transition(loop_of(HOLES.size() - 1), LevelGameLoop.HOLED, loop_of(0))
 	finished.connect(get_tree().quit)
-	start(TILE_HOLE)
+	start(loop_of(0))
+
+
+## The name of the loop that plays the hole at [param index] of [constant HOLES].
+static func loop_of(index: int) -> StringName:
+	return StringName("hole_%d" % index)

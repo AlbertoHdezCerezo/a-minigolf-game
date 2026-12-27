@@ -15,9 +15,12 @@ signal status_changed(status: LevelGameState.Status)
 
 ## How the loop ends: the ball was holed (FLOW-02).
 const HOLED: StringName = &"holed"
-## The key of the level to play in the data the loop starts with: a LevelData. Without one
-## the loop plays the hole its Level was made with.
+## The key of the level to play in the data the loop starts with: a LevelData, or the path
+## of a level file. Without one the loop plays [member level_path].
 const LEVEL: StringName = &"level"
+
+## The level file the loop plays when it is started with none.
+@export_file("*.json") var level_path: String
 
 ## A short wait after holing out, so the cup's drop sound can play (BALL-06).
 @export_range(0.0, 3.0, 0.1, "suffix:s") var hole_out_delay: float = 1.0
@@ -56,12 +59,16 @@ func _physics_process(delta: float) -> void:
 	_state.tick(delta)
 
 
-## Starts the hole. With a level under [constant LEVEL] in `data`, that level is the hole.
+## Starts the hole: the level under [constant LEVEL] in `data`, or the one at
+## [member level_path].
 func _start(data: Dictionary) -> void:
-	var given: Variant = data.get(LEVEL)
+	var given: Variant = data.get(LEVEL, level_path)
 	if given is LevelData:
 		var level: LevelData = given
 		_level.open_level(level)
+	else:
+		var path: String = given
+		_level.open_file(path)
 	reset()
 
 

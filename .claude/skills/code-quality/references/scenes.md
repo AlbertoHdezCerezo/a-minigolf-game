@@ -49,7 +49,7 @@ DebugGame (Node)             # debug builds only: wraps the game and adds the to
         │   └── TapDetector
         └── Level (Node3D)       # composition root: places its children, wires their signals
             ├── Biome
-            ├── (Course)         # made from course_scene at start
+            ├── (Course)         # baked from the level when it is opened
             ├── Ball
             ├── CameraRig
             ├── OutOfBounds      # a sensor below the course: the ball fell out

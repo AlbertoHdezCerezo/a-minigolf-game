@@ -37,6 +37,7 @@ func before_test() -> void:
 	add_child(_screen)
 	_level = auto_free(LEVEL_SCENE.instantiate())
 	_screen.add_child(_level)
+	_level.open_file("res://resources/core/levels/tower_stair.json")
 	_router = auto_free(RouterFixture.new())
 	_router.config = InputConfig.new()
 	_screen.add_child(_router)

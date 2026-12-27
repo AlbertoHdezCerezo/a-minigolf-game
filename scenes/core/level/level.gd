@@ -2,8 +2,8 @@ class_name Level
 extends Node3D
 ## One hole in play: places the course, its biome, its sun and wind, the ball, the camera,
 ## the shot and its HUD, and wires them. A wide sensor below the course says when the ball has
-## fallen out. The hole is a scene, or a level file of tiles baked when it opens, and another
-## level can take its place. No rules of its own: what the hole's status is and what happens
+## fallen out. The hole is a level of tiles, baked when it is opened; another level can take
+## its place. No rules of its own: what the hole's status is and what happens
 ## next belong to LevelGameLoop. A ball in the cup gets no occlusion cutout. LVL-01, FLOW-01,
 ## FLOW-03, FLOW-04, SCN-05, SCN-07, SCN-08, ARC-10.
 
@@ -15,21 +15,16 @@ signal course_changed
 ## The tiles a level file is built from.
 const _TILES: CourseTileLibrary = preload("res://resources/core/tile_libraries/course_tiles.tres")
 
-## The hole to play, as a scene. Used when no level file is named.
-@export var course_scene: PackedScene
-## The hole to play, as a level file of tiles (see LevelStore). It takes the place of
-## `course_scene`, and the hole shows the biome the level names.
-@export_file("*.json") var level_path: String
-## The place around the hole.
-@export var biome: BiomeConfig
 ## The hole's sun and wind, the same under any biome.
 @export var environment: LevelEnvironmentConfig
-## The place around the hole as the id of a biome file (see BiomeLibrary), used when `biome`
-## is empty. The file is watched: a change to it shows in the running game at once.
-@export var biome_id: StringName
 
-## The hole in play: made from `course_scene` or the level file at start, or the level
-## last opened.
+## The place around the hole: the biome of the level in play, or the one last applied.
+var biome: BiomeConfig
+## The level in play: the one last opened, or null before the first one.
+var data: LevelData:
+	get:
+		return _data
+## The hole in play, baked from [member data], or null before the first one.
 var course: Course:
 	get:
 		return _course
@@ -43,6 +38,7 @@ var camera_rig: CameraRig:
 	get:
 		return _camera_rig
 
+var _data: LevelData
 var _course: Course
 
 @onready var _biome: Biome = %Biome
@@ -61,28 +57,23 @@ func _ready() -> void:
 	_out_of_bounds.body_entered.connect(_on_out_of_bounds_body_entered)
 	_camera_rig.subject = _ball
 	apply_environment(environment)
-	if not level_path.is_empty():
-		var parsed: Parsed = LevelData.store.load_from(level_path)
-		if parsed.value == null:
-			push_error("Level: %s is not a level. %s" % [level_path, parsed.error])
-			return
-		var level: LevelData = parsed.value
-		open_level(level)
+
+
+## Plays the level file at `path` (see LevelStore). A file that is not a level is refused
+## with an error, and the hole in play stays.
+func open_file(path: String) -> void:
+	var parsed: Parsed = LevelData.store.load_from(path)
+	if parsed.value == null:
+		push_error("Level: %s is not a level. %s" % [path, parsed.error])
 		return
-	var made: Course = course_scene.instantiate() as Course if course_scene != null else null
-	if made == null:
-		push_error("Level: course_scene is not a Course: %s" % get_path())
-		return
-	_open(made)
-	if biome == null and not biome_id.is_empty():
-		show_biome(biome_id)
-	else:
-		apply_biome(biome)
+	var level: LevelData = parsed.value
+	open_level(level)
 
 
 ## Plays `level`: its tiles are baked into a course that takes the place of the hole in play,
 ## in the biome the level names, with the ball on its tee.
 func open_level(level: LevelData) -> void:
+	_data = level
 	show_biome(level.biome)
 	_open(TileCourseBaker.new(_TILES).bake(level))
 
@@ -127,7 +118,6 @@ func show_biome(id: StringName) -> void:
 				"Level: there is no biome '%s'; showing '%s'." % [id, BiomeLibrary.DEFAULT]
 			)
 		path = library.path_of(BiomeLibrary.DEFAULT)
-	biome_id = id
 	_biome_watcher.watch(path)
 	var shipped := BiomeLibrary.new([BiomeLibrary.SHIPPED_DIRECTORY])
 	for other: StringName in [id, BiomeLibrary.DEFAULT]:

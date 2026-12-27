@@ -38,6 +38,7 @@ func before_test() -> void:
 	_controller.reset_requested.connect(func() -> void: _requests.append(true))
 	# The focus, as the GameLoop gives it to the loop being played.
 	_controller.enabled = true
+	_loop.start()
 
 
 func test_r_asks_for_a_reset() -> void:

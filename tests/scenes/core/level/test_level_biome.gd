@@ -42,4 +42,5 @@ func test_a_saved_biome_that_is_broken_shows_the_default_one_when_none_is_shown(
 func _open(level: Level) -> Level:
 	add_child(level)
 	auto_free(level)
+	level.open_file("res://resources/core/levels/tower_stair.json")
 	return level

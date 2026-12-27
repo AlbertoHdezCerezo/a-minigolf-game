@@ -36,6 +36,7 @@ func before_test() -> void:
 	_hud.config.wave_time = 0.0
 	_hud.config.gauge_ripple_time = 0.0
 	_screen.add_child(_level)
+	_level.open_file("res://resources/core/levels/tower_stair.json")
 	var router: RouterFixture = auto_free(RouterFixture.new())
 	router.config = InputConfig.new()
 	_screen.add_child(router)

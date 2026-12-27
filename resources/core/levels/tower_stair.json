@@ -1,0 +1,50 @@
+{
+	"version": 1,
+	"name": "Tower Stair",
+	"biome": "garden_at_dusk",
+	"ground_depth": 16,
+	"layers": [
+		{ "tiles": [
+			{ "x": 4, "y": 2, "tile": "ramp_2", "rot": 3, "walls": ["east", "west"] },
+			{ "x": 4, "y": 3, "tile": "floor", "rot": 0, "walls": ["east", "west"] },
+			{ "x": 2, "y": 4, "tile": "ramp_2", "rot": 2, "walls": ["north", "south"] },
+			{ "x": 3, "y": 4, "tile": "floor", "rot": 0, "walls": ["north", "south"] },
+			{ "x": 4, "y": 4, "tile": "bank_corner", "rot": 0, "walls": [] }
+		] },
+		{ "tiles": [
+		] },
+		{ "tiles": [
+			{ "x": 1, "y": 1, "tile": "cup", "rot": 0, "walls": ["north", "south", "west"] },
+			{ "x": 3, "y": 1, "tile": "ramp_1", "rot": 2, "walls": ["north", "south"] },
+			{ "x": 4, "y": 1, "tile": "floor", "rot": 0, "walls": ["north", "east"] },
+			{ "x": 1, "y": 4, "tile": "ramp_2", "rot": 2, "walls": ["north", "south"] }
+		] },
+		{ "tiles": [
+		] },
+		{ "tiles": [
+			{ "x": 0, "y": 2, "tile": "ramp_1", "rot": 3, "walls": ["east", "west"] },
+			{ "x": 0, "y": 3, "tile": "floor", "rot": 0, "walls": ["east", "west"] },
+			{ "x": 0, "y": 4, "tile": "floor", "rot": 0, "walls": ["south", "west"] }
+		] },
+		{ "tiles": [
+			{ "x": 0, "y": 1, "tile": "ramp_2", "rot": 3, "walls": ["east", "west"] }
+		] },
+		{ "tiles": [
+		] },
+		{ "tiles": [
+			{ "x": 0, "y": 0, "tile": "bank_corner", "rot": 2, "walls": [] },
+			{ "x": 1, "y": 0, "tile": "ramp_1", "rot": 0, "walls": ["north", "south"] }
+		] },
+		{ "tiles": [
+			{ "x": 2, "y": 0, "tile": "ramp_2", "rot": 0, "walls": ["north", "south"] }
+		] },
+		{ "tiles": [
+		] },
+		{ "tiles": [
+			{ "x": 3, "y": 0, "tile": "floor", "rot": 0, "walls": ["north", "south"] },
+			{ "x": 4, "y": 0, "tile": "tee", "rot": 0, "walls": ["north", "east", "south"] }
+		] }
+	],
+	"ground": [
+	]
+}
