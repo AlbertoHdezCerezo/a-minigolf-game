@@ -18,7 +18,10 @@ func before_test() -> void:
 	item.id = &"floor"
 	item.title = "Floor"
 	item.note = "A tile"
-	_panel.items = [item]
+	var wall := UiBrowserItem.new()
+	wall.id = &"wall"
+	wall.title = "Wall"
+	_panel.items = [item, wall]
 	root.add_child(_panel)
 	_panel.position = Vector2(40.0, 40.0)
 	_screen = FakeTouchScreen.new(get_viewport())
@@ -105,6 +108,9 @@ func test_picking_another_item_takes_the_line_away() -> void:
 	_panel.status.picked_id = &"floor"
 	_panel.start_renaming()
 
-	_panel.status.picked_id = &""
+	_panel.status.picked_id = &"wall"
 
+	var title: Label = _panel.get_node("%PickedName")
 	assert_bool(field.is_visible_in_tree()).is_false()
+	assert_bool(title.is_visible_in_tree()).is_true()
+	assert_str(title.text).is_equal("Wall")

@@ -251,8 +251,9 @@ func _can_delete(id: StringName) -> bool:
 ## Returns the palette called [param id] to change: its changes not saved, or a copy of
 ## it as it is kept, for its first change.
 func _draft_of(id: StringName) -> ColourPalette:
-	var kept: ColourPalette = _kept[id] if id in _kept else null
-	return status.drafts[id] if id in status.drafts else kept.copy()
+	if id in status.drafts:
+		return status.drafts[id]
+	return _kept[id].copy()
 
 
 ## Keeps [param draft] as the changes of the palette called [param id]. One changed back
@@ -335,7 +336,9 @@ func _on_delete_requested() -> void:
 
 ## A copy from the list is of the palette as it shows there, with its changes not saved.
 func _on_item_copy_requested(id: StringName) -> void:
-	_start(COPY_NAME % _shown(id).resource_name, _shown(id))
+	var shown: ColourPalette = _shown(id)
+	var title: String = shown.resource_name.strip_edges()
+	_start(COPY_NAME % title if not title.is_empty() else NEW_NAME, shown)
 
 
 ## A delete from the list picks the palette, so the question is asked beside it.
