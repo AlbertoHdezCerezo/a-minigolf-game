@@ -1,0 +1,236 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/level_editor_hud/biomes_panel/level_editor_biome_details.gd" id="script"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_button.tscn" id="button"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_colour_picker.tscn" id="picker"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_choice.tscn" id="choice"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_select.tscn" id="select"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_switch.tscn" id="switch"]
+
+[node name="LevelEditorBiomeDetails" type="VBoxContainer"]
+custom_minimum_size = Vector2(300, 0)
+mouse_filter = 2
+theme_override_constants/separation = 10
+script = ExtResource("script")
+
+[node name="Sections" parent="." instance=ExtResource("choice")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+size_step = 0
+
+[node name="Colours" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Head" type="HBoxContainer" parent="Colours"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="ColoursNote" type="Label" parent="Colours/Head"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Caption"
+text = ""
+
+[node name="Palettes" parent="Colours/Head" instance=ExtResource("button")]
+unique_name_in_owner = true
+layout_mode = 2
+kind = 2
+text = "Palettes"
+size_step = 0
+hint = "Take the colours of a palette"
+
+[node name="Swatches" type="HFlowContainer" parent="Colours"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+
+[node name="Picker" parent="Colours" instance=ExtResource("picker")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="PutBack" parent="Colours" instance=ExtResource("button")]
+unique_name_in_owner = true
+layout_mode = 2
+kind = 2
+text = "Put back as saved"
+size_step = 0
+size_flags_horizontal = 0
+
+[node name="Sky" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="DesignRow" type="HBoxContainer" parent="Sky"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="DesignLabel" type="Label" parent="Sky/DesignRow"]
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "Design"
+
+[node name="Design" parent="Sky/DesignRow" instance=ExtResource("select")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+hint = "Start from a sky design"
+size_step = 0
+
+[node name="Kind" parent="Sky" instance=ExtResource("choice")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+size_step = 0
+
+[node name="SkySettings" type="GridContainer" parent="Sky"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="Disc" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="SwitchRow" type="HBoxContainer" parent="Disc"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="HasDisc" parent="Disc/SwitchRow" instance=ExtResource("switch")]
+unique_name_in_owner = true
+layout_mode = 2
+hint = "Show a disc in the sky"
+
+[node name="SwitchLabel" type="Label" parent="Disc/SwitchRow"]
+layout_mode = 2
+text = "A disc in the sky"
+
+[node name="DiscNote" type="Label" parent="Disc"]
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "A sun or a moon over the blend. Its colour is in Colours."
+autowrap_mode = 3
+
+[node name="DiscSettings" type="GridContainer" parent="Disc"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="Light" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="DepthTitle" type="Label" parent="Light"]
+layout_mode = 2
+text = "Walls get darker"
+
+[node name="DepthSettings" type="GridContainer" parent="Light"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="FogTitle" type="Label" parent="Light"]
+layout_mode = 2
+text = "Fog under the hole"
+
+[node name="FogSettings" type="GridContainer" parent="Light"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="Problem" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Caption"
+autowrap_mode = 3
+
+[node name="Looking" type="HFlowContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+
+[node name="Use" parent="Looking" instance=ExtResource("button")]
+unique_name_in_owner = true
+layout_mode = 2
+kind = 1
+text = "Use in this level"
+size_step = 0
+
+[node name="New" parent="Looking" instance=ExtResource("button")]
+unique_name_in_owner = true
+layout_mode = 2
+kind = 2
+text = "New biome"
+size_step = 0
+
+[node name="Editing" type="HFlowContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+
+[node name="Save" parent="Editing" instance=ExtResource("button")]
+unique_name_in_owner = true
+layout_mode = 2
+kind = 1
+text = "Save changes"
+size_step = 0
+
+[node name="Cancel" parent="Editing" instance=ExtResource("button")]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Discard changes"
+size_step = 0
+
+[node name="Asking" type="HFlowContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+
+[node name="Question" type="Label" parent="Asking"]
+layout_mode = 2
+text = "Delete it for good?"
+
+[node name="DeleteYes" parent="Asking" instance=ExtResource("button")]
+unique_name_in_owner = true
+layout_mode = 2
+kind = 3
+text = "Delete"
+size_step = 0
+
+[node name="DeleteNo" parent="Asking" instance=ExtResource("button")]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Keep it"
+size_step = 0

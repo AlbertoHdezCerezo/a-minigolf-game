@@ -60,6 +60,16 @@ func test_the_game_shows_its_biome_again_after_the_pictures_are_drawn() -> void:
 	assert_float(Parameters.read(Parameters.DEPTH_STRENGTH)).is_equal_approx(0.4, 0.001)
 
 
+func test_given_the_biome_the_game_shows_it_puts_that_one_back() -> void:
+	var shown: BiomeConfig = Stage.new_biome("Shown")
+	shown.fog.strength = 0.2
+	_stage.panel.shown_biome = shown
+	_stage.panel.get_browser().nothing_picked_action_pressed.emit()
+	await _stage.settle()
+
+	assert_float(Parameters.read(Parameters.FOG_STRENGTH)).is_equal_approx(0.2, 0.001)
+
+
 func test_a_press_on_a_palette_picks_it_in_its_status() -> void:
 	var cell: UiThumbnail = _stage.panel.get_browser().get_cell(_stage.ids().find(&"moon"))
 

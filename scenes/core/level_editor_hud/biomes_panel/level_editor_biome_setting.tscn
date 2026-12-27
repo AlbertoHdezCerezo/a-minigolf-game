@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/level_editor_hud/biomes_panel/level_editor_biome_setting.gd" id="script"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_slider.tscn" id="slider"]
+
+[node name="LevelEditorBiomeSetting" type="VBoxContainer"]
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 2
+script = ExtResource("script")
+
+[node name="Header" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Name" type="Label" parent="Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Caption"
+
+[node name="Value" type="Label" parent="Header"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Caption"
+
+[node name="Slider" parent="." instance=ExtResource("slider")]
+unique_name_in_owner = true
+layout_mode = 2

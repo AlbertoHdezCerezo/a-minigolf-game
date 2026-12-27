@@ -1,16 +1,9 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/core/level_editor_tabs/level_editor_tabs.tscn" id="tabs"]
+[ext_resource type="PackedScene" path="res://scenes/core/biome/biome.tscn" id="biome"]
 
 [ext_resource type="Script" path="res://scenes/debug/level_editor_hud_preview/level_editor_hud_preview.gd" id="script"]
-[sub_resource type="Gradient" id="sky_colours"]
-colors = PackedColorArray(0.11, 0.13, 0.22, 1, 0.2, 0.23, 0.36, 1)
-
-[sub_resource type="GradientTexture2D" id="sky"]
-gradient = SubResource("sky_colours")
-fill_from = Vector2(0.5, 0)
-fill_to = Vector2(0.5, 1)
-
 [node name="LevelEditorHudPreview" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -18,14 +11,11 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("script")
 
-[node name="Sky" type="TextureRect" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-texture = SubResource("sky")
-expand_mode = 1
+[node name="Biome" parent="." instance=ExtResource("biome")]
+unique_name_in_owner = true
+
+[node name="Camera" type="Camera3D" parent="."]
+projection = 1
 
 [node name="Tabs" parent="." instance=ExtResource("tabs")]
 unique_name_in_owner = true

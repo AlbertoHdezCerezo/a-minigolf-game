@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/level_editor_hud/biomes_panel/level_editor_biomes_panel.gd" id="script"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_browser_panel.tscn" id="browser"]
+[ext_resource type="Script" path="res://scenes/core/level_editor_hud/palettes_panel/level_editor_palette_preview.gd" id="preview"]
+
+[node name="LevelEditorBiomesPanel" type="MarginContainer"]
+mouse_filter = 2
+script = ExtResource("script")
+
+[node name="Browser" parent="." instance=ExtResource("browser")]
+unique_name_in_owner = true
+layout_mode = 2
+search_hint = "Search biomes"
+empty_note = "No biome matches"
+nothing_picked_title = "No biome picked"
+nothing_picked_note = "Pick one, or make one from the biome of the level."
+nothing_picked_action = "New biome"
+has_starred = false
+has_names = true
+can_rename_picked = true
+has_names_first = true
+cell_size = Vector2(236, 186)
+columns_beside_details = 1
+list_size = Vector2(248, 446)
+picked_picture_height = 180.0
+
+[node name="Preview" type="SubViewport" parent="."]
+unique_name_in_owner = true
+script = ExtResource("preview")
