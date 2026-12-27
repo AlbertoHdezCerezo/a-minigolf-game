@@ -46,13 +46,14 @@ const DIVIDER_WIDTH: float = 1.0
 		has_details = value
 		_show_details()
 ## Whether each item has its name and its note under its picture in the list, as a card.
-## Without it an item is its picture alone, with its name as a tip.
+## Without it an item is its picture alone, with its name as a tip. The starred items
+## stay pictures.
 @export var has_names: bool = false:
 	set(value):
 		has_names = value
 		_show_items()
 @export_group("Sizes")
-## The size of the picture of each item in the list.
+## The size of each item in the list: of its picture, and of its name and note if shown.
 @export var cell_size: Vector2 = Vector2(72.0, 72.0):
 	set(value):
 		cell_size = value
