@@ -17,9 +17,11 @@ nothing_picked_title = "No palette picked"
 nothing_picked_note = "Pick one, or make one from the biome's colours."
 nothing_picked_action = "New palette"
 has_starred = false
-cell_size = Vector2(112, 112)
-list_size = Vector2(364, 352)
-picked_picture_height = 200.0
+has_names = true
+cell_size = Vector2(236, 186)
+columns_beside_details = 1
+list_size = Vector2(248, 446)
+picked_picture_height = 180.0
 
 [node name="Preview" type="SubViewport" parent="."]
 unique_name_in_owner = true

@@ -2,18 +2,13 @@
 	"version": 1,
 	"name": "Palette preview",
 	"biome": "",
-	"ground_depth": 3,
+	"ground_depth": 5,
 	"layers": [
 		{ "tiles": [
-			{ "x": 0, "y": 0, "tile": "floor", "walls": ["north", "west"] },
-			{ "x": 1, "y": 0, "tile": "cup", "walls": ["north"] },
-			{ "x": 2, "y": 0, "tile": "floor", "walls": ["north", "east"] },
+			{ "x": 0, "y": 0, "tile": "cup", "walls": ["north", "west"] },
+			{ "x": 1, "y": 0, "tile": "floor", "walls": ["north", "east"] },
 			{ "x": 0, "y": 1, "tile": "floor", "walls": ["west"] },
-			{ "x": 1, "y": 1, "tile": "floor" },
-			{ "x": 2, "y": 1, "tile": "floor", "walls": ["east"] },
-			{ "x": 0, "y": 2, "tile": "floor", "walls": ["west"] },
-			{ "x": 1, "y": 2, "tile": "tee" },
-			{ "x": 2, "y": 2, "tile": "floor" }
+			{ "x": 1, "y": 1, "tile": "tee" }
 		] }
 	],
 	"ground": []
