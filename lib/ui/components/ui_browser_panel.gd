@@ -1,0 +1,350 @@
+class_name UiBrowserPanel
+extends VBoxContainer
+## A panel to browse a set of things and pick one: tiles, biomes, levels. On a card that
+## keeps the press from what is behind it, it has five areas: a line to search on and the
+## filters; the starred items as a column at the left, whatever is searched; the items
+## themselves as pictures, each with a star; the picked item large at the right, with a
+## slot under it that its owner fills with the item's options; and the keys that go with
+## it at the bottom, shown where there is a keyboard. It draws what its status says, and
+## writes to it only what the person does. It reads no key, and lights each key while
+## its owner says its action is held. It knows nothing of what the items are. ARC-21,
+## PLAT-11.
+
+## The person picked the item called [param id].
+signal item_picked(id: StringName)
+
+## The picture of an item, and the key of a shortcut.
+const THUMBNAIL: PackedScene = preload("res://lib/ui/components/ui_thumbnail.tscn")
+const KEY_HINT: PackedScene = preload("res://lib/ui/components/ui_key_hint.tscn")
+## The property of an item the search looks in.
+const SEARCHED: StringName = &"title"
+## The space after a shortcut, before the next.
+const SHORTCUT_GAP: float = 10.0
+## How thick the lines between its areas are.
+const DIVIDER_WIDTH: float = 1.0
+
+## What it shows. Given none, it makes its own, open.
+@export var status: UiBrowserPanelStatus:
+	set(value):
+		if status != null:
+			status.changed.disconnect(_show_status)
+		status = value if value != null else _make_own_status()
+		status.changed.connect(_show_status)
+		_show_status()
+## What each filter is called, by its tag, in the order they are listed. The filter that
+## shows every item is added before them.
+@export var filters: Dictionary[StringName, String] = {}:
+	set(value):
+		filters = value
+		_show_filters()
+## The keys that go with it, listed at the bottom.
+@export var shortcuts: Array[UiShortcut] = []:
+	set(value):
+		shortcuts = value
+		_show_shortcuts()
+## The actions held now: the shortcut of each has its key lit.
+@export var held_actions: Array[StringName] = []:
+	set(value):
+		held_actions = value
+		_show_held()
+
+@export_group("Words")
+## What the search line shows while it holds nothing.
+@export var search_hint: String = "Search":
+	set(value):
+		search_hint = value
+		_show_words()
+## What the filter that shows every item is called.
+@export var every_filter_label: String = "All":
+	set(value):
+		every_filter_label = value
+		_show_filters()
+## What it says while the search and the filter leave no item, and the words of the
+## button that shows them all again.
+@export var empty_note: String = "Nothing matches":
+	set(value):
+		empty_note = value
+		_show_words()
+@export var empty_action: String = "Show all":
+	set(value):
+		empty_action = value
+		_show_words()
+## What it says, in a few words and in a quieter line, while no item is picked.
+@export var nothing_picked_title: String = "Nothing picked":
+	set(value):
+		nothing_picked_title = value
+		_show_words()
+@export var nothing_picked_note: String = "":
+	set(value):
+		nothing_picked_note = value
+		_show_words()
+## The tip of the empty cell it shows while no item is starred.
+@export var nothing_starred_hint: String = "":
+	set(value):
+		nothing_starred_hint = value
+		_show_words()
+
+## The items to pick from, in the order they are listed.
+var items: Array[UiBrowserItem] = []:
+	set(value):
+		items = value
+		_show_items()
+
+## The picture of each item listed, in the order of the items, and its small one among
+## the starred.
+var _cells: Array[UiThumbnail] = []
+var _starred_cells: Array[UiThumbnail] = []
+## The key of each shortcut, in the order of the shortcuts.
+var _keys: Array[UiKeyHint] = []
+
+@onready var _card: UiPanel = %Card
+@onready var _search: UiSearchField = %Search
+@onready var _filters: UiChoice = %Filters
+@onready var _areas: HBoxContainer = %Areas
+@onready var _star_icon: UiIcon = %StarIcon
+@onready var _starred: UiGridList = %StarredItems
+@onready var _none_starred: UiPressable = %NoneStarred
+@onready var _grid: UiGridList = %Items
+@onready var _nothing_picked: UiBlankSlate = %NothingPicked
+@onready var _picked: Control = %Picked
+@onready var _picked_picture: TextureRect = %PickedPicture
+@onready var _picked_name: Label = %PickedName
+@onready var _picked_note: Label = %PickedNote
+@onready var _details: Control = %Details
+@onready var _shortcuts: HBoxContainer = %Shortcuts
+
+
+func _ready() -> void:
+	# A panel lets a press through: this one is a menu over what is behind it, so it
+	# keeps it.
+	_card.mouse_filter = MOUSE_FILTER_STOP
+	_search.text_edited.connect(_on_search_text_edited)
+	_filters.picked.connect(_on_filters_picked)
+	_grid.picked.connect(_on_item_picked)
+	_grid.empty_action_pressed.connect(_on_grid_empty_action_pressed)
+	_starred.picked.connect(_on_item_picked)
+	_areas.draw.connect(_draw_dividers)
+	_areas.sort_children.connect(_areas.queue_redraw)
+	_show_words()
+	_show_filters()
+	# The pictures first: showing a status reads them.
+	_show_items()
+	if status == null:
+		status = _make_own_status()
+	_show_shortcuts()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_THEME_CHANGED:
+		_show_theme()
+
+
+## Returns the slot under the picked item, which the owner fills with the item's options.
+## It shows only while an item is picked.
+func get_details() -> Control:
+	return _details
+
+
+## Returns the picture of the item at [param index] of the items.
+func get_cell(index: int) -> UiThumbnail:
+	return _cells[index]
+
+
+## Returns the small picture, among the starred, of the item at [param index] of the
+## items.
+func get_starred_cell(index: int) -> UiThumbnail:
+	return _starred_cells[index]
+
+
+## Returns the key of the shortcut at [param index] of the shortcuts.
+func get_key(index: int) -> UiKeyHint:
+	return _keys[index]
+
+
+func _show_words() -> void:
+	if not is_node_ready():
+		return
+	_search.placeholder = search_hint
+	_grid.empty_note = empty_note
+	_grid.empty_action = empty_action
+	_nothing_picked.title = nothing_picked_title
+	_nothing_picked.note = nothing_picked_note
+	_none_starred.hint = nothing_starred_hint
+
+
+func _show_filters() -> void:
+	if not is_node_ready():
+		return
+	var words: PackedStringArray = [every_filter_label]
+	words.append_array(PackedStringArray(filters.values()))
+	_filters.options = words
+	_show_status()
+
+
+## Makes the pictures of each item. Only what the items are does: a pick, a star or a
+## search keeps the pictures.
+func _show_items() -> void:
+	if not is_node_ready():
+		return
+	while _cells.size() > items.size():
+		for cell: UiThumbnail in [_cells.pop_back(), _starred_cells.pop_back()]:
+			cell.get_parent().remove_child(cell)
+			cell.queue_free()
+	while _cells.size() < items.size():
+		var cell: UiThumbnail = THUMBNAIL.instantiate()
+		cell.can_be_marked = true
+		_grid.add_child(cell)
+		cell.marked.connect(_on_cell_marked.bind(cell))
+		var starred_cell: UiThumbnail = THUMBNAIL.instantiate()
+		_starred.add_child(starred_cell)
+		_cells.append(cell)
+		_starred_cells.append(starred_cell)
+	for index: int in items.size():
+		for cell: UiThumbnail in [_cells[index], _starred_cells[index]]:
+			cell.hint = items[index].title
+			cell.picture = items[index].picture
+	_show_status()
+
+
+## Shows what the status says: whether it is open, the words and the filter, the items
+## they leave, the stars and the picked item.
+func _show_status() -> void:
+	if not is_node_ready() or status == null or _cells.size() != items.size():
+		return
+	visible = status.is_open
+	_search.text = status.search_input
+	_filters.picked_index = filters.keys().find(status.filter_tag) + 1
+	var listed: Array = (
+		Filter
+		. filter(
+			items,
+			[
+				FuzzySearchCriterion.new(status.search_input, SEARCHED),
+				FilterCriterion.new(status.filter_tag, _passes_filter),
+			]
+		)
+	)
+	for index: int in items.size():
+		var is_starred: bool = items[index].id in status.starred_ids
+		_cells[index].visible = items[index] in listed
+		_cells[index].is_marked = is_starred
+		_starred_cells[index].visible = is_starred
+	_none_starred.visible = not _starred_cells.any(_is_shown)
+	_show_picked()
+
+
+func _show_picked() -> void:
+	var index: int = _find(status.picked_id)
+	_grid.picked_index = index
+	_starred.picked_index = index
+	_nothing_picked.visible = index < 0
+	_picked.visible = index >= 0
+	if index < 0:
+		_picked_picture.texture = null
+		return
+	_picked_picture.texture = items[index].picture
+	_picked_name.text = items[index].title
+	_picked_note.text = items[index].note
+
+
+## Makes a key and its words for each shortcut.
+func _show_shortcuts() -> void:
+	if not is_node_ready():
+		return
+	for child: Node in _shortcuts.get_children():
+		_shortcuts.remove_child(child)
+		child.queue_free()
+	_keys.clear()
+	for shortcut: UiShortcut in shortcuts:
+		var key: UiKeyHint = KEY_HINT.instantiate()
+		key.key = shortcut.key
+		_shortcuts.add_child(key)
+		_keys.append(key)
+		var words := Label.new()
+		words.theme_type_variation = UiThemeConfig.CAPTION
+		words.text = shortcut.words
+		_shortcuts.add_child(words)
+		var gap := Control.new()
+		gap.custom_minimum_size.x = SHORTCUT_GAP
+		gap.mouse_filter = MOUSE_FILTER_IGNORE
+		_shortcuts.add_child(gap)
+	_show_held()
+	_show_theme()
+
+
+func _show_held() -> void:
+	if not is_node_ready():
+		return
+	for index: int in _keys.size():
+		_keys[index].is_lit = shortcuts[index].action in held_actions
+
+
+## Shows the keys only where there is a keyboard, and the star in the quiet ink.
+func _show_theme() -> void:
+	if not is_node_ready():
+		return
+	_shortcuts.visible = UiThemeConfig.has_keyboard_in(self) and not shortcuts.is_empty()
+	_star_icon.self_modulate = UiThemeConfig.ink_in(self, UiThemeConfig.INK_QUIET)
+	_areas.queue_redraw()
+
+
+## Draws a hairline in the middle of the gap between each two of its areas.
+func _draw_dividers() -> void:
+	var ink: Color = UiThemeConfig.ink_in(self, UiThemeConfig.INK_FAINT)
+	var before: Control = null
+	for child: Node in _areas.get_children():
+		var area: Control = child as Control
+		if before != null:
+			var middle: float = (before.position.x + before.size.x + area.position.x) / 2.0
+			var line := Rect2(middle - DIVIDER_WIDTH / 2.0, 0.0, DIVIDER_WIDTH, _areas.size.y)
+			_areas.draw_rect(line, ink)
+		before = area
+
+
+func _make_own_status() -> UiBrowserPanelStatus:
+	var own := UiBrowserPanelStatus.new()
+	own.is_open = true
+	return own
+
+
+func _passes_filter(item: UiBrowserItem, tag: StringName) -> bool:
+	return tag == UiBrowserPanelStatus.NO_FILTER or tag in item.tags
+
+
+func _is_shown(cell: UiThumbnail) -> bool:
+	return cell.visible
+
+
+## Returns where the item called [param id] is among the items, or -1.
+func _find(id: StringName) -> int:
+	for index: int in items.size():
+		if items[index].id == id:
+			return index
+	return -1
+
+
+func _on_search_text_edited(text: String) -> void:
+	status.search_input = text
+
+
+## The filter that shows every item comes first, before those it was given.
+func _on_filters_picked(index: int) -> void:
+	var tags: Array[StringName] = [UiBrowserPanelStatus.NO_FILTER]
+	tags.append_array(filters.keys())
+	status.filter_tag = tags[index]
+
+
+## A pick among the items or among the starred: both list every item, in the same order.
+func _on_item_picked(index: int) -> void:
+	var id: StringName = items[index].id
+	status.picked_id = id
+	item_picked.emit(id)
+
+
+func _on_grid_empty_action_pressed() -> void:
+	status.search_input = ""
+	status.filter_tag = UiBrowserPanelStatus.NO_FILTER
+
+
+func _on_cell_marked(is_marked: bool, cell: UiThumbnail) -> void:
+	status.set_starred(items[_cells.find(cell)].id, is_marked)

@@ -10,6 +10,8 @@ extends Control
 ## left shows them all again. The rows of the list are put in order by dragging. The name
 ## of the form is refused while it is "con". The Delete button opens the window.
 
+## The tiles of the browser panel that count as warm: the others are cool.
+const WARM_TILES: PackedStringArray = ["Coral", "Rose", "Sand"]
 ## The name the form refuses, to show a row with a problem.
 const REFUSED_NAME: String = "con"
 
@@ -32,6 +34,7 @@ var _settings: UiSettings = UiSettings.new()
 @onready var _text_scale: UiSlider = %TextScale
 @onready var _search: UiSearchField = %Search
 @onready var _tiles: UiGridList = %Tiles
+@onready var _browser: UiBrowserPanel = %Browser
 @onready var _layers: UiDividedList = %Layers
 @onready var _name_row: UiFormRow = %NameRow
 @onready var _name: UiTextField = %Name
@@ -52,6 +55,7 @@ func _ready() -> void:
 	_less_motion.toggled.connect(_on_less_motion_toggled)
 	_text_scale.value_changed.connect(_on_text_scale_changed)
 	_search.text_edited.connect(_on_search_text_edited)
+	_browser.items = _make_browser_items()
 	_tiles.empty_action_pressed.connect(_on_tiles_empty_action_pressed)
 	_name.text_edited.connect(_on_name_text_edited)
 	_on_name_text_edited(_name.text)
@@ -60,6 +64,21 @@ func _ready() -> void:
 	_open_window.pressed.connect(_window.open)
 	_cancel.pressed.connect(_window.close)
 	_delete.pressed.connect(_window.close)
+
+
+## Returns an item for each tile of the grid, for the browser panel to list.
+func _make_browser_items() -> Array[UiBrowserItem]:
+	var items: Array[UiBrowserItem] = []
+	for cell: UiPressable in _tiles.get_cells():
+		var is_warm: bool = cell.hint in WARM_TILES
+		var item := UiBrowserItem.new()
+		item.id = StringName(cell.hint)
+		item.title = cell.hint
+		item.note = "Warm" if is_warm else "Cool"
+		item.tags = [&"warm" if is_warm else &"cool"]
+		item.picture = (cell as UiThumbnail).picture
+		items.append(item)
+	return items
 
 
 func _show_sky(sky: Color) -> void:
