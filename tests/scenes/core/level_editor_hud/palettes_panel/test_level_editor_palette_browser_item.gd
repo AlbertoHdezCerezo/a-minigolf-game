@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 ## LevelEditorPaletteBrowserItem: a palette as the palettes panel lists it, called by its
-## name, noted and tagged by whose it is, with a picture it is given and keeps. EDIT-13, ARC-21.
+## name, noted by its state, with a picture it is given and keeps. EDIT-13, ARC-21.
 
 
 func _palette(name: String) -> ColourPalette:
@@ -32,34 +32,28 @@ func test_a_palette_with_no_name_is_called_so() -> void:
 	assert_str(item.title).is_equal(LevelEditorPaletteBrowserItem.NO_NAME)
 
 
-@warning_ignore("unused_parameter")
-func test_it_is_noted_and_tagged_by_whose_it_is_and_the_state_it_is_in(
-	is_saved: bool,
-	has_draft: bool,
-	is_in_use: bool,
-	tag: String,
-	note: String,
-	_test_parameters := [
-		[true, false, false, "saved", "Yours"],
-		[false, false, false, "game", "Comes with the game"],
-		[true, false, true, "saved", "Yours · In use"],
-		[false, false, true, "game", "Comes with the game · In use"],
-		[true, true, false, "saved", "Yours · Not saved"],
-		[false, true, true, "saved", "Yours · Not saved"],
-	]
-) -> void:
+func test_it_is_noted_by_the_state_it_is_in() -> void:
 	var item := LevelEditorPaletteBrowserItem.new(&"dusk")
 
-	item.show_palette(_palette("Dusk"), is_saved, has_draft, is_in_use)
+	item.show_palette(_palette("Dusk"), true, false, false)
+	assert_str(item.note).is_empty()
+	assert_bool(item.is_changed).is_false()
 
-	assert_array(item.tags).is_equal([StringName(tag)])
-	assert_str(item.note).is_equal(note)
+	item.show_palette(_palette("Dusk"), true, false, true)
+	assert_str(item.note).is_equal(LevelEditorPaletteBrowserItem.NOTE_IN_USE)
+
+	item.show_palette(_palette("Dusk"), true, true, true)
+	assert_str(item.note).is_equal(LevelEditorPaletteBrowserItem.NOTE_NOT_SAVED)
+	assert_bool(item.is_changed).is_true()
 
 
-func test_every_tag_has_a_filter() -> void:
-	assert_array(LevelEditorPaletteBrowserItem.FILTER_NAMES.keys()).is_equal(
-		[LevelEditorPaletteBrowserItem.TAG_SAVED, LevelEditorPaletteBrowserItem.TAG_GAME]
-	)
+func test_it_can_be_copied_and_deleted_only_if_it_is_told_so() -> void:
+	var item := LevelEditorPaletteBrowserItem.new(&"dusk")
+
+	item.show_palette(_palette("Dusk"), false, false, false)
+
+	assert_bool(item.can_be_copied).is_true()
+	assert_bool(item.can_be_deleted).is_false()
 
 
 func test_it_needs_a_picture_until_it_is_given_one() -> void:

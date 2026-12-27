@@ -267,6 +267,8 @@ func _show_filters() -> void:
 	var words: PackedStringArray = [every_filter_label]
 	words.append_array(PackedStringArray(filters.values()))
 	_filters.options = words
+	# With no filter to pick, the one that shows everything says nothing.
+	_filters.visible = not filters.is_empty()
 	_show_status()
 
 

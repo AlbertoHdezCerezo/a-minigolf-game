@@ -1,20 +1,15 @@
 class_name LevelEditorPaletteDetails
 extends VBoxContainer
-## What the palettes panel shows of the picked palette, under its picture: its colours as
-## swatches and what can be done with it. Looked at, it can be applied to the biome, and
-## changed or deleted if it is a saved one, or copied if it is the game's. Being changed,
-## it has a line for its name, a picker for the picked colour, a dot on every colour that
-## is not as it was saved, and it is saved or given up: it cannot be applied. It draws what
-## it is given and says what the person asks for; it keeps and changes nothing itself.
-## EDIT-13, ARC-21.
+## What the palettes panel shows of the picked palette, under its picture: a line for its
+## name, its colours as swatches and a picker for the picked colour. It is always there to
+## be changed. As it was saved, it can be applied to the biome. With changes not saved, it
+## has a dot on every colour that is not as it was saved, and the changes are saved or
+## given up: it cannot be applied meanwhile. It draws what it is given and says what the
+## person asks for; it keeps and changes nothing itself. EDIT-13, ARC-21.
 
 ## The person asked to copy the palette's colours into the biome.
 signal apply_requested
-## The person asked to change the palette.
-signal edit_requested
-## The person asked for a copy of the palette, to change.
-signal copy_requested
-## The person asked to delete the palette, and said yes when asked again.
+## The person said yes when asked whether to delete the palette.
 signal delete_requested
 ## The person asked for a new palette.
 signal new_requested
@@ -51,15 +46,10 @@ var saved: ColourPalette:
 	set(value):
 		saved = value
 		_show()
-## Whether the palette is being changed.
-var is_editing: bool = false:
+## Whether the palette has changes not saved.
+var is_changed: bool = false:
 	set(value):
-		is_editing = value
-		_show()
-## Whether the palette is one saved on this device, that can be changed and deleted.
-var can_change: bool = false:
-	set(value):
-		can_change = value
+		is_changed = value
 		_show()
 ## Whether the biome has the colours of the palette.
 var is_in_use: bool = false:
@@ -90,9 +80,6 @@ var _swatches: Array[UiColourSwatch] = []
 @onready var _problem: Label = %Problem
 @onready var _looking: Control = %Looking
 @onready var _apply: UiButton = %Apply
-@onready var _edit: UiButton = %Edit
-@onready var _copy: UiButton = %Copy
-@onready var _delete: UiButton = %Delete
 @onready var _new: UiButton = %New
 @onready var _editing: Control = %Editing
 @onready var _save: UiButton = %Save
@@ -126,12 +113,9 @@ func _ready() -> void:
 	_picker.drag_ended.connect(_on_picker_drag_ended)
 	_put_back.pressed.connect(_on_put_back_pressed)
 	_apply.pressed.connect(apply_requested.emit)
-	_edit.pressed.connect(edit_requested.emit)
-	_copy.pressed.connect(copy_requested.emit)
 	_new.pressed.connect(new_requested.emit)
 	_save.pressed.connect(save_requested.emit)
 	_cancel.pressed.connect(cancel_requested.emit)
-	_delete.pressed.connect(_on_delete_pressed)
 	_delete_no.pressed.connect(_on_delete_no_pressed)
 	_delete_yes.pressed.connect(_on_delete_yes_pressed)
 	_show()
@@ -149,7 +133,7 @@ func _show() -> void:
 	if palette == null:
 		return
 	var changed: Array[StringName] = []
-	if is_editing and saved != null:
+	if is_changed and saved != null:
 		changed = palette.differs_at(saved)
 	var keys: Array[StringName] = ColourPalette.keys()
 	for index: int in keys.size():
@@ -160,25 +144,23 @@ func _show() -> void:
 		swatch.is_changed = keys[index] in changed
 	_show_state(changed.size())
 	_show_picker(picked_colour in changed)
-	_name.visible = is_editing
-	_name.text = palette.resource_name
-	_name.is_refused = is_editing and palette.resource_name.strip_edges().is_empty()
+	# Typing sets the name it is given back: the line keeps what is being typed.
+	if _name.text != palette.resource_name:
+		_name.text = palette.resource_name
+	_name.is_refused = palette.resource_name.strip_edges().is_empty()
 	_problem.visible = not problem.is_empty()
 	_problem.text = problem
-	_looking.visible = not is_editing and not _is_asking
-	_edit.visible = can_change
-	_delete.visible = can_change
-	_copy.visible = not can_change
-	_editing.visible = is_editing and not _is_asking
+	_looking.visible = not is_changed and not _is_asking
+	_editing.visible = is_changed and not _is_asking
 	_save.is_disabled = _name.is_refused
 	_asking.visible = _is_asking
 
 
 ## Says what state the palette is in, when there is something to say.
 func _show_state(changed_count: int) -> void:
-	_state.visible = is_editing or is_in_use
-	_state.tone = UiChip.Tone.PLAIN if is_editing else UiChip.Tone.POSITIVE
-	if not is_editing:
+	_state.visible = is_changed or is_in_use
+	_state.tone = UiChip.Tone.PLAIN if is_changed else UiChip.Tone.POSITIVE
+	if not is_changed:
 		_state.text = IN_USE
 	elif changed_count == 0:
 		_state.text = NOT_SAVED
@@ -188,9 +170,9 @@ func _show_state(changed_count: int) -> void:
 		_state.text = CHANGED_MANY % changed_count
 
 
-## Shows the picker on the picked colour while the palette is being changed.
+## Shows the picker on the picked colour.
 func _show_picker(is_picked_changed: bool) -> void:
-	_picker.visible = is_editing and palette.colours.has(picked_colour)
+	_picker.visible = palette.colours.has(picked_colour)
 	_put_back.visible = _picker.visible and is_picked_changed
 	if not _picker.visible:
 		return
@@ -216,14 +198,10 @@ func _on_put_back_pressed() -> void:
 	colour_changed.emit(picked_colour, saved.colours[picked_colour])
 
 
-## Asks whether to delete the palette it shows, as a press on its delete button does.
+## Asks whether to delete the palette it shows.
 func ask_to_delete() -> void:
 	_is_asking = true
 	_show()
-
-
-func _on_delete_pressed() -> void:
-	ask_to_delete()
 
 
 func _on_delete_no_pressed() -> void:
