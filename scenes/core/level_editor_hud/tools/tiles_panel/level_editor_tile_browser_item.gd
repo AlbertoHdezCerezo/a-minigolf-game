@@ -1,7 +1,8 @@
 class_name LevelEditorTileBrowserItem
 extends UiBrowserItem
 ## A tile, as the tiles panel lists it: called by its name, noted and tagged by its
-## category, with the picture it is given. EDIT-08, ARC-21.
+## category. It makes the preview that draws its picture; whoever lists it puts that
+## preview in the tree, where it draws, and frees it. EDIT-08, ARC-21.
 
 ## The tag of each category of tiles.
 const CATEGORY_TAGS: Dictionary[CourseTile.Kind, StringName] = {
@@ -18,11 +19,19 @@ const CATEGORY_NAMES: Dictionary[StringName, String] = {
 	&"obstacle": "Obstacles",
 }
 
+## The tile it lists.
+var tile: CourseTile
+## The preview that draws its picture, live.
+var preview: LevelEditorTilePreview
 
-func _init(tile: CourseTile, picture_of_tile: Texture2D) -> void:
+
+func _init(of_tile: CourseTile) -> void:
+	tile = of_tile
 	id = tile.id
 	title = tile.display_name
-	picture = picture_of_tile
+	preview = LevelEditorTilePreview.new()
+	preview.tile = tile
+	picture = preview.get_texture()
 	var category: StringName = CATEGORY_TAGS.get(tile.kind, &"")
 	if category in CATEGORY_NAMES:
 		tags = [category]

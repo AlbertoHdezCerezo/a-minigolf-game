@@ -113,3 +113,30 @@ func test_a_press_on_its_star_marks_it() -> void:
 
 func _star() -> UiIconButton:
 	return _thumbnail.get_node("%Star")
+
+
+func test_one_that_can_be_removed_has_a_bin_in_place_of_its_star() -> void:
+	_thumbnail.can_be_marked = true
+	_thumbnail.is_marked = true
+	assert_bool(_bin().visible).is_false()
+
+	_thumbnail.can_be_removed = true
+
+	assert_bool(_bin().visible).is_true()
+	assert_bool(_star().visible).is_false()
+
+
+func test_a_press_on_its_bin_asks_to_remove_it_and_is_not_a_press_on_it() -> void:
+	var removals: Array[bool] = []
+	_thumbnail.removed.connect(func() -> void: removals.append(true))
+	_thumbnail.can_be_removed = true
+	await get_tree().process_frame
+
+	_stage.tap(_bin())
+
+	assert_array(removals).is_equal([true])
+	assert_array(_presses).is_empty()
+
+
+func _bin() -> UiIconButton:
+	return _thumbnail.get_node("%Bin")

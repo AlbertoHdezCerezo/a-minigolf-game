@@ -150,5 +150,8 @@ func test_its_browser_lists_its_shortcuts_and_lights_the_held_ones() -> void:
 	assert_bool(_panel.get_browser().get_key(1).is_lit).is_true()
 
 
-func test_its_slot_for_the_options_of_a_tile_is_its_browsers() -> void:
-	assert_object(_panel.get_details()).is_same(_panel.get_browser().get_details())
+func test_it_has_no_large_picture_of_the_picked_tile() -> void:
+	_status.picked_id = &"gate"
+
+	assert_bool(_panel.get_browser().has_details).is_false()
+	assert_bool(_panel.get_browser().get_details().is_visible_in_tree()).is_false()

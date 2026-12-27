@@ -5,10 +5,13 @@ extends UiPressable
 ## A large one can have its name under its picture. Picked, it has a ring in the ink and a
 ## light fill. One that can be marked has a star in its corner, which shows while it is
 ## marked, filled, or under the pointer: a press on the star marks it, and is not a press
-## on the picture. ARC-21, ARC-11.
+## on the picture. One that can be removed has a bin in that corner instead, always shown
+## so a finger finds it: a press on it asks for the removal. ARC-21, ARC-11.
 
 ## The player marked it, or took the mark away.
 signal marked(is_marked: bool)
+## The player asked to remove it from where it is listed.
+signal removed
 
 ## Its star, and its star while it is marked: filled, with nothing round it.
 const STAR: Texture2D = preload("res://lib/ui/components/icons/star.svg")
@@ -35,6 +38,11 @@ const STAR_MARKED: Texture2D = preload("res://lib/ui/components/icons/star_fille
 	set(value):
 		can_be_marked = value
 		_show()
+## Whether it has a bin to remove it with, in place of a star.
+@export var can_be_removed: bool = false:
+	set(value):
+		can_be_removed = value
+		_show()
 ## Whether it is marked.
 @export var is_marked: bool = false:
 	set(value):
@@ -55,11 +63,13 @@ const STAR_MARKED: Texture2D = preload("res://lib/ui/components/icons/star_fille
 @onready var _picture: TextureRect = %Picture
 @onready var _title: Label = %Title
 @onready var _star: UiIconButton = %Star
+@onready var _bin: UiIconButton = %Bin
 
 
 func _ready() -> void:
 	super()
 	_star.pressed.connect(_on_star_pressed)
+	_bin.pressed.connect(removed.emit)
 	hovered.connect(_show.unbind(1))
 	_star.hovered.connect(_show.unbind(1))
 
@@ -74,7 +84,10 @@ func _show() -> void:
 	_title.add_theme_color_override(UiThemeConfig.FONT_COLOR, _ink(UiThemeConfig.INK_MAIN))
 	_picture.self_modulate.a = 1.0 if is_on else lerpf(rest_strength, 1.0, _light)
 	_star.icon = STAR_MARKED if is_marked else STAR
-	_star.visible = can_be_marked and (is_marked or _is_hovered or _star.is_lit())
+	_star.visible = (
+		can_be_marked and not can_be_removed and (is_marked or _is_hovered or _star.is_lit())
+	)
+	_bin.visible = can_be_removed
 
 
 ## A picked picture keeps its own colours: it has a light fill and a ring in the ink.

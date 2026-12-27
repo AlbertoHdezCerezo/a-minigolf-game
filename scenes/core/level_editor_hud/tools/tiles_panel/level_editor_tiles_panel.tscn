@@ -10,10 +10,9 @@ script = ExtResource("script")
 [node name="Browser" parent="." instance=ExtResource("browser")]
 unique_name_in_owner = true
 layout_mode = 2
+has_details = false
 search_hint = "Search tiles"
 empty_note = "No tiles match"
-nothing_picked_title = "No tile picked"
-nothing_picked_note = "Pick a tile to place it"
 nothing_starred_hint = "Star a tile to keep it here"
 
 [node name="Previews" type="Node" parent="."]
