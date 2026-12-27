@@ -9,7 +9,8 @@ const Fixture := preload("res://tests/scenes/core/camera_rig/test_camera_rig_fix
 const RouterFixture := preload("res://tests/lib/drag_input/test_drag_input_router_fixture.gd")
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
 const RIG_SCENE: PackedScene = preload("res://scenes/core/camera_rig/camera_rig.tscn")
-const COURSE_SCENE: PackedScene = preload("res://scenes/core/course/prototype_level.tscn")
+const LEVEL: String = "res://resources/core/levels/tower_stair.json"
+const TILES: CourseTileLibrary = preload("res://resources/core/tile_libraries/course_tiles.tres")
 const TOLERANCE: float = 0.0001
 const PIXEL: float = 0.01
 ## The iPhone Pro's screen in points, and what its Dynamic Island and home indicator leave.
@@ -32,7 +33,9 @@ var _bounds: AABB
 
 
 func before_test() -> void:
-	var course: Course = auto_free(COURSE_SCENE.instantiate())
+	var parsed: Parsed = LevelData.store.load_from(LEVEL)
+	var level: LevelData = parsed.value
+	var course: Course = auto_free(TileCourseBaker.new(TILES).bake(level))
 	_bounds = course.playing_bounds
 	_config = CameraConfig.new()
 	_config.settle_time = 0.0

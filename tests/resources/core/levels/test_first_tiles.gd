@@ -55,8 +55,8 @@ func test_the_hole_can_be_finished() -> void:
 	Engine.time_scale = TIME_SCALE
 	Engine.physics_ticks_per_second = STEPS_PER_SECOND * TIME_SCALE
 	var level: Level = auto_free(LEVEL_SCENE.instantiate())
-	level.level_path = PATH
 	add_child(level)
+	level.open_file(PATH)
 	var holed: Array[bool] = []
 	var falls: Array[bool] = []
 	level.course.cup.ball_entered.connect(func(_ball: Ball) -> void: holed.append(true))

@@ -165,7 +165,7 @@ func velocity(config: ShotConfig) -> Vector3:
 
 **Idea:** describe kinds of things in data, not code: one script, many data files.
 
-**Here:** `BallConfig`, `ShotConfig`, `BiomeConfig` (ARC-03) and `LevelLayoutData` (ARC-05) as Resources. A new biome is a new `.tres`, not a new script.
+**Here:** `BallConfig`, `ShotConfig`, `BiomeConfig` (ARC-03) and the tiles of the `CourseTileLibrary` as Resources; a hole is a level file. A new biome is a new `.tres`, not a new script.
 
 **Smell it fixes:** one script per hole or biome; tuning numbers scattered through scripts; a designer change needing a code change.
 

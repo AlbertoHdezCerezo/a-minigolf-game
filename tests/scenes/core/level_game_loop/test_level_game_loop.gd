@@ -2,7 +2,7 @@ extends GdUnitTestSuite
 ## LevelGameLoop: shots fired without a screen at the real level loop, on the Tower Stair. The
 ## loop starts ready on the tee; a slow shot into the cup is holed once, with the cup's thud,
 ## and ends the loop after the pause for the drop; a fast one rides over the cup and one that
-## lips out plays on, touching nothing of the cup's own; a ball off the kicker's side is lost
+## lips out plays on, touching nothing of the cup's own; a ball off the green's open side is lost
 ## once and is back on the tee; a reset its controller asks for puts the ball back on the tee
 ## and calls the end off; the level's draggables take their drags from its controller; a
 ## pull-back on a holed ball shoots nothing, and shoots again after a reset. A ball
@@ -10,7 +10,6 @@ extends GdUnitTestSuite
 ## tee shows none. LVL-01, FLOW-01, FLOW-02, FLOW-03, FLOW-04, BALL-05, BALL-06, BALL-09,
 ## ARC-14, ARC-17.
 
-const Fairway := preload("res://tests/scenes/core/course/test_prototype_level_fixture.gd")
 const CUP_THUD: ContactSound = preload("res://resources/core/sound/sounds/cup_thud.tres")
 const LEVEL_GAME_LOOP: PackedScene = preload(
 	"res://scenes/core/level_game_loop/level_game_loop.tscn"
@@ -29,8 +28,6 @@ const FAST: float = 3.0
 ## A shot that dips into the cup off its centre and lips out.
 const LIP_OUT: float = 1.0
 const LIP_OUT_OFF_CENTRE: float = 0.015
-## How far before the kicker's lip the shot off its side starts.
-const BEFORE_THE_LIP: float = 0.03
 ## How long the tests wait for the loop to end, in real milliseconds.
 const END_TIMEOUT: int = 2000
 ## A pull-back on the screen, long enough to arm a shot.
@@ -58,6 +55,9 @@ func before_test() -> void:
 	_loop = LEVEL_GAME_LOOP.instantiate()
 	add_child(_loop)
 	auto_free(_loop)
+	# The focus, as the GameLoop gives it to the loop being played.
+	_loop.controller.enabled = true
+	_loop.start()
 	_level = _loop.get_node("%Level")
 	_ball = _level.ball
 	_cup = _level.course.cup
@@ -76,9 +76,6 @@ func before_test() -> void:
 	_level.ball_fell_out.connect(func() -> void: _falls.append(true))
 	_ball.shot_taken.connect(func(_velocity: Vector3) -> void: _shots += 1)
 	_loop.ended.connect(func(outcome: StringName, _data: Dictionary) -> void: _ends.append(outcome))
-	# The focus, as the GameLoop gives it to the loop being played.
-	_loop.controller.enabled = true
-	_loop.start()
 	# Shapes added to the tree answer queries after a physics frame (#21).
 	await get_tree().physics_frame
 
@@ -133,6 +130,7 @@ func test_a_fast_shot_rides_over_the_cup_and_play_goes_on() -> void:
 
 
 func test_a_shot_that_lips_out_never_touches_the_cups_liner() -> void:
+	await _play_an_open_green()
 	_ball.place_at(_beside_the_cup() + Vector3.BACK * LIP_OUT_OFF_CENTRE)
 
 	_ball.shoot(Vector3.LEFT * LIP_OUT)
@@ -172,10 +170,10 @@ func test_the_ready_pulse_ends_with_the_next_shot() -> void:
 	assert_bool(_ready_pulse().is_playing()).is_false()
 
 
-func test_a_ball_off_the_kickers_side_is_lost_once_and_back_on_the_tee() -> void:
-	_ball.place_at(_on_the_kicker())
+func test_a_ball_off_the_greens_open_side_is_lost_once_and_back_on_the_tee() -> void:
+	_ball.place_at(_beside_the_cup())
 
-	_ball.shoot(Fairway.side(_near_the_lip()) * 1.0)
+	_ball.shoot(Vector3.RIGHT * 1.0)
 	await _step_until_rest()
 
 	assert_array(_changes).is_equal(
@@ -304,6 +302,22 @@ func _pull_back_and_release() -> void:
 	get_viewport().push_input(lift)
 
 
+## Plays a hole with room past its cup, where a ball that lips out rolls on and stops: a
+## walled row with the tee, floor, the cup and more floor.
+func _play_an_open_green() -> void:
+	var lane: int = GridSide.NORTH | GridSide.SOUTH
+	var green := LevelData.new()
+	green.set_tile(0, Vector2i(0, 0), LevelTile.new(&"tee", 0, lane | GridSide.WEST))
+	green.set_tile(0, Vector2i(1, 0), LevelTile.new(&"floor", 0, lane))
+	green.set_tile(0, Vector2i(2, 0), LevelTile.new(&"cup", 0, lane))
+	green.set_tile(0, Vector2i(3, 0), LevelTile.new(&"floor", 0, lane | GridSide.EAST))
+	_loop.start({LevelGameLoop.LEVEL: green})
+	await get_tree().physics_frame
+	_cup = _level.course.cup
+	_cup.ball_entered.connect(func(ball: Ball) -> void: _entries.append(ball))
+	_changes = []
+
+
 func _ready_pulse() -> BallReadyPulseFeedbackChannel:
 	return _ball.get_node("Feedback/Ready/ReadyPulse")
 
@@ -315,19 +329,6 @@ func _on_the_tee() -> Vector3:
 ## On the green, on the cup's open side: a shot to the left from here crosses the cup.
 func _beside_the_cup() -> Vector3:
 	return _cup.global_position + Vector3(RUN_UP, _ball.config.radius, 0.0)
-
-
-## How far along the fairway the shot off the kicker's side starts.
-func _near_the_lip() -> float:
-	return Fairway.length() - BEFORE_THE_LIP
-
-
-## Where the ball's centre is when it stands on the kicker's centreline, near its lip.
-func _on_the_kicker() -> Vector3:
-	var space: PhysicsDirectSpaceState3D = _level.get_world_3d().direct_space_state
-	var above: Vector3 = Fairway.point(_near_the_lip()) + Vector3.UP * 2.0
-	var floor_point: Vector3 = Fairway.surface_below(space, above).position
-	return floor_point + Vector3.UP * _ball.config.radius
 
 
 func _step(count: int) -> void:

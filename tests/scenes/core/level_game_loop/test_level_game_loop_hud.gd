@@ -34,6 +34,8 @@ func before_test() -> void:
 	_loop = LEVEL_GAME_LOOP.instantiate()
 	add_child(_loop)
 	auto_free(_loop)
+	_loop.controller.enabled = true
+	_loop.start()
 	var level: Level = _loop.get_node("%Level")
 	_ball = level.ball
 	_cup = level.course.cup
@@ -41,8 +43,6 @@ func before_test() -> void:
 	_shots = hud.get_node("%Shots")
 	_time = hud.get_node("%Time")
 	_shot_icon = hud.get_node("%ShotIcon")
-	_loop.controller.enabled = true
-	_loop.start()
 	# Shapes added to the tree answer queries after a physics frame (#21).
 	await get_tree().physics_frame
 

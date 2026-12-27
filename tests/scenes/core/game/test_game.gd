@@ -1,9 +1,9 @@
 extends GdUnitTestSuite
-## Game: the real main scene, played without a screen. It opens straight into the first
-## hole, built from tiles, with the ball at rest on the tee; holing out starts the Tower Stair;
-## holing out there finishes the game, or leads back to the first hole where the game cannot
-## close itself. The window closing is not
-## tested: it would end the test run. FLOW-01, FLOW-02, ARC-17.
+## Game: the real main scene, played without a screen. It opens straight into the first of
+## its holes with the ball at rest on the tee; holing out starts the next hole; holing out
+## the last one finishes the game, or leads back to the first hole where the game cannot
+## close itself. The window closing is not tested: it would end the test run. FLOW-01,
+## FLOW-02, ARC-17.
 
 const MAIN_SCENE: PackedScene = preload("res://scenes/core/game/game.tscn")
 ## How much faster than real time the shots run; the steps per second go up with it, so a
@@ -47,13 +47,13 @@ func test_the_game_opens_in_the_hole_with_the_ball_at_rest_on_the_tee() -> void:
 	assert_bool(ball.is_at_rest).is_true()
 
 
-func test_the_game_opens_in_the_hole_built_from_tiles() -> void:
+func test_the_game_opens_in_the_first_of_its_holes() -> void:
 	add_child(_game)
 
-	assert_str(_level().level_path).is_equal("res://resources/core/levels/first_tiles.json")
+	assert_str(_level().data.name).is_equal("First tiles")
 
 
-func test_holing_out_the_first_hole_starts_the_tower_stair() -> void:
+func test_holing_out_the_first_hole_starts_the_next_one() -> void:
 	add_child(_game)
 	var first: LevelGameLoop = _game.get_active()
 	await get_tree().physics_frame
@@ -65,7 +65,7 @@ func test_holing_out_the_first_hole_starts_the_tower_stair() -> void:
 	assert_array(_finishes).is_empty()
 	assert_object(second).is_not_same(first)
 	assert_bool(second.is_running).is_true()
-	assert_str(_level().level_path).is_empty()
+	assert_str(_level().data.name).is_equal("Tower Stair")
 	assert_vector(_level().ball.global_position).is_equal_approx(_on_the_tee(), _within())
 
 
@@ -80,7 +80,7 @@ func test_where_the_game_cannot_close_the_last_hole_leads_back_to_the_first() ->
 
 	assert_array(_finishes).is_empty()
 	assert_object(_game.get_active()).is_not_same(last)
-	assert_str(_level().level_path).is_not_empty()
+	assert_str(_level().data.name).is_equal("First tiles")
 	assert_int(_loop().get_status()).is_equal(LevelGameState.Status.READY)
 
 
@@ -103,7 +103,7 @@ func _loop() -> LevelGameLoop:
 	return _game.get_active()
 
 
-## Holes out the first hole and waits for the Tower Stair to be in play.
+## Holes out the first hole and waits for the next one to be in play.
 func _play_through_the_first_hole() -> void:
 	var first: LevelGameLoop = _game.get_active()
 	await get_tree().physics_frame

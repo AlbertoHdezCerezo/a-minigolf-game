@@ -7,16 +7,12 @@ extends GdUnitTestSuite
 
 const LEVEL_SCENE: PackedScene = preload("res://scenes/core/level/level.tscn")
 const Parameters = preload("res://scenes/core/biome/biome_shader_parameters.gd")
-const TEE_SCENE: PackedScene = preload("res://scenes/core/tee/tee.tscn")
-const CUP_SCENE: PackedScene = preload("res://scenes/core/cup/cup.tscn")
+const TOWER_STAIR: String = "res://resources/core/levels/tower_stair.json"
 const FIRST_TILES: String = "res://resources/core/levels/first_tiles.json"
+const NOT_A_LEVEL: String = "res://project.godot"
 const TOLERANCE: float = 0.0001
 ## Physics frames for a sensor to see a ball that was put somewhere.
 const SENSOR_FRAMES: int = 3
-## Another hole: a tee and a cup in the air, away from where the Tower Stair has its own.
-const OTHER_TEE: Vector3 = Vector3(3.0, 2.0, 1.0)
-const OTHER_BOUNDS: AABB = AABB(Vector3(2.0, 1.5, 0.0), Vector3(2.0, 1.0, 2.0))
-const OTHER_OUT_OF_BOUNDS_HEIGHT: float = 1.0
 
 var _level: Level
 var _falls: Array[bool] = []
@@ -24,6 +20,7 @@ var _falls: Array[bool] = []
 
 func before_test() -> void:
 	_level = _open(LEVEL_SCENE.instantiate() as Level)
+	_level.open_file(TOWER_STAIR)
 
 
 func test_the_hole_opens_with_the_ball_at_rest_on_the_tee() -> void:
@@ -39,10 +36,9 @@ func test_the_hole_opens_in_its_biome() -> void:
 
 
 func test_a_level_file_is_played_with_the_ball_on_its_tee_in_the_biome_it_names() -> void:
-	var level: Level = LEVEL_SCENE.instantiate()
-	level.level_path = FIRST_TILES
+	var level: Level = _open(LEVEL_SCENE.instantiate() as Level)
 
-	_open(level)
+	level.open_file(FIRST_TILES)
 
 	var tee: Vector3 = level.course.tee.ball_position(level.ball.config.radius)
 	assert_object(level.course.cup).is_not_null()
@@ -190,19 +186,17 @@ func test_the_cutout_is_on_again_after_a_reset_with_the_ball_in_the_cup() -> voi
 	assert_bool(_cutout().is_enabled).is_true()
 
 
-func test_another_course_plays_like_the_real_one() -> void:
-	var other: Level = LEVEL_SCENE.instantiate()
-	other.course_scene = _other_course_scene()
-	other = _open(other)
+func test_a_file_that_is_not_a_level_is_refused_and_the_hole_stays() -> void:
+	var tower_stair: Course = _level.course
 
-	assert_vector(other.ball.global_position).is_equal_approx(
-		OTHER_TEE + Vector3.UP * other.ball.config.radius, _within()
+	await (
+		assert_error(func() -> void: _level.open_file(NOT_A_LEVEL))
+		. is_push_error(
+			"Level: %s is not a level. Not JSON, line 1: Unexpected character." % NOT_A_LEVEL
+		)
 	)
-	assert_float(other.course.out_of_bounds_height).is_equal(OTHER_OUT_OF_BOUNDS_HEIGHT)
-	_falls = []
-	other.ball.place_at(_below_the_hole(other.course))
-	await _wait_for_the_sensors()
-	assert_int(_falls.size()).is_equal(1)
+
+	assert_object(_level.course).is_same(tower_stair)
 
 
 ## Adds `level` to the tree and listens for the ball falling out of it.
@@ -234,26 +228,6 @@ func _below_the_hole(course: Course) -> Vector3:
 	var point: Vector3 = course.playing_bounds.get_center()
 	point.y = course.out_of_bounds_height - 0.5
 	return point
-
-
-## A hole with nothing but a tee, a cup and its measures, packed as a scene.
-func _other_course_scene() -> PackedScene:
-	var course: Course = auto_free(Course.new())
-	var tee: Tee = TEE_SCENE.instantiate()
-	var cup: Cup = CUP_SCENE.instantiate()
-	course.add_child(tee)
-	course.add_child(cup)
-	tee.owner = course
-	cup.owner = course
-	tee.position = OTHER_TEE
-	cup.position = OTHER_TEE + Vector3.RIGHT
-	course.tee = tee
-	course.cup = cup
-	course.playing_bounds = OTHER_BOUNDS
-	course.out_of_bounds_height = OTHER_OUT_OF_BOUNDS_HEIGHT
-	var scene: PackedScene = PackedScene.new()
-	scene.pack(course)
-	return scene
 
 
 func _within() -> Vector3:
