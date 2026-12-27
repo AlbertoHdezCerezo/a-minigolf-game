@@ -92,3 +92,30 @@ func test_with_names_each_item_has_its_name_and_its_note_in_the_list() -> void:
 
 	assert_str(_panel.get_cell(0).title).is_equal("Floor")
 	assert_str(_panel.get_cell(0).note).is_equal("A tile")
+
+
+func test_with_names_an_item_has_its_buttons_and_its_mark_in_the_list() -> void:
+	var item: UiBrowserItem = _panel.items[0]
+	item.can_be_copied = true
+	item.can_be_deleted = true
+	item.is_changed = true
+	_panel.items = _panel.items
+	assert_bool(_panel.get_cell(0).can_be_copied).is_false()
+
+	_panel.has_names = true
+
+	assert_bool(_panel.get_cell(0).can_be_copied).is_true()
+	assert_bool(_panel.get_cell(0).can_be_deleted).is_true()
+	assert_bool(_panel.get_cell(0).is_changed).is_true()
+
+
+func test_a_copy_or_a_delete_asked_in_the_list_is_said_with_the_item() -> void:
+	var asked: Array[String] = []
+	_panel.item_copy_requested.connect(func(id: StringName) -> void: asked.append("copy " + id))
+	_panel.item_delete_requested.connect(func(id: StringName) -> void: asked.append("delete " + id))
+
+	_panel.get_cell(0).copy_requested.emit()
+	_panel.get_cell(0).delete_requested.emit()
+
+	assert_array(asked).is_equal(["copy floor", "delete floor"])
+	assert_str(_panel.status.picked_id).is_empty()

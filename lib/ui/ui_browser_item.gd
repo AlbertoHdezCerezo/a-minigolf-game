@@ -15,3 +15,9 @@ var note: String = ""
 var tags: Array[StringName] = []
 ## Its picture.
 var picture: Texture2D
+## Whether it can be copied and deleted from where it is listed: a list with names has a
+## button for each at the right of its name.
+var can_be_copied: bool = false
+var can_be_deleted: bool = false
+## Whether it has changes not kept yet: a list with names marks it.
+var is_changed: bool = false

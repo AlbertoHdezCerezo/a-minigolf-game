@@ -15,6 +15,10 @@ extends VBoxContainer
 signal item_picked(id: StringName)
 ## The person pressed the button it shows while no item is picked.
 signal nothing_picked_action_pressed
+## The player asked, in the list, for a copy of the item called [param id], or to delete
+## it. Neither picks it, and the panel does neither: whoever listens does.
+signal item_copy_requested(id: StringName)
+signal item_delete_requested(id: StringName)
 
 ## The picture of an item, and the key of a shortcut.
 const THUMBNAIL: PackedScene = preload("res://lib/ui/components/ui_thumbnail.tscn")
@@ -46,8 +50,9 @@ const DIVIDER_WIDTH: float = 1.0
 		has_details = value
 		_show_details()
 ## Whether each item has its name and its note under its picture in the list, as a card.
-## Without it an item is its picture alone, with its name as a tip. The starred items
-## stay pictures.
+## Such an item also has its buttons to copy and delete it, and its mark of changes not
+## kept. Without it an item is its picture alone, with its name as a tip. The starred
+## items stay pictures.
 @export var has_names: bool = false:
 	set(value):
 		has_names = value
@@ -279,6 +284,8 @@ func _show_items() -> void:
 		cell.can_be_marked = has_starred
 		_grid.add_child(cell)
 		cell.marked.connect(_on_cell_marked.bind(cell))
+		cell.copy_requested.connect(_on_cell_asked.bind(cell, item_copy_requested))
+		cell.delete_requested.connect(_on_cell_asked.bind(cell, item_delete_requested))
 		var starred_cell: UiThumbnail = THUMBNAIL.instantiate()
 		starred_cell.can_be_removed = true
 		_starred.add_child(starred_cell)
@@ -289,8 +296,12 @@ func _show_items() -> void:
 		for cell: UiThumbnail in [_cells[index], _starred_cells[index]]:
 			cell.hint = items[index].title
 			cell.picture = items[index].picture
-		_cells[index].title = items[index].title if has_names else ""
-		_cells[index].note = items[index].note if has_names else ""
+		var item: UiBrowserItem = items[index]
+		_cells[index].title = item.title if has_names else ""
+		_cells[index].note = item.note if has_names else ""
+		_cells[index].can_be_copied = has_names and item.can_be_copied
+		_cells[index].can_be_deleted = has_names and item.can_be_deleted
+		_cells[index].is_changed = has_names and item.is_changed
 	_show_status()
 
 
@@ -438,6 +449,10 @@ func _on_grid_empty_action_pressed() -> void:
 
 func _on_cell_marked(is_marked: bool, cell: UiThumbnail) -> void:
 	status.set_starred(items[_cells.find(cell)].id, is_marked)
+
+
+func _on_cell_asked(cell: UiThumbnail, asked: Signal) -> void:
+	asked.emit(items[_cells.find(cell)].id)
 
 
 func _on_starred_cell_removed(cell: UiThumbnail) -> void:
