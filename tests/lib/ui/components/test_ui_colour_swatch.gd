@@ -36,3 +36,11 @@ func test_it_keeps_the_colour_it_is_given() -> void:
 func test_it_has_a_size_of_its_own() -> void:
 	assert_float(_swatch.size.x).is_greater(0.0)
 	assert_float(_swatch.size.x).is_equal(_swatch.size.y)
+
+
+func test_it_keeps_whether_its_colour_is_changed() -> void:
+	assert_bool(_swatch.is_changed).is_false()
+
+	_swatch.is_changed = true
+
+	assert_bool(_swatch.is_changed).is_true()

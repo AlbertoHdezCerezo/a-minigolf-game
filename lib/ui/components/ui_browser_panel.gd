@@ -3,15 +3,18 @@ extends VBoxContainer
 ## A panel to browse a set of things and pick one: tiles, biomes, levels. On a card that
 ## keeps the press from what is behind it, it has five areas: a line to search on and the
 ## filters; the starred items as a column at the left, whatever is searched, each with a
-## bin that takes its star away; the items themselves as pictures, each with a star; the
-## picked item large at the right, with a slot under it that its owner fills with the
-## item's options, in the panels that have details; and the keys that go with it at the
-## bottom, shown where there is a keyboard. It draws what its status says, and writes to
-## it only what the person does. It reads no key, and lights each key while its owner
-## says its action is held. It knows nothing of what the items are. ARC-21, PLAT-11.
+## bin that takes its star away, in the panels whose items can be starred; the items
+## themselves as pictures, each with a star; the picked item large at the right, with a
+## slot under it that its owner fills with the item's options, in the panels that have
+## details; and the keys that go with it at the bottom, shown where there is a keyboard.
+## It draws what its status says, and writes to it only what the person does. It reads no
+## key, and lights each key while its owner says its action is held. It knows nothing of
+## what the items are. ARC-21, PLAT-11.
 
 ## The person picked the item called [param id].
 signal item_picked(id: StringName)
+## The person pressed the button it shows while no item is picked.
+signal nothing_picked_action_pressed
 
 ## The picture of an item, and the key of a shortcut.
 const THUMBNAIL: PackedScene = preload("res://lib/ui/components/ui_thumbnail.tscn")
@@ -22,9 +25,6 @@ const SEARCHED: StringName = &"title"
 const SHORTCUT_GAP: float = 10.0
 ## How thick the lines between its areas are.
 const DIVIDER_WIDTH: float = 1.0
-## How many columns the items have beside the picked item. Without it, as many as fit.
-const COLUMNS_BESIDE_DETAILS: int = 3
-
 ## What it shows. Given none, it makes its own, open.
 @export var status: UiBrowserPanelStatus:
 	set(value):
@@ -45,6 +45,36 @@ const COLUMNS_BESIDE_DETAILS: int = 3
 	set(value):
 		has_details = value
 		_show_details()
+@export_group("Sizes")
+## The size of the picture of each item in the list.
+@export var cell_size: Vector2 = Vector2(72.0, 72.0):
+	set(value):
+		cell_size = value
+		_show_sizes()
+## How many columns the items have beside the picked item. Without details, as many as
+## fit.
+@export_range(1, 12, 1) var columns_beside_details: int = 3:
+	set(value):
+		columns_beside_details = value
+		_show_details()
+## The least room the list of items takes: its columns and its bar wide, and as tall as
+## the rows it shows before it scrolls.
+@export var list_size: Vector2 = Vector2(244.0, 232.0):
+	set(value):
+		list_size = value
+		_show_sizes()
+## How tall the picture of the picked item is, in the details.
+@export_range(32.0, 512.0, 1.0, "suffix:px") var picked_picture_height: float = 104.0:
+	set(value):
+		picked_picture_height = value
+		_show_sizes()
+@export_group("")
+## Whether its items can be starred, and the starred ones show at the left. Without it
+## no item has a star.
+@export var has_starred: bool = true:
+	set(value):
+		has_starred = value
+		_show_starred()
 ## The keys that go with it, listed at the bottom.
 @export var shortcuts: Array[UiShortcut] = []:
 	set(value):
@@ -86,6 +116,11 @@ const COLUMNS_BESIDE_DETAILS: int = 3
 	set(value):
 		nothing_picked_note = value
 		_show_words()
+## The words of the button it shows while no item is picked. Without them it has none.
+@export var nothing_picked_action: String = "":
+	set(value):
+		nothing_picked_action = value
+		_show_words()
 ## The tip of the empty cell it shows while no item is starred.
 @export var nothing_starred_hint: String = "":
 	set(value):
@@ -109,6 +144,7 @@ var _keys: Array[UiKeyHint] = []
 @onready var _search: UiSearchField = %Search
 @onready var _filters: UiChoice = %Filters
 @onready var _areas: HBoxContainer = %Areas
+@onready var _starred_area: Control = %Starred
 @onready var _star_icon: UiIcon = %StarIcon
 @onready var _starred: UiGridList = %StarredItems
 @onready var _none_starred: UiPressable = %NoneStarred
@@ -133,10 +169,13 @@ func _ready() -> void:
 	_grid.picked.connect(_on_item_picked)
 	_grid.empty_action_pressed.connect(_on_grid_empty_action_pressed)
 	_starred.picked.connect(_on_item_picked)
+	_nothing_picked.action_pressed.connect(nothing_picked_action_pressed.emit)
 	_areas.draw.connect(_draw_dividers)
 	_areas.sort_children.connect(_areas.queue_redraw)
 	_show_words()
+	_show_sizes()
 	_show_details()
+	_show_starred()
 	_show_filters()
 	# The pictures first: showing a status reads them.
 	_show_items()
@@ -180,6 +219,7 @@ func _show_words() -> void:
 	_grid.empty_action = empty_action
 	_nothing_picked.title = nothing_picked_title
 	_nothing_picked.note = nothing_picked_note
+	_nothing_picked.action_label = nothing_picked_action
 	_none_starred.hint = nothing_starred_hint
 
 
@@ -188,7 +228,24 @@ func _show_details() -> void:
 		return
 	_details_area.visible = has_details
 	_scroll.size_flags_horizontal = SIZE_FILL if has_details else SIZE_EXPAND_FILL
-	_grid.columns = COLUMNS_BESIDE_DETAILS if has_details else 0
+	_grid.columns = columns_beside_details if has_details else 0
+	_areas.queue_redraw()
+
+
+func _show_sizes() -> void:
+	if not is_node_ready():
+		return
+	_grid.cell_size = cell_size
+	_scroll.custom_minimum_size = list_size
+	_picked_picture.custom_minimum_size.y = picked_picture_height
+
+
+func _show_starred() -> void:
+	if not is_node_ready():
+		return
+	_starred_area.visible = has_starred
+	for cell: UiThumbnail in _cells:
+		cell.can_be_marked = has_starred
 	_areas.queue_redraw()
 
 
@@ -212,7 +269,7 @@ func _show_items() -> void:
 			cell.queue_free()
 	while _cells.size() < items.size():
 		var cell: UiThumbnail = THUMBNAIL.instantiate()
-		cell.can_be_marked = true
+		cell.can_be_marked = has_starred
 		_grid.add_child(cell)
 		cell.marked.connect(_on_cell_marked.bind(cell))
 		var starred_cell: UiThumbnail = THUMBNAIL.instantiate()

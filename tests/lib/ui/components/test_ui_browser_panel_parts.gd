@@ -1,0 +1,83 @@
+extends GdUnitTestSuite
+## UiBrowserPanel, the parts a panel may leave out or add: the button it shows while no
+## item is picked, the starred items, and its sizes. ARC-21.
+
+const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
+const UiRootFixture := preload("res://tests/lib/ui/components/ui_root_fixture.gd")
+const SCENE: PackedScene = preload("res://lib/ui/components/ui_browser_panel.tscn")
+
+var _screen: FakeTouchScreen
+var _panel: UiBrowserPanel
+
+
+func before_test() -> void:
+	var root: UiRoot = auto_free(UiRootFixture.make())
+	add_child(root)
+	_panel = SCENE.instantiate()
+	var item := UiBrowserItem.new()
+	item.id = &"floor"
+	_panel.items = [item]
+	root.add_child(_panel)
+	_panel.position = Vector2(40.0, 40.0)
+	_screen = FakeTouchScreen.new(get_viewport())
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+func test_with_no_item_picked_it_has_a_button_once_it_has_words_for_it() -> void:
+	var slate: UiBlankSlate = _panel.get_node("%NothingPicked")
+	assert_str(slate.action_label).is_empty()
+
+	_panel.nothing_picked_action = "New"
+
+	assert_str(slate.action_label).is_equal("New")
+
+
+func test_a_press_on_the_button_it_has_with_no_item_picked_is_said() -> void:
+	_panel.nothing_picked_action = "New"
+	var presses: Array[bool] = []
+	_panel.nothing_picked_action_pressed.connect(func() -> void: presses.append(true))
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	var button: Control = _panel.get_node("%NothingPicked/%Action")
+	_screen.tap(0, button.get_global_rect().get_center())
+
+	assert_int(presses.size()).is_equal(1)
+
+
+func test_without_starred_items_it_has_no_stars_and_no_room_for_them() -> void:
+	_panel.has_starred = false
+
+	var starred: Control = _panel.get_node("%Starred")
+	assert_bool(starred.visible).is_false()
+	assert_bool(_panel.get_cell(0).can_be_marked).is_false()
+
+	_panel.has_starred = true
+
+	assert_bool(starred.visible).is_true()
+	assert_bool(_panel.get_cell(0).can_be_marked).is_true()
+
+
+func test_its_pictures_and_its_list_are_as_large_as_it_is_told() -> void:
+	_panel.cell_size = Vector2(112.0, 112.0)
+	_panel.list_size = Vector2(364.0, 352.0)
+	_panel.picked_picture_height = 200.0
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	var scroll: Control = _panel.get_node("%Scroll")
+	var picture: Control = _panel.get_node("%PickedPicture")
+	assert_that(_panel.get_cell(0).size).is_equal(Vector2(112.0, 112.0))
+	assert_float(scroll.size.x).is_greater_equal(364.0)
+	assert_float(scroll.size.y).is_greater_equal(352.0)
+	assert_float(picture.custom_minimum_size.y).is_equal(200.0)
+
+
+func test_beside_the_details_its_items_have_the_columns_it_is_told() -> void:
+	var grid: UiGridList = _panel.get_node("%Items")
+	assert_int(grid.columns).is_equal(3)
+
+	_panel.columns_beside_details = 2
+
+	assert_int(grid.columns).is_equal(2)
