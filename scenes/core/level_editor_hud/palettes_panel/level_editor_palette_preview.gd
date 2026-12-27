@@ -14,10 +14,11 @@ extends SubViewport
 const LEVEL: String = "res://resources/core/levels/palette_preview.json"
 const TILES: CourseTileLibrary = preload("res://resources/core/tile_libraries/course_tiles.tres")
 const BIOME: PackedScene = preload("res://scenes/core/biome/biome.tscn")
-## The side of a picture, in pixels: enough for the large one on a dense screen.
-const SIDE: int = 400
+## The size of a picture, in pixels: wider than tall, as the card it is shown on, and
+## enough for the large one on a dense screen.
+const SIZE: Vector2i = Vector2i(576, 360)
 ## How much of the picture the hole takes, at most.
-const SHARE: float = 0.92
+const SHARE: float = 0.62
 ## How the camera looks at the hole: as the editor's view does when it opens.
 const ELEVATION_DEGREES: float = 45.0
 const YAW_DEGREES: float = 45.0
@@ -30,7 +31,7 @@ var _biome: Biome
 
 
 func _init() -> void:
-	size = Vector2i(SIDE, SIDE)
+	size = SIZE
 	own_world_3d = true
 	msaa_3d = Viewport.MSAA_4X
 	render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -102,7 +103,8 @@ func _frame(box: AABB) -> void:
 		var corner: Vector3 = box.get_endpoint(index) - box.get_center()
 		var point := Vector2(corner.dot(basis.x), corner.dot(basis.y))
 		shown = Rect2(point, Vector2.ZERO) if index == 0 else shown.expand(point)
-	_camera.size = maxf(shown.size.x, shown.size.y) / SHARE
+	# The camera's size is how tall its view is.
+	_camera.size = maxf(shown.size.x * SIZE.y / SIZE.x, shown.size.y) / SHARE
 	_camera.transform = Transform3D(basis, box.get_center() + basis.z * _VIEW_DEPTH * 0.5)
 	# A picture may be drawn before the frame in which the camera would be told its place.
 	_camera.force_update_transform()
