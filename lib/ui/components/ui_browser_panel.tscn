@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scenes/core/level_editor_hud/tiles_panel/level_editor_tiles_panel.gd" id="script"]
+[ext_resource type="Script" path="res://lib/ui/components/ui_browser_panel.gd" id="script"]
 [ext_resource type="PackedScene" path="res://lib/ui/components/ui_search_field.tscn" id="search"]
 [ext_resource type="PackedScene" path="res://lib/ui/components/ui_scroll_area.tscn" id="scroll"]
 [ext_resource type="Script" path="res://lib/ui/components/ui_grid_list.gd" id="grid"]
@@ -11,7 +11,7 @@
 [ext_resource type="Script" path="res://lib/ui/components/ui_icon.gd" id="icon_script"]
 [ext_resource type="Texture2D" path="res://lib/ui/components/icons/star.svg" id="star"]
 
-[node name="LevelEditorTilesPanel" type="VBoxContainer"]
+[node name="UiBrowserPanel" type="VBoxContainer"]
 mouse_filter = 2
 script = ExtResource("script")
 
@@ -35,9 +35,8 @@ theme_override_constants/separation = 12
 unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
-placeholder = "Search tiles"
 
-[node name="Categories" parent="Card/Rows/Header" instance=ExtResource("choice")]
+[node name="Filters" parent="Card/Rows/Header" instance=ExtResource("choice")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 10
@@ -74,14 +73,13 @@ layout_mode = 2
 theme_type_variation = &"UiPopup"
 script = ExtResource("pressable")
 is_disabled = true
-hint = "Star a tile to keep it here"
 
 [node name="StarredScroll" parent="Card/Rows/Areas/Starred" instance=ExtResource("scroll")]
 layout_mode = 2
 size_flags_vertical = 3
 has_bar = false
 
-[node name="StarredTiles" type="Container" parent="Card/Rows/Areas/Starred/StarredScroll"]
+[node name="StarredItems" type="Container" parent="Card/Rows/Areas/Starred/StarredScroll"]
 unique_name_in_owner = true
 layout_mode = 2
 script = ExtResource("grid")
@@ -93,7 +91,7 @@ gap = 6
 custom_minimum_size = Vector2(244, 232)
 layout_mode = 2
 
-[node name="Tiles" type="Container" parent="Card/Rows/Areas/Scroll"]
+[node name="Items" type="Container" parent="Card/Rows/Areas/Scroll"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -102,8 +100,6 @@ script = ExtResource("grid")
 columns = 3
 cell_size = Vector2(72, 72)
 gap = 8
-empty_note = "No tiles match"
-empty_action = "Show all"
 
 [node name="DetailsArea" type="VBoxContainer" parent="Card/Rows/Areas"]
 custom_minimum_size = Vector2(176, 0)
@@ -115,8 +111,6 @@ mouse_filter = 2
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
-title = "No tile picked"
-note = "Pick a tile to place it"
 
 [node name="Picked" type="VBoxContainer" parent="Card/Rows/Areas/DetailsArea"]
 unique_name_in_owner = true
@@ -143,7 +137,7 @@ unique_name_in_owner = true
 layout_mode = 2
 text_overrun_behavior = 3
 
-[node name="PickedCategory" type="Label" parent="Card/Rows/Areas/DetailsArea/Picked/Names"]
+[node name="PickedNote" type="Label" parent="Card/Rows/Areas/DetailsArea/Picked/Names"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"Caption"

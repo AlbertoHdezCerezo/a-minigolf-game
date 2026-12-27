@@ -11,7 +11,7 @@ const TOOLS: PackedStringArray = ["tool_tile", "tool_area", "tool_ramp", "tool_m
 const TOOL_HINTS: PackedStringArray = ["Tiles", "Areas", "Ramps", "Move", "Ground"]
 const TOOL_KEYS: PackedStringArray = ["1", "2", "3", "4", "5"]
 const TOOL_OPTIONS: Array[PackedScene] = [
-	preload("res://scenes/core/level_editor_hud/tiles_panel/level_editor_tiles_panel.tscn"),
+	preload("res://scenes/core/level_editor_hud/tools/tiles_panel/level_editor_tiles_panel.tscn"),
 	preload(OPTIONS + "level_editor_area_options.tscn"),
 	preload(OPTIONS + "level_editor_ramp_options.tscn"),
 	preload(OPTIONS + "level_editor_move_options.tscn"),
@@ -109,7 +109,7 @@ func _add_options(tools: LevelEditorTools) -> void:
 		var move: LevelEditorMoveOptions = options as LevelEditorMoveOptions
 		var tile: LevelEditorTilesPanel = options as LevelEditorTilesPanel
 		if tile != null:
-			_tiles_status.picked_tile_id = TILES.tiles[0].id
+			_tiles_status.picked_id = TILES.tiles[0].id
 			tile.status = _tiles_status
 			tile.tiles = TILES.tiles
 			tile.shortcuts = [
