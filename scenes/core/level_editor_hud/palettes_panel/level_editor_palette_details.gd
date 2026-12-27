@@ -1,11 +1,11 @@
 class_name LevelEditorPaletteDetails
 extends VBoxContainer
 ## What the palettes panel shows of the picked palette, under its picture: its colours as
-## swatches and a picker for the picked colour. It is always there to
-## be changed. As it was saved, it can be applied to the biome. With changes not saved, it
-## has a dot on every colour that is not as it was saved, and the changes are saved or
-## given up: it cannot be applied meanwhile. It draws what it is given and says what the
-## person asks for; it keeps and changes nothing itself. EDIT-13, ARC-21.
+## swatches and a picker for the picked colour. It is always there to be changed. As it
+## was saved, it can be applied to the biome. With changes not saved, it has a dot on
+## every colour that is not as it was saved, and the changes are saved or given up: it
+## cannot be applied meanwhile. It draws what it is given and says what the person asks
+## for; it keeps and changes nothing itself. EDIT-13, ARC-21.
 
 ## The person asked to copy the palette's colours into the biome.
 signal apply_requested

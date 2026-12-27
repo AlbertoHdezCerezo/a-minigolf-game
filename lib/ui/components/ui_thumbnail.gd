@@ -37,7 +37,7 @@ const STAR_MARKED: Texture2D = preload("res://lib/ui/components/icons/star_fille
 	set(value):
 		title = value
 		_show()
-## A quieter line under its name: whose it is, what state it is in. With one, it is a
+## A quieter line under its name: what it is, what state it is in. With one, it is a
 ## card: its name and its note start at the left, under its picture.
 @export var note: String = "":
 	set(value):

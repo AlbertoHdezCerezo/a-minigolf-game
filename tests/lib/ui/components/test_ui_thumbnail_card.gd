@@ -101,7 +101,7 @@ func test_a_picked_card_has_its_ring_round_its_picture_and_none_round_its_box() 
 
 
 func test_a_card_with_changes_not_kept_has_its_ring_in_the_accent() -> void:
-	_thumbnail.note = "Yours"
+	_thumbnail.note = "Not saved"
 
 	_thumbnail.is_changed = true
 
