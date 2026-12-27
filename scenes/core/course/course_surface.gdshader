@@ -60,7 +60,9 @@ void fragment() {
 				floor_top_color.rgb, floor_lit_color.rgb, floor_shade_color.rgb, world_normal);
 		color = deepened(color, world_normal, world_height);
 	}
-	float shadow_share = sun_shadow_share(world_normal);
+	// Shadows fall on what the ball rolls on and the blocks' tops, never on a border wall:
+	// a patch of shadow on a wall's top reads as a stain.
+	float shadow_share = surface == WALL ? 0.0 : sun_shadow_share(world_normal);
 	float fog = fog_amount(world_height);
 	ALBEDO = out_of_fog(lit_by_sun(color, shadow_share), fog);
 	EMISSION = into_fog(kept_in_shadow(color, shadow_share), fog, SCREEN_UV);
