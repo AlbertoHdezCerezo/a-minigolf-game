@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" path="res://lib/ui/components/icons/star.svg" id="star"]
 [ext_resource type="Script" path="res://lib/ui/components/ui_picture.gd" id="picture"]
 [ext_resource type="Texture2D" path="res://assets/icons/ui/trash.svg" id="trash"]
+[ext_resource type="Texture2D" path="res://lib/ui/components/icons/copy.svg" id="copy"]
 
 [node name="UiThumbnail" type="MarginContainer"]
 custom_minimum_size = Vector2(48, 48)
@@ -23,7 +24,7 @@ theme_override_constants/margin_bottom = 3
 [node name="Parts" type="VBoxContainer" parent="Frame"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = 6
 
 [node name="Picture" type="Control" parent="Frame/Parts"]
 unique_name_in_owner = true
@@ -34,22 +35,70 @@ script = ExtResource("picture")
 is_filling = true
 inset = 3.0
 
-[node name="Title" type="Label" parent="Frame/Parts"]
+[node name="Caption" type="HBoxContainer" parent="Frame/Parts"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Words" type="VBoxContainer" parent="Frame/Parts/Caption"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Name" type="HBoxContainer" parent="Frame/Parts/Caption/Words"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="ChangedDot" type="Control" parent="Frame/Parts/Caption/Words/Name"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(7, 7)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Frame/Parts/Caption/Words/Name"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
 theme_type_variation = &"Caption"
 horizontal_alignment = 1
 vertical_alignment = 1
 text_overrun_behavior = 3
 
-[node name="Note" type="Label" parent="Frame/Parts"]
+[node name="Note" type="Label" parent="Frame/Parts/Caption/Words"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_type_variation = &"Caption"
 vertical_alignment = 1
 text_overrun_behavior = 3
+
+[node name="Copy" parent="Frame/Parts/Caption" instance=ExtResource("button")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+hint = "Edit a copy"
+kind = 2
+icon = ExtResource("copy")
+size_step = 0
+
+[node name="Delete" parent="Frame/Parts/Caption" instance=ExtResource("button")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+hint = "Delete"
+kind = 2
+icon = ExtResource("trash")
+size_step = 0
 
 [node name="Star" parent="." instance=ExtResource("button")]
 unique_name_in_owner = true

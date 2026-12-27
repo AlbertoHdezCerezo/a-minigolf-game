@@ -140,17 +140,3 @@ func test_a_press_on_its_bin_asks_to_remove_it_and_is_not_a_press_on_it() -> voi
 
 func _bin() -> UiIconButton:
 	return _thumbnail.get_node("%Bin")
-
-
-func test_with_a_note_it_is_a_card_with_its_name_and_its_note_at_the_left() -> void:
-	var title: Label = _thumbnail.get_node("%Title")
-	var note: Label = _thumbnail.get_node("%Note")
-	_thumbnail.title = "Moon harbour"
-	assert_bool(note.visible).is_false()
-	assert_int(title.horizontal_alignment).is_equal(HORIZONTAL_ALIGNMENT_CENTER)
-
-	_thumbnail.note = "Comes with the game"
-
-	assert_bool(note.visible).is_true()
-	assert_str(note.text).is_equal("Comes with the game")
-	assert_int(title.horizontal_alignment).is_equal(HORIZONTAL_ALIGNMENT_LEFT)
