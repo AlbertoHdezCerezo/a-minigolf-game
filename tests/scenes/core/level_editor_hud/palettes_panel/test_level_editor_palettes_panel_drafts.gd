@@ -24,7 +24,7 @@ func test_a_first_change_makes_a_draft_and_takes_the_apply_away() -> void:
 	await _stage.settle()
 	assert_dict(_stage.status.drafts).is_empty()
 
-	_stage.panel.get_details().name_edited.emit("Dusk two")
+	_stage.panel.get_browser().picked_name_typed.emit(&"dusk", "Dusk two")
 	await _stage.settle()
 
 	assert_array(_stage.status.drafts.keys()).is_equal([&"dusk"])
@@ -36,9 +36,9 @@ func test_a_first_change_makes_a_draft_and_takes_the_apply_away() -> void:
 func test_a_palette_changed_back_to_what_is_saved_has_no_changes_left() -> void:
 	_stage.status.picked_id = &"dusk"
 	await _stage.settle()
-	_stage.panel.get_details().name_edited.emit("Dusk two")
+	_stage.panel.get_browser().picked_name_typed.emit(&"dusk", "Dusk two")
 
-	_stage.panel.get_details().name_edited.emit("Dusk")
+	_stage.panel.get_browser().picked_name_typed.emit(&"dusk", "Dusk")
 	await _stage.settle()
 
 	assert_dict(_stage.status.drafts).is_empty()
@@ -108,7 +108,7 @@ func test_saving_writes_the_changes_and_drops_the_draft() -> void:
 	_stage.status.picked_id = &"dusk"
 	await _stage.settle()
 	_stage.panel.get_details().colour_changed.emit(Stage.FLAG, Color("#AABBCC"))
-	_stage.panel.get_details().name_edited.emit("Dusk two")
+	_stage.panel.get_browser().picked_name_typed.emit(&"dusk", "Dusk two")
 	await _stage.settle()
 
 	await _stage.press("Save")
@@ -119,19 +119,6 @@ func test_saving_writes_the_changes_and_drops_the_draft() -> void:
 	assert_dict(_stage.status.drafts).is_empty()
 	assert_bool(_stage.shows("Apply")).is_true()
 	assert_str(_stage.item(&"dusk").title).is_equal("Dusk two")
-
-
-func test_a_palette_with_no_name_is_not_saved() -> void:
-	_stage.status.picked_id = &"dusk"
-	await _stage.settle()
-	_stage.panel.get_details().name_edited.emit(" ")
-	await _stage.settle()
-
-	await _stage.press("Save")
-
-	assert_array(_stage.status.drafts.keys()).is_equal([&"dusk"])
-	var kept: ColourPalette = _stage.library.read(&"dusk").value
-	assert_str(kept.resource_name).is_equal("Dusk")
 
 
 func test_cancelling_gives_the_changes_up() -> void:

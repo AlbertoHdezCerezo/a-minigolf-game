@@ -11,6 +11,11 @@
 [ext_resource type="Script" path="res://lib/ui/components/ui_icon.gd" id="icon_script"]
 [ext_resource type="Script" path="res://lib/ui/components/ui_picture.gd" id="picture"]
 [ext_resource type="PackedScene" path="res://lib/ui/components/ui_chip.tscn" id="chip"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_text_field.tscn" id="field"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_icon_button.tscn" id="icon_button"]
+[ext_resource type="Texture2D" path="res://lib/ui/components/icons/pencil.svg" id="pencil"]
+[ext_resource type="Texture2D" path="res://lib/ui/components/icons/check.svg" id="check"]
+[ext_resource type="Texture2D" path="res://lib/ui/components/icons/close.svg" id="cross"]
 [ext_resource type="Texture2D" path="res://lib/ui/components/icons/star.svg" id="star"]
 
 [node name="UiBrowserPanel" type="VBoxContainer"]
@@ -143,10 +148,53 @@ size_flags_vertical = 4
 mouse_filter = 2
 theme_override_constants/separation = 2
 
-[node name="PickedName" type="Label" parent="Card/Rows/Areas/DetailsArea/Picked/Head/Names"]
+[node name="NameRow" type="HBoxContainer" parent="Card/Rows/Areas/DetailsArea/Picked/Head/Names"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="PickedName" type="Label" parent="Card/Rows/Areas/DetailsArea/Picked/Head/Names/NameRow"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
+vertical_alignment = 1
 text_overrun_behavior = 3
+
+[node name="PickedField" parent="Card/Rows/Areas/DetailsArea/Picked/Head/Names/NameRow" instance=ExtResource("field")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+max_length = 64
+
+[node name="Rename" parent="Card/Rows/Areas/DetailsArea/Picked/Head/Names/NameRow" instance=ExtResource("icon_button")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+kind = 2
+hint = "Rename"
+icon = ExtResource("pencil")
+size_step = 0
+
+[node name="KeepName" parent="Card/Rows/Areas/DetailsArea/Picked/Head/Names/NameRow" instance=ExtResource("icon_button")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+kind = 2
+hint = "Keep the name"
+hint_key = "Enter"
+icon = ExtResource("check")
+size_step = 0
+
+[node name="GiveUpName" parent="Card/Rows/Areas/DetailsArea/Picked/Head/Names/NameRow" instance=ExtResource("icon_button")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+kind = 2
+hint = "Keep the old name"
+hint_key = "Esc"
+icon = ExtResource("cross")
+size_step = 0
 
 [node name="PickedNote" type="Label" parent="Card/Rows/Areas/DetailsArea/Picked/Head/Names"]
 unique_name_in_owner = true

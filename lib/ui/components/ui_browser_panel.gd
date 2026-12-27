@@ -19,6 +19,9 @@ signal nothing_picked_action_pressed
 ## it. Neither picks it, and the panel does neither: whoever listens does.
 signal item_copy_requested(id: StringName)
 signal item_delete_requested(id: StringName)
+## The player typed [param text] as the new name of the picked item, called [param id].
+## The panel renames nothing: whoever listens does.
+signal picked_name_typed(id: StringName, text: String)
 
 ## The picture of an item, and the key of a shortcut.
 const THUMBNAIL: PackedScene = preload("res://lib/ui/components/ui_thumbnail.tscn")
@@ -57,6 +60,18 @@ const DIVIDER_WIDTH: float = 1.0
 	set(value):
 		has_names = value
 		_show_items()
+## Whether the name of the picked item can be changed: it has a pencil, which puts a line
+## to type in place of the name.
+@export var can_rename_picked: bool = false:
+	set(value):
+		can_rename_picked = value
+		_show_status()
+## Whether the name of the picked item, with its state, comes before its picture and not
+## after it.
+@export var has_names_first: bool = false:
+	set(value):
+		has_names_first = value
+		_show_details()
 @export_group("Sizes")
 ## The size of each item in the list: of its picture, and of its name and note if shown.
 @export var cell_size: Vector2 = Vector2(72.0, 72.0):
@@ -149,6 +164,8 @@ var items: Array[UiBrowserItem] = []:
 ## the starred.
 var _cells: Array[UiThumbnail] = []
 var _starred_cells: Array[UiThumbnail] = []
+## The item whose name is being typed, or none.
+var _renamed_id: StringName = &""
 ## The key of each shortcut, in the order of the shortcuts.
 var _keys: Array[UiKeyHint] = []
 
@@ -169,6 +186,10 @@ var _keys: Array[UiKeyHint] = []
 @onready var _picked_name: Label = %PickedName
 @onready var _picked_note: Label = %PickedNote
 @onready var _picked_state: UiChip = %PickedState
+@onready var _picked_field: UiTextField = %PickedField
+@onready var _rename: UiIconButton = %Rename
+@onready var _keep_name: UiIconButton = %KeepName
+@onready var _give_up_name: UiIconButton = %GiveUpName
 @onready var _details: Control = %Details
 @onready var _shortcuts: HBoxContainer = %Shortcuts
 
@@ -179,6 +200,13 @@ func _ready() -> void:
 	_card.mouse_filter = MOUSE_FILTER_STOP
 	_search.text_edited.connect(_on_search_text_edited)
 	_filters.picked.connect(_on_filters_picked)
+	_rename.pressed.connect(start_renaming)
+	_picked_field.submitted.connect(_on_picked_field_submitted)
+	_picked_field.cancelled.connect(_stop_renaming)
+	_picked_field.add_companion(_keep_name)
+	_picked_field.add_companion(_give_up_name)
+	_keep_name.pressed.connect(_picked_field.keep)
+	_give_up_name.pressed.connect(_picked_field.give_up)
 	_grid.picked.connect(_on_item_picked)
 	_grid.empty_action_pressed.connect(_on_grid_empty_action_pressed)
 	_starred.picked.connect(_on_item_picked)
@@ -240,6 +268,7 @@ func _show_details() -> void:
 	if not is_node_ready():
 		return
 	_details_area.visible = has_details
+	_picked.move_child(_picked_picture, 1 if has_names_first else 0)
 	_scroll.size_flags_horizontal = SIZE_FILL if has_details else SIZE_EXPAND_FILL
 	_grid.columns = columns_beside_details if has_details else 0
 	_areas.queue_redraw()
@@ -343,7 +372,16 @@ func _show_picked() -> void:
 	_picked.visible = index >= 0
 	if index < 0:
 		_picked_picture.texture = null
+		_renamed_id = &""
 		return
+	# The line to type in stays while the same item is picked, whatever else changes.
+	var is_renaming: bool = can_rename_picked and _renamed_id == status.picked_id
+	_renamed_id = status.picked_id if is_renaming else &""
+	_picked_name.visible = not is_renaming
+	_rename.visible = can_rename_picked and not is_renaming
+	_picked_field.visible = is_renaming
+	_keep_name.visible = is_renaming
+	_give_up_name.visible = is_renaming
 	_picked_picture.texture = items[index].picture
 	var item: UiBrowserItem = items[index]
 	_picked_name.text = item.title
@@ -353,6 +391,34 @@ func _show_picked() -> void:
 	_picked_state.tone = UiChip.Tone.POSITIVE if item.is_state_positive else UiChip.Tone.PLAIN
 	_picked_note.text = item.note
 	_picked_note.visible = item.state.is_empty() and not item.note.is_empty()
+
+
+## Puts a line in place of the name of the picked item, with the name in it to type
+## over.
+func start_renaming() -> void:
+	var index: int = _find(status.picked_id)
+	if index < 0 or not can_rename_picked:
+		return
+	_renamed_id = status.picked_id
+	_picked_field.text = items[index].title
+	_show_picked()
+	_picked_field.start_typing()
+
+
+func _stop_renaming() -> void:
+	_renamed_id = &""
+	_show_picked()
+
+
+## A name left empty, or as it was, is not a new name.
+func _on_picked_field_submitted(text: String) -> void:
+	var id: StringName = _renamed_id
+	var index: int = _find(id)
+	_stop_renaming()
+	var typed: String = text.strip_edges()
+	if index < 0 or typed.is_empty() or typed == items[index].title:
+		return
+	picked_name_typed.emit(id, typed)
 
 
 ## Makes a key and its words for each shortcut.

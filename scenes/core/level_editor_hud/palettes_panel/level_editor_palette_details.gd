@@ -1,7 +1,7 @@
 class_name LevelEditorPaletteDetails
 extends VBoxContainer
-## What the palettes panel shows of the picked palette, under its picture: a line for its
-## name, its colours as swatches and a picker for the picked colour. It is always there to
+## What the palettes panel shows of the picked palette, under its picture: its colours as
+## swatches and a picker for the picked colour. It is always there to
 ## be changed. As it was saved, it can be applied to the biome. With changes not saved, it
 ## has a dot on every colour that is not as it was saved, and the changes are saved or
 ## given up: it cannot be applied meanwhile. It draws what it is given and says what the
@@ -16,8 +16,6 @@ signal new_requested
 ## The person asked to save the changes, or to give them up.
 signal save_requested
 signal cancel_requested
-## The person typed the palette's name.
-signal name_edited(text: String)
 ## The person picked the colour called [param key].
 signal colour_picked(key: StringName)
 ## The person changed the colour called [param key].
@@ -63,7 +61,6 @@ var _is_asking: bool = false
 ## The swatch of each colour a biome has, in the order of ColourPalette.keys().
 var _swatches: Array[UiColourSwatch] = []
 
-@onready var _name: UiTextField = %Name
 @onready var _swatch_list: HFlowContainer = %Swatches
 @onready var _picker: UiColourPicker = %Picker
 @onready var _put_back: UiButton = %PutBack
@@ -97,8 +94,6 @@ func _ready() -> void:
 		_swatch_list.add_child(swatch)
 		swatch.pressed.connect(colour_picked.emit.bind(key))
 		_swatches.append(swatch)
-	_name.text_edited.connect(name_edited.emit)
-	_name.add_companion(_save)
 	_picker.colour_changed.connect(_on_picker_colour_changed)
 	_picker.drag_ended.connect(_on_picker_drag_ended)
 	_put_back.pressed.connect(_on_put_back_pressed)
@@ -133,15 +128,10 @@ func _show() -> void:
 		swatch.is_picked = keys[index] == picked_colour
 		swatch.is_changed = keys[index] in changed
 	_show_picker(picked_colour in changed)
-	# Typing sets the name it is given back: the line keeps what is being typed.
-	if _name.text != palette.resource_name:
-		_name.text = palette.resource_name
-	_name.is_refused = palette.resource_name.strip_edges().is_empty()
 	_problem.visible = not problem.is_empty()
 	_problem.text = problem
 	_looking.visible = not is_changed and not _is_asking
 	_editing.visible = is_changed and not _is_asking
-	_save.is_disabled = _name.is_refused
 	_asking.visible = _is_asking
 
 
