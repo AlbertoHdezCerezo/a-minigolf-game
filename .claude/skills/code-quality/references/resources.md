@@ -60,7 +60,7 @@ Set a node's properties before `add_child()` when you can: some setters do expen
 
 ## Materials and shaders
 
-- Materials, meshes and shaders are resources, not built in code. The exceptions are geometry the GDD builds in code: the trail's ribbon, laid in chunks at runtime (ARC-09), and the course the baker bakes in the editor (ARC-05).
+- Materials, meshes and shaders are resources, not built in code. The exceptions are geometry the GDD builds in code: the trail's ribbon, laid in chunks at runtime (ARC-09), and the course `TileCourseBaker` bakes from a level when it is opened (ARC-05).
 - Colours are never written in code. The biome colours the world, through global shader parameters the shaders read (ARC-04, ARC-16); the ball and the HUD carry their own colours in their configs (ART-01).
 - One material per look, shared. Per-object differences go through instance uniforms (`instance uniform vec4 tint;` set with `set_instance_shader_parameter()`), so objects still share one material and batch together.
 - `StandardMaterial3D`s with the same features share a shader, whatever their values.

@@ -8,7 +8,7 @@ The rules the game depends on (CODE-04), which a playtest can miss or a refactor
 - ball physics: rolling and slowing down, ramps and rolling back, wall bounces, flight and landing;
 - ball rest detection (a slow ball, the top of a failed climb, jitter);
 - shot maths: the cancel distance, the power curve, the maximum;
-- holed and lost: a slow ball drops in, a fast one rolls over the rim, a ball off the kicker is lost;
+- holed and lost: a slow ball drops in, a fast one rolls over the rim, a ball off an open side is lost;
 
 Scene tests also cover the input gestures (QA-02): a press and drag, a double press and drag, a tap with two fingers, a cancelled drag.
 

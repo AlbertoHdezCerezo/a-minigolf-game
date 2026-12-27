@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
-## LevelGameLoop: shots fired without a screen at the real level loop, on the Tower Stair. The
-## loop starts ready on the tee; a slow shot into the cup is holed once, with the cup's thud,
+## LevelGameLoop: shots fired without a screen at the real level loop, on the Tower Stair
+## and, for a lip-out, on a green with room past the cup. The loop starts ready on the tee;
+## a slow shot into the cup is holed once, with the cup's thud,
 ## and ends the loop after the pause for the drop; a fast one rides over the cup and one that
 ## lips out plays on, touching nothing of the cup's own; a ball off the green's open side is lost
 ## once and is back on the tee; a reset its controller asks for puts the ball back on the tee

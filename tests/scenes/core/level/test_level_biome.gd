@@ -12,14 +12,15 @@ func before_test() -> void:
 
 
 func test_the_hole_shows_the_biome_file_it_names() -> void:
-	var garden: BiomeConfig = BiomeLibrary.new().read(&"garden_at_dusk").value
+	var terrace: BiomeConfig = BiomeLibrary.new().read(&"rose_terrace").value
 
-	assert_str(_level.biome.resource_name).is_equal(garden.resource_name)
-	assert_that(_level.biome.palette.flag_color).is_equal(garden.palette.flag_color)
+	assert_str(_level.biome.resource_name).is_equal(terrace.resource_name)
+	assert_that(_level.biome.palette.flag_color).is_equal(terrace.palette.flag_color)
 
 
 func test_a_biome_that_is_not_there_shows_the_default_one() -> void:
 	var default_biome: BiomeConfig = BiomeLibrary.new().read(BiomeLibrary.DEFAULT).value
+	_level.show_biome(&"garden_at_dusk")
 
 	_level.show_biome(&"nowhere")
 

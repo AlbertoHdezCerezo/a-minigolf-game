@@ -1,7 +1,7 @@
 {
 	"version": 1,
 	"name": "Tower Stair",
-	"biome": "garden_at_dusk",
+	"biome": "rose_terrace",
 	"ground_depth": 16,
 	"layers": [
 		{ "tiles": [

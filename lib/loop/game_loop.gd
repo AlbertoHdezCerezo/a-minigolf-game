@@ -24,8 +24,8 @@ var _active_name: StringName
 
 
 ## Adds a loop of the game: [param scene]'s root is a Loop. [param data] is what the loop
-## always starts with, whichever loop comes before it: the same scene can be added under
-## several names, each with its own data.
+## starts with, whichever loop comes before it: the same scene can be added under several
+## names, each with its own data. What the loop before ended with is added on top.
 func add_loop(loop_name: StringName, scene: PackedScene, data: Dictionary = {}) -> void:
 	_scenes[loop_name] = scene
 	_data[loop_name] = data
