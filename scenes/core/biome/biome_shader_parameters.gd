@@ -25,8 +25,8 @@
 ## shader: the trail colour does.
 ##
 ## Three things to know when writing:
-## [br]- The value must be of the declared type: a Color for a color, a float for a float, a
-## Vector2 for a vec2, a Vector3 for a vec3.
+## [br]- The value must be of the declared type: a Color for a color, a float for a float, an
+## int for an int, a Vector2 for a vec2, a Vector3 for a vec3.
 ## [br]- A write is global and stays: it outlives the Biome that wrote it, until someone
 ## writes again. It does not change the project setting.
 ## [br]- The class is abstract because nothing ever makes one: it is used only through its
@@ -83,6 +83,19 @@ const SKY_TOP_COLOR: StringName = &"sky_top_color"
 const SKY_CENTER_COLOR: StringName = &"sky_center_color"
 const SKY_BOTTOM_COLOR: StringName = &"sky_bottom_color"
 const SKY_CENTER_HEIGHT: StringName = &"sky_center_height"
+# The sky's shape and its disc, so the fog fades into the sky as it is drawn.
+const SKY_KIND: StringName = &"sky_kind"
+const SKY_TILT_DEGREES: StringName = &"sky_tilt_degrees"
+const SKY_CURVE: StringName = &"sky_curve"
+const SKY_REPEATS: StringName = &"sky_repeats"
+const SKY_STEPS: StringName = &"sky_steps"
+const SKY_TOP_REACH: StringName = &"sky_top_reach"
+const SKY_BOTTOM_REACH: StringName = &"sky_bottom_reach"
+const SKY_DISC_COLOR: StringName = &"sky_disc_color"
+const SKY_DISC_X: StringName = &"sky_disc_x"
+const SKY_DISC_Y: StringName = &"sky_disc_y"
+const SKY_DISC_RADIUS: StringName = &"sky_disc_radius"
+const SKY_DISC_SOFTNESS: StringName = &"sky_disc_softness"
 
 # Wind: what the flag waves in. Written by LevelWind.
 ## Where the wind blows to, flat on the ground.
@@ -119,6 +132,18 @@ const ALL: Array[StringName] = [
 	SKY_CENTER_COLOR,
 	SKY_BOTTOM_COLOR,
 	SKY_CENTER_HEIGHT,
+	SKY_KIND,
+	SKY_TILT_DEGREES,
+	SKY_CURVE,
+	SKY_REPEATS,
+	SKY_STEPS,
+	SKY_TOP_REACH,
+	SKY_BOTTOM_REACH,
+	SKY_DISC_COLOR,
+	SKY_DISC_X,
+	SKY_DISC_Y,
+	SKY_DISC_RADIUS,
+	SKY_DISC_SOFTNESS,
 	WIND_DIRECTION,
 	WIND_STRENGTH,
 ]

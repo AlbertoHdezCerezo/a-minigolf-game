@@ -117,7 +117,7 @@ func test_every_config_is_an_editable_config_with_a_name_and_settings() -> void:
 
 
 ## The game's config classes: every global class named *Config in the game's folders, but the
-## abstract base. Found by name, so this suite names no core class. Add-ons have their own.
+## abstract ones. Found by name, so this suite names no core class. Add-ons have their own.
 func _config_class_names() -> Array[String]:
 	var names: Array[String] = []
 	for entry: Dictionary in ProjectSettings.get_global_class_list():
@@ -126,7 +126,8 @@ func _config_class_names() -> Array[String]:
 		var is_game_code: bool = (
 			path.begins_with("res://scenes/") or path.begins_with("res://utils/")
 		)
-		if is_game_code and name.ends_with("Config") and name != "EditableConfig":
+		var is_abstract: bool = entry.get("is_abstract", false)
+		if is_game_code and name.ends_with("Config") and not is_abstract:
 			names.append(name)
 	return names
 

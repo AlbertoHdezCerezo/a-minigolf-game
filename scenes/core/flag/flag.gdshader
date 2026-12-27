@@ -48,5 +48,5 @@ void fragment() {
 	// turns, and takes no shadows, so the target always stands out.
 	vec3 color = flag_color.rgb;
 	float fog = fog_amount(world_height);
-	ALBEDO = into_fog(color, fog, SCREEN_UV);
+	ALBEDO = into_fog(color, fog, SCREEN_UV, VIEWPORT_SIZE);
 }

@@ -1,8 +1,9 @@
 class_name BiomeFormat
 extends JsonFormat
 ## The format of a biome file: one JSON text a person or an agent can read and write by hand,
-## with a name and one section per part of the biome (palette, sky, ambient, depth, fog),
-## each holding the settings of that part's config under their own names. A colour is
+## with a name and one section per part of the biome (palette, sky, sky_shape, ambient,
+## depth, fog), each holding the settings of that part's config under their own names. The
+## sky's shape also names its kind (see SkyShapeFormat). A colour is
 ## "#RRGGBB", a number is a number. A setting left out keeps its default, so a file can hold
 ## only what it changes.
 ##
@@ -12,6 +13,7 @@ extends JsonFormat
 ##   "name": "Rose terrace",
 ##   "palette": { "ground_top_color": "#FBD3C9", "flag_color": "#FFC93D" },
 ##   "sky": { "top_color": "#BFE3DC", "center_color": "#E9F4E6" },
+##   "sky_shape": { "kind": "arcs", "curve": 1.5 },
 ##   "depth": { "color": "#7A5AA8", "strength": 0.16 }
 ## }
 ## [/codeblock]
@@ -23,35 +25,30 @@ extends JsonFormat
 const VERSION: int = 1
 const MAX_NAME_LENGTH: int = 64
 ## The parts of a biome, in the order they are written.
-const SECTIONS: Array[StringName] = [&"palette", &"sky", &"ambient", &"depth", &"fog"]
+const SECTIONS: Array[StringName] = [&"palette", &"sky", &"sky_shape", &"ambient", &"depth", &"fog"]
+## The part that is the shape of the sky.
+const SKY_SHAPE: StringName = &"sky_shape"
 
 const _KEYS: Array[String] = ["version", "name"]
-const _COLOR_PATTERN: String = "^#[0-9A-Fa-f]{6}\\z"
+## The settings a file from before the sky had a shape of its own kept among the sky's
+## colours.
+const _ONCE_OF_THE_SKY: Array[String] = ["center_height"]
 
-static var _color_format: RegEx = RegEx.create_from_string(_COLOR_PATTERN)
 
-
-## The text of the file that holds a biome: every setting of every part.
-func _to_text(value: Variant) -> String:
-	if value is not BiomeConfig:
-		return ""
-	var config: BiomeConfig = value
-	var data: Dictionary = {"version": VERSION, "name": config.resource_name}
+## Returns every setting of every part of [param biome] as a file holds it, by the name of
+## its part. A part the biome leaves empty is as a new one.
+static func values_of(biome: BiomeConfig) -> Dictionary:
+	var values: Dictionary = {}
 	for section: StringName in SECTIONS:
-		var part: EditableConfig = config.get(section)
+		var part: EditableConfig = biome.get(section)
 		if part == null:
 			part = new_part(section)
-		var values: Dictionary = {}
-		for setting: Dictionary in _settings_of(part):
-			var name: String = setting["name"]
-			var setting_value: Variant = part.get(name)
-			if setting_value is Color:
-				var color: Color = setting_value
-				values[name] = color_text(color)
-			else:
-				values[name] = setting_value
-		data[String(section)] = values
-	return JSON.stringify(data, "  ", false) + "\n"
+		if part is SkyShapeConfig:
+			var shape: SkyShapeConfig = part
+			values[String(section)] = SkyShapeFormat.values_of(shape)
+		else:
+			values[String(section)] = ConfigValues.of(part)
+	return values
 
 
 ## Returns a new part of a biome for [param section], with its defaults.
@@ -61,6 +58,8 @@ static func new_part(section: StringName) -> EditableConfig:
 			return PaletteConfig.new()
 		&"sky":
 			return SkyConfig.new()
+		SKY_SHAPE:
+			return BandsSkyShapeConfig.new()
 		&"ambient":
 			return AmbientConfig.new()
 		&"depth":
@@ -71,12 +70,12 @@ static func new_part(section: StringName) -> EditableConfig:
 
 ## Returns [param color] as it is written in a file: "#RRGGBB".
 static func color_text(color: Color) -> String:
-	return "#" + color.to_html(false).to_upper()
+	return ConfigValues.color_text(color)
 
 
 ## Whether [param value] is a colour as it is written in a file.
 static func is_color_text(value: Variant) -> bool:
-	return value is String and _color_format.search(str(value)) != null
+	return ConfigValues.is_color_text(value)
 
 
 static func _is_version(value: Variant) -> bool:
@@ -86,14 +85,14 @@ static func _is_version(value: Variant) -> bool:
 	return is_equal_approx(number, VERSION)
 
 
-## The settings of [param part], without the groups they are listed under.
-static func _settings_of(part: EditableConfig) -> Array[Dictionary]:
-	var settings: Array[Dictionary] = []
-	for property: Dictionary in part.get_editable_properties():
-		var usage: int = property["usage"]
-		if usage & (PROPERTY_USAGE_GROUP | PROPERTY_USAGE_SUBGROUP) == 0:
-			settings.append(property)
-	return settings
+## The text of the file that holds a biome: every setting of every part.
+func _to_text(value: Variant) -> String:
+	if value is not BiomeConfig:
+		return ""
+	var config: BiomeConfig = value
+	var data: Dictionary = {"version": VERSION, "name": config.resource_name}
+	data.merge(values_of(config))
+	return JSON.stringify(data, "  ", false) + "\n"
 
 
 func _read(source: Dictionary) -> Parsed:
@@ -105,67 +104,47 @@ func _read(source: Dictionary) -> Parsed:
 	var name: Variant = source.get("name", "")
 	if name is not String or str(name).length() > MAX_NAME_LENGTH:
 		return Parsed.refused("name is a text of at most %d characters." % MAX_NAME_LENGTH)
+	for section: StringName in SECTIONS:
+		if source.get(String(section), {}) is not Dictionary:
+			return Parsed.refused("%s is an object." % section)
+	var parts: Dictionary = _with_the_shape_apart(source)
 	var biome := BiomeConfig.new()
 	biome.resource_name = name
 	for section: StringName in SECTIONS:
-		var part: EditableConfig = new_part(section)
-		var values: Variant = source.get(String(section), {})
-		if values is not Dictionary:
-			return Parsed.refused("%s is an object." % section)
-		var part_values: Dictionary = values
-		var reason: String = _read_part(part, part_values)
-		if not reason.is_empty():
-			return Parsed.refused("%s: %s" % [section, reason])
-		biome.set(section, part)
+		var values: Dictionary = parts.get(String(section), {})
+		var parsed: Parsed = _read_part(section, values)
+		if parsed.value == null:
+			return Parsed.refused("%s: %s" % [section, parsed.error])
+		biome.set(section, parsed.value)
 	return Parsed.of(biome)
 
 
-func _read_part(part: EditableConfig, values: Dictionary) -> String:
-	var settings: Array[Dictionary] = _settings_of(part)
-	var known: Array[String] = []
-	for setting: Dictionary in settings:
-		var name: String = setting["name"]
-		known.append(name)
-		if not values.has(name):
-			continue
-		var reason: String = _read_setting(part, setting, values[name])
-		if not reason.is_empty():
-			return "%s %s" % [name, reason]
-	for key: Variant in values:
-		if key is not String or not known.has(key):
-			return 'there is no setting "%s".' % key
-	return ""
+## Reads one part of a biome from [param values]: the part, or why it is refused.
+func _read_part(section: StringName, values: Dictionary) -> Parsed:
+	if section == SKY_SHAPE:
+		return SkyShapeFormat.shape_of(values)
+	var part: EditableConfig = new_part(section)
+	var reason: String = ConfigValues.read_into(part, values)
+	return Parsed.of(part) if reason.is_empty() else Parsed.refused(reason)
 
 
-func _read_setting(part: EditableConfig, setting: Dictionary, value: Variant) -> String:
-	var name: String = setting["name"]
-	var type: int = setting["type"]
-	if type == TYPE_COLOR:
-		if not is_color_text(value):
-			return 'is a colour like "#FBD3C9".'
-		part.set(name, Color.html(str(value)))
-		return ""
-	if type != TYPE_FLOAT and type != TYPE_INT:
-		return "cannot be kept in a biome file."
-	if value is not float:
-		return "is a number."
-	var number: float = value
-	return _read_number(part, setting, number)
-
-
-func _read_number(part: EditableConfig, setting: Dictionary, number: float) -> String:
-	var name: String = setting["name"]
-	var type: int = setting["type"]
-	var hint: int = setting["hint"]
-	var hint_text: String = setting["hint_string"]
-	var limits: PackedStringArray = hint_text.split(",")
-	if hint == PROPERTY_HINT_RANGE and limits.size() >= 2:
-		if number < limits[0].to_float() or number > limits[1].to_float():
-			return "is between %s and %s." % [limits[0], limits[1]]
-	if type == TYPE_INT:
-		if not is_equal_approx(number, roundf(number)):
-			return "is a whole number."
-		part.set(name, roundi(number))
-	else:
-		part.set(name, number)
-	return ""
+## Returns the sections of [param source] with what was once the sky's and is now its
+## shape's moved there, so a file from before still reads. What the shape's section already
+## says stays.
+func _with_the_shape_apart(source: Dictionary) -> Dictionary:
+	var sky: Dictionary = source.get("sky", {})
+	var moved: Dictionary = {}
+	var kept: Dictionary = {}
+	for key: Variant in sky:
+		if key is String and _ONCE_OF_THE_SKY.has(key):
+			moved[key] = sky[key]
+		else:
+			kept[key] = sky[key]
+	if moved.is_empty():
+		return source
+	var parts: Dictionary = source.duplicate()
+	var shape: Dictionary = source.get(String(SKY_SHAPE), {})
+	moved.merge(shape, true)
+	parts["sky"] = kept
+	parts[String(SKY_SHAPE)] = moved
+	return parts

@@ -14,9 +14,9 @@ func _biome() -> BiomeConfig:
 func test_a_biome_has_the_colours_of_its_palette_its_sky_its_ambient_and_its_depth() -> void:
 	var keys: Array[StringName] = ColourPalette.keys()
 
-	assert_int(keys.size()).is_equal(18)
+	assert_int(keys.size()).is_equal(19)
 	assert_array(keys).contains(
-		[&"palette/flag_color", &"sky/top_color", &"ambient/shadow_tint", &"depth/color"]
+		[&"palette/flag_color", &"sky/disc_color", &"ambient/shadow_tint", &"depth/color"]
 	)
 	assert_array(keys).not_contains([&"depth/strength", &"fog/top"])
 

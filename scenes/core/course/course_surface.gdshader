@@ -65,7 +65,7 @@ void fragment() {
 	float shadow_share = surface == WALL ? 0.0 : sun_shadow_share(world_normal);
 	float fog = fog_amount(world_height);
 	ALBEDO = out_of_fog(lit_by_sun(color, shadow_share), fog);
-	EMISSION = into_fog(kept_in_shadow(color, shadow_share), fog, SCREEN_UV);
+	EMISSION = into_fog(kept_in_shadow(color, shadow_share), fog, SCREEN_UV, VIEWPORT_SIZE);
 }
 
 void light() {
