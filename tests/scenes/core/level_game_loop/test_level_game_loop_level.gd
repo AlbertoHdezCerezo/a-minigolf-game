@@ -15,8 +15,8 @@ const MAX_STEPS: int = 1200
 const TOLERANCE: float = 0.0001
 ## Enough to roll two tiles into the cup, and no more.
 const SHOT: float = 0.84
-## A biome with a light sky; the loop's own hole has a dark one.
-const LIGHT_BIOME: StringName = &"rose_terrace"
+## A biome with a dark sky; the loop's own hole has a light one.
+const DARK_BIOME: StringName = &"garden_at_dusk"
 
 var _loop: LevelGameLoop
 var _level: Level
@@ -31,7 +31,7 @@ func before_test() -> void:
 	auto_free(_loop)
 	_level = _loop.get_node("%Level")
 	_other = LevelData.new()
-	_other.biome = LIGHT_BIOME
+	_other.biome = DARK_BIOME
 	_other.set_tile(0, Vector2i(8, 0), LevelTile.new(&"tee"))
 	_other.set_tile(0, Vector2i(9, 0), LevelTile.new(&"floor"))
 	_other.set_tile(0, Vector2i(10, 0), LevelTile.new(&"cup", 0, GridSide.EAST))
@@ -61,4 +61,4 @@ func test_the_huds_ink_reads_over_the_sky_of_the_level() -> void:
 	var hud: LevelGameHud = _loop.get_node("%LevelGameHud")
 	var shots: Control = hud.get_node("%Shots")
 
-	assert_object(shots.modulate).is_equal(hud.config.dark_ink)
+	assert_object(shots.modulate).is_equal(hud.config.light_ink)

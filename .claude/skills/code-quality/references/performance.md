@@ -39,7 +39,7 @@ The reasoning and examples behind §8, §9 and §10 of the checklist. Based on G
 
 Phones have tile-based GPUs, little bandwidth and limited battery. The game should run well on a modest phone and look good on a better one.
 
-- **Draw calls:** each mesh and material is roughly one. Keep them low (rule of thumb: about 500 per frame on phones). Share materials, use texture atlases, merge static meshes (the course baker makes one mesh per surface type, ARC-05), and use `MultiMeshInstance3D` for many copies of one prop. Godot doesn't merge static 3D meshes for you.
+- **Draw calls:** each mesh and material is roughly one. Keep them low (rule of thumb: about 500 per frame on phones). Share materials, use texture atlases, merge static meshes (`TileCourseBaker` makes one mesh per surface type, ARC-05), and use `MultiMeshInstance3D` for many copies of one prop. Godot doesn't merge static 3D meshes for you.
 - **Transparency:** sorted back to front and drawn over what's behind, so it costs fill rate. Keep transparent areas small and few layers deep; opaque geometry is often cheaper.
 - **Shaders:** as simple as the look allows; few texture reads per pixel.
 - **Shadows:** expensive. Small shadow maps, and shadows only on the lights and objects where they read.

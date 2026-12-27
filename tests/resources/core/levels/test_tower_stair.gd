@@ -11,7 +11,9 @@ const LEVEL_SCENE: PackedScene = preload("res://scenes/core/level/level.tscn")
 const TIME_SCALE: int = 20
 const STEPS_PER_SECOND: int = 60
 const MAX_STEPS: int = 2400
-const MAX_SHOTS: int = 25
+## The way takes about seven shots; a few more leave room for a jump that falls short and
+## starts again from the tee.
+const MAX_SHOTS: int = 16
 const TILE: float = 0.25
 ## The way to the cup, flat on the ground (x, z): west along the top, south down the side,
 ## east along the bottom, north up the climb, and west off the kicker onto the island.
@@ -26,7 +28,8 @@ const WAY: Array[Vector2] = [
 ## What a shot along each stretch of the way needs besides the rolling, in speed squared:
 ## nothing downhill, the climb, and nothing for the putts on the last one.
 const EXTRA: Array[float] = [0.0, 0.0, 0.0, 2.6, 0.0]
-## The shot that carries the ball off the kicker, over the gap and onto the island.
+## The shot that carries the ball off the kicker, over the gap and onto the island. Like the
+## numbers around it, it is measured on the ball's physics as they are: retune it with them.
 const JUMP_SPEED: float = 2.0
 ## Close enough to a point of the way to aim at the next one.
 const REACHED: float = 0.05

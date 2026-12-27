@@ -38,12 +38,10 @@ func _ready() -> void:
 	_level.ball.shot_taken.connect(_state.ball_shot.unbind(1))
 	_level.ball.came_to_rest.connect(_on_ball_came_to_rest)
 	_level.course_changed.connect(_on_level_course_changed)
-	_listen_to_the_cup()
 	_level.ball_fell_out.connect(_state.ball_fell_out)
 	_state.changed.connect(_on_state_changed)
 	_state.shots_changed.connect(_hud.show_shots)
 	_state.seconds_changed.connect(_hud.show_time)
-	_show_ink()
 	_controller.reset_requested.connect(reset)
 	Draggable.connect_all_in(_level, _controller.drag_input_router)
 	_controller.enabled_changed.connect(_on_controller_enabled_changed)
@@ -66,9 +64,11 @@ func _start(data: Dictionary) -> void:
 	if given is LevelData:
 		var level: LevelData = given
 		_level.open_level(level)
-	else:
+	elif given is String:
 		var path: String = given
 		_level.open_file(path)
+	else:
+		push_error("LevelGameLoop: '%s' is neither a level nor the path of one." % given)
 	reset()
 
 

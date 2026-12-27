@@ -105,7 +105,7 @@ tests/         mirrors scenes/, utils/ and lib/
 - In `utils/`, files are sorted by what they extend, and a shared prefix keeps a feature together (`occlusion_cutout_*`).
 - Dependencies go one way: core uses utils and lib; utils and lib never use core or `scenes/`; core never refers to `scenes/debug/`, because the debug tools wrap the game. Tests check both rules.
 
-Names are lowercase `snake_case`: Windows and macOS ignore case, but Linux and exported builds don't, so `Ball.tscn` and `ball.tscn` can work in the editor and break on the phone. A scene, its root node and its script share one name; baked course scenes are the one exception, named after their level and all using `course.gd` (ARC-05). A folder with an empty `.gdignore` file is not imported.
+Names are lowercase `snake_case`: Windows and macOS ignore case, but Linux and exported builds don't, so `Ball.tscn` and `ball.tscn` can work in the editor and break on the phone. A scene, its root node and its script share one name. A folder with an empty `.gdignore` file is not imported.
 
 ## Communication
 
