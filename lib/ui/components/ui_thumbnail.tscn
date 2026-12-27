@@ -5,7 +5,7 @@
 [ext_resource type="Texture2D" path="res://lib/ui/components/icons/star.svg" id="star"]
 [ext_resource type="Script" path="res://lib/ui/components/ui_picture.gd" id="picture"]
 [ext_resource type="Texture2D" path="res://assets/icons/ui/trash.svg" id="trash"]
-[ext_resource type="Texture2D" path="res://lib/ui/components/icons/copy.svg" id="copy"]
+[ext_resource type="Texture2D" path="res://assets/icons/ui/copy.svg" id="copy"]
 
 [node name="UiThumbnail" type="MarginContainer"]
 custom_minimum_size = Vector2(48, 48)
