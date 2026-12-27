@@ -8,7 +8,9 @@ extends SubViewport
 ## The colours of a biome reach every shader of the game at once (ARC-16), so one biome
 ## shows at a time: each picture is drawn on its own, between two frames of the game and
 ## never put on the screen, and whoever asks for pictures says the biome to put back
-## afterwards. EDIT-13, ARC-21.
+## afterwards. Its biome is there only while pictures are drawn: before the first one and
+## after the game's biome is put back it writes nothing, and listens to nothing.
+## EDIT-13, ARC-21.
 
 ## The hole the pictures show, and the tiles it is made of.
 const LEVEL: String = "res://resources/core/levels/palette_preview.json"
@@ -47,10 +49,6 @@ func _init() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees.x = -90.0
 	add_child(sun)
-	_biome = BIOME.instantiate()
-	# The scene's own biome would be shown, over the game's, as it enters the tree.
-	_biome.config = null
-	add_child(_biome)
 
 
 func _ready() -> void:
@@ -76,7 +74,7 @@ func _ready() -> void:
 ## in a test with no screen. The game is left showing that biome: call [method put_back]
 ## after the last picture.
 func draw_under(biome: BiomeConfig) -> Image:
-	_biome.apply(biome)
+	_show(biome)
 	if DisplayServer.get_name() == _NO_SCREEN:
 		return null
 	render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -84,12 +82,28 @@ func draw_under(biome: BiomeConfig) -> Image:
 	return get_texture().get_image()
 
 
-## Has the game show [param biome] again, the one it showed before the pictures. Given
-## none, it is left showing the biome of the last picture.
+## Has the game show [param biome] again, the one it showed before the pictures: all of
+## it, the parts it leaves out too. Given none, the game is left showing the biome of the
+## last picture.
 func put_back(biome: BiomeConfig) -> void:
+	if _biome == null:
+		return
 	if biome != null:
 		_biome.apply(biome)
-	_biome.apply(null)
+	# What it wrote last stays, and with it gone nothing of it listens to that biome.
+	_biome.queue_free()
+	_biome = null
+
+
+## Shows [param biome] in the biome of the pictures, made for the first of them: a biome
+## shows what it has as it enters the tree, so it enters with what the picture needs.
+func _show(biome: BiomeConfig) -> void:
+	if _biome != null:
+		_biome.apply(biome)
+		return
+	_biome = BIOME.instantiate()
+	_biome.config = biome
+	add_child(_biome)
 
 
 ## Points the camera at the middle of [param box] from the editor's angle, far enough for
