@@ -7,7 +7,6 @@ extends GameLoop
 
 ## The level files of the game's holes, in the order they are played.
 const HOLES: PackedStringArray = [
-	"res://resources/core/levels/first_tiles.json",
 	"res://resources/core/levels/tower_stair.json",
 ]
 const LEVEL_GAME_LOOP: PackedScene = preload(
