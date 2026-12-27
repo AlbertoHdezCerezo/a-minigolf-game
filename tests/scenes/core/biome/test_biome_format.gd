@@ -56,6 +56,39 @@ func test_a_setting_left_out_keeps_its_default() -> void:
 	assert_object(read.fog).is_not_null()
 
 
+func test_the_shape_of_the_sky_is_written_with_its_kind_and_read_back() -> void:
+	var biome: BiomeConfig = _biome()
+	var rays := RaysSkyShapeConfig.new()
+	rays.spread = 0.8
+	biome.sky_shape = rays
+
+	var text: String = _format.to_text(biome)
+	var data: Dictionary = JSON.parse_string(text)
+	var read: BiomeConfig = _format.parse(text).value
+
+	var shape: Dictionary = data["sky_shape"]
+	assert_str(shape["kind"]).is_equal("rays")
+	assert_object(read.sky_shape).is_instanceof(RaysSkyShapeConfig)
+	assert_float(read.sky_shape.get_curve()).is_equal_approx(0.8, 0.0001)
+
+
+func test_a_file_with_no_shape_has_a_sky_in_plain_bands() -> void:
+	var read: BiomeConfig = _format.parse('{"version": 1}').value
+
+	assert_object(read.sky_shape).is_instanceof(BandsSkyShapeConfig)
+
+
+func test_a_file_from_before_the_sky_had_a_shape_still_reads() -> void:
+	var parsed: Parsed = _format.parse(
+		'{"version": 1, "sky": {"top_color": "#102030", "center_height": 0.3}}'
+	)
+
+	assert_str(parsed.error).is_empty()
+	var read: BiomeConfig = parsed.value
+	assert_that(read.sky.top_color).is_equal(Color("#102030"))
+	assert_float(read.sky_shape.center_height).is_equal_approx(0.3, 0.0001)
+
+
 @warning_ignore("unused_parameter")
 func test_a_file_that_is_not_a_biome_is_refused(
 	text: String,
@@ -68,6 +101,8 @@ func test_a_file_that_is_not_a_biome_is_refused(
 		['{"version": 1, "name": 3}', "name"],
 		['{"version": 1, "colours": {}}', 'no "colours"'],
 		['{"version": 1, "palette": []}', "palette is an object"],
+		['{"version": 1, "sky_shape": {"kind": "swirls"}}', "sky_shape: kind is one of"],
+		['{"version": 1, "sky_shape": {"spread": 1.0}}', 'no setting "spread"'],
 		['{"version": 1, "palette": {"floor_color": "#FFFFFF"}}', 'no setting "floor_color"'],
 		['{"version": 1, "palette": {"floor_top_color": "#FFFFFF\\n"}}', "is a colour"],
 		['{"version": 1, "palette": {"cup_color": "red"}}', "cup_color is a colour"],

@@ -51,7 +51,7 @@ func test_a_change_of_its_settings_shows_them_again() -> void:
 func test_a_change_of_other_settings_is_ignored() -> void:
 	_part.apply(_biome)
 
-	_biome.sky.set_value(&"center_height", 0.3)
+	_biome.sky.set_value(&"top_color", Color.RED)
 
 	assert_int(_part.refresh_count).is_equal(1)
 

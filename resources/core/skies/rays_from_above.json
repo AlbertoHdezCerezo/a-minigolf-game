@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "name": "Rays from above",
+  "shape": {
+    "kind": "rays",
+    "spread": 0.8,
+    "center_height": 0.5,
+    "tilt_degrees": -10.0,
+    "repeats": 5.0,
+    "steps": 0.0,
+    "top_reach": 1.0,
+    "bottom_reach": 1.0,
+    "disc_x": 0.5,
+    "disc_y": 0.5,
+    "disc_radius": 0.0,
+    "disc_softness": 0.0
+  }
+}

@@ -8,8 +8,10 @@ extends EditableConfig
 ## Where biomes are kept on the disk.
 static var store := BiomeStore.new()
 
-## The background behind the hole.
+## The colours of the background behind the hole.
 @export var sky: SkyConfig
+## How the sky's colours run over the screen. Left empty, the sky is a plain fade.
+@export var sky_shape: SkyShapeConfig
 ## The painted tones of the faces and of the shadows.
 @export var ambient: AmbientConfig
 ## The darkening of walls towards their base.
@@ -18,3 +20,41 @@ static var store := BiomeStore.new()
 @export var palette: PaletteConfig
 ## The fog below the hole.
 @export var fog: FogConfig
+
+
+## Returns a biome like this one that shares nothing with it: its name, and a copy of each
+## of its parts. A part it leaves empty is a new one in the copy.
+func copy() -> BiomeConfig:
+	var made := BiomeConfig.new()
+	made.resource_name = resource_name
+	for section: StringName in BiomeFormat.SECTIONS:
+		var part: EditableConfig = get(section)
+		made.set(section, part.duplicate() if part != null else BiomeFormat.new_part(section))
+	return made
+
+
+## Returns the settings [param other] has another value for, each as "part/setting", as a
+## file would keep them: two biomes that would be saved the same differ nowhere. The kind
+## of the sky's shape is "sky_shape/kind".
+func differs_at(other: BiomeConfig) -> Array[StringName]:
+	var mine: Dictionary = BiomeFormat.values_of(self)
+	var theirs: Dictionary = BiomeFormat.values_of(other)
+	var differing: Array[StringName] = []
+	for section: String in mine:
+		var here: Dictionary = mine[section]
+		var there: Dictionary = theirs[section]
+		for setting: String in here:
+			if not there.has(setting) or not _is_same(here[setting], there[setting]):
+				differing.append(StringName("%s/%s" % [section, setting]))
+		for setting: String in there:
+			if not here.has(setting):
+				differing.append(StringName("%s/%s" % [section, setting]))
+	return differing
+
+
+func _is_same(one: Variant, other: Variant) -> bool:
+	if one is float and other is float:
+		var first: float = one
+		var second: float = other
+		return is_equal_approx(first, second)
+	return one == other

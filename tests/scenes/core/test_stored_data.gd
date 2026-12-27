@@ -13,13 +13,13 @@ func after_test() -> void:
 	DirAccess.remove_absolute(SAVED.get_base_dir())
 
 
-func test_the_game_keeps_levels_biomes_and_palettes_in_files() -> void:
+func test_the_game_keeps_levels_biomes_sky_designs_and_palettes_in_files() -> void:
 	var kinds: Array[String] = []
 	for kind: GDScript in _stored_kinds():
 		kinds.append(kind.get_global_name())
 	kinds.sort()
 
-	assert_array(kinds).is_equal(["BiomeConfig", "ColourPalette", "LevelData"])
+	assert_array(kinds).is_equal(["BiomeConfig", "ColourPalette", "LevelData", "SkyShapeConfig"])
 
 
 func test_every_store_is_the_store_of_one_data_class() -> void:
@@ -42,9 +42,9 @@ func test_every_store_is_the_store_of_one_data_class() -> void:
 func test_what_a_store_saves_it_loads_back_the_same() -> void:
 	for kind: GDScript in _stored_kinds():
 		var store: FileStore = kind.get(STORE)
-		var text: String = store.format.to_text(kind.new())
+		var text: String = store.format.to_text(_new_of(kind))
 
-		assert_int(store.save_to(kind.new(), SAVED)).is_equal(OK)
+		assert_int(store.save_to(_new_of(kind), SAVED)).is_equal(OK)
 
 		var parsed: Parsed = store.load_from(SAVED)
 		assert_str(parsed.error).is_empty()
@@ -76,6 +76,20 @@ func _stored_kinds() -> Array[GDScript]:
 		if script.get(STORE) is FileStore:
 			kinds.append(script)
 	return kinds
+
+
+## A new one of [param kind]. A kind that is abstract is made as the first of the classes
+## that extend it, by name.
+func _new_of(kind: GDScript) -> Object:
+	if not kind.is_abstract():
+		return kind.new()
+	var subclasses: Array[String] = []
+	for entry: Dictionary in ProjectSettings.get_global_class_list():
+		if entry["base"] == kind.get_global_name():
+			subclasses.append(entry["path"])
+	subclasses.sort()
+	var subclass: GDScript = load(subclasses[0])
+	return subclass.new()
 
 
 ## The names of the classes that extend FileStore.

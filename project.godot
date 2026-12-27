@@ -184,6 +184,54 @@ sky_center_height={
 "type": "float",
 "value": 0.5
 }
+sky_kind={
+"type": "int",
+"value": 0
+}
+sky_tilt_degrees={
+"type": "float",
+"value": 0.0
+}
+sky_curve={
+"type": "float",
+"value": 0.0
+}
+sky_repeats={
+"type": "float",
+"value": 1.0
+}
+sky_steps={
+"type": "float",
+"value": 0.0
+}
+sky_top_reach={
+"type": "float",
+"value": 1.0
+}
+sky_bottom_reach={
+"type": "float",
+"value": 1.0
+}
+sky_disc_color={
+"type": "vec3",
+"value": Vector3(0.968627, 0.941176, 0.854902)
+}
+sky_disc_x={
+"type": "float",
+"value": 0.5
+}
+sky_disc_y={
+"type": "float",
+"value": 0.5
+}
+sky_disc_radius={
+"type": "float",
+"value": 0.0
+}
+sky_disc_softness={
+"type": "float",
+"value": 0.0
+}
 wind_direction={
 "type": "vec3",
 "value": Vector3(1, 0, 0)

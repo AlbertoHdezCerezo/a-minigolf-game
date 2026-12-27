@@ -23,7 +23,7 @@
 //
 //   float fog = fog_amount(world_height);
 //   ALBEDO = out_of_fog(ALBEDO, fog);
-//   EMISSION = into_fog(EMISSION, fog, SCREEN_UV);
+//   EMISSION = into_fog(EMISSION, fog, SCREEN_UV, VIEWPORT_SIZE);
 //
 // It expects one directional light, the shadow caster of the level's sun: a second one would
 // brighten the floors past their painted colour.
@@ -63,6 +63,18 @@ global uniform vec3 sky_top_color;
 global uniform vec3 sky_center_color;
 global uniform vec3 sky_bottom_color;
 global uniform float sky_center_height;
+global uniform int sky_kind;
+global uniform float sky_tilt_degrees;
+global uniform float sky_curve;
+global uniform float sky_repeats;
+global uniform float sky_steps;
+global uniform float sky_top_reach;
+global uniform float sky_bottom_reach;
+global uniform vec3 sky_disc_color;
+global uniform float sky_disc_x;
+global uniform float sky_disc_y;
+global uniform float sky_disc_radius;
+global uniform float sky_disc_softness;
 
 // How much a face points up: 1 for a floor, 0 for a wall or a ceiling, between on a slope.
 float facing_up(vec3 normal) {
@@ -136,11 +148,15 @@ float fog_amount(float height) {
 	return smoothstep(0.0, 1.0, depth) * fog_strength;
 }
 
-// The sky behind a pixel: the same gradient the sky shader paints there.
-vec3 sky_behind(vec2 screen_uv) {
-	return sky_gradient(
-			sky_bottom_color, sky_center_color, sky_top_color,
-			sky_center_height, sky_height(screen_uv));
+// The sky behind a pixel of a screen of viewport_size pixels: the same sky the sky shader
+// paints there, in its shape and with its disc.
+vec3 sky_behind(vec2 screen_uv, vec2 viewport_size) {
+	Sky sky = Sky(
+			sky_bottom_color, sky_center_color, sky_top_color, sky_center_height,
+			sky_kind, sky_tilt_degrees, sky_curve, sky_repeats, sky_steps,
+			sky_top_reach, sky_bottom_reach,
+			sky_disc_color, vec2(sky_disc_x, sky_disc_y), sky_disc_radius, sky_disc_softness);
+	return sky_at(sky, screen_uv, viewport_size);
 }
 
 // The part of a surface that the sun's shadow takes away, thinned by the fog.
@@ -149,6 +165,6 @@ vec3 out_of_fog(vec3 lit, float fog) {
 }
 
 // The part of a surface that always shows, faded into the sky behind it.
-vec3 into_fog(vec3 kept, float fog, vec2 screen_uv) {
-	return mix(kept, sky_behind(screen_uv), fog);
+vec3 into_fog(vec3 kept, float fog, vec2 screen_uv, vec2 viewport_size) {
+	return mix(kept, sky_behind(screen_uv, viewport_size), fog);
 }
