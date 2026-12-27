@@ -35,7 +35,8 @@ func test_a_picked_palette_is_there_to_be_changed_whoever_made_it() -> void:
 		_stage.status.picked_id = id
 		await _stage.settle()
 
-		assert_bool(_stage.shows("Name")).is_true()
+		var rename: Control = _stage.panel.get_browser().get_node("%Rename")
+		assert_bool(rename.is_visible_in_tree()).is_true()
 		assert_bool(_stage.shows("Swatches")).is_true()
 		assert_bool(_stage.shows("Apply")).is_true()
 		assert_bool(_stage.shows("Save")).is_false()

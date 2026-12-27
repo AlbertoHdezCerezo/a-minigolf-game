@@ -70,7 +70,7 @@ func _ready() -> void:
 	_details.delete_requested.connect(_on_delete_requested)
 	_details.save_requested.connect(_on_save_requested)
 	_details.cancel_requested.connect(_on_cancel_requested)
-	_details.name_edited.connect(_on_name_edited)
+	_browser.picked_name_typed.connect(_on_name_typed)
 	_details.colour_picked.connect(_on_colour_picked)
 	_details.colour_changed.connect(_on_colour_changed)
 	# The library first: what its status says is shown with what the library keeps.
@@ -282,10 +282,10 @@ func _on_apply_requested() -> void:
 	palette_applied.emit(_kept[status.picked_id].copy())
 
 
-func _on_name_edited(text: String) -> void:
-	var draft: ColourPalette = _draft_of(status.picked_id)
+func _on_name_typed(id: StringName, text: String) -> void:
+	var draft: ColourPalette = _draft_of(id)
 	draft.resource_name = text
-	_keep_draft(status.picked_id, draft)
+	_keep_draft(id, draft)
 
 
 func _on_colour_picked(key: StringName) -> void:
