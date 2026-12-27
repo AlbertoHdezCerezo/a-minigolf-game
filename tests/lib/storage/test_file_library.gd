@@ -1,0 +1,100 @@
+extends GdUnitTestSuite
+## FileLibrary: it lists files by id, a saved file takes the place of a shipped one with the
+## same id, only a saved file can be deleted, and a new file gets an id no file has.
+
+const SHIPPED: String = "user://test_file_library/shipped"
+const SAVED: String = "user://test_file_library/saved"
+
+## The largest file the test's store reads.
+const MAX_BYTES: int = 64
+
+var _library: FileLibrary
+
+
+## A format for the test: any text is a value.
+class Words:
+	extends TextFormat
+
+	func _parse(text: String) -> Parsed:
+		return Parsed.of(text)
+
+	func _to_text(value: Variant) -> String:
+		return str(value) if value is String else ""
+
+
+func before_test() -> void:
+	_library = FileLibrary.new(
+		FileStore.new(Words.new(), MAX_BYTES), PackedStringArray([SHIPPED, SAVED])
+	)
+	DirAccess.make_dir_recursive_absolute(SHIPPED)
+	DirAccess.make_dir_recursive_absolute(SAVED)
+
+
+func after_test() -> void:
+	for folder: String in [SHIPPED, SAVED]:
+		for file: String in DirAccess.get_files_at(folder):
+			DirAccess.remove_absolute(folder.path_join(file))
+		DirAccess.remove_absolute(folder)
+	DirAccess.remove_absolute(SHIPPED.get_base_dir())
+
+
+func test_files_are_listed_by_id_in_alphabetical_order() -> void:
+	_put(SHIPPED, "beta.json")
+	_put(SAVED, "alpha.json")
+	_put(SHIPPED, "notes.txt")
+	_put(SHIPPED, "Not An Id.json")
+
+	assert_array(_library.ids()).is_equal([&"alpha", &"beta"])
+
+
+func test_a_saved_file_takes_the_place_of_a_shipped_one() -> void:
+	_put(SHIPPED, "beta.json")
+	assert_bool(_library.is_saved(&"beta")).is_false()
+
+	_put(SAVED, "beta.json")
+
+	assert_array(_library.ids()).is_equal([&"beta"])
+	assert_str(_library.path_of(&"beta")).is_equal(SAVED.path_join("beta.json"))
+	assert_bool(_library.is_saved(&"beta")).is_true()
+
+
+func test_only_a_saved_file_can_be_deleted() -> void:
+	_put(SHIPPED, "beta.json")
+	_put(SAVED, "alpha.json")
+
+	assert_int(_library.delete(&"beta")).is_equal(ERR_DOES_NOT_EXIST)
+	assert_int(_library.delete(&"alpha")).is_equal(OK)
+
+	assert_array(_library.ids()).is_equal([&"beta"])
+
+
+func test_a_new_file_gets_an_id_made_from_its_name_that_no_file_has() -> void:
+	_put(SHIPPED, "custom.json")
+	_put(SAVED, "custom_2.json")
+
+	assert_str(_library.free_id("Custom")).is_equal("custom_3")
+	assert_str(_library.free_id("Lilac dawn")).is_equal("lilac_dawn")
+	assert_str(_library.free_id("Lilac dawn", [&"lilac_dawn"])).is_equal("lilac_dawn_2")
+	assert_str(_library.free_id("!!")).is_equal(FileLibrary.PLAIN_ID)
+
+
+func test_a_value_is_saved_in_the_last_folder_and_read_back_by_its_id() -> void:
+	assert_int(_library.save(&"mine", "words")).is_equal(OK)
+
+	assert_str(_library.path_of(&"mine")).is_equal(SAVED.path_join("mine.json"))
+	assert_str(_library.read(&"mine").value).is_equal("words")
+
+
+func test_nothing_is_saved_under_a_name_that_is_not_an_id() -> void:
+	assert_int(_library.save(&"../mine", "words")).is_equal(ERR_INVALID_PARAMETER)
+
+
+func test_a_file_that_is_not_there_has_no_path() -> void:
+	assert_str(_library.path_of(&"nothing")).is_empty()
+	assert_str(_library.path_of(&"../beta")).is_empty()
+
+
+func _put(folder: String, file_name: String) -> void:
+	var file: FileAccess = FileAccess.open(folder.path_join(file_name), FileAccess.WRITE)
+	file.store_string("{}")
+	file.close()
