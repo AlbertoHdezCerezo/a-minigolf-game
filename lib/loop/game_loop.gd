@@ -1,8 +1,9 @@
 class_name GameLoop
 extends Node
 ## The main loop: it plays one Loop at a time, as its child, and moves between loops. It is
-## told the loops of the game and which loop follows which outcome; when the loop being
-## played ends, it starts the next one. An outcome that leads nowhere finishes the game.
+## told the loops of the game, what each starts with, and which loop follows which outcome;
+## when the loop being played ends, it starts the next one. An outcome that leads nowhere
+## finishes the game.
 ## Only the loop being played has the focus: its controller is on, and goes off when the
 ## loop is replaced or the game finishes.
 ## Named GameLoop because Godot has a MainLoop of its own. ARC-17.
@@ -14,19 +15,24 @@ signal finished
 
 ## The scene of each loop, by name.
 var _scenes: Dictionary[StringName, PackedScene] = {}
+## What each loop always starts with, by name.
+var _data: Dictionary[StringName, Dictionary] = {}
 ## The loop that follows each outcome of each loop: `_transitions[from][outcome]`.
 var _transitions: Dictionary[StringName, Dictionary] = {}
 var _active: Loop
 var _active_name: StringName
 
 
-## Adds a loop of the game: [param scene]'s root is a Loop.
-func add_loop(loop_name: StringName, scene: PackedScene) -> void:
+## Adds a loop of the game: [param scene]'s root is a Loop. [param data] is what the loop
+## always starts with, whichever loop comes before it: the same scene can be added under
+## several names, each with its own data.
+func add_loop(loop_name: StringName, scene: PackedScene, data: Dictionary = {}) -> void:
 	_scenes[loop_name] = scene
+	_data[loop_name] = data
 
 
-## When [param from] ends with [param outcome], [param to] starts, with the data
-## [param from] ended with.
+## When [param from] ends with [param outcome], [param to] starts, with its own data and
+## the data [param from] ended with.
 func add_transition(from: StringName, outcome: StringName, to: StringName) -> void:
 	if not _transitions.has(from):
 		_transitions[from] = {}
@@ -40,9 +46,10 @@ func start(loop_name: StringName, data: Dictionary = {}) -> void:
 	if not _scenes.has(loop_name):
 		push_error("GameLoop: no loop is named '%s'." % loop_name)
 		return
+	var starts_with: Dictionary = _data[loop_name].merged(data, true)
 	if _active and _active_name == loop_name:
 		_set_focus(_active, true)
-		_active.start(data)
+		_active.start(starts_with)
 		return
 	var root: Node = _scenes[loop_name].instantiate()
 	if root is not Loop:
@@ -55,7 +62,7 @@ func start(loop_name: StringName, data: Dictionary = {}) -> void:
 	_active.ended.connect(_on_active_ended)
 	add_child(_active)
 	_set_focus(_active, true)
-	_active.start(data)
+	_active.start(starts_with)
 	loop_changed.emit(_active)
 
 

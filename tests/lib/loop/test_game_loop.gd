@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
 ## GameLoop: it plays the loop it is told to start, as its child; when that loop ends, the
 ## transition for its outcome starts the next loop with the data, and the old loop is freed;
+## a loop added with data of its own always starts with it;
 ## a loop that follows itself starts again without being rebuilt; an outcome that leads
 ## nowhere finishes the game; only the loop being played has the focus: its controller is on,
 ## and off once it is replaced or the game finishes. ARC-17.
@@ -67,6 +68,19 @@ func test_an_outcome_with_a_transition_starts_the_next_loop_with_the_data() -> v
 	assert_array(level.starts).is_equal([{"level": 3}])
 	assert_array(_changes).is_equal([menu, level])
 	assert_array(_finishes).is_empty()
+
+
+func test_a_loop_added_with_data_always_starts_with_it() -> void:
+	_game.add_loop(&"hole", _scene_of_a_loop(), {"level": 1, "mode": "play"})
+	_game.add_transition(MENU, DONE, &"hole")
+	_game.start(MENU)
+	var menu: RecordingLoop = _game.get_active()
+
+	menu.end(DONE, {"mode": "practice"})
+
+	# What the loop before ended with wins over the loop's own data.
+	var hole: RecordingLoop = _game.get_active()
+	assert_array(hole.starts).is_equal([{"level": 1, "mode": "practice"}])
 
 
 func test_the_loop_that_ended_is_freed() -> void:
