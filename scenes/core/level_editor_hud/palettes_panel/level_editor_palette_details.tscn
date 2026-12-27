@@ -61,24 +61,6 @@ kind = 1
 text = "Apply to biome"
 size_step = 0
 
-[node name="Edit" parent="Looking" instance=ExtResource("button")]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Edit"
-size_step = 0
-
-[node name="Copy" parent="Looking" instance=ExtResource("button")]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Edit a copy"
-size_step = 0
-
-[node name="Delete" parent="Looking" instance=ExtResource("button")]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Delete"
-size_step = 0
-
 [node name="New" parent="Looking" instance=ExtResource("button")]
 unique_name_in_owner = true
 layout_mode = 2
@@ -103,7 +85,7 @@ size_step = 0
 [node name="Cancel" parent="Editing" instance=ExtResource("button")]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Cancel"
+text = "Discard changes"
 size_step = 0
 
 [node name="Asking" type="HFlowContainer" parent="."]

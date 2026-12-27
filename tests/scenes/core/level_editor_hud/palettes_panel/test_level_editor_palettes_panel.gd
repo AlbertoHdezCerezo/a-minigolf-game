@@ -22,16 +22,23 @@ func after_test() -> void:
 
 func test_it_lists_the_saved_palettes_and_the_game_s() -> void:
 	assert_array(_stage.ids()).is_equal([&"dusk", &"moon"])
-	assert_array(_stage.item(&"dusk").tags).is_equal([LevelEditorPaletteBrowserItem.TAG_SAVED])
-	assert_array(_stage.item(&"moon").tags).is_equal([LevelEditorPaletteBrowserItem.TAG_GAME])
 	assert_str(_stage.item(&"moon").title).is_equal("Moon")
 
 
-func test_its_browser_filters_by_whose_the_palettes_are_and_stars_none() -> void:
-	assert_dict(_stage.panel.get_browser().filters).is_equal(
-		LevelEditorPaletteBrowserItem.FILTER_NAMES
-	)
+func test_its_browser_has_no_filter_and_stars_none() -> void:
+	assert_dict(_stage.panel.get_browser().filters).is_empty()
 	assert_bool(_stage.panel.get_browser().has_starred).is_false()
+
+
+func test_a_picked_palette_is_there_to_be_changed_whoever_made_it() -> void:
+	for id: StringName in [&"dusk", &"moon"]:
+		_stage.status.picked_id = id
+		await _stage.settle()
+
+		assert_bool(_stage.shows("Name")).is_true()
+		assert_bool(_stage.shows("Swatches")).is_true()
+		assert_bool(_stage.shows("Apply")).is_true()
+		assert_bool(_stage.shows("Save")).is_false()
 
 
 func test_every_palette_listed_is_given_its_picture() -> void:
@@ -62,28 +69,6 @@ func test_a_press_on_a_palette_picks_it_in_its_status() -> void:
 
 func test_with_no_palette_picked_it_shows_nothing_of_one() -> void:
 	assert_bool(_stage.panel.get_details().is_visible_in_tree()).is_false()
-
-
-func test_a_saved_palette_looked_at_can_be_applied_changed_and_deleted() -> void:
-	_stage.status.picked_id = &"dusk"
-	await _stage.settle()
-
-	assert_bool(_stage.shows("Apply")).is_true()
-	assert_bool(_stage.shows("Edit")).is_true()
-	assert_bool(_stage.shows("Delete")).is_true()
-	assert_bool(_stage.shows("Copy")).is_false()
-	assert_bool(_stage.shows("Save")).is_false()
-	assert_bool(_stage.shows("Picker")).is_false()
-
-
-func test_a_palette_of_the_game_can_be_applied_and_copied_only() -> void:
-	_stage.status.picked_id = &"moon"
-	await _stage.settle()
-
-	assert_bool(_stage.shows("Apply")).is_true()
-	assert_bool(_stage.shows("Copy")).is_true()
-	assert_bool(_stage.shows("Edit")).is_false()
-	assert_bool(_stage.shows("Delete")).is_false()
 
 
 func test_applying_says_the_palette_and_changes_no_biome() -> void:
@@ -123,7 +108,8 @@ func test_a_delete_is_asked_again_and_then_takes_the_palette_away() -> void:
 	_stage.status.picked_id = &"dusk"
 	await _stage.settle()
 
-	await _stage.press("Delete")
+	_stage.panel.get_browser().item_delete_requested.emit(&"dusk")
+	await _stage.settle()
 
 	assert_bool(_stage.library.is_saved(&"dusk")).is_true()
 	assert_bool(_stage.shows("Apply")).is_false()
@@ -138,7 +124,8 @@ func test_a_delete_is_asked_again_and_then_takes_the_palette_away() -> void:
 func test_a_delete_not_meant_keeps_the_palette() -> void:
 	_stage.status.picked_id = &"dusk"
 	await _stage.settle()
-	await _stage.press("Delete")
+	_stage.panel.get_browser().item_delete_requested.emit(&"dusk")
+	await _stage.settle()
 
 	await _stage.press("DeleteNo")
 

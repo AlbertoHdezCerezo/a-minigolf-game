@@ -1,10 +1,10 @@
 class_name LevelEditorPalettesPanel
 extends MarginContainer
 ## The palettes panel of the level editor: a browser panel of the palettes of its library,
-## the saved ones and the game's, with what can be done with the picked one under its
-## picture. Each palette's picture is a small hole in its colours. A palette is made from
-## the colours of its biome, changed colour by colour, saved and deleted here, through the
-## library. The changes not saved are kept in its status, for each palette, so another one
+## with the picked one beside the list, there to be changed. Each palette's picture is a
+## small hole in its colours. A palette is made from the colours of its biome or as a copy
+## of another, changed colour by colour and by name, saved and deleted here, through the
+## library. A change starts a draft, kept in its status for each palette, so another one
 ## can be looked at meanwhile; a palette with such changes cannot be applied. It changes
 ## no biome: it says the palette to apply, and its owner applies it. It shows only while
 ## its status is open, and reads no key. EDIT-13, ARC-21.
@@ -61,15 +61,12 @@ var _is_drawing: bool = false
 
 
 func _ready() -> void:
-	_browser.filters = LevelEditorPaletteBrowserItem.FILTER_NAMES
 	_browser.get_details().add_child(_details)
 	_browser.nothing_picked_action_pressed.connect(_on_new_requested)
 	_browser.item_copy_requested.connect(_on_item_copy_requested)
 	_browser.item_delete_requested.connect(_on_item_delete_requested)
 	_details.new_requested.connect(_on_new_requested)
 	_details.apply_requested.connect(_on_apply_requested)
-	_details.edit_requested.connect(_on_edit_requested)
-	_details.copy_requested.connect(_on_copy_requested)
 	_details.delete_requested.connect(_on_delete_requested)
 	_details.save_requested.connect(_on_save_requested)
 	_details.cancel_requested.connect(_on_cancel_requested)
@@ -135,7 +132,7 @@ func _show_palettes() -> void:
 		var item: LevelEditorPaletteBrowserItem = _items.get(id)
 		if item == null:
 			item = LevelEditorPaletteBrowserItem.new(id)
-		item.show_palette(_shown(id), library.is_saved(id), id in status.drafts, _is_in_use(id))
+		item.show_palette(_shown(id), _can_delete(id), id in status.drafts, _is_in_use(id))
 		items[id] = item
 		listed.append(item)
 	_items = items
@@ -153,8 +150,7 @@ func _show_picked() -> void:
 		_details.palette = null
 		return
 	_details.saved = _kept.get(id)
-	_details.is_editing = id in status.drafts
-	_details.can_change = library.is_saved(id)
+	_details.is_changed = id in status.drafts
 	_details.is_in_use = _is_in_use(id)
 	_details.picked_colour = status.picked_colour
 	_details.problem = _problem if _problem_id == id else ""
@@ -243,6 +239,32 @@ func _start(title: String, from: ColourPalette) -> void:
 	status.picked_id = id
 
 
+## Whether the palette called [param id] can be deleted: it is saved on this device, or
+## was never saved and is only its changes. One that comes with the game stays.
+func _can_delete(id: StringName) -> bool:
+	return library.is_saved(id) or id not in _kept
+
+
+## Returns the palette called [param id] to change: its changes not saved, or a copy of
+## it as it is kept, for its first change.
+func _draft_of(id: StringName) -> ColourPalette:
+	var kept: ColourPalette = _kept[id] if id in _kept else null
+	return status.drafts[id] if id in status.drafts else kept.copy()
+
+
+## Keeps [param draft] as the changes of the palette called [param id]. One changed back
+## to what is kept has no changes left.
+func _keep_draft(id: StringName, draft: ColourPalette) -> void:
+	var kept: ColourPalette = _kept.get(id)
+	var is_as_kept: bool = (
+		kept != null and kept.resource_name == draft.resource_name and kept.colours == draft.colours
+	)
+	if is_as_kept:
+		status.drop_draft(id)
+	else:
+		status.set_draft(id, draft)
+
+
 func _on_biome_changed() -> void:
 	_unwatch_biome()
 	_watch_biome()
@@ -253,23 +275,14 @@ func _on_new_requested() -> void:
 	_start(NEW_NAME, ColourPalette.of(biome if biome != null else _biome_to_start_from()))
 
 
-func _on_copy_requested() -> void:
-	var kept: ColourPalette = _kept[status.picked_id]
-	_start(COPY_NAME % kept.resource_name, kept)
-
-
-func _on_edit_requested() -> void:
-	status.set_draft(status.picked_id, _kept[status.picked_id].copy())
-
-
 func _on_apply_requested() -> void:
 	palette_applied.emit(_kept[status.picked_id].copy())
 
 
 func _on_name_edited(text: String) -> void:
-	var draft: ColourPalette = status.drafts[status.picked_id]
+	var draft: ColourPalette = _draft_of(status.picked_id)
 	draft.resource_name = text
-	status.set_draft(status.picked_id, draft)
+	_keep_draft(status.picked_id, draft)
 
 
 func _on_colour_picked(key: StringName) -> void:
@@ -277,9 +290,9 @@ func _on_colour_picked(key: StringName) -> void:
 
 
 func _on_colour_changed(key: StringName, colour: Color) -> void:
-	var draft: ColourPalette = status.drafts[status.picked_id]
+	var draft: ColourPalette = _draft_of(status.picked_id)
 	draft.colours[key] = colour
-	status.set_draft(status.picked_id, draft)
+	_keep_draft(status.picked_id, draft)
 
 
 func _on_save_requested() -> void:
