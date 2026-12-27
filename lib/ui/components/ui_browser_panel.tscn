@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://lib/ui/components/ui_blank_slate.tscn" id="blank_slate"]
 [ext_resource type="Script" path="res://lib/ui/components/ui_panel.gd" id="panel"]
 [ext_resource type="Script" path="res://lib/ui/components/ui_icon.gd" id="icon_script"]
+[ext_resource type="Script" path="res://lib/ui/components/ui_picture.gd" id="picture"]
 [ext_resource type="Texture2D" path="res://lib/ui/components/icons/star.svg" id="star"]
 
 [node name="UiBrowserPanel" type="VBoxContainer"]
@@ -122,13 +123,12 @@ size_flags_vertical = 3
 mouse_filter = 2
 theme_override_constants/separation = 10
 
-[node name="PickedPicture" type="TextureRect" parent="Card/Rows/Areas/DetailsArea/Picked"]
+[node name="PickedPicture" type="Control" parent="Card/Rows/Areas/DetailsArea/Picked"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 104)
 layout_mode = 2
 mouse_filter = 2
-expand_mode = 1
-stretch_mode = 5
+script = ExtResource("picture")
 
 [node name="Names" type="VBoxContainer" parent="Card/Rows/Areas/DetailsArea/Picked"]
 layout_mode = 2

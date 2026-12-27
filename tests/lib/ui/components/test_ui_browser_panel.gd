@@ -170,7 +170,7 @@ func test_the_picked_item_is_shown_large_with_its_name_and_note() -> void:
 	assert_bool(_panel.get_details().is_visible_in_tree()).is_true()
 	assert_str((_part("PickedName") as Label).text).is_equal("Ramp, 1 step")
 	assert_str((_part("PickedNote") as Label).text).is_equal("A ramp")
-	assert_object((_part("PickedPicture") as TextureRect).texture).is_same(STAR)
+	assert_object((_part("PickedPicture") as UiPicture).texture).is_same(STAR)
 	assert_bool(_panel.get_cell(1).is_on).is_true()
 
 

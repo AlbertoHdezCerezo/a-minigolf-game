@@ -45,6 +45,12 @@ const DIVIDER_WIDTH: float = 1.0
 	set(value):
 		has_details = value
 		_show_details()
+## Whether each item has its name and its note under its picture in the list, as a card.
+## Without it an item is its picture alone, with its name as a tip.
+@export var has_names: bool = false:
+	set(value):
+		has_names = value
+		_show_items()
 @export_group("Sizes")
 ## The size of the picture of each item in the list.
 @export var cell_size: Vector2 = Vector2(72.0, 72.0):
@@ -153,7 +159,7 @@ var _keys: Array[UiKeyHint] = []
 @onready var _details_area: Control = %DetailsArea
 @onready var _nothing_picked: UiBlankSlate = %NothingPicked
 @onready var _picked: Control = %Picked
-@onready var _picked_picture: TextureRect = %PickedPicture
+@onready var _picked_picture: UiPicture = %PickedPicture
 @onready var _picked_name: Label = %PickedName
 @onready var _picked_note: Label = %PickedNote
 @onready var _details: Control = %Details
@@ -282,6 +288,8 @@ func _show_items() -> void:
 		for cell: UiThumbnail in [_cells[index], _starred_cells[index]]:
 			cell.hint = items[index].title
 			cell.picture = items[index].picture
+		_cells[index].title = items[index].title if has_names else ""
+		_cells[index].note = items[index].note if has_names else ""
 	_show_status()
 
 

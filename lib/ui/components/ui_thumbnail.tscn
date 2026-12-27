@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://lib/ui/components/ui_thumbnail.gd" id="script"]
 [ext_resource type="PackedScene" path="res://lib/ui/components/ui_icon_button.tscn" id="button"]
 [ext_resource type="Texture2D" path="res://lib/ui/components/icons/star.svg" id="star"]
+[ext_resource type="Script" path="res://lib/ui/components/ui_picture.gd" id="picture"]
 [ext_resource type="Texture2D" path="res://assets/icons/ui/trash.svg" id="trash"]
 
 [node name="UiThumbnail" type="MarginContainer"]
@@ -22,15 +23,16 @@ theme_override_constants/margin_bottom = 3
 [node name="Parts" type="VBoxContainer" parent="Frame"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 2
 
-[node name="Picture" type="TextureRect" parent="Frame/Parts"]
+[node name="Picture" type="Control" parent="Frame/Parts"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
-expand_mode = 1
-stretch_mode = 6
+script = ExtResource("picture")
+is_filling = true
+inset = 3.0
 
 [node name="Title" type="Label" parent="Frame/Parts"]
 unique_name_in_owner = true
@@ -38,6 +40,14 @@ visible = false
 layout_mode = 2
 theme_type_variation = &"Caption"
 horizontal_alignment = 1
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Note" type="Label" parent="Frame/Parts"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"Caption"
 vertical_alignment = 1
 text_overrun_behavior = 3
 

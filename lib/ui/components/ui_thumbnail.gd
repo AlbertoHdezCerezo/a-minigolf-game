@@ -1,12 +1,13 @@
 class_name UiThumbnail
 extends UiPressable
 ## A picture that can be picked: a tile, a level, a biome. It is given its picture and
-## never makes it. Its picture sits a little inside its box and is a little faint at rest.
-## A large one can have its name under its picture. Picked, it has a ring in the ink and a
-## light fill. One that can be marked has a star in its corner, which shows while it is
-## marked, filled, or under the pointer: a press on the star marks it, and is not a press
-## on the picture. One that can be removed has a bin in that corner instead, always shown
-## so a finger finds it: a press on it asks for the removal. ARC-21, ARC-11.
+## never makes it. Its picture sits a little inside its box, with corners that follow its
+## own, and is a little faint at rest. A large one can have its name under its picture,
+## and a note under its name. Picked, it has a ring in the ink and a light fill. One that
+## can be marked has a star in its corner, which shows while it is marked, filled, or
+## under the pointer: a press on the star marks it, and is not a press on the picture.
+## One that can be removed has a bin in that corner instead, always shown so a finger
+## finds it: a press on it asks for the removal. ARC-21, ARC-11.
 
 ## The player marked it, or took the mark away.
 signal marked(is_marked: bool)
@@ -27,6 +28,12 @@ const STAR_MARKED: Texture2D = preload("res://lib/ui/components/icons/star_fille
 @export var title: String = "":
 	set(value):
 		title = value
+		_show()
+## A quieter line under its name: whose it is, what state it is in. With one, it is a
+## card: its name and its note start at the left, under its picture.
+@export var note: String = "":
+	set(value):
+		note = value
 		_show()
 ## Whether it is the one picked in its list.
 @export var is_picked: bool = false:
@@ -60,8 +67,9 @@ const STAR_MARKED: Texture2D = preload("res://lib/ui/components/icons/star_fille
 		rest_strength = value
 		_show()
 
-@onready var _picture: TextureRect = %Picture
+@onready var _picture: UiPicture = %Picture
 @onready var _title: Label = %Title
+@onready var _note: Label = %Note
 @onready var _star: UiIconButton = %Star
 @onready var _bin: UiIconButton = %Bin
 
@@ -81,6 +89,12 @@ func _show() -> void:
 	_picture.texture = picture
 	_title.text = title
 	_title.visible = not title.is_empty()
+	_title.horizontal_alignment = (
+		HORIZONTAL_ALIGNMENT_CENTER if note.is_empty() else HORIZONTAL_ALIGNMENT_LEFT
+	)
+	_note.text = note
+	_note.visible = not note.is_empty()
+	_note.add_theme_color_override(UiThemeConfig.FONT_COLOR, _ink(UiThemeConfig.INK_QUIET))
 	_title.add_theme_color_override(UiThemeConfig.FONT_COLOR, _ink(UiThemeConfig.INK_MAIN))
 	_picture.self_modulate.a = 1.0 if is_on else lerpf(rest_strength, 1.0, _light)
 	_star.icon = STAR_MARKED if is_marked else STAR
