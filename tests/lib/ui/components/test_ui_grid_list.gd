@@ -111,3 +111,47 @@ func test_a_cell_added_later_is_picked_too() -> void:
 	_stage.tap(cell)
 
 	assert_array(_picks).is_equal([5])
+
+
+func _hide_every_cell() -> void:
+	for cell: UiThumbnail in _cells:
+		cell.visible = false
+	await get_tree().process_frame
+
+
+func _blank_slate() -> UiBlankSlate:
+	return _grid.get_child(-1, true) as UiBlankSlate
+
+
+func test_with_no_cell_showing_it_shows_its_note() -> void:
+	_grid.empty_note = "No tiles match"
+	assert_bool(_blank_slate().visible).is_false()
+
+	await _hide_every_cell()
+
+	assert_bool(_blank_slate().visible).is_true()
+	assert_str(_blank_slate().note).is_equal("No tiles match")
+
+
+func test_with_nothing_to_say_it_shows_nothing_in_place_of_its_cells() -> void:
+	await _hide_every_cell()
+
+	assert_bool(_blank_slate().visible).is_false()
+
+
+func test_a_press_on_the_button_it_shows_with_no_cell_is_said() -> void:
+	var presses: Array[bool] = []
+	_grid.empty_action_pressed.connect(func() -> void: presses.append(true))
+	_grid.empty_action = "Show all"
+	await _hide_every_cell()
+	await get_tree().process_frame
+
+	_stage.tap(_blank_slate().get_node("%Action") as Control)
+
+	assert_int(presses.size()).is_equal(1)
+
+
+func test_a_blank_slate_is_not_one_of_its_cells() -> void:
+	_grid.empty_note = "No tiles match"
+
+	assert_int(_grid.get_cells().size()).is_equal(5)

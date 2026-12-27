@@ -6,9 +6,9 @@ extends Control
 ##
 ## godot --path . res://scenes/debug/ui_style_guide/ui_style_guide.tscn
 ##
-## The search field filters the grid of tiles. The rows of the list are put in order by
-## dragging. The name of the form is refused while it is "con". The Delete button opens the
-## window.
+## The search field filters the grid of tiles, and the button the grid shows when none is
+## left shows them all again. The rows of the list are put in order by dragging. The name
+## of the form is refused while it is "con". The Delete button opens the window.
 
 ## The name the form refuses, to show a row with a problem.
 const REFUSED_NAME: String = "con"
@@ -52,6 +52,7 @@ func _ready() -> void:
 	_less_motion.toggled.connect(_on_less_motion_toggled)
 	_text_scale.value_changed.connect(_on_text_scale_changed)
 	_search.text_edited.connect(_on_search_text_edited)
+	_tiles.empty_action_pressed.connect(_on_tiles_empty_action_pressed)
 	_name.text_edited.connect(_on_name_text_edited)
 	_on_name_text_edited(_name.text)
 	for row: Node in _layers.get_children():
@@ -97,6 +98,11 @@ func _on_text_scale_changed(value: float) -> void:
 func _on_search_text_edited(text: String) -> void:
 	for cell: UiPressable in _tiles.get_cells():
 		cell.visible = text.is_empty() or cell.hint.containsn(text)
+
+
+func _on_tiles_empty_action_pressed() -> void:
+	_search.text = ""
+	_on_search_text_edited("")
 
 
 func _on_name_text_edited(text: String) -> void:
