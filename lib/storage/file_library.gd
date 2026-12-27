@@ -1,0 +1,100 @@
+class_name FileLibrary
+extends RefCounted
+## One kind of data kept as files in a few folders: the ones that ship with the game and the
+## ones saved on this device. Each is known by its id, a [StorageId]: the name of its file
+## without the extension. Two with the same id: the one in the later folder takes the
+## other's place. The last folder is where it saves, and the only one it deletes from. A
+## kind of data extends this to name its store and its folders.
+
+const EXTENSION: String = "json"
+## The id of something whose name has nothing an id can keep.
+const PLAIN_ID: String = "item"
+
+var _store: FileStore
+var _directories: PackedStringArray
+
+
+func _init(store: FileStore, directories: PackedStringArray) -> void:
+	_store = store
+	_directories = directories
+
+
+## The ids of everything kept, in alphabetical order.
+func ids() -> Array[StringName]:
+	var found: Array[StringName] = []
+	for directory: String in _directories:
+		# The folder of what is saved is not there until something is.
+		if not DirAccess.dir_exists_absolute(directory):
+			continue
+		for file: String in DirAccess.get_files_at(directory):
+			var id: String = file.get_basename()
+			var is_new: bool = not found.has(StringName(id))
+			if file.get_extension() == EXTENSION and StorageId.is_valid(id) and is_new:
+				found.append(StringName(id))
+	found.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	return found
+
+
+## The file of [param id], or an empty path when there is none.
+func path_of(id: StringName) -> String:
+	if not StorageId.is_valid(id):
+		return ""
+	for index: int in range(_directories.size() - 1, -1, -1):
+		var path: String = _path_in(_directories[index], id)
+		if FileAccess.file_exists(path):
+			return path
+	return ""
+
+
+## Whether [param id] is saved on this device.
+func is_saved(id: StringName) -> bool:
+	if not StorageId.is_valid(id) or _directories.is_empty():
+		return false
+	return FileAccess.file_exists(_path_in(_saved_directory(), id))
+
+
+## Reads [param id].
+func read(id: StringName) -> Parsed:
+	return _store.load_from(path_of(id))
+
+
+## Saves [param value] as [param id] on this device.
+func save(id: StringName, value: Variant) -> Error:
+	if not StorageId.is_valid(id) or _directories.is_empty():
+		return ERR_INVALID_PARAMETER
+	return _store.save_to(value, _path_in(_saved_directory(), id))
+
+
+## Deletes what is saved as [param id]. What ships with the game stays: ERR_DOES_NOT_EXIST.
+func delete(id: StringName) -> Error:
+	if not is_saved(id):
+		return ERR_DOES_NOT_EXIST
+	return DirAccess.remove_absolute(_path_in(_saved_directory(), id))
+
+
+## Returns an id nothing kept has, nor any of [param taken], made from [param name].
+func free_id(name: String, taken: Array[StringName] = []) -> StringName:
+	var plain: String = ""
+	for letter: String in name.to_lower():
+		plain += letter if StorageId.is_valid(letter) else "_"
+	plain = plain.lstrip("_").rstrip("_")
+	if plain.is_empty():
+		plain = PLAIN_ID
+	var used: Array[StringName] = ids()
+	used.append_array(taken)
+	var number: int = 1
+	while true:
+		var ending: String = "" if number == 1 else "_%d" % number
+		var id: String = plain.left(StorageId.MAX_LENGTH - ending.length()) + ending
+		if StringName(id) not in used:
+			return StringName(id)
+		number += 1
+	return &""
+
+
+func _saved_directory() -> String:
+	return _directories[_directories.size() - 1]
+
+
+func _path_in(directory: String, id: StringName) -> String:
+	return directory.path_join("%s.%s" % [id, EXTENSION])
