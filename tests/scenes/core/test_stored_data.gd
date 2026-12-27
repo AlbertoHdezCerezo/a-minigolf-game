@@ -13,13 +13,13 @@ func after_test() -> void:
 	DirAccess.remove_absolute(SAVED.get_base_dir())
 
 
-func test_the_game_keeps_levels_and_biomes_in_files() -> void:
+func test_the_game_keeps_levels_biomes_and_palettes_in_files() -> void:
 	var kinds: Array[String] = []
 	for kind: GDScript in _stored_kinds():
 		kinds.append(kind.get_global_name())
 	kinds.sort()
 
-	assert_array(kinds).is_equal(["BiomeConfig", "LevelData"])
+	assert_array(kinds).is_equal(["BiomeConfig", "ColourPalette", "LevelData"])
 
 
 func test_every_store_is_the_store_of_one_data_class() -> void:

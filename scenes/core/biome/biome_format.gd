@@ -40,21 +40,22 @@ func _to_text(value: Variant) -> String:
 	for section: StringName in SECTIONS:
 		var part: EditableConfig = config.get(section)
 		if part == null:
-			part = _new_part(section)
+			part = new_part(section)
 		var values: Dictionary = {}
 		for setting: Dictionary in _settings_of(part):
 			var name: String = setting["name"]
 			var setting_value: Variant = part.get(name)
 			if setting_value is Color:
 				var color: Color = setting_value
-				values[name] = "#" + color.to_html(false).to_upper()
+				values[name] = color_text(color)
 			else:
 				values[name] = setting_value
 		data[String(section)] = values
 	return JSON.stringify(data, "  ", false) + "\n"
 
 
-static func _new_part(section: StringName) -> EditableConfig:
+## Returns a new part of a biome for [param section], with its defaults.
+static func new_part(section: StringName) -> EditableConfig:
 	match section:
 		&"palette":
 			return PaletteConfig.new()
@@ -66,6 +67,16 @@ static func _new_part(section: StringName) -> EditableConfig:
 			return DepthConfig.new()
 		_:
 			return FogConfig.new()
+
+
+## Returns [param color] as it is written in a file: "#RRGGBB".
+static func color_text(color: Color) -> String:
+	return "#" + color.to_html(false).to_upper()
+
+
+## Whether [param value] is a colour as it is written in a file.
+static func is_color_text(value: Variant) -> bool:
+	return value is String and _color_format.search(str(value)) != null
 
 
 static func _is_version(value: Variant) -> bool:
@@ -97,7 +108,7 @@ func _read(source: Dictionary) -> Parsed:
 	var biome := BiomeConfig.new()
 	biome.resource_name = name
 	for section: StringName in SECTIONS:
-		var part: EditableConfig = _new_part(section)
+		var part: EditableConfig = new_part(section)
 		var values: Variant = source.get(String(section), {})
 		if values is not Dictionary:
 			return Parsed.refused("%s is an object." % section)
@@ -130,7 +141,7 @@ func _read_setting(part: EditableConfig, setting: Dictionary, value: Variant) ->
 	var name: String = setting["name"]
 	var type: int = setting["type"]
 	if type == TYPE_COLOR:
-		if value is not String or _color_format.search(str(value)) == null:
+		if not is_color_text(value):
 			return 'is a colour like "#FBD3C9".'
 		part.set(name, Color.html(str(value)))
 		return ""
