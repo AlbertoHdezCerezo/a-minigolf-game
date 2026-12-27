@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://lib/ui/components/ui_blank_slate.gd" id="script"]
+[ext_resource type="Script" path="res://lib/ui/components/ui_icon.gd" id="icon_script"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_button.tscn" id="button"]
+
+[node name="UiBlankSlate" type="VBoxContainer"]
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 1
+script = ExtResource("script")
+
+[node name="Icon" type="TextureRect" parent="."]
+unique_name_in_owner = true
+texture_filter = 4
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+script = ExtResource("icon_script")
+
+[node name="Title" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="Note" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Caption"
+horizontal_alignment = 1
+
+[node name="Action" parent="." instance=ExtResource("button")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+size_step = 0
