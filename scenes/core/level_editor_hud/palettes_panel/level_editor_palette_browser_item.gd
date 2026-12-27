@@ -50,6 +50,9 @@ func show_palette(shown: ColourPalette, is_saved: bool, has_draft: bool, is_in_u
 	elif is_in_use:
 		notes.append(NOTE_IN_USE)
 	note = NOTE_SEPARATOR.join(notes)
+	can_be_copied = true
+	can_be_deleted = tag == TAG_SAVED
+	is_changed = has_draft
 
 
 ## Whether its picture is not in the colours of its palette: it was never drawn, or the

@@ -169,9 +169,9 @@ func _show() -> void:
 	_edit.visible = can_change
 	_delete.visible = can_change
 	_copy.visible = not can_change
-	_editing.visible = is_editing
+	_editing.visible = is_editing and not _is_asking
 	_save.is_disabled = _name.is_refused
-	_asking.visible = _is_asking and not is_editing
+	_asking.visible = _is_asking
 
 
 ## Says what state the palette is in, when there is something to say.
@@ -216,9 +216,14 @@ func _on_put_back_pressed() -> void:
 	colour_changed.emit(picked_colour, saved.colours[picked_colour])
 
 
-func _on_delete_pressed() -> void:
+## Asks whether to delete the palette it shows, as a press on its delete button does.
+func ask_to_delete() -> void:
 	_is_asking = true
 	_show()
+
+
+func _on_delete_pressed() -> void:
+	ask_to_delete()
 
 
 func _on_delete_no_pressed() -> void:

@@ -64,6 +64,8 @@ func _ready() -> void:
 	_browser.filters = LevelEditorPaletteBrowserItem.FILTER_NAMES
 	_browser.get_details().add_child(_details)
 	_browser.nothing_picked_action_pressed.connect(_on_new_requested)
+	_browser.item_copy_requested.connect(_on_item_copy_requested)
+	_browser.item_delete_requested.connect(_on_item_delete_requested)
 	_details.new_requested.connect(_on_new_requested)
 	_details.apply_requested.connect(_on_apply_requested)
 	_details.edit_requested.connect(_on_edit_requested)
@@ -303,11 +305,24 @@ func _on_cancel_requested() -> void:
 
 func _on_delete_requested() -> void:
 	var id: StringName = status.picked_id
-	var error: Error = library.delete(id)
+	# One never saved is only its changes.
+	var error: Error = library.delete(id) if library.is_saved(id) else OK
 	_problem_id = id
 	_problem = "" if error == OK else NOT_DELETED % error_string(error)
 	if error != OK:
 		_show_palettes()
 		return
 	status.picked_id = &""
+	status.drop_draft(id)
 	refresh()
+
+
+## A copy from the list is of the palette as it shows there, with its changes not saved.
+func _on_item_copy_requested(id: StringName) -> void:
+	_start(COPY_NAME % _shown(id).resource_name, _shown(id))
+
+
+## A delete from the list picks the palette, so the question is asked beside it.
+func _on_item_delete_requested(id: StringName) -> void:
+	status.picked_id = id
+	_details.ask_to_delete()
