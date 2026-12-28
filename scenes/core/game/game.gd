@@ -3,7 +3,8 @@ extends GameLoop
 ## The main scene of release builds: the game's holes, in the order they are played. Each
 ## hole is the level loop started with one level file. It starts straight into the first
 ## hole; holing out leads to the next one, and holing out the last closes the game, or
-## starts the first hole again where the game cannot close itself. FLOW-01, FLOW-02, ARC-17.
+## starts the first hole again where the game cannot close itself. Its GameCursor draws the
+## game's own mouse pointer. FLOW-01, FLOW-02, ARC-17.
 
 ## The level files of the game's holes, in the order they are played.
 const HOLES: PackedStringArray = [
