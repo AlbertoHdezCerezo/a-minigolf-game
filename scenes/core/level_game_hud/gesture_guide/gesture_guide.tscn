@@ -49,21 +49,21 @@ script = ExtResource("13_list")
 [node name="Aim" parent="Card/Rows" instance=ExtResource("7_row")]
 layout_mode = 2
 icon = ExtResource("8_aim")
-text = "Pull back to aim"
+text = "hud.guide.aim"
 
 [node name="Shoot" parent="Card/Rows" instance=ExtResource("7_row")]
 layout_mode = 2
 icon = ExtResource("9_shoot")
-text = "Let go to shoot"
+text = "hud.guide.shoot"
 still_phase = 0.97
 
 [node name="Turn" parent="Card/Rows" instance=ExtResource("7_row")]
 layout_mode = 2
 icon = ExtResource("10_turn")
-text = "Double-tap and drag to turn"
+text = "hud.guide.turn"
 still_phase = 0.3
 
 [node name="Zoom" parent="Card/Rows" instance=ExtResource("7_row")]
 layout_mode = 2
 icon = ExtResource("11_zoom")
-text = "Pinch to zoom"
+text = "hud.guide.zoom"
