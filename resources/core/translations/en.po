@@ -223,6 +223,9 @@ msgstr "Search tiles"
 msgid "editor.tiles.empty"
 msgstr "No tiles match"
 
+msgid "editor.tiles.pick"
+msgstr "Pick a tile"
+
 msgid "editor.tiles.none_starred"
 msgstr "Star a tile to keep it here"
 

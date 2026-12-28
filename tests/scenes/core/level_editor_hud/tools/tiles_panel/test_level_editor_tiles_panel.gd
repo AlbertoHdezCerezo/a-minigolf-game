@@ -1,7 +1,9 @@
 extends GdUnitTestSuite
 ## LevelEditorTilesPanel: it gives its browser an item for each tile, drawn live by a
 ## preview of its own, with the tiles' categories as filters, and says the tile the
-## person picks. It shows only while its status is open. EDIT-08, ARC-21.
+## person picks. Its browser shows only while its status is open, and a pick shuts it:
+## the picked tile is then in its place, and a press on it opens the browser again.
+## EDIT-08, TILE-07, ARC-21.
 
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
 const UiRootFixture := preload("res://tests/lib/ui/components/ui_root_fixture.gd")
@@ -99,7 +101,7 @@ func test_given_another_status_it_shows_that_one_and_no_longer_the_first() -> vo
 	_panel.status = other
 	_status.is_open = false
 
-	assert_bool(_panel.visible).is_true()
+	assert_bool(_panel.get_browser().visible).is_true()
 	assert_array(_listed()).is_equal([false, false, true])
 
 
@@ -109,12 +111,47 @@ func test_words_set_in_its_status_are_searched_for_in_the_names_of_the_tiles() -
 	assert_array(_listed()).is_equal([false, false, true])
 
 
-func test_it_shows_only_while_its_status_is_open() -> void:
+func test_its_browser_shows_while_its_status_is_open_and_the_picked_tile_while_not() -> void:
 	_status.is_open = false
-	assert_bool(_panel.visible).is_false()
+	assert_bool(_panel.get_browser().visible).is_false()
+	assert_bool(_panel.get_picked().visible).is_true()
 
 	_status.is_open = true
-	assert_bool(_panel.visible).is_true()
+	assert_bool(_panel.get_browser().visible).is_true()
+	assert_bool(_panel.get_picked().visible).is_false()
+
+
+func test_a_pick_shuts_the_browser_and_leaves_the_picked_tile_in_its_place() -> void:
+	var cell: UiThumbnail = _panel.get_browser().get_cell(1)
+
+	_screen.tap(0, cell.get_global_rect().get_center())
+
+	assert_bool(_status.is_open).is_false()
+	assert_object(_panel.get_picked().tile).is_same(_panel.tiles[1])
+
+
+func test_a_press_on_the_picked_tile_opens_the_browser_again() -> void:
+	_status.picked_id = &"gate"
+	_status.is_open = false
+	await get_tree().process_frame
+
+	var picture: UiThumbnail = _panel.get_picked().get_thumbnail()
+	_screen.tap(0, picture.get_global_rect().get_center())
+
+	assert_bool(_status.is_open).is_true()
+	assert_array(_picks).is_empty()
+
+
+func test_the_picked_tile_is_turned_as_its_status_says() -> void:
+	_status.picked_id = &"ramp_1"
+
+	_status.quarter_turns = 3
+
+	assert_int(_panel.get_picked().quarter_turns).is_equal(3)
+
+
+func test_with_no_tile_picked_the_picked_tile_shows_none() -> void:
+	assert_object(_panel.get_picked().tile).is_null()
 
 
 func test_given_no_status_it_makes_its_own_and_shows() -> void:
@@ -122,7 +159,7 @@ func test_given_no_status_it_makes_its_own_and_shows() -> void:
 	alone.tiles = _panel.tiles
 	_root.add_child(alone)
 
-	assert_bool(alone.visible).is_true()
+	assert_bool(alone.get_browser().visible).is_true()
 	assert_bool(alone.status.is_open).is_true()
 	assert_object(alone.get_browser().status).is_same(alone.status)
 
@@ -138,7 +175,7 @@ func test_tiles_given_again_keep_the_previews_they_had() -> void:
 	assert_int(_panel.get_browser().items.size()).is_equal(2)
 
 
-func test_its_browser_lists_its_shortcuts_and_lights_the_held_ones() -> void:
+func test_its_browser_and_its_picked_tile_list_its_shortcuts_and_light_the_held_ones() -> void:
 	_panel.shortcuts = [_shortcut("Shift", &"erase"), _shortcut("R", &"turn")]
 
 	_panel.held_actions = [&"turn"]
@@ -148,6 +185,8 @@ func test_its_browser_lists_its_shortcuts_and_lights_the_held_ones() -> void:
 	assert_object(_panel.get_browser().get_key(0)).is_same(shift)
 	assert_bool(_panel.get_browser().get_key(0).is_lit).is_false()
 	assert_bool(_panel.get_browser().get_key(1).is_lit).is_true()
+	assert_str(_panel.get_picked().get_key(0).key).is_equal("Shift")
+	assert_bool(_panel.get_picked().get_key(1).is_lit).is_true()
 
 
 func test_it_has_no_large_picture_of_the_picked_tile() -> void:

@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
 ## The preview of the level editor's HUD: it fills the HUD with a level's worth of
-## things to look at, under the tabs of a few levels it opens and closes as asked. ARC-21.
+## things to look at, under the tabs of a few levels it opens and closes as asked, and
+## reads the keys of the draw tile tool as the editor will. ARC-21.
 
 const PREVIEW: PackedScene = preload(
 	"res://scenes/debug/level_editor_hud_preview/level_editor_hud_preview.tscn"
@@ -9,6 +10,7 @@ const PREVIEW: PackedScene = preload(
 var _tabs: LevelEditorTabs
 var _strip: UiTabStrip
 var _hud: LevelEditorHud
+var _tiles: LevelEditorTilesPanel
 
 
 func before_test() -> void:
@@ -17,7 +19,15 @@ func before_test() -> void:
 	_tabs = preview.get_node("%Tabs")
 	_strip = _tabs.get_node("%Strip")
 	_hud = _tabs.get_hud()
+	_tiles = _hud.get_tools().get_options().get_child(0)
 	await get_tree().process_frame
+
+
+func _press(keycode: Key, is_pressed: bool = true) -> void:
+	var key := InputEventKey.new()
+	key.keycode = keycode
+	key.pressed = is_pressed
+	get_viewport().push_input(key)
 
 
 func test_it_shows_a_name_three_layers_and_five_tools() -> void:
@@ -99,3 +109,41 @@ func test_a_name_typed_shows_on_the_tab_as_not_saved_until_it_is_saved() -> void
 	_hud.save_requested.emit()
 
 	assert_bool(_strip.get_tab(0).has_dot).is_false()
+
+
+func test_the_draw_tile_tool_shows_the_picked_tile_and_t_opens_and_shuts_the_tiles() -> void:
+	assert_bool(_tiles.get_picked().is_visible_in_tree()).is_true()
+
+	_press(KEY_T)
+	assert_bool(_tiles.get_browser().is_visible_in_tree()).is_true()
+
+	_press(KEY_T)
+	assert_bool(_tiles.get_browser().is_visible_in_tree()).is_false()
+
+
+func test_escape_shuts_the_tiles() -> void:
+	_press(KEY_T)
+
+	_press(KEY_ESCAPE)
+
+	assert_bool(_tiles.status.is_open).is_false()
+
+
+func test_r_turns_the_picked_tile_a_quarter_and_lights_its_key_while_held() -> void:
+	_press(KEY_R)
+
+	assert_int(_tiles.status.quarter_turns).is_equal(1)
+	assert_array(_tiles.held_actions).is_equal([&"turn"])
+
+	_press(KEY_R, false)
+	assert_array(_tiles.held_actions).is_empty()
+
+
+func test_a_key_let_go_after_another_tool_is_picked_is_no_longer_lit() -> void:
+	_press(KEY_SHIFT)
+	_hud.get_tools().picked.emit(1)
+
+	_press(KEY_SHIFT, false)
+
+	assert_bool(_tiles.visible).is_false()
+	assert_array(_tiles.held_actions).is_empty()
