@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "name": "Band of light",
+  "name": "sky.band_of_light",
   "shape": {
     "kind": "bands",
     "center_height": 0.5,

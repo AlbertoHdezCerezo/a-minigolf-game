@@ -13,9 +13,9 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 8
 is_disabled = true
-hint = "Start the ramp over"
+hint = "editor.ramp.start_over_hint"
 hint_key = "Esc"
-text = "Start over"
+text = "editor.ramp.start_over"
 
 [node name="Hint" type="Label" parent="."]
 unique_name_in_owner = true

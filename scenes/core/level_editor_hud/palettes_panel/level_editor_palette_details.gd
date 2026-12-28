@@ -22,10 +22,28 @@ signal colour_picked(key: StringName)
 signal colour_changed(key: StringName, colour: Color)
 
 const SWATCH: PackedScene = preload("res://lib/ui/components/ui_colour_swatch.tscn")
-## The ending of a setting's name that says it is a colour, left out of what it is called.
-const COLOUR_ENDING: String = "_color"
-## The part whose colours are called by their own names alone.
-const PLAIN_SECTION: StringName = &"palette"
+## What each colour is called, by its key.
+const COLOUR_NAMES: Dictionary[StringName, String] = {
+	&"palette/ground_top_color": "editor.colour.ground_top",
+	&"palette/ground_lit_color": "editor.colour.ground_lit",
+	&"palette/ground_shade_color": "editor.colour.ground_shade",
+	&"palette/floor_top_color": "editor.colour.floor_top",
+	&"palette/floor_lit_color": "editor.colour.floor_lit",
+	&"palette/floor_shade_color": "editor.colour.floor_shade",
+	&"palette/wall_top_color": "editor.colour.wall_top",
+	&"palette/wall_lit_color": "editor.colour.wall_lit",
+	&"palette/wall_shade_color": "editor.colour.wall_shade",
+	&"palette/tee_color": "editor.colour.tee",
+	&"palette/cup_color": "editor.colour.cup",
+	&"palette/flag_color": "editor.colour.flag",
+	&"palette/trail_color": "editor.colour.trail",
+	&"sky/top_color": "editor.colour.sky_top",
+	&"sky/center_color": "editor.colour.sky_center",
+	&"sky/bottom_color": "editor.colour.sky_bottom",
+	&"sky/disc_color": "editor.colour.sky_disc",
+	&"ambient/shadow_tint": "editor.colour.ambient_shadow_tint",
+	&"depth/color": "editor.colour.depth",
+}
 
 ## The palette it shows. None, and it shows nothing.
 var palette: ColourPalette:
@@ -76,21 +94,10 @@ var _swatches: Array[UiColourSwatch] = []
 @onready var _delete_no: UiButton = %DeleteNo
 
 
-## Returns what the colour [param key] is called: "Ground top", "Sky top", "Depth".
-static func name_of(key: StringName) -> String:
-	var section: String = ColourPalette.section_of(key)
-	var setting: String = String(ColourPalette.setting_of(key)).trim_suffix(COLOUR_ENDING)
-	if section == PLAIN_SECTION:
-		return setting.capitalize()
-	if setting == COLOUR_ENDING.trim_prefix("_"):
-		return section.capitalize()
-	return ("%s %s" % [section, setting]).capitalize()
-
-
 func _ready() -> void:
 	for key: StringName in ColourPalette.keys():
 		var swatch: UiColourSwatch = SWATCH.instantiate()
-		swatch.hint = name_of(key)
+		swatch.hint = COLOUR_NAMES[key]
 		_swatch_list.add_child(swatch)
 		swatch.pressed.connect(colour_picked.emit.bind(key))
 		_swatches.append(swatch)
@@ -141,7 +148,7 @@ func _show_picker(is_picked_changed: bool) -> void:
 	_put_back.visible = _picker.visible and is_picked_changed
 	if not _picker.visible:
 		return
-	_picker.label = name_of(picked_colour)
+	_picker.label = COLOUR_NAMES[picked_colour]
 	var colour: Color = palette.colours[picked_colour]
 	# Given the colour it already has, the picker would work its hue out again and lose
 	# the one a grey keeps.

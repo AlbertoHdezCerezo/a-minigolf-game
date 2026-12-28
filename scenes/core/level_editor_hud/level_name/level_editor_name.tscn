@@ -15,6 +15,7 @@ script = ExtResource("script")
 
 [node name="Title" type="Label" parent="."]
 unique_name_in_owner = true
+auto_translate_mode = 2
 layout_mode = 2
 theme_type_variation = &"Body"
 vertical_alignment = 1
@@ -24,14 +25,14 @@ unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(190, 0)
 layout_mode = 2
-placeholder = "Name of the level"
+placeholder = "editor.level_name.placeholder"
 max_length = 40
 
 [node name="Rename" parent="." instance=ExtResource("icon_button")]
 unique_name_in_owner = true
 layout_mode = 2
 kind = 2
-hint = "Rename the level"
+hint = "editor.level_name.rename"
 icon = ExtResource("pencil")
 size_step = 0
 
@@ -40,7 +41,7 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 2
 kind = 2
-hint = "Keep the name"
+hint = "editor.rename.keep"
 hint_key = "Enter"
 icon = ExtResource("check")
 size_step = 0
@@ -50,7 +51,7 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 2
 kind = 2
-hint = "Keep the old name"
+hint = "editor.rename.keep_old"
 hint_key = "Esc"
 icon = ExtResource("cross")
 size_step = 0
@@ -58,7 +59,7 @@ size_step = 0
 [node name="Levels" parent="." instance=ExtResource("button")]
 unique_name_in_owner = true
 layout_mode = 2
-hint = "Open another level"
+hint = "editor.level_name.open_another"
 hint_key = "Ctrl O"
-text = "Levels"
+text = "editor.level_name.levels"
 size_step = 0

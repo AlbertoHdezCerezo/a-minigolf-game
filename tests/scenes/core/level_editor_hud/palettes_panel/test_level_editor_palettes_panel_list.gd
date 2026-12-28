@@ -100,4 +100,4 @@ func test_a_copy_of_a_palette_with_no_name_is_called_as_a_new_one() -> void:
 	_stage.panel.get_browser().item_copy_requested.emit(id)
 
 	var copy: ColourPalette = _stage.status.drafts[_stage.status.picked_id]
-	assert_str(copy.resource_name).is_equal(LevelEditorPalettesPanel.NEW_NAME)
+	assert_str(copy.resource_name).is_equal("New palette")

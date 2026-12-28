@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "name": "Dome",
+  "name": "sky.dome",
   "shape": {
     "kind": "arcs",
     "curve": 1.5,

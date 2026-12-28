@@ -13,10 +13,10 @@ const CATEGORY_TAGS: Dictionary[CourseTile.Kind, StringName] = {
 }
 ## What each category is called, by its tag, in the order they are listed.
 const CATEGORY_NAMES: Dictionary[StringName, String] = {
-	&"flat": "Floors",
-	&"turn": "Turns",
-	&"ramp": "Ramps",
-	&"obstacle": "Obstacles",
+	&"flat": "editor.tiles.flat",
+	&"turn": "editor.tiles.turn",
+	&"ramp": "editor.tiles.ramp",
+	&"obstacle": "editor.tiles.obstacle",
 }
 
 ## The tile it lists.
@@ -28,7 +28,8 @@ var preview: LevelEditorTilePreview
 func _init(of_tile: CourseTile) -> void:
 	tile = of_tile
 	id = tile.id
-	title = tile.display_name
+	# In the words of the language: the search looks in it.
+	title = tr(tile.display_name)
 	preview = LevelEditorTilePreview.new()
 	preview.tile = tile
 	picture = preview.get_texture()

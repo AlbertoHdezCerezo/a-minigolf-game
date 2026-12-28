@@ -6,7 +6,7 @@ extends GdUnitTestSuite
 func _tile(kind: CourseTile.Kind) -> CourseTile:
 	var tile := CourseTile.new()
 	tile.id = &"ramp_1"
-	tile.display_name = "Ramp, 1 step"
+	tile.display_name = "tile.ramp_1.name"
 	tile.kind = kind
 	return tile
 
@@ -31,7 +31,7 @@ func test_it_is_called_as_its_tile_and_its_picture_is_drawn_by_its_preview() -> 
 func test_it_is_noted_and_tagged_by_the_category_of_its_tile() -> void:
 	var item := _item(_tile(CourseTile.Kind.OBSTACLE))
 
-	assert_str(item.note).is_equal("Obstacles")
+	assert_str(item.note).is_equal(LevelEditorTileBrowserItem.CATEGORY_NAMES[&"obstacle"])
 	assert_array(item.tags).is_equal([&"obstacle"])
 
 

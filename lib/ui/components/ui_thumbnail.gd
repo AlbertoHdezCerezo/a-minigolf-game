@@ -32,7 +32,8 @@ const STAR_MARKED: Texture2D = preload("res://lib/ui/components/icons/star_fille
 		picture = value
 		_show()
 ## Its name, written under its picture: a large one, as a preview of a biome or a level,
-## has one. Without it, it is its picture alone.
+## has one. It is shown as it is given: a key is not translated. Without it, it is its
+## picture alone.
 @export var title: String = "":
 	set(value):
 		title = value

@@ -13,8 +13,8 @@ script = ExtResource("script")
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 8
-options = PackedStringArray("No ground", "Solid")
-hints = PackedStringArray("Leave the ground out, as under a bridge", "Put the ground back (or hold Shift)")
+options = PackedStringArray("editor.ground.none", "editor.ground.solid")
+hints = PackedStringArray("editor.ground.none_hint", "editor.ground.solid_hint")
 is_joined = false
 is_vertical = true
 
@@ -26,7 +26,7 @@ theme_override_constants/separation = 8
 [node name="DepthName" type="Label" parent="DepthRow"]
 layout_mode = 2
 theme_type_variation = &"Caption"
-text = "Depth"
+text = "editor.ground.depth"
 vertical_alignment = 1
 
 [node name="Depth" parent="DepthRow" instance=ExtResource("slider")]

@@ -12,7 +12,7 @@ extends UiPressable
 ## The person asked to close it.
 signal close_requested
 
-## Its name.
+## Its name, shown as it is given: a key is not translated.
 @export var title: String = "":
 	set(value):
 		title = value

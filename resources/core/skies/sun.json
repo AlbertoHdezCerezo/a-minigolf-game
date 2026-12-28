@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "name": "Sun",
+  "name": "sky.sun",
   "shape": {
     "kind": "bands",
     "center_height": 0.5,

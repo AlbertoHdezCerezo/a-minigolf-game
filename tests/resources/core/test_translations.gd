@@ -10,21 +10,39 @@ const LOADED: String = "internationalization/locale/translations"
 const LANGUAGE_FILE: String = "po"
 ## Where a key can be used.
 const FOLDERS: Array[String] = ["res://scenes/", "res://lib/", "res://resources/"]
-const KINDS: Array[String] = ["gd", "tscn", "tres"]
-const SCENE: String = "tscn"
-const SCRIPT: String = "gd"
+const KINDS: Array[String] = ["gd", "tscn", "tres", "json"]
 ## The first word of a key: the part of the game its text is read in.
-const AREAS: Array[String] = ["hud", "ui"]
-## The folders whose scenes and exports hold no words any more. One is added as its texts
-## are moved.
-const MOVED: Array[String] = ["res://lib/ui/", "res://scenes/core/level_game_hud/"]
+const AREAS: Array[String] = ["editor", "hud", "sky", "tile", "ui"]
+## The folders whose files hold no words any more. One is added as its texts are moved.
+const MOVED: Array[String] = [
+	"res://lib/ui/",
+	"res://resources/core/skies/",
+	"res://resources/core/tile_libraries/",
+	"res://scenes/core/level_editor_hud/",
+	"res://scenes/core/level_editor_tabs/",
+	"res://scenes/core/level_game_hud/",
+]
 ## A key: a part of the game, then words with dots between them.
 const KEY: String = "(?:%s)(?:\\.[a-z0-9_]+)+"
-## A property of a scene that is a text with a letter in it. The name of a key of the
-## keyboard is not one: it is written as it is on the key.
-const WORDS: String = '(?m)^(?!hint_key )[a-z0-9_/]+ = "(.*\\p{L}.*)"$'
-## An export of a script whose text, until a scene gives another, has a letter in it.
-const EXPORTED_WORDS: String = '(?m)^@export var \\w+: String = "(.*\\p{L}.*)"'
+## The part of a line that can hold texts, in each kind of file.
+const TEXTS: Dictionary[String, String] = {
+	# A property that is a text or a list of them. The name of a key of the keyboard is not
+	# one: it is written as it is on the key.
+	"tscn": '(?m)^(?!hint_key )[a-z0-9_/]+ = ((?:PackedStringArray\\()?".*)$',
+	# All of it, but for comments, the inspector's groups and what is told to the programmer.
+	"gd": '(?m)^(?!\\s*#)(?!@export_(?:sub)?group)(?!.*push_)(.*".*)$',
+	"tres": '(?m)^(?:display_name|description) = (".*)$',
+	"json": '"name": ("[^"]*")',
+}
+const QUOTED: String = '([&^]?"[^"]*")'
+## What makes a text words, in each kind of file. A script also quotes names and paths, so
+## there it is two words or more, or one with a capital that is not a StringName.
+const WORDS: Dictionary[String, String] = {
+	"tscn": '^"(.*\\p{L}.*)"$',
+	"gd": '^(?:[&^]?"(.*\\p{L} \\p{L}.*)"|"(\\p{Lu}\\p{Ll}+)")$',
+	"tres": '^"(.*\\p{L}.*)"$',
+	"json": '^"(.*\\p{L}.*)"$',
+}
 
 
 func test_the_project_loads_every_language_file() -> void:
@@ -78,19 +96,14 @@ func test_every_key_used_has_a_text() -> void:
 
 func test_a_part_whose_texts_were_moved_holds_keys_not_words() -> void:
 	var keys: Array[String] = _keys()
-	var words: Dictionary[String, RegEx] = {
-		SCENE: RegEx.create_from_string(WORDS),
-		SCRIPT: RegEx.create_from_string(EXPORTED_WORDS),
-	}
 
 	for path: String in _files():
-		var kind: String = path.get_extension()
-		if not words.has(kind) or not MOVED.any(path.begins_with):
+		if not MOVED.any(path.begins_with):
 			continue
-		for found: RegExMatch in words[kind].search_all(FileAccess.get_file_as_string(path)):
+		for words: String in _words_in(path):
 			(
-				assert_bool(keys.has(found.get_string(1)))
-				. override_failure_message('%s holds the words "%s"' % [path, found.get_string(1)])
+				assert_bool(keys.has(words))
+				. override_failure_message('%s holds the words "%s"' % [path, words])
 				. is_true()
 			)
 
@@ -111,6 +124,20 @@ func _keys_used() -> Dictionary[String, bool]:
 		for found: RegExMatch in quoted_key.search_all(FileAccess.get_file_as_string(path)):
 			used[found.get_string(1)] = true
 	return used
+
+
+## The texts of [param path] to check: words and, in files other than scripts, keys too.
+func _words_in(path: String) -> Array[String]:
+	var kind: String = path.get_extension()
+	var texts := RegEx.create_from_string(TEXTS[kind])
+	var quoted := RegEx.create_from_string(QUOTED)
+	var worded := RegEx.create_from_string(WORDS[kind])
+	var words: Array[String] = []
+	for part: RegExMatch in texts.search_all(FileAccess.get_file_as_string(path)):
+		for text: RegExMatch in quoted.search_all(part.get_string(1)):
+			if worded.search(text.get_string()) != null:
+				words.append(text.get_string().lstrip("&^").trim_prefix('"').trim_suffix('"'))
+	return words
 
 
 func _key() -> String:

@@ -156,6 +156,7 @@ script = ExtResource("name_row")
 
 [node name="PickedName" type="Label" parent="Card/Rows/Areas/DetailsArea/Picked/Head/Names/NameRow"]
 unique_name_in_owner = true
+auto_translate_mode = 2
 layout_mode = 2
 vertical_alignment = 1
 text_overrun_behavior = 3

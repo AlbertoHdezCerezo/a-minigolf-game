@@ -18,9 +18,9 @@ signal new_requested
 signal close_requested(tab: LevelEditorTabData, is_saved_first: bool)
 
 ## What a tab shows for a level with no name.
-const UNTITLED: String = "Untitled level"
+const UNTITLED: StringName = &"editor.tabs.untitled"
 ## What the question says of the level it is about, named in the gap.
-const NOT_SAVED_WORDS: String = "%s has changes that are not saved."
+const NOT_SAVED_WORDS: StringName = &"editor.tabs.changes"
 
 ## The colour the editor is over, the sky of the level shown, which picks the inks of the
 ## strip and of the HUD.
@@ -111,8 +111,8 @@ func show_changes() -> void:
 	var dotted: PackedInt32Array = []
 	for index: int in _tabs.size():
 		var tab: LevelEditorTabData = _tabs[index]
-		titles.append(UNTITLED if tab.level.name.is_empty() else tab.level.name)
-		hints.append(tab.file_name if tab.is_saved else LevelEditorHud.NOT_SAVED)
+		titles.append(tr(UNTITLED) if tab.level.name.is_empty() else tab.level.name)
+		hints.append(tab.file_name if tab.is_saved else tr(LevelEditorHud.NOT_SAVED))
 		if not tab.is_saved:
 			dotted.append(index)
 	_strip.show_tabs(titles, _tabs.find(_shown), dotted, hints)
@@ -168,7 +168,8 @@ func _on_strip_close_requested(index: int) -> void:
 		return
 	_asked = tab
 	_show_tab(tab)
-	_question_words.text = NOT_SAVED_WORDS % _strip.get_tab(index).title
+	var title: String = _strip.get_tab(index).title
+	_question_words.text = tr(NOT_SAVED_WORDS).format({name = title})
 	_question.open()
 
 

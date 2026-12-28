@@ -19,6 +19,7 @@ mouse_filter = 2
 
 [node name="Title" type="Label" parent="Content"]
 unique_name_in_owner = true
+auto_translate_mode = 2
 layout_mode = 2
 size_flags_horizontal = 3
 vertical_alignment = 1

@@ -41,41 +41,50 @@ const SWATCH: PackedScene = preload("res://lib/ui/components/ui_colour_swatch.ts
 const SETTING: PackedScene = preload(
 	"res://scenes/core/level_editor_hud/biomes_panel/level_editor_biome_setting.tscn"
 )
-const SECTION_NAMES: PackedStringArray = ["Colours", "Sky", "Disc", "Light"]
-const KIND_NAMES: PackedStringArray = ["Bands", "Arcs", "Rays"]
+const SECTION_NAMES: PackedStringArray = [
+	"editor.biomes.section.colours",
+	"editor.biomes.section.sky",
+	"editor.biomes.section.disc",
+	"editor.biomes.section.light",
+]
+const KIND_NAMES: PackedStringArray = [
+	"editor.biomes.sky_kind.bands",
+	"editor.biomes.sky_kind.arcs",
+	"editor.biomes.sky_kind.rays",
+]
 ## What the colours are counted with.
-const COLOURS_NOTE: String = "%d colours · press one to change it"
+const COLOURS_NOTE: StringName = &"editor.biomes.colours_note"
 ## What the sky's design is called when its shape is that of none.
-const CUSTOM_DESIGN: String = "Custom"
+const CUSTOM_DESIGN: StringName = &"editor.biomes.custom_design"
 ## What the button that gives the biome to the level says, and says of the level's own.
-const USE: String = "Use in this level"
-const IN_USE: String = "Used in this level"
+const USE: StringName = &"editor.biomes.use"
+const IN_USE: StringName = &"editor.biomes.in_use_here"
 ## The numbers of each part, each with what it is called, in the order they show.
 const SKY_SETTINGS: Dictionary[StringName, String] = {
-	&"center_height": "Centre height",
-	&"tilt_degrees": "Tilt",
-	&"top_reach": "Top reach",
-	&"bottom_reach": "Bottom reach",
-	&"repeats": "Repeats",
-	&"steps": "Steps",
-	&"curve": "Curve",
-	&"spread": "Spread",
+	&"center_height": "editor.biomes.sky.center_height",
+	&"tilt_degrees": "editor.biomes.sky.tilt_degrees",
+	&"top_reach": "editor.biomes.sky.top_reach",
+	&"bottom_reach": "editor.biomes.sky.bottom_reach",
+	&"repeats": "editor.biomes.sky.repeats",
+	&"steps": "editor.biomes.sky.steps",
+	&"curve": "editor.biomes.sky.curve",
+	&"spread": "editor.biomes.sky.spread",
 }
 const DISC_SETTINGS: Dictionary[StringName, String] = {
-	&"disc_x": "Across",
-	&"disc_y": "Up",
-	&"disc_radius": "Size",
-	&"disc_softness": "Softness",
+	&"disc_x": "editor.biomes.disc.x",
+	&"disc_y": "editor.biomes.disc.y",
+	&"disc_radius": "editor.biomes.disc.radius",
+	&"disc_softness": "editor.biomes.disc.softness",
 }
 const DEPTH_SETTINGS: Dictionary[StringName, String] = {
-	&"strength": "Strength",
-	&"top_height": "From height",
-	&"distance": "With distance",
+	&"strength": "editor.biomes.depth.strength",
+	&"top_height": "editor.biomes.depth.top_height",
+	&"distance": "editor.biomes.depth.distance",
 }
 const FOG_SETTINGS: Dictionary[StringName, String] = {
-	&"strength": "Strength",
-	&"top": "Top",
-	&"bottom": "Bottom",
+	&"strength": "editor.biomes.fog.strength",
+	&"top": "editor.biomes.fog.top",
+	&"bottom": "editor.biomes.fog.bottom",
 }
 ## The parts of a biome its numbers are of.
 const SKY_SHAPE: StringName = &"sky_shape"
@@ -202,7 +211,7 @@ func _ready() -> void:
 	_kind.options = KIND_NAMES
 	for key: StringName in ColourPalette.keys():
 		var swatch: UiColourSwatch = SWATCH.instantiate()
-		swatch.hint = LevelEditorPaletteDetails.name_of(key)
+		swatch.hint = LevelEditorPaletteDetails.COLOUR_NAMES[key]
 		_swatch_list.add_child(swatch)
 		swatch.pressed.connect(colour_picked.emit.bind(key))
 		_swatches.append(swatch)
@@ -312,7 +321,8 @@ func _show() -> void:
 func _show_colours(changed: Array[StringName]) -> void:
 	var colours: Dictionary[StringName, Color] = ColourPalette.of(biome).colours
 	var keys: Array[StringName] = ColourPalette.keys()
-	_colours_note.text = COLOURS_NOTE % colours.size()
+	var note: String = tr_n(COLOURS_NOTE, COLOURS_NOTE, colours.size())
+	_colours_note.text = note.format({count = colours.size()})
 	for index: int in keys.size():
 		var swatch: UiColourSwatch = _swatches[index]
 		swatch.visible = colours.has(keys[index])
@@ -323,7 +333,7 @@ func _show_colours(changed: Array[StringName]) -> void:
 	_put_back.visible = _picker.visible and picked_colour in changed
 	if not _picker.visible:
 		return
-	_picker.label = LevelEditorPaletteDetails.name_of(picked_colour)
+	_picker.label = LevelEditorPaletteDetails.COLOUR_NAMES[picked_colour]
 	var colour: Color = colours[picked_colour]
 	# Given the colour it already has, the picker would work its hue out again and lose
 	# the one a grey keeps.

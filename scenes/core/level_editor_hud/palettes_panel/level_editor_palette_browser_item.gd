@@ -6,13 +6,12 @@ extends UiBrowserItem
 
 ## The note of a palette with changes not saved, and of the one the biome has the colours
 ## of.
-const NOTE_NOT_SAVED: String = "Not saved"
-const NOTE_IN_USE: String = "In use"
+const NOTE_NOT_SAVED: StringName = &"editor.details.not_saved"
+const NOTE_IN_USE: StringName = &"editor.details.in_use"
 ## What its state says of the colours changed, beside its name in the details.
-const CHANGED_ONE: String = "Not saved · 1 colour changed"
-const CHANGED_MANY: String = "Not saved · %d colours changed"
+const CHANGED: StringName = &"editor.palettes.changed"
 ## What a palette with no name is called.
-const NO_NAME: String = "No name"
+const NO_NAME: StringName = &"editor.details.no_name"
 ## The palette it lists, as it is shown: with its changes not saved.
 var palette: ColourPalette
 
@@ -32,13 +31,11 @@ func show_palette(
 	shown: ColourPalette, can_delete: bool, has_draft: bool, is_in_use: bool, changed_count: int = 0
 ) -> void:
 	palette = shown
-	title = shown.resource_name if not shown.resource_name.is_empty() else NO_NAME
+	title = shown.resource_name if not shown.resource_name.is_empty() else tr(NO_NAME)
 	note = NOTE_NOT_SAVED if has_draft else (NOTE_IN_USE if is_in_use else "")
 	state = note
-	if has_draft and changed_count == 1:
-		state = CHANGED_ONE
-	elif has_draft and changed_count > 1:
-		state = CHANGED_MANY % changed_count
+	if has_draft and changed_count > 0:
+		state = tr_n(CHANGED, CHANGED, changed_count).format({count = changed_count})
 	is_state_positive = is_in_use and not has_draft
 	can_be_copied = true
 	can_be_deleted = can_delete

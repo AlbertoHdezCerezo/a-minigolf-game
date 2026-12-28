@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "name": "Plain",
+  "name": "sky.plain",
   "shape": {
     "kind": "bands",
     "center_height": 0.5,

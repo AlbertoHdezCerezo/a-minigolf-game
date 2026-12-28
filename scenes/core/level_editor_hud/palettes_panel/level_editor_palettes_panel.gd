@@ -15,11 +15,11 @@ signal palette_applied(palette: ColourPalette)
 const DETAILS: PackedScene = preload(
 	"res://scenes/core/level_editor_hud/palettes_panel/level_editor_palette_details.tscn"
 )
-## What a new palette is called, and a copy of one called [code]%s[/code].
-const NEW_NAME: String = "New palette"
-const COPY_NAME: String = "%s copy"
-const NOT_SAVED: String = "It could not be saved: %s."
-const NOT_DELETED: String = "It could not be deleted: %s."
+## What a new palette is called, and a copy of one.
+const NEW_NAME: StringName = &"editor.palettes.new"
+const COPY_NAME: StringName = &"editor.details.copy_name"
+const NOT_SAVED: StringName = &"editor.details.not_kept"
+const NOT_DELETED: StringName = &"editor.details.not_deleted"
 
 ## The biome a new palette takes its colours from, and the one a palette is in use in.
 ## Without it a new palette has the colours a biome starts with.
@@ -284,7 +284,7 @@ func _on_biome_changed() -> void:
 
 
 func _on_new_requested() -> void:
-	_start(NEW_NAME, ColourPalette.of(biome if biome != null else _biome_to_start_from()))
+	_start(tr(NEW_NAME), ColourPalette.of(biome if biome != null else _biome_to_start_from()))
 
 
 func _on_apply_requested() -> void:
@@ -307,11 +307,16 @@ func _on_colour_changed(key: StringName, colour: Color) -> void:
 	_keep_draft(status.picked_id, draft)
 
 
+## Returns the words of [param failure], one of the NOT texts, with why it happened.
+func _why(failure: StringName, error: Error) -> String:
+	return tr(failure).format({reason = error_string(error)})
+
+
 func _on_save_requested() -> void:
 	var id: StringName = status.picked_id
 	var error: Error = library.save(id, status.drafts[id])
 	_problem_id = id
-	_problem = "" if error == OK else NOT_SAVED % error_string(error)
+	_problem = "" if error == OK else _why(NOT_SAVED, error)
 	if error == OK:
 		_kept[id] = status.drafts[id]
 		status.drop_draft(id)
@@ -333,7 +338,7 @@ func _on_delete_requested() -> void:
 	# One never saved is only its changes.
 	var error: Error = library.delete(id) if library.is_saved(id) else OK
 	_problem_id = id
-	_problem = "" if error == OK else NOT_DELETED % error_string(error)
+	_problem = "" if error == OK else _why(NOT_DELETED, error)
 	if error != OK:
 		_show_palettes()
 		return
@@ -346,7 +351,8 @@ func _on_delete_requested() -> void:
 func _on_item_copy_requested(id: StringName) -> void:
 	var shown: ColourPalette = _shown(id)
 	var title: String = shown.resource_name.strip_edges()
-	_start(COPY_NAME % title if not title.is_empty() else NEW_NAME, shown)
+	var copy_title: String = tr(COPY_NAME).format({name = title})
+	_start(copy_title if not title.is_empty() else tr(NEW_NAME), shown)
 
 
 ## A delete from the list picks the palette, so the question is asked beside it.

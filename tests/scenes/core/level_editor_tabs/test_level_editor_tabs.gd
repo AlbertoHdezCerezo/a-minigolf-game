@@ -55,7 +55,7 @@ func test_a_level_that_is_opened_is_shown_on_its_tab_and_on_the_hud() -> void:
 
 func test_a_level_not_saved_has_a_dot_and_a_tip_that_says_so() -> void:
 	assert_bool(_strip.get_tab(1).has_dot).is_true()
-	assert_str(_strip.get_tab(1).hint).is_equal(LevelEditorHud.NOT_SAVED)
+	assert_str(_strip.get_tab(1).hint).is_equal("Not saved")
 	assert_bool(_strip.get_tab(0).has_dot).is_false()
 	assert_str(_strip.get_tab(0).hint).is_equal("first_tiles.json")
 
@@ -73,7 +73,7 @@ func test_levels_never_saved_show_as_untitled_each_in_its_tab() -> void:
 	_tabs.open(_make("", ""))
 
 	assert_int(_strip.get_tab_count()).is_equal(4)
-	assert_str(_strip.get_tab(3).title).is_equal(LevelEditorTabs.UNTITLED)
+	assert_str(_strip.get_tab(3).title).is_equal("Untitled level")
 
 
 func test_a_press_on_a_tab_shows_its_level() -> void:
