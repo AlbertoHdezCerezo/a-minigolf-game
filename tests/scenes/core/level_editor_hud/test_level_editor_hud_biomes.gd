@@ -122,6 +122,26 @@ func test_a_tool_picked_that_shows_a_browser_panel_closes_the_one_that_is_open()
 	assert_bool(tiles.is_visible_in_tree()).is_true()
 
 
+func test_a_press_on_the_tool_already_picked_brings_its_panel_back_from_the_biomes() -> void:
+	var tiles: LevelEditorTilesPanel = _add_tiles()
+	_hud.get_biomes_panel().status.is_open = true
+
+	await _press_the_picked_tool()
+
+	assert_bool(_hud.get_biomes_panel().visible).is_false()
+	assert_bool(tiles.is_visible_in_tree()).is_true()
+
+
+func test_a_press_on_the_tool_already_picked_brings_its_panel_back_from_the_palettes() -> void:
+	var tiles: LevelEditorTilesPanel = _add_tiles()
+	_hud.get_biomes_panel().palettes_requested.emit()
+
+	await _press_the_picked_tool()
+
+	assert_bool(_hud.get_palettes_panel().visible).is_false()
+	assert_bool(tiles.is_visible_in_tree()).is_true()
+
+
 func test_a_tool_picked_that_shows_no_browser_panel_leaves_the_open_one() -> void:
 	var tiles: LevelEditorTilesPanel = _add_tiles()
 	tiles.status.is_open = false
@@ -212,6 +232,19 @@ func _new_hud() -> LevelEditorHud:
 		PackedStringArray([BiomeLibrary.SHIPPED_DIRECTORY])
 	)
 	return hud
+
+
+## Gives the HUD two tools and presses the first, which is the picked one.
+func _press_the_picked_tool() -> void:
+	var tools: LevelEditorTools = _hud.get_tools()
+	tools.icons = [PlaceholderTexture2D.new(), PlaceholderTexture2D.new()] as Array[Texture2D]
+	# The containers give the buttons their places on the next frames.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var button: Control = (tools.get_node("%Choice") as UiChoice).get_button(0)
+	_screen.tap(0, button.get_global_rect().get_center())
+	# The HUD makes room at the end of the frame.
+	await get_tree().process_frame
 
 
 ## Adds a tiles panel, open, to the options of the tools, as whoever owns them does.

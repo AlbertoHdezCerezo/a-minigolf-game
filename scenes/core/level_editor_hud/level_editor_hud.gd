@@ -4,11 +4,10 @@ extends UiRoot
 ## library over the sky, in the dense theme of the tools, with no panel behind them. At
 ## the top left it has the biome of the level, which opens the biomes panel under it, and
 ## from there the palettes panel in its place: one browser panel at a time, so the one
-## of the picked tool is hidden meanwhile, and a tool picked that has one closes it; at
-## the left the layers, at
-## the top the level's name, at the top right whether the level is saved with undo,
-## redo, save and play, at the right the tools, and at the bottom left how the level is
-## looked at. It shows what it is told
+## of the picked tool is hidden meanwhile, and a press on a tool that has one, picked
+## already or not, closes it; at the left the layers, at the top the level's name, at the
+## top right whether the level is saved with undo, redo, save and play, at the right the
+## tools, and at the bottom left how the level is looked at. It shows what it is told
 ## and asks for what the person presses; whoever owns it decides what to do, and listens
 ## to its parts for what is theirs. Between its two panels it is the one that wires: the
 ## palette a person applies goes to the biome picked in the biomes panel. A browser panel
@@ -119,7 +118,8 @@ func _ready() -> void:
 	_biomes.used_id = biome_id
 	_biomes.palettes_requested.connect(_on_palettes_requested)
 	_palettes.palette_applied.connect(_on_palette_applied)
-	get_tools().picked.connect(_on_tool_picked)
+	get_tools().picked.connect(_on_tool_pressed)
+	get_tools().pressed_again.connect(_on_tool_pressed)
 	UiTooltip.connect_all_in(self, _tooltip)
 	get_tree().node_added.connect(_on_tree_node_added)
 	_show()
@@ -265,9 +265,10 @@ func _shows_under(control: Control, top: Control) -> bool:
 	return true
 
 
-## A tool picked may show a browser panel of its own, once whoever owns the tools has
-## shown its options: the biomes and the palettes then make room for it.
-func _on_tool_picked(_index: int) -> void:
+## A tool pressed may show a browser panel of its own, once whoever owns the tools has
+## shown its options: the biomes and the palettes then make room for it. The tool already
+## picked counts too, as its panel may be out of the way.
+func _on_tool_pressed(_index: int) -> void:
 	_make_room_for_the_tool.call_deferred()
 
 
