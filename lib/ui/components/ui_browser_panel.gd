@@ -90,6 +90,12 @@ const DIVIDER_WIDTH: float = 1.0
 	set(value):
 		list_size = value
 		_show_sizes()
+## Whether the picked item's picture shows over its details. Without it the details show
+## the item their own way.
+@export var has_picked_picture: bool = true:
+	set(value):
+		has_picked_picture = value
+		_show_sizes()
 ## How tall the picture of the picked item is, in the details.
 @export_range(32.0, 512.0, 1.0, "suffix:px") var picked_picture_height: float = 104.0:
 	set(value):
@@ -280,6 +286,7 @@ func _show_sizes() -> void:
 	_grid.cell_size = cell_size
 	_scroll.custom_minimum_size = list_size
 	_picked_picture.custom_minimum_size.y = picked_picture_height
+	_picked_picture.visible = has_picked_picture
 
 
 func _show_starred() -> void:

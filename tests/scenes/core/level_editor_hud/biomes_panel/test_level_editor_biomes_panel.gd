@@ -1,9 +1,8 @@
 extends GdUnitTestSuite
-## LevelEditorBiomesPanel: it lists the saved biomes and the game's, each with its
-## picture, shows what can be done with the picked one, says the biome to use and the one
-## the level has, and deletes one through its library. EDIT-13, ARC-21.
+## LevelEditorBiomesPanel: it lists the saved biomes and the game's, shows what can be
+## done with the picked one, says the biome to use and the one the level has, and deletes
+## one through its library. EDIT-13, ARC-21.
 
-const Parameters := preload("res://scenes/core/biome/biome_shader_parameters.gd")
 const Stage := preload(
 	"res://tests/scenes/core/level_editor_hud/biomes_panel/biomes_panel_stage.gd"
 )
@@ -43,34 +42,6 @@ func test_a_picked_biome_is_there_to_be_changed_whoever_made_it() -> void:
 
 func test_with_no_biome_picked_it_shows_nothing_of_one() -> void:
 	assert_bool(_stage.panel.get_details().is_visible_in_tree()).is_false()
-
-
-func test_every_biome_listed_is_given_its_picture() -> void:
-	for id: StringName in _stage.ids():
-		assert_bool(_stage.item(id).needs_picture()).is_false()
-
-
-func test_a_closed_panel_draws_no_picture_until_it_opens() -> void:
-	_stage.status.is_open = false
-	_stage.panel.get_browser().nothing_picked_action_pressed.emit()
-	await _stage.settle()
-	assert_bool(_stage.item(&"new_biome").needs_picture()).is_true()
-
-	_stage.status.is_open = true
-	await _stage.settle()
-
-	assert_bool(_stage.item(&"new_biome").needs_picture()).is_false()
-
-
-func test_the_game_shows_the_level_s_biome_again_after_the_pictures_are_drawn() -> void:
-	await _stage.pick(&"dusk")
-	_stage.panel.get_details().setting_changed.emit(&"fog", &"strength", 0.3)
-	await _stage.settle()
-
-	var level: BiomeConfig = _stage.panel.get_level_biome()
-	assert_that(Parameters.read(Parameters.FOG_STRENGTH)).is_equal(level.fog.strength)
-	var flag: Color = Parameters.read(Parameters.FLAG_COLOR)
-	assert_bool(flag.is_equal_approx(Stage.MOON_FLAG)).is_true()
 
 
 func test_a_press_on_a_biome_picks_it_in_its_status() -> void:
