@@ -70,6 +70,11 @@ func set_parameter(parameter: StringName, value: Variant) -> void:
 	_material.set_shader_parameter(parameter, value)
 
 
+## Hides what of it lies past [param plane] of the stage.
+func hide_past(plane: Plane) -> void:
+	set_parameter(&"hidden_past", Vector4(plane.normal.x, plane.normal.y, plane.normal.z, plane.d))
+
+
 func _apply_strength() -> void:
 	if _material:
 		_material.set_shader_parameter(&"strength", LOOK.shadow_strength * strength * fade)
@@ -77,6 +82,7 @@ func _apply_strength() -> void:
 
 func _apply_hanging() -> void:
 	if hanging == null:
+		_material.set_shader_parameter(&"hanging", Vector4.ZERO)
 		return
 	var place: Transform3D = global_transform.affine_inverse() * hanging.global_transform
 	var hanging_scale: float = place.basis.get_scale().x

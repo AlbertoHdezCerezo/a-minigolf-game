@@ -1,12 +1,15 @@
 // The body of the sheet shaders: a sheet of paper, card or sticker, flat or solid, with its
 // picture on the front. The shaders that include it differ in what they write to the depth
 // buffer (FRONT-06). A shader that defines one of these before including it adds a part of a
-// notebook: TURNS, it turns over the wire with the cover; WIRED, it is punched for the wire;
-// TONED, a cover's gradient; COVERED, a cover lies on it and lifts.
-
+// notebook or of a strip: STRIP, it lies on a strip of photos; TURNS, it turns over the wire
+// with the cover; WIRED, it is punched for the wire; TONED, a cover's gradient; COVERED, a cover
+// lies on it and lifts.
 #include "paper.gdshaderinc"
 #ifdef TURNS
 #include "notebook/turn.gdshaderinc"
+#endif
+#ifdef STRIP
+#include "strip/strip.gdshaderinc"
 #endif
 
 // How big a tile of the grain is, in design pixels, and the scales the ink reads it at.
@@ -61,6 +64,15 @@ uniform float sheen = 0.0;
 
 // How thick each sheet of a block of paper is. 0: it is one piece.
 uniform float leaf = 0.0;
+// How much of it shows, from 0 to 1.
+uniform float shown = 1.0;
+#ifdef STRIP
+// How dark the ends of the strip get, how far it has been pulled along, and a colour laid over it
+// with its strength: a photo that is still developing.
+uniform float strip_shade = 0.04;
+uniform float strip_pulled = 0.0;
+uniform vec4 veil = vec4(0.0);
+#endif
 #ifdef TURNS
 uniform vec4 back_color = vec4(1.0);
 #endif
@@ -88,6 +100,10 @@ varying vec3 facing;
 varying vec3 own_normal;
 varying vec2 point;
 varying float height;
+varying float past;
+#ifdef STRIP
+varying float down_the_strip;
+#endif
 
 void vertex() {
 	point = VERTEX.xy;
@@ -97,12 +113,16 @@ void vertex() {
 #ifdef TURNS
 	turn_over_the_wire(VERTEX, NORMAL, rise);
 	facing = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+#elif defined(STRIP)
+	down_the_strip = lie_on_the_strip(VERTEX, NORMAL);
+	facing = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 #else
 	rise += bent_by_ground(point, ground, ground_size, ground_curl, ground_arch);
 	vec3 up = normalize(vec3(-rise.yz, 1.0));
 	VERTEX = vec3(point, rise.x) + up * VERTEX.z;
 	facing = normalize(MODEL_NORMAL_MATRIX * (up * NORMAL.z + vec3(NORMAL.xy, 0.0)));
 #endif
+	past = dot((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, hidden_past.xyz) - hidden_past.w;
 }
 
 float grain_at(vec2 at) {
@@ -177,6 +197,9 @@ vec3 punched(vec3 paint) {
 
 // The colour of the sheet at `uv`, shown at `pixel` of the screen, multiplied by its alpha.
 vec4 sheet_color(vec2 uv, vec2 pixel) {
+	if (past > 0.0) {
+		return vec4(0.0);
+	}
 	vec4 paint = vec4(color.rgb * color.a, color.a);
 #ifdef TONED
 	paint = vec4(toned(uv, pixel), 1.0);
@@ -207,7 +230,12 @@ vec4 sheet_color(vec2 uv, vec2 pixel) {
 	} else {
 		paint *= inside(box_distance(point, size / 2.0, corner_radius));
 	}
-	paint.rgb *= 1.0 - grain * (1.0 - texture(grain_texture, point / GRAIN_SIZE).rgb);
+	vec2 on_grain = point;
+#ifdef STRIP
+	paint.rgb = mix(paint.rgb, veil.rgb * paint.a, veil.a);
+	on_grain.y += strip_pulled;
+#endif
+	paint.rgb *= 1.0 - grain * (1.0 - texture(grain_texture, on_grain / GRAIN_SIZE).rgb);
 
 	vec3 normal = normalize(facing);
 	vec3 light = paper_light(normal);
@@ -217,6 +245,9 @@ vec4 sheet_color(vec2 uv, vec2 pixel) {
 		light *= mix(vec3(1.0), hollow_tint, hollow * crease);
 		light *= 1.0 + bend_shading * dot(normal.xy, LIGHT_FROM);
 	}
+#ifdef STRIP
+	light *= 1.0 - strip_shade * smoothstep(170.0, 520.0, abs(down_the_strip));
+#endif
 #ifdef WIRED
 	if (own_normal.z > 0.5) {
 		paint.rgb = punched(paint.rgb);
@@ -232,5 +263,5 @@ vec4 sheet_color(vec2 uv, vec2 pixel) {
 	if (sheen > 0.0 && own_normal.z > FRONT) {
 		paint.rgb = mix(paint.rgb, vec3(paint.a), reflections(uv, normal) * sheen);
 	}
-	return paint;
+	return paint * shown;
 }

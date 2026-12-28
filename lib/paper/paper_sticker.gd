@@ -19,6 +19,8 @@ const LOOK: PaperLookConfig = preload("res://lib/paper/paper_look.tres")
 ## The shadow of that sheet, when the sticker hangs over its edge: they share it. Both
 ## come to the stage together.
 @export var ground_shadow: PaperShadow
+## Wins the finger over what it lies on that also takes one.
+@export var priority: int = 0
 @export_group("Peel")
 ## The corner that peels.
 @export var corner: Corner = CORNER_BOTTOM_RIGHT
@@ -32,6 +34,13 @@ var is_enabled: bool = true:
 		is_enabled = value
 		if is_node_ready():
 			_drag.enabled = value
+
+## How much of it shows, from 0 to 1.
+var shown: float = 1.0:
+	set(value):
+		shown = value
+		_face.set_parameter(&"shown", value)
+		_show_shadow()
 
 var _press := Spring.new(0.0, LOOK.press_rate)
 
@@ -73,6 +82,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	_drag.piece = self
+	_drag.priority = priority
 	_drag.area = Rect2(-size / 2.0, size).grow(
 		LOOK.small_press_margin if size.x < LOOK.small_width else LOOK.press_margin
 	)
@@ -89,14 +99,24 @@ func _process(delta: float) -> void:
 		_press.jump_to(_press.target)
 		set_process(false)
 	var sunk: float = _press.value
-	var shown: float = lerpf(1.0, LOOK.pressed_scale, sunk)
-	_body.scale = Vector3(shown, shown, 1.0 - LOOK.pressed_flattening * sunk)
-	_shadow.fade = 1.0 - LOOK.pressed_shadow_loss * sunk
+	var pressed_size: float = lerpf(1.0, LOOK.pressed_scale, sunk)
+	_body.scale = Vector3(pressed_size, pressed_size, 1.0 - LOOK.pressed_flattening * sunk)
+	_show_shadow()
 
 
 ## Returns whether it is held down.
 func is_held() -> bool:
 	return _press.target > 0.0
+
+
+## Hides what of it lies past [param plane] of the stage.
+func hide_past(plane: Plane) -> void:
+	_face.hide_past(plane)
+	_shadow.hide_past(plane)
+
+
+func _show_shadow() -> void:
+	_shadow.fade = shown * (1.0 - LOOK.pressed_shadow_loss * _press.value)
 
 
 func _sink(is_down: bool) -> void:

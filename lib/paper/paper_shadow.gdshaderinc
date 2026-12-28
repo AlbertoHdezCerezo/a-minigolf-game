@@ -1,9 +1,12 @@
 // The body of the shadow shaders: see paper_shadow.gdshader (FRONT-06). With
-// TURNS defined it turns over the wire with the cover it falls on.
+// TURNS defined it turns over the wire with the cover it falls on, with STRIP it bends with a strip.
 
 #include "paper.gdshaderinc"
 #ifdef TURNS
 #include "notebook/turn.gdshaderinc"
+#endif
+#ifdef STRIP
+#include "strip/strip.gdshaderinc"
 #endif
 
 // Where a shadow falls for each unit a thing stands high, across and up.
@@ -40,14 +43,18 @@ uniform vec4 ground_curl = vec4(0.5, 0.5, 0.5, 0.0);
 uniform float ground_arch = 0.0;
 
 varying vec2 point;
+varying float past;
 
 void vertex() {
 	point = VERTEX.xy;
 #ifdef TURNS
 	turn_over_the_wire(VERTEX, NORMAL, vec3(0.0));
+#elif defined(STRIP)
+	lie_on_the_strip(VERTEX, NORMAL);
 #else
 	VERTEX.z += bent_by_ground(point, ground, ground_size, ground_curl, ground_arch).x;
 #endif
+	past = dot((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, hidden_past.xyz) - hidden_past.w;
 }
 
 // How high a sheet stands at `at`. Past its edge it goes on a little, for the shadow's own.
@@ -63,6 +70,9 @@ float darkness(float edge_distance, float height) {
 }
 
 void fragment() {
+	if (past > 0.0) {
+		discard;
+	}
 	float height = lift;
 	for (int lookup = 0; lookup < LOOKUPS; lookup++) {
 		height = lift + height_at(point - FALL * height, sheet_size, curl, arch);
