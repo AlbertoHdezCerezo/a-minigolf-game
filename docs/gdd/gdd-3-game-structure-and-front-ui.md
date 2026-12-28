@@ -116,13 +116,17 @@ A level setup is a readable file, kept the same way level files are (CMD-01). Th
 
 A course is a set of level setups and the order they are played in. It is a tree: each course level names the level setup it plays, the course level it comes from, and the condition to move to it. The first course level comes from none.
 
-#### CRS-02 · Conditions · *New*
+#### CRS-02 · Transition conditions · *New*
 
-A condition is asked about the result of the course level before (RULE-05): always, completed, failed, completed in at most so many shots, completed in at most so much time. Of the course levels that come from the one just played, the first whose condition holds is played next, in the order the course lists them.
+A transition condition is asked about the result of the course level just played (RULE-05), and nothing else.
+
+- **The first conditions.** Failed; completed in at most so many shots; completed in at most so much time.
+- **Several at once.** A course level can have several conditions, and all of them must hold. One with none follows a completed level, never a failed one.
+- **Which one is next.** Of the course levels that come from the one just played, the first whose conditions hold is played next, in the order the course lists them. One with no conditions therefore goes after those that ask for a completed level.
 
 #### CRS-03 · The end and the retry · *New*
 
-- **End.** When a level is completed and no course level follows, the course is finished.
+- **End.** When a level is completed and no course level follows, because none comes from it or because no conditions hold, the course is finished.
 - **Retry.** When a level is failed and no course level takes the failure, the same level is played again.
 
 #### CRS-04 · A course is a file · *New*
@@ -264,21 +268,23 @@ class_name CourseLevel extends RefCounted
 var id: StringName
 var setup: StringName               # the level setup it plays
 var comes_from: StringName          # empty for the first
-var condition: CourseCondition      # null: always
+var conditions: Array[CourseHoleTransitionCondition]     # all must hold; none: completed
+func follows(result: HoleResult) -> bool
 
-class_name CourseCondition extends RefCounted     # Completed, Failed, ShotsAtMost, TimeAtMost
+class_name CourseHoleTransitionCondition extends RefCounted
 func holds_for(result: HoleResult) -> bool
+# FailedTransitionCondition, ShotsAtMostTransitionCondition, TimeAtMostTransitionCondition
 
 class_name Course extends RefCounted
 static var store := CourseStore.new()
 var name: String
 func first() -> CourseLevel
-func next_after(course_level: CourseLevel, result: HoleResult) -> CourseLevel   # null: none follows
+func next_after(course_level: CourseLevel, result: HoleResult) -> CourseLevel   # itself: retry; null: the end
 func path_to(course_level: CourseLevel) -> Array[CourseLevel]
 func levels_after(course_level: CourseLevel) -> Array[CourseLevel]
 ```
 
-A course file is refused whole when it is not one tree: no first level, more than one, or a level that comes from one the course does not have.
+A course file is refused whole when it is not one tree: no first level, more than one, or a level that comes from one the course does not have. It is also refused when a course level can never be reached, because one with no conditions is listed before it and takes every completed level. Conditions are written by kind and values, as rules are: `{ "kind": "shots_at_most", "shots": 3 }`.
 
 #### ARC-29 · Course loop and scorecard · *New*
 
@@ -336,7 +342,8 @@ Added to GDD 2's glossary, or changed in it.
 | **Level game mode** | A title, a description, rules and constraints: what a level is played as (RULE-06). |
 | **Result** | How a level ended: shots, time, completed or failed (RULE-05). |
 | **Course** | Level setups in a tree, with the conditions to move from one to the next (CRS-01). *Changed: it was "a set of holes played in order".* |
-| **Course level** | One place in a course: a level setup, where it comes from and on what condition. |
+| **Course level** | One place in a course: a level setup, where it comes from and on what conditions. |
+| **Transition condition** | What the result of a course level must be for another one to follow it (CRS-02). |
 | **Course loop** | The loop that plays a course, level by level. |
 | **Scorecard** | The results of a course being played, by level and by player (CRS-05). |
 | **Game mode** | A way to play: Journey, Single Hole, Tournament (MODE-01). |
