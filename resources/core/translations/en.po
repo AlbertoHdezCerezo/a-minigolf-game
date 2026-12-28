@@ -19,3 +19,52 @@ msgstr "Double-tap and drag to turn"
 
 msgid "hud.guide.zoom"
 msgstr "Pinch to zoom"
+
+# The panel that browses items: its search, its filters and the item picked.
+msgid "ui.browser.search"
+msgstr "Search"
+
+msgid "ui.browser.every_filter"
+msgstr "All"
+
+msgid "ui.browser.empty"
+msgstr "Nothing matches"
+
+msgid "ui.browser.show_all"
+msgstr "Show all"
+
+msgid "ui.browser.nothing_picked"
+msgstr "Nothing picked"
+
+msgid "ui.browser.rename"
+msgstr "Rename"
+
+msgid "ui.browser.keep_name"
+msgstr "Keep the name"
+
+msgid "ui.browser.keep_old_name"
+msgstr "Keep the old name"
+
+# The sliders of the colour picker.
+msgid "ui.colour_picker.hue"
+msgstr "Hue"
+
+msgid "ui.colour_picker.saturation"
+msgstr "Saturation"
+
+msgid "ui.colour_picker.light"
+msgstr "Light"
+
+# The buttons on the picture of an item.
+msgid "ui.thumbnail.copy"
+msgstr "Make a copy"
+
+msgid "ui.thumbnail.delete"
+msgstr "Delete"
+
+msgid "ui.thumbnail.remove"
+msgstr "Remove"
+
+# The window over the screen.
+msgid "ui.window.close"
+msgstr "Close"

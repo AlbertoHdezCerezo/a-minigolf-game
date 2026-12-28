@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## The texts the player reads are kept in one file per language, and scenes and code name
 ## them by key: the project loads every language file, every key has a text and is used,
-## every key used has a text, and a scene whose texts were moved holds keys, not words.
+## every key used has a text, and a part whose texts were moved holds keys, not words.
 
 const FOLDER: String = "res://resources/core/translations/"
 ## The language the others are written from.
@@ -12,14 +12,19 @@ const LANGUAGE_FILE: String = "po"
 const FOLDERS: Array[String] = ["res://scenes/", "res://lib/", "res://resources/"]
 const KINDS: Array[String] = ["gd", "tscn", "tres"]
 const SCENE: String = "tscn"
+const SCRIPT: String = "gd"
 ## The first word of a key: the part of the game its text is read in.
-const AREAS: Array[String] = ["hud"]
-## The folders whose scenes hold no words any more. One is added as its texts are moved.
-const MOVED: Array[String] = ["res://scenes/core/level_game_hud/"]
+const AREAS: Array[String] = ["hud", "ui"]
+## The folders whose scenes and exports hold no words any more. One is added as its texts
+## are moved.
+const MOVED: Array[String] = ["res://lib/ui/", "res://scenes/core/level_game_hud/"]
 ## A key: a part of the game, then words with dots between them.
 const KEY: String = "(?:%s)(?:\\.[a-z0-9_]+)+"
-## A property of a scene that is a text with a letter in it.
-const WORDS: String = '(?m)^[a-z0-9_/]+ = "(.*\\p{L}.*)"$'
+## A property of a scene that is a text with a letter in it. The name of a key of the
+## keyboard is not one: it is written as it is on the key.
+const WORDS: String = '(?m)^(?!hint_key )[a-z0-9_/]+ = "(.*\\p{L}.*)"$'
+## An export of a script whose text, until a scene gives another, has a letter in it.
+const EXPORTED_WORDS: String = '(?m)^@export var \\w+: String = "(.*\\p{L}.*)"'
 
 
 func test_the_project_loads_every_language_file() -> void:
@@ -71,14 +76,18 @@ func test_every_key_used_has_a_text() -> void:
 		)
 
 
-func test_a_scene_whose_texts_were_moved_holds_keys_not_words() -> void:
+func test_a_part_whose_texts_were_moved_holds_keys_not_words() -> void:
 	var keys: Array[String] = _keys()
-	var words := RegEx.create_from_string(WORDS)
+	var words: Dictionary[String, RegEx] = {
+		SCENE: RegEx.create_from_string(WORDS),
+		SCRIPT: RegEx.create_from_string(EXPORTED_WORDS),
+	}
 
 	for path: String in _files():
-		if path.get_extension() != SCENE or not MOVED.any(path.begins_with):
+		var kind: String = path.get_extension()
+		if not words.has(kind) or not MOVED.any(path.begins_with):
 			continue
-		for found: RegExMatch in words.search_all(FileAccess.get_file_as_string(path)):
+		for found: RegExMatch in words[kind].search_all(FileAccess.get_file_as_string(path)):
 			(
 				assert_bool(keys.has(found.get_string(1)))
 				. override_failure_message('%s holds the words "%s"' % [path, found.get_string(1)])
