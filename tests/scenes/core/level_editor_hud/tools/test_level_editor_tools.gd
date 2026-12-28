@@ -55,6 +55,16 @@ func test_a_press_on_a_tool_picks_it_and_keeps_the_buttons() -> void:
 	assert_bool(_button(2).is_on).is_true()
 
 
+func test_a_press_on_the_picked_tool_is_said_apart() -> void:
+	var again: Array[int] = []
+	_part.pressed_again.connect(func(index: int) -> void: again.append(index))
+
+	_tap(_button(0))
+
+	assert_array(again).is_equal([0])
+	assert_array(_picked).is_empty()
+
+
 func test_the_options_are_level_with_the_picked_tool() -> void:
 	var option := Control.new()
 	option.custom_minimum_size = Vector2(20.0, 20.0)

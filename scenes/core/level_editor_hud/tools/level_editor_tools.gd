@@ -5,10 +5,12 @@ extends HBoxContainer
 ## it, is the place its own options go, which whoever owns the tools fills. The options
 ## take room at its side only: however many they are, and whichever tool is picked, the
 ## tools stay where they are. It shows the tools it is given and says which one the
-## person picks. ARC-21.
+## person picks, and when the picked one is pressed again. ARC-21.
 
 ## The person picked the tool at [param index].
 signal picked(index: int)
+## The person pressed the tool at [param index], which was already picked.
+signal pressed_again(index: int)
 
 ## What each tool shows on its button.
 @export var icons: Array[Texture2D] = []:
@@ -38,6 +40,7 @@ signal picked(index: int)
 
 func _ready() -> void:
 	_choice.picked.connect(_on_choice_picked)
+	_choice.pressed_again.connect(pressed_again.emit)
 	# Deferred: the buttons have their places only once the column is laid out.
 	_choice.sort_children.connect(_place_options, CONNECT_DEFERRED)
 	_options.minimum_size_changed.connect(_place_options, CONNECT_DEFERRED)
