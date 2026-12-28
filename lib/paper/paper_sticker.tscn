@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://lib/paper/paper_sticker.gd" id="1_sticker"]
+[ext_resource type="Script" path="res://lib/paper/paper_shadow.gd" id="2_shadow"]
+[ext_resource type="Script" path="res://lib/paper/paper_sheet.gd" id="3_sheet"]
+[ext_resource type="Script" path="res://lib/paper/paper_drag.gd" id="4_drag"]
+
+[node name="PaperSticker" type="Node3D"]
+script = ExtResource("1_sticker")
+
+[node name="Body" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="Shadow" type="MeshInstance3D" parent="Body" node_paths=PackedStringArray("sheet")]
+unique_name_in_owner = true
+script = ExtResource("2_shadow")
+sheet = NodePath("../Face")
+
+[node name="Face" type="MeshInstance3D" parent="Body"]
+unique_name_in_owner = true
+script = ExtResource("3_sheet")
+divisions = Vector2i(32, 14)
+
+[node name="PaperDrag" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("4_drag")
