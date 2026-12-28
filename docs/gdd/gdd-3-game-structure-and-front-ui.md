@@ -202,7 +202,7 @@ Every front screen is built from the UI components and drawn with the UI theme (
 
 #### FRONT-07 · Pictures of levels · *New*
 
-Every level has a picture: the hole as the player first sees it, in the level's biome and light. Screens that offer a level show it, whole or in part.
+Every level has a picture: the hole as the player first sees it, in the level's biome and light. The game draws it from the hole itself, so it is never out of date. Screens that offer a level show it, whole or in part.
 
 ### 2.7 · Progress
 
