@@ -159,6 +159,40 @@ msgstr "Grid"
 msgid "editor.view.phone_frame"
 msgstr "Phone frame"
 
+# What each command of the editor does, as undo and redo name it.
+msgid "editor.commands.place_tile"
+msgstr "Place tiles"
+
+msgid "editor.commands.remove_tile"
+msgstr "Remove tiles"
+
+msgid "editor.commands.set_walls"
+msgstr "Change walls"
+
+msgid "editor.commands.set_ground"
+msgstr "Change the ground"
+
+msgid "editor.commands.set_ground_depth"
+msgstr "Change the depth of the ground"
+
+msgid "editor.commands.move_level"
+msgstr "Move the level"
+
+msgid "editor.commands.add_layer"
+msgstr "Add a layer"
+
+msgid "editor.commands.remove_layer"
+msgstr "Remove a layer"
+
+msgid "editor.commands.move_layer"
+msgstr "Move a layer"
+
+msgid "editor.commands.rename_level"
+msgstr "Rename the level"
+
+msgid "editor.commands.set_biome"
+msgstr "Change the biome"
+
 # The layers of the level.
 msgid "editor.layers.add_above"
 msgstr "Add a layer above"

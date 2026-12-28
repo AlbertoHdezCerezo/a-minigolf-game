@@ -40,6 +40,14 @@ func set_tile(layer: int, cell: Vector2i, tile: LevelTile) -> void:
 		layers[layer].tiles[cell] = tile
 
 
+## Leaves the tile on [param cell] of [param layer] with [param walls] and no others, as
+## GridSide flags. An empty cell stays empty.
+func set_walls(layer: int, cell: Vector2i, walls: int) -> void:
+	var placed: LevelTile = tile_at(layer, cell)
+	if placed != null:
+		set_tile(layer, cell, LevelTile.new(placed.tile, placed.turns, walls))
+
+
 ## Whether the tiles on [param cell] stand on solid ground.
 func has_ground(cell: Vector2i) -> bool:
 	return not open_ground.has(cell)
@@ -51,3 +59,73 @@ func set_ground(cell: Vector2i, is_solid: bool) -> void:
 		open_ground.erase(cell)
 	else:
 		open_ground[cell] = true
+
+
+## Adds an empty layer at [param index]: 0 is under every other layer, the number of layers
+## is on top. The layers from there up stand one step higher. A full level takes no more.
+func add_layer(index: int) -> void:
+	if layers.size() < LevelFormat.MAX_LAYERS:
+		layers.insert(clampi(index, 0, layers.size()), LevelLayer.new())
+
+
+## Removes the layer at [param index] with its tiles. The last layer of a level stays.
+func remove_layer(index: int) -> void:
+	if layers.size() > 1 and _has_layer(index):
+		layers.remove_at(index)
+
+
+## Moves the layer at [param from] to [param to] with its tiles. The layers between them
+## shift by one.
+func move_layer(from: int, to: int) -> void:
+	if _has_layer(from) and _has_layer(to):
+		var moved: LevelLayer = layers.pop_at(from)
+		layers.insert(to, moved)
+
+
+## Slides every tile and the cells without ground [param by] cells.
+func move(by: Vector2i) -> void:
+	for layer: LevelLayer in layers:
+		var tiles: Dictionary[Vector2i, LevelTile] = {}
+		for cell: Vector2i in layer.tiles:
+			tiles[cell + by] = layer.tiles[cell]
+		layer.tiles = tiles
+	var open_cells: Dictionary[Vector2i, bool] = {}
+	for cell: Vector2i in open_ground:
+		open_cells[cell + by] = true
+	open_ground = open_cells
+
+
+## Returns a level of its own that says the same.
+func copy() -> LevelData:
+	var other := LevelData.new()
+	other.copy_from(self)
+	return other
+
+
+## Makes this level say the same as [param other], and share nothing that changes with it.
+func copy_from(other: LevelData) -> void:
+	name = other.name
+	biome = other.biome
+	ground_depth = other.ground_depth
+	open_ground = other.open_ground.duplicate()
+	layers.clear()
+	for layer: LevelLayer in other.layers:
+		layers.append(layer.copy())
+
+
+## Whether [param other] says the same as this level.
+func equals(other: LevelData) -> bool:
+	return (
+		name == other.name
+		and biome == other.biome
+		and ground_depth == other.ground_depth
+		and open_ground == other.open_ground
+		and layers.size() == other.layers.size()
+		and range(layers.size()).all(
+			func(index: int) -> bool: return layers[index].equals(other.layers[index])
+		)
+	)
+
+
+func _has_layer(index: int) -> bool:
+	return index >= 0 and index < layers.size()

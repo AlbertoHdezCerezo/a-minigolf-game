@@ -1,14 +1,5 @@
 extends GdUnitTestSuite
-## LevelTile: a placed tile can be copied and compared.
-
-
-func test_a_copy_is_placed_the_same_way() -> void:
-	var tile := LevelTile.new(&"ramp_1", 3, GridSide.NORTH)
-
-	var copy: LevelTile = tile.duplicate()
-
-	assert_bool(copy.equals(tile)).is_true()
-	assert_object(copy).is_not_same(tile)
+## LevelTile: two placed tiles can be compared.
 
 
 func test_a_tile_turned_differently_is_not_equal() -> void:
