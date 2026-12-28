@@ -105,9 +105,13 @@ A level ends in one of two ways: completed, when every rule is satisfied, or fai
 
 A level game mode is a title, a description, a set of rules and a set of constraints. It is what a level is told to be played as: "Hole out", "Hole out in five shots".
 
-#### RULE-07 · Limits on the HUD · *New*
+#### RULE-07 · Limits while playing · *New*
 
-When a level has a limit, the level game HUD shows it beside what it limits: the shots as `3/5`, the time counting down.
+- **Known from the start.** The limits of a level come in with the level itself, as part of the animation that brings it (FLOW-07, FLOW-08). The player knows them before the first shot, without a tap and without waiting. A level played again does not introduce them again.
+- **Felt while playing.** The player can tell how close a limit is, and the last shot or the last seconds never come as a surprise.
+- **Quiet.** The screen stays as minimal and clean as in a level without limits, which looks as it always did.
+
+How the limits are shown is picked from a design exploration.
 
 ### 2.3 · Levels
 
@@ -314,6 +318,7 @@ A course file is refused whole when it is not one tree: no first level, more tha
 class_name CourseLoop extends Loop
 ## Plays a course level by level. Started with a course, and the course level to start at.
 const FINISHED: StringName = &"finished"
+const LEFT: StringName = &"left"            # the player left the level (FLOW-06)
 signal level_ended(course_level: CourseLevel, result: LevelResult)
 ```
 
