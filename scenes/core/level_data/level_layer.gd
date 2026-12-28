@@ -5,3 +5,21 @@ extends RefCounted
 
 ## The tiles of the layer, by cell.
 var tiles: Dictionary[Vector2i, LevelTile] = {}
+
+
+## Returns a layer of its own with the same tiles.
+func copy() -> LevelLayer:
+	var other := LevelLayer.new()
+	other.tiles = tiles.duplicate()
+	return other
+
+
+## Whether [param other] has the same tiles on the same cells.
+func equals(other: LevelLayer) -> bool:
+	if tiles.size() != other.tiles.size():
+		return false
+	for cell: Vector2i in tiles:
+		var tile: LevelTile = other.tiles.get(cell)
+		if not tiles[cell].equals(tile):
+			return false
+	return true

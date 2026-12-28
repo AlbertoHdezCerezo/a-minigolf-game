@@ -3,6 +3,8 @@ extends RefCounted
 ## One tile placed in a level: which tile of the library, how it is turned and which of its
 ## edges carry a border wall. Walls are switched by hand, edge by edge, and stored here as
 ## sides of the world (GridSide), so they read the same however the tile is turned.
+##
+## A placed tile is never changed: another takes its place. Copies of a level share their tiles.
 
 ## The id of the tile in the library.
 var tile: StringName
@@ -16,11 +18,6 @@ func _init(tile_id: StringName = &"", quarter_turns: int = 0, walled_sides: int 
 	tile = tile_id
 	turns = quarter_turns
 	walls = walled_sides
-
-
-## Returns a tile placed the same way.
-func duplicate() -> LevelTile:
-	return LevelTile.new(tile, turns, walls)
 
 
 ## Whether [param other] is the same tile placed the same way.
