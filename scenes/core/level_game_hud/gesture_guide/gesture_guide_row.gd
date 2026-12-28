@@ -9,7 +9,7 @@ const PHASE: StringName = &"phase"
 
 ## The shader that draws the gesture's picture.
 @export var icon: Shader
-## What the gesture is, in a few words.
+## The key of the text that says what the gesture is, in a few words.
 @export var text: String
 ## Where in its loop the picture stands when it does not move.
 @export_range(0.0, 1.0, 0.01) var still_phase: float = 0.5

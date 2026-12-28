@@ -135,6 +135,26 @@ LevelData.store.save_to(level, path)
 - A format and a store are shared by every caller (one instance in the static `store`), so they hold no state of a read or a save in members: pass it down as parameters.
 - Configs saved by the debug tools as `.tres` in `resources/core/` are project files, not this.
 
+## Texts and translations
+
+The texts the player reads live in one gettext file per language, `resources/core/translations/<language>.po`, loaded by the project settings (Localization). `en.po` is the one the others are written from; a key a language lacks is read from it, because Godot's fallback locale is `en` unless the project settings name another.
+
+```po
+msgid "hud.guide.aim"
+msgstr "Pull back to aim"
+
+msgid "editor.move.outside"
+msgid_plural "editor.move.outside"
+msgstr[0] "{count} tile outside"
+msgstr[1] "{count} tiles outside"
+```
+
+- **A key** is lowercase words with dots between them, from the part of the game to the text: `hud.guide.aim`, `editor.undo.hint`. Its first word is one of the `AREAS` of the translations spec.
+- **In a scene** the key goes where the text was (`text = "hud.guide.aim"`). A `Label` or `Button` draws the text of a key on its own, and so does a `Ui*` component that hands its text to one; a control that draws its own text calls `atr()`.
+- **In code**: `tr(KEY)` with the key as a `StringName` constant; values go in by name, `tr(KEY).format({reason = error})`, so a language can move them; a text that changes with a number is `tr_n(KEY, KEY, count)`, and the file gives each form.
+- **A name the player typed** is not a key: the label that shows it sets `auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED`.
+- **Keys are written whole**, never glued from parts, so the spec can find them: it fails on a key with no text, a key nobody uses, and words left in a scene of a folder listed as moved.
+
 ## Untrusted content
 
 Anything that came from outside the build is untrusted: shared levels (planned), downloads, and even the game's own save files, which a player can edit.

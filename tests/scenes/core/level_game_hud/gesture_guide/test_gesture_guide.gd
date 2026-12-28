@@ -86,10 +86,10 @@ func test_the_card_shows_the_four_gestures() -> void:
 		assert_array(lines)
 		. is_equal(
 			[
-				"Pull back to aim",
-				"Let go to shoot",
-				"Double-tap and drag to turn",
-				"Pinch to zoom",
+				"hud.guide.aim",
+				"hud.guide.shoot",
+				"hud.guide.turn",
+				"hud.guide.zoom",
 			]
 		)
 	)
