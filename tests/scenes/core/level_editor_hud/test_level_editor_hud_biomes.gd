@@ -1,11 +1,14 @@
 extends GdUnitTestSuite
 ## LevelEditorHud, the biome: its button is called by the level's biome and opens the
-## biomes panel under it, over the layers; the palettes panel takes its place when asked
-## and gives its palette to the picked biome; and a browser panel keeps the inks of a
-## card whatever the sky. ARC-21, EDIT-13.
+## biomes panel under it, with the rest of the HUD but another browser panel; the
+## palettes panel takes its place when asked and gives its palette to the picked biome;
+## and a browser panel keeps the inks of a card whatever the sky. ARC-21, EDIT-13.
 
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
 const HUD: PackedScene = preload("res://scenes/core/level_editor_hud/level_editor_hud.tscn")
+const TILES_PANEL: PackedScene = preload(
+	"res://scenes/core/level_editor_hud/tools/tiles_panel/level_editor_tiles_panel.tscn"
+)
 const BIOME: PackedScene = preload("res://scenes/core/biome/biome.tscn")
 const Parameters := preload("res://scenes/core/biome/biome_shader_parameters.gd")
 
@@ -86,14 +89,48 @@ func test_a_press_on_the_biome_opens_the_biomes_panel_and_another_closes_it() ->
 	assert_bool(_hud.get_biomes_panel().visible).is_false()
 
 
-func test_the_layers_are_out_of_the_way_while_a_panel_is_open() -> void:
-	assert_bool(_hud.get_layers().is_visible_in_tree()).is_true()
+func test_the_rest_of_the_hud_stays_while_a_panel_is_open() -> void:
+	var plain := Control.new()
+	_hud.get_tools().get_options().add_child(plain)
 
 	_hud.get_biomes_panel().status.is_open = true
-	assert_bool(_hud.get_layers().is_visible_in_tree()).is_false()
+
+	assert_bool(_hud.get_layers().is_visible_in_tree()).is_true()
+	assert_bool(_hud.get_view_controls().is_visible_in_tree()).is_true()
+	assert_bool(plain.is_visible_in_tree()).is_true()
+
+
+func test_the_browser_panel_of_the_picked_tool_is_out_of_the_way_while_another_is_open() -> void:
+	var tiles: LevelEditorTilesPanel = _add_tiles()
+	assert_bool(tiles.is_visible_in_tree()).is_true()
+
+	_hud.get_biomes_panel().status.is_open = true
+	assert_bool(tiles.is_visible_in_tree()).is_false()
 
 	_hud.get_biomes_panel().status.is_open = false
-	assert_bool(_hud.get_layers().is_visible_in_tree()).is_true()
+	assert_bool(tiles.is_visible_in_tree()).is_true()
+
+
+func test_a_tool_picked_that_shows_a_browser_panel_closes_the_one_that_is_open() -> void:
+	var tiles: LevelEditorTilesPanel = _add_tiles()
+	_hud.get_biomes_panel().status.is_open = true
+
+	_hud.get_tools().picked.emit(0)
+	await get_tree().process_frame
+
+	assert_bool(_hud.get_biomes_panel().status.is_open).is_false()
+	assert_bool(tiles.is_visible_in_tree()).is_true()
+
+
+func test_a_tool_picked_that_shows_no_browser_panel_leaves_the_open_one() -> void:
+	var tiles: LevelEditorTilesPanel = _add_tiles()
+	tiles.status.is_open = false
+	_hud.get_biomes_panel().status.is_open = true
+
+	_hud.get_tools().picked.emit(1)
+	await get_tree().process_frame
+
+	assert_bool(_hud.get_biomes_panel().status.is_open).is_true()
 
 
 func test_a_browser_panel_has_the_inks_of_a_card_whatever_the_sky() -> void:
@@ -175,3 +212,13 @@ func _new_hud() -> LevelEditorHud:
 		PackedStringArray([BiomeLibrary.SHIPPED_DIRECTORY])
 	)
 	return hud
+
+
+## Adds a tiles panel, open, to the options of the tools, as whoever owns them does.
+func _add_tiles() -> LevelEditorTilesPanel:
+	var tiles: LevelEditorTilesPanel = TILES_PANEL.instantiate()
+	var status := LevelEditorTilesPanelStatus.new()
+	status.is_open = true
+	tiles.status = status
+	_hud.get_tools().get_options().add_child(tiles)
+	return tiles
