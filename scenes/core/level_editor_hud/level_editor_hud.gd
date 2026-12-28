@@ -3,8 +3,9 @@ extends UiRoot
 ## What the level editor draws over its view, and the root of its UI: controls of the UI
 ## library over the sky, in the dense theme of the tools, with no panel behind them. At
 ## the top left it has the biome of the level, which opens the biomes panel under it, and
-## from there the palettes panel in its place, over the layers, which are hidden
-## meanwhile, at the left the layers, at
+## from there the palettes panel in its place: one browser panel at a time, so the one
+## of the picked tool is hidden meanwhile, and a tool picked that has one closes it; at
+## the left the layers, at
 ## the top the level's name, at the top right whether the level is saved with undo,
 ## redo, save and play, at the right the tools, and at the bottom left how the level is
 ## looked at. It shows what it is told
@@ -118,6 +119,7 @@ func _ready() -> void:
 	_biomes.used_id = biome_id
 	_biomes.palettes_requested.connect(_on_palettes_requested)
 	_palettes.palette_applied.connect(_on_palette_applied)
+	get_tools().picked.connect(_on_tool_picked)
 	UiTooltip.connect_all_in(self, _tooltip)
 	get_tree().node_added.connect(_on_tree_node_added)
 	_show()
@@ -204,9 +206,10 @@ func _show() -> void:
 	var title: String = biome.resource_name if biome != null else ""
 	_biome.text = title if not title.is_empty() else NO_BIOME
 	_biome.gradient = biome.sky_gradient() if biome != null else null
-	# A panel drops over the layers: they are out of the way while one is open, so
-	# nothing shows through it.
-	_left.visible = not (_biomes_status.is_open or _palettes_status.is_open)
+	# One browser panel at a time: the one of the picked tool, as the tiles, is out of
+	# the way while the biomes or the palettes are open. The rest of the HUD stays.
+	var is_browsing: bool = _biomes_status.is_open or _palettes_status.is_open
+	get_tools().get_options().visible = not (is_browsing and _has_tool_card())
 
 
 ## Gives every browser panel the theme for the colour of a card, when a card has colours
@@ -239,6 +242,41 @@ func _on_biome_pressed() -> void:
 		_biomes_status.is_open = true
 	else:
 		_biomes_status.is_open = not _biomes_status.is_open
+
+
+## Whether the options of the picked tool show a browser panel.
+func _has_tool_card() -> bool:
+	var options: Control = get_tools().get_options()
+	for panel: UiBrowserPanel in _cards:
+		if is_instance_valid(panel) and options.is_ancestor_of(panel):
+			if _shows_under(panel, options):
+				return true
+	return false
+
+
+## Whether [param control] and all that holds it up to [param top] are told to show.
+func _shows_under(control: Control, top: Control) -> bool:
+	var node: Node = control
+	while node != top and node != null:
+		var item: CanvasItem = node as CanvasItem
+		if item != null and not item.visible:
+			return false
+		node = node.get_parent()
+	return true
+
+
+## A tool picked may show a browser panel of its own, once whoever owns the tools has
+## shown its options: the biomes and the palettes then make room for it.
+func _on_tool_picked(_index: int) -> void:
+	_make_room_for_the_tool.call_deferred()
+
+
+func _make_room_for_the_tool() -> void:
+	get_tools().get_options().visible = true
+	if _has_tool_card():
+		_biomes_status.is_open = false
+		_palettes_status.is_open = false
+	_show()
 
 
 func _on_biome_used(id: StringName) -> void:
