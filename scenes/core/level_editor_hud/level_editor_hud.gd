@@ -3,13 +3,16 @@ extends UiRoot
 ## What the level editor draws over its view, and the root of its UI: controls of the UI
 ## library over the sky, in the dense theme of the tools, with no panel behind them. At
 ## the top left it has the biome of the level, which opens the biomes panel under it, and
-## from there the palettes panel in its place, at the left the layers, at
+## from there the palettes panel in its place, over the layers, which are hidden
+## meanwhile, at the left the layers, at
 ## the top the level's name, at the top right whether the level is saved with undo,
 ## redo, save and play, at the right the tools, and at the bottom left how the level is
 ## looked at. It shows what it is told
 ## and asks for what the person presses; whoever owns it decides what to do, and listens
 ## to its parts for what is theirs. Between its two panels it is the one that wires: the
-## palette a person applies goes to the biome picked in the biomes panel. Its tip names
+## palette a person applies goes to the biome picked in the biomes panel. A browser panel
+## under it is a card with colours of its own, the same over every sky: it gives each one
+## the inks that read on the card, not the ones for the sky. Its tip names
 ## every control in it. Its spaces are steps of its theme. A tool for the desktop: it
 ## keeps no safe area, and given no
 ## settings it makes its own at their defaults. ARC-21, ARC-20, EDIT-13.
@@ -65,6 +68,8 @@ const NO_BIOME: String = "Biome"
 			_biomes.used_id = value
 		_show()
 
+## The browser panels under it: its own two, and any that comes later, as the tiles.
+var _cards: Array[UiBrowserPanel] = []
 ## What its two panels show. Both start closed.
 var _biomes_status := LevelEditorBiomesPanelStatus.new()
 var _palettes_status := LevelEditorPalettesPanelStatus.new()
@@ -100,7 +105,11 @@ func _ready() -> void:
 	_redo.pressed.connect(redo_requested.emit)
 	_save.pressed.connect(save_requested.emit)
 	_play.pressed.connect(play_requested.emit)
+	_cards = [_biomes.get_browser(), _palettes.get_browser()]
+	_show_cards()
 	_biomes.status = _biomes_status
+	_biomes_status.changed.connect(_show)
+	_palettes_status.changed.connect(_show)
 	_palettes.status = _palettes_status
 	_biomes.used_id = biome_id
 	_biome.pressed.connect(_on_biome_pressed)
@@ -111,6 +120,11 @@ func _ready() -> void:
 	UiTooltip.connect_all_in(self, _tooltip)
 	get_tree().node_added.connect(_on_tree_node_added)
 	_show()
+
+
+func _build() -> void:
+	super()
+	_show_cards()
 
 
 ## Returns the level's name at the top.
@@ -182,12 +196,31 @@ func _show() -> void:
 	var biome: BiomeConfig = _biomes.get_level_biome()
 	var title: String = biome.resource_name if biome != null else ""
 	_biome.text = title if not title.is_empty() else NO_BIOME
+	# A panel drops over the layers: they are out of the way while one is open, so
+	# nothing shows through it.
+	_left.visible = not (_biomes_status.is_open or _palettes_status.is_open)
 
 
-## Has the tip name a control that comes later: a layer's row, a tool, its options.
+## Gives every browser panel the theme for the colour of a card, when a card has colours
+## of its own: what is on it is read on the card, whatever the sky behind.
+func _show_cards() -> void:
+	if ui_theme == null or ui_theme.card == null or theme == null:
+		return
+	var card: UiSurfaceConfig = ui_theme.card
+	var card_theme: Theme = theme_over(card.own_background) if card.has_own_colours else null
+	for panel: UiBrowserPanel in _cards:
+		if is_instance_valid(panel):
+			panel.theme = card_theme
+
+
+## Has the tip name a control that comes later: a layer's row, a tool, its options. A
+## browser panel that comes later is given the inks of a card.
 func _on_tree_node_added(node: Node) -> void:
 	if node is UiPressable and is_ancestor_of(node):
 		_tooltip.follow(node as UiPressable)
+	if node is UiBrowserPanel and is_ancestor_of(node):
+		_cards.append(node as UiBrowserPanel)
+		_show_cards()
 
 
 ## The button opens the biomes panel and closes it. From the palettes panel it goes back
