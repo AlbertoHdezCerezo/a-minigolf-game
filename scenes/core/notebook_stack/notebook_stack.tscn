@@ -9,11 +9,13 @@
 [ext_resource type="PackedScene" path="res://scenes/core/notebook_stack/label_print.tscn" id="7_label"]
 [ext_resource type="PackedScene" path="res://lib/paper/paper_sticker.tscn" id="8_sticker"]
 [ext_resource type="PackedScene" path="res://scenes/core/notebook_stack/close_print.tscn" id="9_close"]
+[ext_resource type="PackedScene" path="res://scenes/core/single_hole_page/single_hole_page.tscn" id="10_page"]
 
-[node name="NotebookStack" type="Node3D" node_paths=PackedStringArray("close")]
+[node name="NotebookStack" type="Node3D" node_paths=PackedStringArray("close", "single_hole_page")]
 script = ExtResource("1_stack")
 config = ExtResource("2_moves")
 close = NodePath("Journey/Content/Close")
+single_hole_page = NodePath("SingleHole/SingleHolePage")
 
 [node name="Journey" parent="." node_paths=PackedStringArray("page_print", "label_print") instance=ExtResource("3_notebook")]
 data = ExtResource("4_journey")
@@ -55,5 +57,8 @@ about_width = 232.0
 word = "menu.single_hole.title"
 color = Color(0.74902, 0.90196, 0.78431, 1)
 design_size = Vector2i(178, 40)
+
+[node name="SingleHolePage" parent="SingleHole" node_paths=PackedStringArray("notebook") instance=ExtResource("10_page")]
+notebook = NodePath("..")
 
 [editable path="Journey"]

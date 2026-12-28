@@ -39,6 +39,30 @@ msgstr "Single Hole"
 msgid "menu.single_hole.about"
 msgstr "Any hole, as often as you like."
 
+msgid "menu.single_hole.swipe"
+msgstr ""
+"swipe to\n"
+"select a hole"
+
+msgid "menu.single_hole.new"
+msgstr "New"
+
+msgid "menu.single_hole.no_scores"
+msgstr "no scores yet"
+
+msgid "menu.single_hole.locked"
+msgstr ""
+"still developing...\n"
+"finish it in Journey"
+
+msgid "menu.shots"
+msgid_plural "menu.shots"
+msgstr[0] "{count} shot"
+msgstr[1] "{count} shots"
+
+msgid "menu.play"
+msgstr "Play"
+
 # The panel that browses items: its search, its filters and the item picked.
 msgid "ui.browser.search"
 msgstr "Search"

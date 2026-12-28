@@ -22,6 +22,8 @@ const EXEMPT: Array[String] = [
 	# Names a person can change and copy, kept as they were given.
 	"res://resources/core/biomes/",
 	"res://resources/core/levels/",
+	# Samples, until the levels bring their own names.
+	"res://resources/core/menu/sample_levels.tres",
 	# Why a file is refused, which is told to the programmer.
 	"res://scenes/core/biome/biome_file_watcher.gd",
 	"res://scenes/core/biome/config_values.gd",

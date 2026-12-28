@@ -10,6 +10,10 @@ extends Loop
 ## The player wants to play the level behind the menu. The drag of [param drag], if there is one
 ## under way, is already the first shot.
 signal play_requested(drag: DragInputRouter)
+## The player picked the level at [param index] in Single Hole, to play it (MODE-03).
+signal level_requested(index: int)
+## The menu goes to [param page].
+signal page_changed(page: StringName)
 ## The level lies [param metres] down in the fog.
 signal level_sunk_changed(metres: float)
 
@@ -64,6 +68,7 @@ func _ready() -> void:
 	_level_pull.pulled.connect(_on_level_pull_pulled)
 	_level_pull.tapped.connect(_on_level_pull_tapped)
 	_stack.page_changed.connect(_on_stack_page_changed)
+	_stack.single_hole_page.play_requested.connect(level_requested.emit)
 	_pass_on_motion()
 	set_process(false)
 
@@ -80,6 +85,11 @@ func _process(_delta: float) -> void:
 func show_page(page: StringName) -> void:
 	_set_shown(true)
 	_stack.show_page(page)
+
+
+## Offers [param levels] in Single Hole, each with its picture.
+func show_levels(levels: Array[LevelListing], pictures: Array[Texture2D]) -> void:
+	_stack.single_hole_page.show_levels(levels, pictures)
 
 
 ## Writes the title and the hint in the ink that reads over [param sky], which lies behind them.
@@ -150,6 +160,7 @@ func _on_stack_page_changed(page: StringName) -> void:
 	elif _page == NotebookStack.LANDING:
 		_leave()
 	_page = page
+	page_changed.emit(page)
 
 
 ## Pulled back on the landing page, the finger already aims (FRONT-01).

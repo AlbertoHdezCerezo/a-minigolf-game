@@ -1,8 +1,9 @@
 extends GdUnitTestSuite
 ## Game: the real main scene, played without a screen. It opens on the landing page, with the level
 ## behind it and the ball on the tee; the first pull on the level is already the first shot; and
-## holing out leads back to the landing page, with the level ready to play again.
-## FLOW-01, FLOW-02, FLOW-08, FRONT-01, ARC-17, ARC-30.
+## holing out leads back to the landing page, with the level ready to play again. A level picked in
+## Single Hole is played in its own biome and leads back to the list.
+## MODE-03, FLOW-01, FLOW-02, FLOW-08, FRONT-01, ARC-17, ARC-30.
 
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
 const MAIN_SCENE: PackedScene = preload("res://scenes/core/game/game.tscn")
@@ -115,6 +116,25 @@ func test_holing_out_leads_back_to_the_landing_page_ready_to_play_again() -> voi
 	assert_bool(_level_loop.controller.enabled).is_false()
 	assert_object(_level_loop.level.course).is_same(course)
 	_assert_ready_on_the_tee()
+
+
+func test_a_level_picked_in_single_hole_is_played_in_its_biome_and_leads_back_to_the_list() -> void:
+	_menu_loop.is_motion_reduced = true
+	var biome_before: String = _level_loop.level.biome.resource_name
+	_menu_loop.show_page(NotebookStack.SINGLE_HOLE)
+
+	_stack.single_hole_page.play_requested.emit(1)
+
+	assert_str(_stack.page).is_equal(NotebookStack.AWAY)
+	assert_bool(_level_loop.controller.enabled).is_true()
+	assert_str(_level_loop.level.biome.resource_name).is_not_equal(biome_before)
+
+	await _hole_out()
+	await await_signal_on(_level_loop, "ended", [LevelGameLoop.HOLED, {}], END_TIMEOUT)
+	assert_str(_stack.page).is_equal(NotebookStack.SINGLE_HOLE)
+
+	_menu_loop.show_page(NotebookStack.LANDING)
+	assert_str(_level_loop.level.biome.resource_name).is_equal(biome_before)
 
 
 func _assert_ready_on_the_tee() -> void:

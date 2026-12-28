@@ -440,6 +440,10 @@ func arrive(loop: Loop) -> void     # awaited
 - **The hole does not move.** The camera slides its picture and the fog's heights shift with it, so the physics never notice. The ball fades into the fog as the course does.
 - **Another level** is built behind the open notebook, before its turn: as the Single Hole page settles on it, or as a new journey is confirmed. When Single Hole closes, the journey's level is put back before the notebook leaves.
 
+#### ARC-35 · Ready before it shows · *New*
+
+The first time something is drawn, its shader is compiled, and the game stops for a moment. So before its first picture, `Game` draws everything it holds once, hidden or not, in a frame that never reaches the screen (`ShaderWarmUp`), and takes the pictures of the levels in the same way (FRONT-07). The player waits a little longer for the game to open, and never in the middle of it.
+
 ## A · Glossary
 
 Added to GDD 2's glossary, or changed in it.

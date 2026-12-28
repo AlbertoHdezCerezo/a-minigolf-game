@@ -98,6 +98,22 @@ func turn_back(is_eased: bool = true) -> void:
 	reset_zoom()
 
 
+## Returns how far above the horizon it looks from, in radians.
+func get_elevation() -> float:
+	return deg_to_rad(config.elevation_degrees)
+
+
+## Gives [param camera] the view it has now.
+func copy_view_to(camera: Camera3D) -> void:
+	camera.projection = _camera.projection
+	camera.size = _camera.size
+	camera.h_offset = _camera.h_offset
+	camera.v_offset = _camera.v_offset
+	camera.near = _camera.near
+	camera.far = _camera.far
+	camera.global_transform = _camera.global_transform
+
+
 ## Slides the picture down the screen by [param pixels], up if negative, and down by as much as
 ## a hole [param metres] lower would show. Nothing in the world moves (FLOW-08).
 func slide_picture(pixels: float, metres: float) -> void:
