@@ -35,6 +35,11 @@ const JUMP_SPEED: float = 2.0
 const REACHED: float = 0.05
 ## What the ball loses rolling a metre, in speed squared.
 const ROLLING_LOSS: float = 1.25
+## A fall into the gap: from how high over the water, how fast sideways, and the steps it
+## takes at most.
+const FALL: float = 0.1
+const NUDGE: float = 0.1
+const FALL_STEPS: int = 30
 
 
 func after_test() -> void:
@@ -56,6 +61,24 @@ func test_the_file_is_a_level_of_tiles_the_library_knows_with_a_tee_and_a_cup() 
 	assert_int(markers.count(CourseTile.Marker.TEE)).is_equal(1)
 	assert_int(markers.count(CourseTile.Marker.CUP)).is_equal(1)
 	assert_bool(BiomeLibrary.new().path_of(level.biome).is_empty()).is_false()
+
+
+func test_a_ball_that_falls_short_of_the_island_lands_in_the_water() -> void:
+	var level: Level = auto_free(LEVEL_SCENE.instantiate())
+	add_child(level)
+	level.open_file(PATH)
+	level.ball_fell_out.connect(level.reset)
+	var water: Water = level.course.waters[0]
+	var falls: Array[bool] = []
+	water.ball_fell_in.connect(func(_ball: Ball) -> void: falls.append(true))
+	var over_the_gap := Vector3(2 * TILE, water.height() + FALL, TILE)
+
+	level.ball.place_at(level.course.to_global(over_the_gap))
+	level.ball.shoot(Vector3.LEFT * NUDGE)
+	for step: int in FALL_STEPS:
+		await get_tree().physics_frame
+
+	assert_int(falls.size()).is_equal(1)
 
 
 func test_the_hole_can_be_finished() -> void:

@@ -5,7 +5,14 @@
 	"ground_depth": 16,
 	"layers": [
 		{ "tiles": [
+			{ "x": 2, "y": 1, "tile": "water", "rot": 0, "walls": [] },
+			{ "x": 1, "y": 2, "tile": "water", "rot": 0, "walls": [] },
+			{ "x": 2, "y": 2, "tile": "water", "rot": 0, "walls": [] },
+			{ "x": 3, "y": 2, "tile": "water", "rot": 0, "walls": [] },
 			{ "x": 4, "y": 2, "tile": "ramp_2", "rot": 3, "walls": ["east", "west"] },
+			{ "x": 1, "y": 3, "tile": "water", "rot": 0, "walls": [] },
+			{ "x": 2, "y": 3, "tile": "water", "rot": 0, "walls": [] },
+			{ "x": 3, "y": 3, "tile": "water", "rot": 0, "walls": [] },
 			{ "x": 4, "y": 3, "tile": "floor", "rot": 0, "walls": ["east", "west"] },
 			{ "x": 2, "y": 4, "tile": "ramp_2", "rot": 2, "walls": ["north", "south"] },
 			{ "x": 3, "y": 4, "tile": "floor", "rot": 0, "walls": ["north", "south"] },
