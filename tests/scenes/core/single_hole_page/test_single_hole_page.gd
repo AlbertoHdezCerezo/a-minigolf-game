@@ -15,7 +15,7 @@ const FRAMES_TO_FADE: int = 2000
 const PHOTO: Vector2 = Vector2(125.0, 374.0)
 const NEXT_PHOTO: Vector2 = Vector2(107.0, 227.0)
 const STICKER: Vector2 = Vector2(-91.0, 284.0)
-const BARE_PAGE: Vector2 = Vector2(-100.0, 150.0)
+const BARE_PAGE: Vector2 = Vector2(-100.0, 210.0)
 
 var _stack: NotebookStack
 var _page: SingleHolePage
