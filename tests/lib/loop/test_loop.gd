@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
 ## Loop: starting runs its own start with the data it was given; ending runs its own tidying
-## up and says how it ended, once; a loop that is not running does not end. ARC-17.
+## up and says how it ended, once; a loop that is not running does not
+## end; its controller is on while it has the focus, unless it holds loops. ARC-17, ARC-25.
 
 const OVER: StringName = &"over"
 
@@ -74,3 +75,23 @@ func test_a_loop_that_ended_can_start_again() -> void:
 
 	assert_bool(_loop.is_running).is_true()
 	assert_int(_loop.starts.size()).is_equal(2)
+
+
+func test_its_controller_is_on_while_it_has_the_focus() -> void:
+	_loop.controller = auto_free(LoopController.new())
+
+	_loop.has_focus = true
+	assert_bool(_loop.controller.enabled).is_true()
+
+	_loop.has_focus = false
+	assert_bool(_loop.controller.enabled).is_false()
+
+
+func test_given_loops_to_hold_it_turns_its_controller_off() -> void:
+	_loop.controller = auto_free(LoopController.new())
+	_loop.has_focus = true
+
+	_loop.nested_loop = auto_free(GameLoop.new())
+
+	assert_bool(_loop.controller.enabled).is_false()
+	assert_bool(_loop.nested_loop.has_focus).is_true()

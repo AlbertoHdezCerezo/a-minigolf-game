@@ -3,8 +3,8 @@ extends GdUnitTestSuite
 ## transition for its outcome starts the next loop with the data, and the old loop is freed;
 ## a loop added with data of its own always starts with it;
 ## a loop that follows itself starts again without being rebuilt; an outcome that leads
-## nowhere finishes the game; only the loop being played has the focus: its controller is on,
-## and off once it is replaced or the game finishes. ARC-17.
+## nowhere finishes the game, and says what it was; only the loop being played has the focus:
+## its controller is on, and off once it is replaced or the game finishes. ARC-17, ARC-25.
 
 const MENU: StringName = &"menu"
 const LEVEL: StringName = &"level"
@@ -14,7 +14,7 @@ const AGAIN: StringName = &"again"
 
 var _game: GameLoop
 var _changes: Array[Loop] = []
-var _finishes: Array[bool] = []
+var _finishes: Array[Array] = []
 
 
 ## A loop with a controller, that writes down the data it started with.
@@ -40,7 +40,9 @@ func before_test() -> void:
 	_changes = []
 	_finishes = []
 	_game.loop_changed.connect(func(loop: Loop) -> void: _changes.append(loop))
-	_game.finished.connect(func() -> void: _finishes.append(true))
+	_game.finished.connect(
+		func(outcome: StringName, data: Dictionary) -> void: _finishes.append([outcome, data])
+	)
 
 
 func test_no_loop_is_played_before_the_first_start() -> void:
@@ -106,12 +108,12 @@ func test_a_loop_that_follows_itself_starts_again_without_being_rebuilt() -> voi
 	assert_array(_changes).is_equal([level])
 
 
-func test_an_outcome_that_leads_nowhere_finishes_the_game() -> void:
+func test_an_outcome_that_leads_nowhere_finishes_the_game_and_says_how() -> void:
 	_game.start(LEVEL)
 
-	_game.get_active().end(DONE)
+	_game.get_active().end(DONE, {"strokes": 2})
 
-	assert_int(_finishes.size()).is_equal(1)
+	assert_array(_finishes).is_equal([[DONE, {"strokes": 2}]])
 
 
 func test_a_loop_that_was_replaced_is_no_longer_listened_to() -> void:
