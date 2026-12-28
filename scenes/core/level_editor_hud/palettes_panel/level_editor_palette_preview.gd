@@ -4,6 +4,8 @@ extends SubViewport
 ## level, under a biome of its own, seen from the editor's angle. It is drawn once for each
 ## palette, in a biome that has the palette's colours, so a palette looks in the panel as
 ## it will on a level: its colours side by side, under its sky, with the painted light.
+## Its walls go down past the bottom of the picture, so they show how the biome darkens
+## them and where its fog takes them.
 ##
 ## The colours of a biome reach every shader of the game at once (ARC-16), so one biome
 ## shows at a time: each picture is drawn on its own, between two frames of the game and
@@ -19,7 +21,7 @@ const BIOME: PackedScene = preload("res://scenes/core/biome/biome.tscn")
 ## The size of a picture, in pixels: wider than tall, as the card it is shown on, and
 ## enough for the large one on a dense screen.
 const SIZE: Vector2i = Vector2i(576, 360)
-## How much of the picture the hole takes, at most.
+## How much of the picture the hole takes, at most, without the walls under its box.
 const SHARE: float = 0.62
 ## How the camera looks at the hole: as the editor's view does when it opens.
 const ELEVATION_DEGREES: float = 45.0
@@ -30,7 +32,8 @@ const _NO_SCREEN: String = "headless"
 
 var _camera: Camera3D = Camera3D.new()
 var _biome: Biome
-## The room the hole takes, which the camera is pointed at.
+## The room the hole takes with the ground its file gives it, which the camera is pointed
+## at. Its walls go on under it, out of the picture.
 var _box: AABB
 
 
@@ -59,6 +62,10 @@ func _ready() -> void:
 		push_error("The hole of the palettes' pictures is not read: %s" % parsed.error)
 		return
 	var level: LevelData = parsed.value
+	# The camera is pointed at the hole and the ground its file gives it. Its walls go on
+	# down from there, as deep as a level's can.
+	var ground: float = level.ground_depth * TILES.grid.height_step
+	level.ground_depth = LevelFormat.MAX_GROUND_DEPTH
 	var course: Course = TileCourseBaker.new(TILES).bake(level)
 	# A picture needs nothing for a ball to touch, but the cup, which is made of what it
 	# senses the ball with. The course is not in the tree yet, so the bodies can go at once.
@@ -67,8 +74,8 @@ func _ready() -> void:
 			body.free()
 	add_child(course)
 	var box: AABB = course.playing_bounds
-	box.position.y -= level.ground_depth * TILES.grid.height_step
-	box.size.y += level.ground_depth * TILES.grid.height_step
+	box.position.y -= ground
+	box.size.y += ground
 	_box = box
 	_frame()
 
@@ -112,8 +119,8 @@ func _show(biome: BiomeConfig) -> void:
 	add_child(_biome)
 
 
-## Points the camera at the middle of the hole from the editor's angle, far enough for
-## all of it to show in a picture of the size it has now.
+## Points the camera at the middle of the hole's box from the editor's angle, far enough
+## for all of the box to show in a picture of the size it has now.
 func _frame() -> void:
 	var box: AABB = _box
 	var basis := Basis.from_euler(
