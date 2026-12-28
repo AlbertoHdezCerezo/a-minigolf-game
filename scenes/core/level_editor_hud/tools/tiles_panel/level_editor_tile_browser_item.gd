@@ -10,6 +10,7 @@ const CATEGORY_TAGS: Dictionary[CourseTile.Kind, StringName] = {
 	CourseTile.Kind.TURN: &"turn",
 	CourseTile.Kind.RAMP: &"ramp",
 	CourseTile.Kind.OBSTACLE: &"obstacle",
+	CourseTile.Kind.WATER: &"water",
 }
 ## What each category is called, by its tag, in the order they are listed.
 const CATEGORY_NAMES: Dictionary[StringName, String] = {
@@ -17,6 +18,7 @@ const CATEGORY_NAMES: Dictionary[StringName, String] = {
 	&"turn": "editor.tiles.turn",
 	&"ramp": "editor.tiles.ramp",
 	&"obstacle": "editor.tiles.obstacle",
+	&"water": "editor.tiles.water",
 }
 
 ## The tile it lists.

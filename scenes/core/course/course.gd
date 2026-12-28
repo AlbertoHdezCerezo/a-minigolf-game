@@ -18,3 +18,7 @@ const WALLS_LAYER: int = 1 << 1
 @export var playing_bounds: AABB
 ## Below this height the ball has left the hole (FLOW-04).
 @export var out_of_bounds_height: float
+
+## The waters of the hole: one for each height that holds water. A ball that falls into one
+## is lost.
+var waters: Array[Water] = []

@@ -31,6 +31,7 @@ Every font, sound, texture and model that was not made for this game is listed h
 |---|---|---|---|---|
 | Impact Sounds: one soft, heavy impact | `assets/audio/ball/knock_default.ogg` | Kenney | CC0 1.0 | [kenney.nl/assets/impact-sounds](https://kenney.nl/assets/impact-sounds) |
 | golf ball hits: two hits, cut out, filtered and levelled | `assets/audio/ball/swing_soft.wav`, `assets/audio/ball/swing_hard.wav` | fluctuating_frequency | CC0 1.0 | [freesound.org/s/622414](https://freesound.org/s/622414/) |
+| Slow Single Water Drop Splash: the site's preview, made mono | `assets/audio/water/drop.wav` | qubodup | CC0 1.0 | [freesound.org/s/792932](https://freesound.org/s/792932/) |
 | Interface Sounds: three sounds | `assets/audio/shot_hud/show.ogg` (drop_002), `arm.ogg` (maximize_008), `disarm.ogg` (minimize_008) | Kenney | CC0 1.0 | [kenney.nl/assets/interface-sounds](https://kenney.nl/assets/interface-sounds) |
 | Cursor Pack: the outline of the pointing hand, redrawn as points with fingers of our own | in `scenes/core/level_game_hud/gesture_guide/gesture_icon.gdshaderinc` | Kenney | CC0 1.0 | [kenney.nl/assets/cursor-pack](https://kenney.nl/assets/cursor-pack) |
 | Inter 4.1, the variable font, used by the dense UI theme | `assets/fonts/inter/InterVariable.ttf` | The Inter Project Authors | SIL Open Font License 1.1, in [`assets/fonts/inter/LICENSE.txt`](assets/fonts/inter/LICENSE.txt) | [github.com/rsms/inter](https://github.com/rsms/inter/releases/tag/v4.1) |
