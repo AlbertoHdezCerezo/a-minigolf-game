@@ -190,6 +190,7 @@ var _keys: Array[UiKeyHint] = []
 @onready var _picked: Control = %Picked
 @onready var _picked_picture: UiPicture = %PickedPicture
 @onready var _picked_name: Label = %PickedName
+@onready var _name_row: UiNameRow = _picked_name.get_parent()
 @onready var _picked_note: Label = %PickedNote
 @onready var _picked_state: UiChip = %PickedState
 @onready var _picked_field: UiTextField = %PickedField
@@ -392,6 +393,8 @@ func _show_picked() -> void:
 	_picked_picture.texture = items[index].picture
 	var item: UiBrowserItem = items[index]
 	_picked_name.text = item.title
+	# Its row places it again: it is as wide as its words.
+	_name_row.queue_sort()
 	# Its state is a tag at the right of its name, and then its note says no more.
 	_picked_state.visible = not item.state.is_empty()
 	_picked_state.text = item.state

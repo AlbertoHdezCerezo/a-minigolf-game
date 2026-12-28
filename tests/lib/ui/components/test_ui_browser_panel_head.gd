@@ -53,6 +53,34 @@ func test_the_name_of_the_picked_item_comes_before_its_picture_if_told_so() -> v
 	assert_int(picture.get_index()).is_equal(1)
 
 
+func test_the_pencil_sits_right_after_the_name_and_not_at_the_end_of_its_row() -> void:
+	var rename: Control = _panel.get_node("%Rename")
+	var title: Label = _panel.get_node("%PickedName")
+	var row: Control = title.get_parent()
+	_panel.can_rename_picked = true
+
+	_panel.status.picked_id = &"wall"
+	await get_tree().process_frame
+
+	assert_float(title.size.x).is_greater(20.0)
+	assert_float(rename.global_position.x).is_greater_equal(title.get_global_rect().end.x)
+	assert_float(rename.get_global_rect().end.x).is_less(row.get_global_rect().end.x - 20.0)
+
+
+func test_a_long_name_or_its_state_makes_the_panel_no_wider() -> void:
+	_panel.can_rename_picked = true
+	var width: float = _panel.size.x
+
+	_panel.items[1].title = "A name that goes on for much longer than the panel has room for"
+	_panel.items[1].state = "Not saved"
+	_panel.items = _panel.items
+	_panel.status.picked_id = &"wall"
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	assert_float(_panel.size.x).is_equal(width)
+
+
 func test_a_name_that_can_be_changed_has_a_pencil_that_puts_a_line_in_its_place() -> void:
 	var rename: Control = _panel.get_node("%Rename")
 	var field: UiTextField = _panel.get_node("%PickedField")
