@@ -27,7 +27,9 @@ func before_test() -> void:
 	Engine.physics_ticks_per_second = STEPS_PER_SECOND * TIME_SCALE
 	_game = auto_free(MAIN_SCENE.instantiate())
 	_finishes = []
-	_game.finished.connect(func() -> void: _finishes.append(true))
+	_game.finished.connect(
+		func(_outcome: StringName, _data: Dictionary) -> void: _finishes.append(true)
+	)
 
 
 func after_test() -> void:

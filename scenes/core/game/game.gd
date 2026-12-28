@@ -25,7 +25,8 @@ func _ready() -> void:
 			add_transition(loop_of(index - 1), LevelGameLoop.HOLED, loop_of(index))
 	if not can_close:
 		add_transition(loop_of(HOLES.size() - 1), LevelGameLoop.HOLED, loop_of(0))
-	finished.connect(get_tree().quit)
+	# Without its arguments: quit would take the outcome as an exit code.
+	finished.connect(get_tree().quit.unbind(2))
 	start(loop_of(0))
 
 

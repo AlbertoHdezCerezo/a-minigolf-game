@@ -1,17 +1,29 @@
 class_name GameLoop
 extends Node
-## The main loop: it plays one Loop at a time, as its child, and moves between loops. It is
-## told the loops of the game, what each starts with, and which loop follows which outcome;
-## when the loop being played ends, it starts the next one. An outcome that leads nowhere
-## finishes the game.
-## Only the loop being played has the focus: its controller is on, and goes off when the
-## loop is replaced or the game finishes.
-## Named GameLoop because Godot has a MainLoop of its own. ARC-17.
+## Plays one Loop at a time, as its child, and moves between loops. It is told the loops it
+## can play, what each starts with, and which loop follows which outcome; when the loop being
+## played ends, it starts the next one. An outcome that leads nowhere finishes it.
+## It is the main loop of the game, or it plays the loops that a Loop holds
+## ([member Loop.nested_loop]).
+## Only the loop being played has the focus, while it runs, and only while this has the focus
+## too.
+## Named GameLoop because Godot has a MainLoop of its own. ARC-17, ARC-25.
 
 ## The loop being played changed to [param loop].
 signal loop_changed(loop: Loop)
-## A loop ended with an outcome that leads nowhere: the game is over.
-signal finished
+## A loop ended with an outcome that leads nowhere: the game is over, or the loop that holds
+## this decides what comes next. [param outcome] and [param data] are what the loop ended with.
+signal finished(outcome: StringName, data: Dictionary)
+
+## The loop that holds this, handed to each loop it plays; null for the main loop. That loop
+## sets it.
+var parent_loop: Loop
+## Whether the loop being played may take input. The main loop always has the focus; the loop
+## that holds this sets it from its own.
+var has_focus: bool = true:
+	set(value):
+		has_focus = value
+		_pass_focus()
 
 ## The scene of each loop, by name.
 var _scenes: Dictionary[StringName, PackedScene] = {}
@@ -23,7 +35,7 @@ var _active: Loop
 var _active_name: StringName
 
 
-## Adds a loop of the game: [param scene]'s root is a Loop. [param data] is what the loop
+## Adds a loop to play: [param scene]'s root is a Loop. [param data] is what the loop
 ## starts with, whichever loop comes before it: the same scene can be added under several
 ## names, each with its own data. What the loop before ended with is added on top.
 func add_loop(loop_name: StringName, scene: PackedScene, data: Dictionary = {}) -> void:
@@ -48,8 +60,8 @@ func start(loop_name: StringName, data: Dictionary = {}) -> void:
 		return
 	var starts_with: Dictionary = _data[loop_name].merged(data, true)
 	if _active and _active_name == loop_name:
-		_set_focus(_active, true)
 		_active.start(starts_with)
+		_pass_focus()
 		return
 	var root: Node = _scenes[loop_name].instantiate()
 	if root is not Loop:
@@ -59,10 +71,11 @@ func start(loop_name: StringName, data: Dictionary = {}) -> void:
 	_drop_active()
 	_active = root as Loop
 	_active_name = loop_name
+	_active.parent_loop = parent_loop
 	_active.ended.connect(_on_active_ended)
 	add_child(_active)
-	_set_focus(_active, true)
 	_active.start(starts_with)
+	_pass_focus()
 	loop_changed.emit(_active)
 
 
@@ -75,22 +88,23 @@ func _drop_active() -> void:
 	if not _active:
 		return
 	_active.ended.disconnect(_on_active_ended)
-	_set_focus(_active, false)
+	_active.has_focus = false
 	remove_child(_active)
 	_active.queue_free()
 	_active = null
 
 
-func _set_focus(loop: Loop, has_focus: bool) -> void:
-	if loop.controller:
-		loop.controller.enabled = has_focus
+## A loop that ended gets no focus, whoever gives it to this.
+func _pass_focus() -> void:
+	if _active:
+		_active.has_focus = has_focus and _active.is_running
 
 
 func _on_active_ended(outcome: StringName, data: Dictionary) -> void:
 	var next: Dictionary = _transitions.get(_active_name, {})
 	if not next.has(outcome):
-		_set_focus(_active, false)
-		finished.emit()
+		_pass_focus()
+		finished.emit(outcome, data)
 		return
 	var following: StringName = next[outcome]
 	start(following, data)
