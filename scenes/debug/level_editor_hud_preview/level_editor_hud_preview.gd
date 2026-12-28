@@ -1,9 +1,12 @@
 extends Control
-## The level editor's HUD over a sky, filled with what a level would give it, to look at
-## and to press. It keeps the layers the HUD shows, so they are added, named, picked,
-## moved and removed as the HUD asks; nothing else listens to it. The game stretches
-## its picture to the window, which blurs fine lines: while it is shown, this scene draws
-## the window at the screen's own scale, a whole number, as the editor will. Debug only.
+## The level editor's HUD over a sky, under the tabs of a few made-up levels, filled with
+## what a level would give it, to look at and to press. It keeps the layers the HUD shows,
+## so they are added, named, picked, moved and removed as the HUD asks, and they are the
+## same under every tab. It opens and closes the levels as the tabs ask, and saves none
+## before closing it; a level that is named or saved shows so on its tab; nothing else
+## listens to it. The game stretches its picture to the window, which blurs fine lines:
+## while it is shown, this scene draws the window at the screen's own scale, a whole
+## number, as the editor will. Debug only.
 
 const ICONS: String = "res://scenes/core/level_editor_hud/icons/"
 const OPTIONS: String = "res://scenes/core/level_editor_hud/tool_options/"
@@ -26,6 +29,10 @@ const SKIES: Array[Array] = [
 ]
 ## The actions of the Tiles tool's keys, by key.
 const TILE_KEYS: Dictionary[Key, StringName] = {KEY_SHIFT: &"erase", KEY_R: &"turn"}
+## The names of the levels open at the start, and which of them has changes not saved.
+const LEVELS: PackedStringArray = ["First tiles", "Tower stair", "Over the bridge"]
+const NOT_SAVED_LEVEL: int = 1
+const BIOMES: PackedStringArray = ["Meadow", "Desert", "Night"]
 const TILES: CourseTileLibrary = preload("res://resources/core/tile_libraries/course_tiles.tres")
 
 ## The layers shown, from the top: their heights, their names, which are hidden and
@@ -46,7 +53,8 @@ var _tiles_status: LevelEditorTilesPanelStatus = LevelEditorTilesPanelStatus.new
 ## The tiles panel, the options of the Tiles tool.
 var _tiles: LevelEditorTilesPanel
 
-@onready var _hud: LevelEditorHud = %Hud
+@onready var _tabs: LevelEditorTabs = %Tabs
+@onready var _hud: LevelEditorHud = _tabs.get_hud()
 
 
 func _enter_tree() -> void:
@@ -84,7 +92,9 @@ func _ready() -> void:
 		gradient.colors = PackedColorArray(sky)
 		skies.append(gradient)
 	_hud.biome_skies = skies
-	_hud.get_level_name().level_name = "First tiles"
+	_hud.biomes = BIOMES
+	_hud.can_undo = true
+	_open_levels()
 	_connect_layers()
 	_show_layers()
 	var icons: Array[Texture2D] = []
@@ -120,6 +130,26 @@ func _add_options(tools: LevelEditorTools) -> void:
 			ramp.step_hint = RAMP_HINT
 		if move != null:
 			move.outside_count = 3
+
+
+## Opens the levels of the scene, shows the first, and does what the tabs ask.
+func _open_levels() -> void:
+	var first: LevelEditorTabData
+	for index: int in LEVELS.size():
+		var tab := LevelEditorTabData.new()
+		tab.level.name = LEVELS[index]
+		tab.file_name = LEVELS[index].to_snake_case() + ".json"
+		tab.is_saved = index != NOT_SAVED_LEVEL
+		_tabs.open(tab)
+		if index == 0:
+			first = tab
+	# One already open is shown again.
+	_tabs.open(first)
+	_tabs.new_requested.connect(_on_tabs_new_requested)
+	_tabs.close_requested.connect(_tabs.close.unbind(1))
+	_tabs.shown_changed.connect(_on_tabs_shown_changed)
+	_hud.get_level_name().name_typed.connect(_on_level_name_typed)
+	_hud.save_requested.connect(_on_save_requested)
 
 
 func _shortcut(key: String, words: String, action: StringName) -> UiShortcut:
@@ -204,3 +234,28 @@ func _on_layer_name_typed(index: int, text: String) -> void:
 
 func _on_layer_shown_changed(index: int, is_shown: bool) -> void:
 	_shut[index] = not is_shown
+
+
+## A new level has no name yet: its name is ready to type.
+func _on_tabs_new_requested() -> void:
+	var tab := LevelEditorTabData.new()
+	tab.is_saved = false
+	_tabs.open(tab)
+	_hud.get_level_name().start_renaming()
+
+
+## The editor is never left with no level: a new one takes the place of the last.
+func _on_tabs_shown_changed() -> void:
+	if _tabs.get_shown() == null:
+		_on_tabs_new_requested()
+
+
+func _on_level_name_typed(text: String) -> void:
+	_tabs.get_shown().level.name = text
+	_tabs.get_shown().is_saved = false
+	_tabs.show_changes()
+
+
+func _on_save_requested() -> void:
+	_tabs.get_shown().is_saved = true
+	_tabs.show_changes()
