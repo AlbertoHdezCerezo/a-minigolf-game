@@ -41,6 +41,9 @@ func _init() -> void:
 	transparent_bg = true
 	msaa_3d = Viewport.MSAA_4X
 	render_target_update_mode = SubViewport.UPDATE_DISABLED
+	# A picture is one frame: what is in it is where it is put at once, not glided to from
+	# where it was for the tile before.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	_camera.near = 0.05
 	_camera.far = _VIEW_DEPTH
@@ -101,6 +104,8 @@ func _stage() -> void:
 	box.position.y -= grid.height_step
 	box.size.y += grid.height_step
 	_frame(box)
+	for water: Water in _course.waters:
+		water.draw_once()
 
 
 ## Points the camera at [param box] from the editor's angle: a tile of one cell takes the
@@ -123,5 +128,3 @@ func _frame(box: AABB) -> void:
 	_camera.transform = Transform3D(
 		basis, basis.x * shown.get_center().x + basis.y * up + basis.z * (back + _VIEW_DEPTH * 0.5)
 	)
-	# A picture is one frame: the camera must not glide here from the tile before.
-	_camera.reset_physics_interpolation()

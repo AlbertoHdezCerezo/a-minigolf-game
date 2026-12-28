@@ -84,3 +84,28 @@ func test_no_tile_shows_nothing() -> void:
 	_preview.tile = null
 
 	assert_object(_preview.get_course()).is_null()
+
+
+func test_a_water_tile_is_shown_with_its_mirror_drawn_once() -> void:
+	_preview.tile = LIBRARY.find(&"water")
+
+	var water: Water = _preview.get_course().waters[0]
+	var mirror: SubViewport = water.get_node("%Mirror")
+	var mirror_camera: Camera3D = water.get_node("%MirrorCamera")
+	assert_int(mirror.render_target_update_mode).is_equal(SubViewport.UPDATE_ONCE)
+	assert_bool(water.is_processing()).is_false()
+	assert_float(mirror_camera.size).is_equal_approx(_preview.get_camera_3d().size, 0.0001)
+
+
+func test_the_mirror_of_a_water_tile_sees_as_the_camera_does_after_another_tile() -> void:
+	_preview.tile = LIBRARY.find(&"ramp_long")
+	await get_tree().physics_frame
+	await get_tree().process_frame
+
+	_preview.tile = LIBRARY.find(&"water")
+
+	var water: Water = _preview.get_course().waters[0]
+	var mirror_camera: Camera3D = water.get_node("%MirrorCamera")
+	assert_vector(mirror_camera.global_position).is_equal_approx(
+		_preview.get_camera_3d().global_position, Vector3.ONE * 0.0001
+	)
