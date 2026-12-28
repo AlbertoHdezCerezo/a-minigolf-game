@@ -1,18 +1,22 @@
 extends GdUnitTestSuite
 ## The preview of the level editor's HUD: it fills the HUD with a level's worth of
-## things to look at. ARC-21.
+## things to look at, under the tabs of a few levels it opens and closes as asked. ARC-21.
 
 const PREVIEW: PackedScene = preload(
 	"res://scenes/debug/level_editor_hud_preview/level_editor_hud_preview.tscn"
 )
 
+var _tabs: LevelEditorTabs
+var _strip: UiTabStrip
 var _hud: LevelEditorHud
 
 
 func before_test() -> void:
 	var preview: Control = auto_free(PREVIEW.instantiate())
 	add_child(preview)
-	_hud = preview.get_node("%Hud")
+	_tabs = preview.get_node("%Tabs")
+	_strip = _tabs.get_node("%Strip")
+	_hud = _tabs.get_hud()
 	await get_tree().process_frame
 
 
@@ -49,3 +53,42 @@ func test_only_the_options_of_the_picked_tool_show() -> void:
 	for index: int in options.get_child_count():
 		assert_bool((options.get_child(index) as Control).visible).is_equal(index == 3)
 	assert_object(options.get_child(3)).is_instanceof(LevelEditorMoveOptions)
+
+
+func test_it_opens_three_levels_one_of_them_not_saved_and_shows_the_first() -> void:
+	assert_int(_strip.get_tab_count()).is_equal(3)
+	assert_bool(_strip.get_tab(0).is_picked).is_true()
+	assert_bool(_strip.get_tab(1).has_dot).is_true()
+
+
+func test_a_new_level_asked_for_is_opened_with_its_name_ready_to_type() -> void:
+	_tabs.new_requested.emit()
+
+	assert_int(_strip.get_tab_count()).is_equal(4)
+	assert_bool(_strip.get_tab(3).is_picked).is_true()
+	assert_bool(_hud.get_level_name().is_renaming()).is_true()
+
+
+func test_a_level_asked_to_close_is_closed() -> void:
+	_tabs.close_requested.emit(_tabs.get_shown(), false)
+
+	assert_int(_strip.get_tab_count()).is_equal(2)
+	assert_str(_strip.get_tab(0).title).is_equal("Tower stair")
+
+
+func test_closing_the_last_level_opens_a_new_one() -> void:
+	for count: int in 3:
+		_tabs.close_requested.emit(_tabs.get_shown(), false)
+
+	assert_int(_strip.get_tab_count()).is_equal(1)
+	assert_str(_strip.get_tab(0).title).is_equal(LevelEditorTabs.UNTITLED)
+
+
+func test_a_name_typed_shows_on_the_tab_as_not_saved_until_it_is_saved() -> void:
+	_hud.get_level_name().name_typed.emit("Second tiles")
+
+	assert_str(_strip.get_tab(0).title).is_equal("Second tiles")
+	assert_bool(_strip.get_tab(0).has_dot).is_true()
+	_hud.save_requested.emit()
+
+	assert_bool(_strip.get_tab(0).has_dot).is_false()
