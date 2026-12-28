@@ -210,6 +210,8 @@ func _show() -> void:
 	# the way while the biomes or the palettes are open. The rest of the HUD stays.
 	var is_browsing: bool = _biomes_status.is_open or _palettes_status.is_open
 	get_tools().get_options().visible = not (is_browsing and _has_tool_card())
+	# The palettes are reached from the biomes, so they keep its button on too.
+	_biome.is_on = is_browsing
 
 
 ## Gives every browser panel the theme for the colour of a card, when a card has colours
