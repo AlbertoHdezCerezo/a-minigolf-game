@@ -72,6 +72,10 @@ The player can leave a level at any time and go back to the page they came from.
 
 When a level ends and another follows, the game moves from one hole to the next with a short, smooth animation, never a cut. It asks nothing of the player, and the next hole can be played as soon as it is in place. A level played again after failing puts the ball back on the tee, as a reset does. On a device set to reduce motion the change is a short fade. The animation is picked from a design exploration.
 
+#### FLOW-08 · Into a level from its picture · *New*
+
+Wherever a screen shows the picture of a level (FRONT-07), the level opens from it: the picture leaves its place, grows to fill the screen and becomes the level, with no jump between the two. Leaving the level goes back into the same picture. It is one transition, the same for every screen that shows such a picture. On a device set to reduce motion it is a short fade. How it moves is picked from a design exploration.
+
 ### 2.2 · Rules and constraints
 
 #### RULE-01 · Game rules · *New*
@@ -195,6 +199,10 @@ When a level of a course ends, a short result shows: completed or failed, the sh
 #### FRONT-06 · Built from the UI library · *New*
 
 Every front screen is built from the UI components and drawn with the UI theme (GDD 2 UI theme and components). The mock adds no look of its own.
+
+#### FRONT-07 · Pictures of levels · *New*
+
+Every level has a picture: the hole as the player first sees it, in the level's biome and light. Screens that offer a level show it, whole or in part.
 
 ### 2.7 · Progress
 
@@ -346,6 +354,18 @@ In code `Level` and `LevelData` are the hole today, and `Course` is its baked mo
 
 `LevelGameLoop`, its HUD and its state play a level and keep their names. The level editor edits holes; it is renamed when an editor for levels is built.
 
+#### ARC-34 · Transitions between loops · *New*
+
+A `GameLoop` can be given a transition for one way from a loop to another. It lets the old loop leave, swaps the loops, lets the new one arrive, and only then gives it the focus. One hole is in the tree at a time, because the sun, the wind and the biome's colours are global to the shaders.
+
+```gdscript
+class_name LoopTransition extends Node
+func leave(loop: Loop) -> void      # awaited
+func arrive(loop: Loop) -> void     # awaited
+```
+
+The change between two levels (FLOW-07) and the way in from a picture (FLOW-08) are each one transition. A page that opens a level ends with the level and the picture that was pressed; the transition does the rest.
+
 ## A · Glossary
 
 Added to GDD 2's glossary, or changed in it.
@@ -368,4 +388,6 @@ Added to GDD 2's glossary, or changed in it.
 | **Journey** | The game's own course, played from its first level to its end (MODE-02). |
 | **Landing page** | The first screen: the title and the game modes (FRONT-01). |
 | **Mode page** | The page of one game mode (FRONT-02). |
+| **Level picture** | The hole of a level as the player first sees it, shown where the level is offered (FRONT-07). |
+| **Transition** | The short animation from one loop to the next (ARC-34). |
 | **Record** | What the game keeps about a level: played, latest and best result (SAVE-02). |
