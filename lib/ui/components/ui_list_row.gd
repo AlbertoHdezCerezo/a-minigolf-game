@@ -14,7 +14,7 @@ signal moved(by: int)
 ## The drag is over. Not kept, it was called off and the row goes back where it was.
 signal drag_ended(is_kept: bool)
 
-## Its name.
+## Its name, shown as it is given: a key is not translated.
 @export var title: String = "":
 	set(value):
 		title = value

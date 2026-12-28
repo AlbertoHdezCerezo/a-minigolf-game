@@ -88,7 +88,7 @@ func test_closing_the_last_level_opens_a_new_one() -> void:
 		_tabs.close_requested.emit(_tabs.get_shown(), false)
 
 	assert_int(_strip.get_tab_count()).is_equal(1)
-	assert_str(_strip.get_tab(0).title).is_equal(LevelEditorTabs.UNTITLED)
+	assert_str(_strip.get_tab(0).title).is_equal("Untitled level")
 
 
 func test_a_name_typed_shows_on_the_tab_as_not_saved_until_it_is_saved() -> void:

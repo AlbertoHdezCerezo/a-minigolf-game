@@ -11,9 +11,9 @@ script = ExtResource("script")
 unique_name_in_owner = true
 layout_mode = 2
 has_details = false
-search_hint = "Search tiles"
-empty_note = "No tiles match"
-nothing_starred_hint = "Star a tile to keep it here"
+search_hint = "editor.tiles.search"
+empty_note = "editor.tiles.empty"
+nothing_starred_hint = "editor.tiles.none_starred"
 
 [node name="Previews" type="Node" parent="."]
 unique_name_in_owner = true

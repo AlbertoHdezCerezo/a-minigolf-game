@@ -29,7 +29,7 @@ func test_a_palette_with_no_name_is_called_so() -> void:
 
 	item.show_palette(_palette(""), true, false, false)
 
-	assert_str(item.title).is_equal(LevelEditorPaletteBrowserItem.NO_NAME)
+	assert_str(item.title).is_equal("No name")
 
 
 func test_it_is_noted_by_the_state_it_is_in() -> void:
@@ -51,7 +51,7 @@ func test_its_state_says_how_many_colours_are_changed() -> void:
 	var item := LevelEditorPaletteBrowserItem.new(&"dusk")
 
 	item.show_palette(_palette("Dusk"), true, false, true)
-	assert_str(item.state).is_equal("In use")
+	assert_str(item.state).is_equal(LevelEditorPaletteBrowserItem.NOTE_IN_USE)
 	assert_bool(item.is_state_positive).is_true()
 
 	item.show_palette(_palette("Dusk"), true, true, true, 2)

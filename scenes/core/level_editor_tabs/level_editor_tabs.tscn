@@ -41,13 +41,13 @@ layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
 grow_horizontal = 2
-new_hint = "New level"
-close_hint = "Close the level"
+new_hint = "editor.tabs.new"
+close_hint = "editor.tabs.close"
 
 [node name="Question" parent="Bar" instance=ExtResource("window")]
 unique_name_in_owner = true
 layout_mode = 1
-title = "Save the changes?"
+title = "editor.tabs.question"
 card_material = ExtResource("glass")
 
 [node name="Asked" type="VBoxContainer" parent="Bar/Question/Card/Content/Body"]
@@ -67,19 +67,19 @@ theme_override_constants/separation = 8
 [node name="Cancel" parent="Bar/Question/Card/Content/Body/Asked/Answers" instance=ExtResource("button")]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Cancel"
+text = "editor.tabs.cancel"
 
 [node name="Discard" parent="Bar/Question/Card/Content/Body/Asked/Answers" instance=ExtResource("button")]
 unique_name_in_owner = true
 layout_mode = 2
 kind = 3
-text = "Discard"
+text = "editor.tabs.discard"
 
 [node name="Save" parent="Bar/Question/Card/Content/Body/Asked/Answers" instance=ExtResource("button")]
 unique_name_in_owner = true
 layout_mode = 2
 kind = 1
-text = "Save"
+text = "editor.tabs.save"
 
 [node name="Tooltip" parent="Bar" instance=ExtResource("tooltip")]
 unique_name_in_owner = true

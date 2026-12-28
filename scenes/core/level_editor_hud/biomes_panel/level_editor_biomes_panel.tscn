@@ -11,11 +11,11 @@ script = ExtResource("script")
 [node name="Browser" parent="." instance=ExtResource("browser")]
 unique_name_in_owner = true
 layout_mode = 2
-search_hint = "Search biomes"
-empty_note = "No biome matches"
-nothing_picked_title = "No biome picked"
-nothing_picked_note = "Pick one, or make one from the biome of the level."
-nothing_picked_action = "New biome"
+search_hint = "editor.biomes.search"
+empty_note = "editor.biomes.empty"
+nothing_picked_title = "editor.biomes.nothing_picked"
+nothing_picked_note = "editor.biomes.nothing_picked_note"
+nothing_picked_action = "editor.biomes.new"
 has_starred = false
 has_names = true
 can_rename_picked = true

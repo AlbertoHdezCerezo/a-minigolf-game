@@ -68,3 +68,535 @@ msgstr "Remove"
 # The window over the screen.
 msgid "ui.window.close"
 msgstr "Close"
+
+# The top of the editor: the biome of the level, and what is done with the level.
+msgid "editor.hud.biomes"
+msgstr "Biomes"
+
+msgid "editor.hud.undo"
+msgstr "Undo"
+
+msgid "editor.hud.redo"
+msgstr "Redo"
+
+msgid "editor.hud.save"
+msgstr "Save"
+
+msgid "editor.hud.play"
+msgstr "Play the level"
+
+msgid "editor.hud.biome"
+msgstr "Biome"
+
+msgid "editor.hud.saved"
+msgstr "Saved"
+
+msgid "editor.hud.not_saved"
+msgstr "Not saved"
+
+# The level's name, and the button for the other levels.
+msgid "editor.level_name.placeholder"
+msgstr "Name of the level"
+
+msgid "editor.level_name.rename"
+msgstr "Rename the level"
+
+msgid "editor.level_name.open_another"
+msgstr "Open another level"
+
+msgid "editor.level_name.levels"
+msgstr "Levels"
+
+# The buttons beside a name while it is typed.
+msgid "editor.rename.keep"
+msgstr "Keep the name"
+
+msgid "editor.rename.keep_old"
+msgstr "Keep the old name"
+
+# The levels open in tabs, and the question asked before one with changes is closed.
+msgid "editor.tabs.new"
+msgstr "New level"
+
+msgid "editor.tabs.close"
+msgstr "Close the level"
+
+msgid "editor.tabs.question"
+msgstr "Save the changes?"
+
+msgid "editor.tabs.cancel"
+msgstr "Cancel"
+
+msgid "editor.tabs.discard"
+msgstr "Discard"
+
+msgid "editor.tabs.save"
+msgstr "Save"
+
+msgid "editor.tabs.untitled"
+msgstr "Untitled level"
+
+msgid "editor.tabs.changes"
+msgstr "{name} has changes that are not saved."
+
+# How the level is looked at.
+msgid "editor.view.grid"
+msgstr "Grid"
+
+msgid "editor.view.phone_frame"
+msgstr "Phone frame"
+
+# The layers of the level.
+msgid "editor.layers.add_above"
+msgstr "Add a layer above"
+
+msgid "editor.layers.add_below"
+msgstr "Add a layer below"
+
+msgid "editor.layers.rename"
+msgstr "Name the layer"
+
+msgid "editor.layers.show_or_hide"
+msgstr "Show or hide the layer"
+
+msgid "editor.layers.remove"
+msgstr "Remove the layer"
+
+# The tools, and the options of each.
+msgid "editor.tools.title"
+msgstr "Tools"
+
+msgid "editor.move.centre_hint"
+msgstr "Put the level in the middle of the frame"
+
+msgid "editor.move.centre"
+msgstr "Centre"
+
+msgid "editor.move.outside"
+msgid_plural "editor.move.outside"
+msgstr[0] "{count} tile outside"
+msgstr[1] "{count} tiles outside"
+
+msgid "editor.ramp.start_over_hint"
+msgstr "Start the ramp over"
+
+msgid "editor.ramp.start_over"
+msgstr "Start over"
+
+msgid "editor.area.draw"
+msgstr "Draw"
+
+msgid "editor.area.erase"
+msgstr "Erase"
+
+msgid "editor.area.draw_hint"
+msgstr "Draw an area of floor"
+
+msgid "editor.area.erase_hint"
+msgstr "Erase an area (or hold Shift)"
+
+msgid "editor.area.walls_hint"
+msgstr "Put walls round an area drawn"
+
+msgid "editor.area.walls"
+msgstr "Walls"
+
+msgid "editor.ground.none"
+msgstr "No ground"
+
+msgid "editor.ground.solid"
+msgstr "Solid"
+
+msgid "editor.ground.none_hint"
+msgstr "Leave the ground out, as under a bridge"
+
+msgid "editor.ground.solid_hint"
+msgstr "Put the ground back (or hold Shift)"
+
+msgid "editor.ground.depth"
+msgstr "Depth"
+
+# The tiles to place, and the categories they are kept by.
+msgid "editor.tiles.search"
+msgstr "Search tiles"
+
+msgid "editor.tiles.empty"
+msgstr "No tiles match"
+
+msgid "editor.tiles.none_starred"
+msgstr "Star a tile to keep it here"
+
+msgid "editor.tiles.flat"
+msgstr "Floors"
+
+msgid "editor.tiles.turn"
+msgstr "Turns"
+
+msgid "editor.tiles.ramp"
+msgstr "Ramps"
+
+msgid "editor.tiles.obstacle"
+msgstr "Obstacles"
+
+# The biome or the palette picked: what is done with it, and its state.
+msgid "editor.details.put_back"
+msgstr "Put back as saved"
+
+msgid "editor.details.save"
+msgstr "Save changes"
+
+msgid "editor.details.discard"
+msgstr "Discard changes"
+
+msgid "editor.details.delete_question"
+msgstr "Delete it for good?"
+
+msgid "editor.details.delete"
+msgstr "Delete"
+
+msgid "editor.details.keep"
+msgstr "Keep it"
+
+msgid "editor.details.not_saved"
+msgstr "Not saved"
+
+msgid "editor.details.in_use"
+msgstr "In use"
+
+msgid "editor.details.no_name"
+msgstr "No name"
+
+msgid "editor.details.copy_name"
+msgstr "{name} copy"
+
+msgid "editor.details.not_kept"
+msgstr "It could not be saved: {reason}."
+
+msgid "editor.details.not_deleted"
+msgstr "It could not be deleted: {reason}."
+
+# The palettes: named colours to give to a biome.
+msgid "editor.palettes.apply"
+msgstr "Apply to biome"
+
+msgid "editor.palettes.new"
+msgstr "New palette"
+
+msgid "editor.palettes.search"
+msgstr "Search palettes"
+
+msgid "editor.palettes.empty"
+msgstr "No palette matches"
+
+msgid "editor.palettes.nothing_picked"
+msgstr "No palette picked"
+
+msgid "editor.palettes.nothing_picked_note"
+msgstr "Pick one, or make one from the biome's colours."
+
+msgid "editor.palettes.changed"
+msgid_plural "editor.palettes.changed"
+msgstr[0] "Not saved · {count} colour changed"
+msgstr[1] "Not saved · {count} colours changed"
+
+# The biomes: the colours, the sky and the light of a level.
+msgid "editor.biomes.palettes"
+msgstr "Palettes"
+
+msgid "editor.biomes.palettes_hint"
+msgstr "Take the colours of a palette"
+
+msgid "editor.biomes.design"
+msgstr "Design"
+
+msgid "editor.biomes.design_hint"
+msgstr "Start from a sky design"
+
+msgid "editor.biomes.has_disc_hint"
+msgstr "Show a disc in the sky"
+
+msgid "editor.biomes.has_disc"
+msgstr "A disc in the sky"
+
+msgid "editor.biomes.has_disc_note"
+msgstr "A sun or a moon over the blend. Its colour is in Colours."
+
+msgid "editor.biomes.depth"
+msgstr "Walls get darker"
+
+msgid "editor.biomes.fog"
+msgstr "Fog under the hole"
+
+msgid "editor.biomes.use"
+msgstr "Use in this level"
+
+msgid "editor.biomes.new"
+msgstr "New biome"
+
+msgid "editor.biomes.search"
+msgstr "Search biomes"
+
+msgid "editor.biomes.empty"
+msgstr "No biome matches"
+
+msgid "editor.biomes.nothing_picked"
+msgstr "No biome picked"
+
+msgid "editor.biomes.nothing_picked_note"
+msgstr "Pick one, or make one from the biome of the level."
+
+msgid "editor.biomes.in_use_here"
+msgstr "Used in this level"
+
+msgid "editor.biomes.custom_design"
+msgstr "Custom"
+
+msgid "editor.biomes.changed"
+msgid_plural "editor.biomes.changed"
+msgstr[0] "Not saved · {count} change"
+msgstr[1] "Not saved · {count} changes"
+
+msgid "editor.biomes.colours_note"
+msgid_plural "editor.biomes.colours_note"
+msgstr[0] "{count} colour · press one to change it"
+msgstr[1] "{count} colours · press one to change it"
+
+# The parts of a biome.
+msgid "editor.biomes.section.colours"
+msgstr "Colours"
+
+msgid "editor.biomes.section.sky"
+msgstr "Sky"
+
+msgid "editor.biomes.section.disc"
+msgstr "Disc"
+
+msgid "editor.biomes.section.light"
+msgstr "Light"
+
+# The kinds of shape a sky has.
+msgid "editor.biomes.sky_kind.bands"
+msgstr "Bands"
+
+msgid "editor.biomes.sky_kind.arcs"
+msgstr "Arcs"
+
+msgid "editor.biomes.sky_kind.rays"
+msgstr "Rays"
+
+# The numbers of a biome, each beside its slider.
+msgid "editor.biomes.sky.center_height"
+msgstr "Centre height"
+
+msgid "editor.biomes.sky.tilt_degrees"
+msgstr "Tilt"
+
+msgid "editor.biomes.sky.top_reach"
+msgstr "Top reach"
+
+msgid "editor.biomes.sky.bottom_reach"
+msgstr "Bottom reach"
+
+msgid "editor.biomes.sky.repeats"
+msgstr "Repeats"
+
+msgid "editor.biomes.sky.steps"
+msgstr "Steps"
+
+msgid "editor.biomes.sky.curve"
+msgstr "Curve"
+
+msgid "editor.biomes.sky.spread"
+msgstr "Spread"
+
+msgid "editor.biomes.disc.x"
+msgstr "Across"
+
+msgid "editor.biomes.disc.y"
+msgstr "Up"
+
+msgid "editor.biomes.disc.radius"
+msgstr "Size"
+
+msgid "editor.biomes.disc.softness"
+msgstr "Softness"
+
+msgid "editor.biomes.depth.strength"
+msgstr "Strength"
+
+msgid "editor.biomes.depth.top_height"
+msgstr "From height"
+
+msgid "editor.biomes.depth.distance"
+msgstr "With distance"
+
+msgid "editor.biomes.fog.strength"
+msgstr "Strength"
+
+msgid "editor.biomes.fog.top"
+msgstr "Top"
+
+msgid "editor.biomes.fog.bottom"
+msgstr "Bottom"
+
+# The colours of a biome or a palette.
+msgid "editor.colour.ground_top"
+msgstr "Ground Top"
+
+msgid "editor.colour.ground_lit"
+msgstr "Ground Lit"
+
+msgid "editor.colour.ground_shade"
+msgstr "Ground Shade"
+
+msgid "editor.colour.floor_top"
+msgstr "Floor Top"
+
+msgid "editor.colour.floor_lit"
+msgstr "Floor Lit"
+
+msgid "editor.colour.floor_shade"
+msgstr "Floor Shade"
+
+msgid "editor.colour.wall_top"
+msgstr "Wall Top"
+
+msgid "editor.colour.wall_lit"
+msgstr "Wall Lit"
+
+msgid "editor.colour.wall_shade"
+msgstr "Wall Shade"
+
+msgid "editor.colour.tee"
+msgstr "Tee"
+
+msgid "editor.colour.cup"
+msgstr "Cup"
+
+msgid "editor.colour.flag"
+msgstr "Flag"
+
+msgid "editor.colour.trail"
+msgstr "Trail"
+
+msgid "editor.colour.sky_top"
+msgstr "Sky Top"
+
+msgid "editor.colour.sky_center"
+msgstr "Sky Center"
+
+msgid "editor.colour.sky_bottom"
+msgstr "Sky Bottom"
+
+msgid "editor.colour.sky_disc"
+msgstr "Sky Disc"
+
+msgid "editor.colour.ambient_shadow_tint"
+msgstr "Ambient Shadow Tint"
+
+msgid "editor.colour.depth"
+msgstr "Depth"
+
+# The tiles: what each is called, and one line on what it does.
+msgid "tile.floor.name"
+msgstr "Floor"
+
+msgid "tile.floor.description"
+msgstr "One square of floor. Each edge can carry a wall."
+
+msgid "tile.tee.name"
+msgstr "Tee"
+
+msgid "tile.tee.description"
+msgstr "Where the ball starts. One per hole."
+
+msgid "tile.cup.name"
+msgstr "Cup"
+
+msgid "tile.cup.description"
+msgstr "The cup the ball must drop into. One per hole."
+
+msgid "tile.ramp_1.name"
+msgstr "Ramp, 1 step"
+
+msgid "tile.ramp_1.description"
+msgstr "Climbs one step over one tile."
+
+msgid "tile.ramp_2.name"
+msgstr "Ramp, 2 steps"
+
+msgid "tile.ramp_2.description"
+msgstr "Climbs two steps over one tile."
+
+msgid "tile.ramp_long.name"
+msgstr "Ramp, long"
+
+msgid "tile.ramp_long.description"
+msgstr "Climbs one step over two tiles."
+
+msgid "tile.bank_corner.name"
+msgstr "Bank corner"
+
+msgid "tile.bank_corner.description"
+msgstr "A square turn with a 45° wall across the outer corner: one bounce sends the ball round."
+
+msgid "tile.gate.name"
+msgstr "Gate"
+
+msgid "tile.gate.description"
+msgstr "Two posts across the fairway with a narrow opening."
+
+msgid "tile.funnel.name"
+msgstr "Funnel"
+
+msgid "tile.funnel.description"
+msgstr "Narrows the fairway to a narrow opening at its east end."
+
+msgid "tile.narrow_hall.name"
+msgstr "Narrow hall"
+
+msgid "tile.narrow_hall.description"
+msgstr "A narrow fairway the length of the tile."
+
+msgid "tile.bumper_post.name"
+msgstr "Bumper post"
+
+msgid "tile.bumper_post.description"
+msgstr "A round post in the middle of the tile."
+
+# The sky designs a biome can start from.
+msgid "sky.band_of_light"
+msgstr "Band of light"
+
+msgid "sky.bowl"
+msgstr "Bowl"
+
+msgid "sky.columns"
+msgstr "Columns of light"
+
+msgid "sky.dome"
+msgstr "Dome"
+
+msgid "sky.glow"
+msgstr "Glow"
+
+msgid "sky.low_centre"
+msgstr "Low centre"
+
+msgid "sky.plain"
+msgstr "Plain"
+
+msgid "sky.rays_from_above"
+msgstr "Rays from above"
+
+msgid "sky.rays_from_below"
+msgstr "Rays from below"
+
+msgid "sky.soft_horizon"
+msgstr "Soft horizon"
+
+msgid "sky.sun"
+msgstr "Sun"
+
+msgid "sky.turned"
+msgstr "Turned"

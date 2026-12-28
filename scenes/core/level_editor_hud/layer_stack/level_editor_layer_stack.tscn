@@ -18,7 +18,7 @@ mouse_filter = 2
 [node name="AddAbove" parent="AddAbovePlace" instance=ExtResource("icon_button")]
 unique_name_in_owner = true
 layout_mode = 2
-hint = "Add a layer above"
+hint = "editor.layers.add_above"
 icon = ExtResource("plus")
 size_step = 0
 
@@ -37,6 +37,6 @@ mouse_filter = 2
 [node name="AddBelow" parent="AddBelowPlace" instance=ExtResource("icon_button")]
 unique_name_in_owner = true
 layout_mode = 2
-hint = "Add a layer below"
+hint = "editor.layers.add_below"
 icon = ExtResource("plus")
 size_step = 0

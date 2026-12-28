@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "name": "Rays from above",
+  "name": "sky.rays_from_above",
   "shape": {
     "kind": "rays",
     "spread": 0.8,

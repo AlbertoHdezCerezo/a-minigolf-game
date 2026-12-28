@@ -28,7 +28,7 @@ theme_override_constants/separation = 12
 layout_mode = 2
 size_flags_horizontal = 4
 theme_type_variation = &"Caption"
-text = "Tools"
+text = "editor.tools.title"
 horizontal_alignment = 1
 
 [node name="Choice" parent="ToolColumn" instance=ExtResource("choice")]

@@ -23,11 +23,11 @@ signal palettes_requested
 const DETAILS: PackedScene = preload(
 	"res://scenes/core/level_editor_hud/biomes_panel/level_editor_biome_details.tscn"
 )
-## What a new biome is called, and a copy of one called [code]%s[/code].
-const NEW_NAME: String = "New biome"
-const COPY_NAME: String = "%s copy"
-const NOT_SAVED: String = "It could not be saved: %s."
-const NOT_DELETED: String = "It could not be deleted: %s."
+## What a new biome is called, and a copy of one.
+const NEW_NAME: StringName = &"editor.biomes.new"
+const COPY_NAME: StringName = &"editor.details.copy_name"
+const NOT_SAVED: StringName = &"editor.details.not_kept"
+const NOT_DELETED: StringName = &"editor.details.not_deleted"
 
 ## The id of the biome the level has: the one in use, and the one a new biome starts as.
 @export var used_id: StringName = &"":
@@ -342,7 +342,7 @@ func _reshape(shape: SkyShapeConfig) -> void:
 
 func _on_new_requested() -> void:
 	var level: BiomeConfig = get_level_biome()
-	_start(NEW_NAME, level if level != null else BiomeConfig.new())
+	_start(tr(NEW_NAME), level if level != null else BiomeConfig.new())
 
 
 func _on_use_requested() -> void:
@@ -393,11 +393,16 @@ func _on_sky_design_picked(id: StringName) -> void:
 	_reshape(design)
 
 
+## Returns the words of [param failure], one of the NOT texts, with why it happened.
+func _why(failure: StringName, error: Error) -> String:
+	return tr(failure).format({reason = error_string(error)})
+
+
 func _on_save_requested() -> void:
 	var id: StringName = status.picked_id
 	var error: Error = library.save(id, status.drafts[id])
 	_problem_id = id
-	_problem = "" if error == OK else NOT_SAVED % error_string(error)
+	_problem = "" if error == OK else _why(NOT_SAVED, error)
 	if error == OK:
 		_kept[id] = status.drafts[id]
 		status.drop_draft(id)
@@ -419,7 +424,7 @@ func _on_delete_requested() -> void:
 	# One never saved is only its changes.
 	var error: Error = library.delete(id) if library.is_saved(id) else OK
 	_problem_id = id
-	_problem = "" if error == OK else NOT_DELETED % error_string(error)
+	_problem = "" if error == OK else _why(NOT_DELETED, error)
 	if error != OK:
 		_show_biomes()
 		return
@@ -432,7 +437,8 @@ func _on_delete_requested() -> void:
 func _on_item_copy_requested(id: StringName) -> void:
 	var shown: BiomeConfig = _shown(id)
 	var title: String = shown.resource_name.strip_edges()
-	_start(COPY_NAME % title if not title.is_empty() else NEW_NAME, shown)
+	var copy_title: String = tr(COPY_NAME).format({name = title})
+	_start(copy_title if not title.is_empty() else tr(NEW_NAME), shown)
 
 
 ## A delete from the list picks the biome, so the question is asked beside it.

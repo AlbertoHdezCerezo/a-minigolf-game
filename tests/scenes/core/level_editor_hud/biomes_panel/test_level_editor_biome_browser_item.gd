@@ -26,7 +26,7 @@ func test_a_biome_with_no_name_is_called_so() -> void:
 
 	_item.show_biome(_biome, false, false, false)
 
-	assert_str(_item.title).is_equal(LevelEditorBiomeBrowserItem.NO_NAME)
+	assert_str(_item.title).is_equal("No name")
 
 
 func test_the_biome_of_the_level_is_noted_in_use() -> void:
@@ -41,7 +41,7 @@ func test_a_biome_with_changes_is_noted_not_saved_with_how_many() -> void:
 	_item.show_biome(_biome, false, true, true, 3)
 
 	assert_str(_item.note).is_equal(LevelEditorBiomeBrowserItem.NOTE_NOT_SAVED)
-	assert_str(_item.state).is_equal(LevelEditorBiomeBrowserItem.CHANGED_MANY % 3)
+	assert_str(_item.state).is_equal("Not saved · 3 changes")
 	assert_bool(_item.is_state_positive).is_false()
 	assert_bool(_item.is_changed).is_true()
 

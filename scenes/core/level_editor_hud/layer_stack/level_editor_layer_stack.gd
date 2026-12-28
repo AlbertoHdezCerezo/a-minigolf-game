@@ -219,11 +219,11 @@ func _add_layer(at: int) -> Layer:
 	layer.field.max_length = NAME_LENGTH
 	layer.field.custom_minimum_size.x = FIELD_WIDTH
 	layer.field.visible = false
-	layer.pencil = _make_button(PENCIL, "Name the layer")
-	layer.eye = _make_button(EYE, "Show or hide the layer")
-	layer.cross = _make_button(CROSS, "Remove the layer")
-	layer.keep = _make_button(CHECK, "Keep the name")
-	layer.give_up = _make_button(CROSS, "Keep the old name")
+	layer.pencil = _make_button(PENCIL, "editor.layers.rename")
+	layer.eye = _make_button(EYE, "editor.layers.show_or_hide")
+	layer.cross = _make_button(CROSS, "editor.layers.remove")
+	layer.keep = _make_button(CHECK, "editor.rename.keep")
+	layer.give_up = _make_button(CROSS, "editor.rename.keep_old")
 	layer.keep.visible = false
 	layer.give_up.visible = false
 	layer.row.get_leading().add_child(layer.tile)

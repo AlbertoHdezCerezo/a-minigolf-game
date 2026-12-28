@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "name": "Glow",
+  "name": "sky.glow",
   "shape": {
     "kind": "bands",
     "center_height": 0.5,

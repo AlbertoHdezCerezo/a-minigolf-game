@@ -12,6 +12,9 @@ extends JsonFormat
 ## }
 ## [/codeblock]
 ##
+## The name of a design that comes with the game is the key of its text, as
+## "sky.rays_from_above"; one saved on the device has the name it was given.
+##
 ## A file that is not the shape of a sky is refused whole, with a reason (see ConfigValues).
 ## It knows nothing of the disk: [SkyShapeStore] loads and saves. EDIT-13.
 

@@ -28,9 +28,9 @@ enum Marker {
 
 ## The name levels, commands and code know the tile by. Never changes once levels use it.
 @export var id: StringName
-## The name people read in the editor.
+## The key of the name people read in the editor.
 @export var display_name: String
-## One line on what the tile does, shown with its name.
+## The key of one line on what the tile does.
 @export_multiline var description: String
 ## What the tile is for.
 @export var kind: Kind = Kind.FLAT

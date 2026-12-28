@@ -33,12 +33,12 @@ signal biome_used(id: StringName)
 signal biome_changed(biome: BiomeConfig)
 
 ## What the save state says of a level with no change to save, and of one with some.
-const SAVED: String = "Saved"
-const NOT_SAVED: String = "Not saved"
+const SAVED: StringName = &"editor.hud.saved"
+const NOT_SAVED: StringName = &"editor.hud.not_saved"
 ## What goes between the two parts of the save state.
 const JOIN: String = " · "
 ## What the biome's button says when the level's biome is not one there is.
-const NO_BIOME: String = "Biome"
+const NO_BIOME: StringName = &"editor.hud.biome"
 
 ## Whether there is a change to undo.
 @export var can_undo: bool = false:
@@ -199,12 +199,12 @@ func _show() -> void:
 		return
 	_undo.is_disabled = not can_undo
 	_redo.is_disabled = not can_redo
-	var state: String = SAVED if is_saved else NOT_SAVED
+	var state: String = tr(SAVED if is_saved else NOT_SAVED)
 	_save_state.text = state if file_name.is_empty() else state + JOIN + file_name
 	_save_state.tone = UiChip.Tone.POSITIVE if is_saved else UiChip.Tone.DANGER
 	var biome: BiomeConfig = _biomes.get_level_biome()
 	var title: String = biome.resource_name if biome != null else ""
-	_biome.text = title if not title.is_empty() else NO_BIOME
+	_biome.text = title if not title.is_empty() else tr(NO_BIOME)
 	_biome.gradient = biome.sky_gradient() if biome != null else null
 	# One browser panel at a time: the one of the picked tool, as the tiles, is out of
 	# the way while the biomes or the palettes are open. The rest of the HUD stays.

@@ -54,9 +54,9 @@ text = ""
 unique_name_in_owner = true
 layout_mode = 2
 kind = 2
-text = "Palettes"
+text = "editor.biomes.palettes"
 size_step = 0
-hint = "Take the colours of a palette"
+hint = "editor.biomes.palettes_hint"
 
 [node name="Swatches" type="HFlowContainer" parent="Form/Colours"]
 unique_name_in_owner = true
@@ -73,7 +73,7 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 kind = 2
-text = "Put back as saved"
+text = "editor.details.put_back"
 size_step = 0
 size_flags_horizontal = 0
 
@@ -91,13 +91,13 @@ theme_override_constants/separation = 10
 [node name="DesignLabel" type="Label" parent="Form/Sky/DesignRow"]
 layout_mode = 2
 theme_type_variation = &"Caption"
-text = "Design"
+text = "editor.biomes.design"
 
 [node name="Design" parent="Form/Sky/DesignRow" instance=ExtResource("select")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-hint = "Start from a sky design"
+hint = "editor.biomes.design_hint"
 size_step = 0
 
 [node name="Kind" parent="Form/Sky" instance=ExtResource("choice")]
@@ -128,16 +128,16 @@ theme_override_constants/separation = 10
 [node name="HasDisc" parent="Form/Disc/SwitchRow" instance=ExtResource("switch")]
 unique_name_in_owner = true
 layout_mode = 2
-hint = "Show a disc in the sky"
+hint = "editor.biomes.has_disc_hint"
 
 [node name="SwitchLabel" type="Label" parent="Form/Disc/SwitchRow"]
 layout_mode = 2
-text = "A disc in the sky"
+text = "editor.biomes.has_disc"
 
 [node name="DiscNote" type="Label" parent="Form/Disc"]
 layout_mode = 2
 theme_type_variation = &"Caption"
-text = "A sun or a moon over the blend. Its colour is in Colours."
+text = "editor.biomes.has_disc_note"
 autowrap_mode = 3
 
 [node name="DiscSettings" type="GridContainer" parent="Form/Disc"]
@@ -156,7 +156,7 @@ theme_override_constants/separation = 10
 
 [node name="DepthTitle" type="Label" parent="Form/Light"]
 layout_mode = 2
-text = "Walls get darker"
+text = "editor.biomes.depth"
 
 [node name="DepthSettings" type="GridContainer" parent="Form/Light"]
 unique_name_in_owner = true
@@ -168,7 +168,7 @@ columns = 2
 
 [node name="FogTitle" type="Label" parent="Form/Light"]
 layout_mode = 2
-text = "Fog under the hole"
+text = "editor.biomes.fog"
 
 [node name="FogSettings" type="GridContainer" parent="Form/Light"]
 unique_name_in_owner = true
@@ -195,14 +195,14 @@ theme_override_constants/v_separation = 6
 unique_name_in_owner = true
 layout_mode = 2
 kind = 1
-text = "Use in this level"
+text = "editor.biomes.use"
 size_step = 0
 
 [node name="New" parent="Form/Looking" instance=ExtResource("button")]
 unique_name_in_owner = true
 layout_mode = 2
 kind = 2
-text = "New biome"
+text = "editor.biomes.new"
 size_step = 0
 
 [node name="Editing" type="HFlowContainer" parent="Form"]
@@ -216,13 +216,13 @@ theme_override_constants/v_separation = 6
 unique_name_in_owner = true
 layout_mode = 2
 kind = 1
-text = "Save changes"
+text = "editor.details.save"
 size_step = 0
 
 [node name="Cancel" parent="Form/Editing" instance=ExtResource("button")]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Discard changes"
+text = "editor.details.discard"
 size_step = 0
 
 [node name="Asking" type="HFlowContainer" parent="Form"]
@@ -234,17 +234,17 @@ theme_override_constants/v_separation = 6
 
 [node name="Question" type="Label" parent="Form/Asking"]
 layout_mode = 2
-text = "Delete it for good?"
+text = "editor.details.delete_question"
 
 [node name="DeleteYes" parent="Form/Asking" instance=ExtResource("button")]
 unique_name_in_owner = true
 layout_mode = 2
 kind = 3
-text = "Delete"
+text = "editor.details.delete"
 size_step = 0
 
 [node name="DeleteNo" parent="Form/Asking" instance=ExtResource("button")]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Keep it"
+text = "editor.details.keep"
 size_step = 0

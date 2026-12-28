@@ -80,7 +80,7 @@ func test_a_changed_number_is_kept_in_the_draft_and_marked() -> void:
 	assert_float(_stage.status.drafts[&"dusk"].sky_shape.tilt_degrees).is_equal(30.0)
 	assert_bool(_details.get_setting(&"sky_shape", &"tilt_degrees").is_changed).is_true()
 	assert_bool(_details.get_setting(&"sky_shape", &"repeats").is_changed).is_false()
-	assert_str(_stage.item(&"dusk").state).is_equal(LevelEditorBiomeBrowserItem.CHANGED_ONE)
+	assert_str(_stage.item(&"dusk").state).is_equal("Not saved · 1 change")
 
 
 func test_another_kind_of_sky_keeps_what_the_kinds_share() -> void:
@@ -207,7 +207,7 @@ func test_a_new_biome_is_a_draft_like_the_level_s_until_it_is_saved() -> void:
 	var id: StringName = _stage.status.picked_id
 	assert_str(id).is_equal("new_biome")
 	assert_that(_stage.status.drafts[id].palette.flag_color).is_equal(Stage.MOON_FLAG)
-	assert_str(_stage.status.drafts[id].resource_name).is_equal(LevelEditorBiomesPanel.NEW_NAME)
+	assert_str(_stage.status.drafts[id].resource_name).is_equal("New biome")
 	assert_bool(_stage.library.is_saved(id)).is_false()
 
 	await _stage.press("Save")

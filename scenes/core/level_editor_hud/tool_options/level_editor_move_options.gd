@@ -7,10 +7,8 @@ extends VBoxContainer
 ## The person asked to put the level in the middle of the frame.
 signal centre_requested
 
-## What it says of one tile outside the frame.
-const ONE_OUTSIDE: String = "1 tile outside"
-## What it says of more than one.
-const MANY_OUTSIDE: String = "%d tiles outside"
+## What it says of the tiles outside the frame.
+const OUTSIDE: StringName = &"editor.move.outside"
 
 ## How many tiles fall outside the frame.
 @export var outside_count: int = 0:
@@ -31,4 +29,5 @@ func _show() -> void:
 	if not is_node_ready():
 		return
 	_outside.visible = outside_count > 0
-	_outside.text = ONE_OUTSIDE if outside_count == 1 else MANY_OUTSIDE % outside_count
+	var words: String = tr_n(OUTSIDE, OUTSIDE, outside_count)
+	_outside.text = words.format({count = outside_count})

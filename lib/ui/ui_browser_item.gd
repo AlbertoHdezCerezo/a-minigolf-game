@@ -7,7 +7,8 @@ extends RefCounted
 
 ## What every signal and status names it by.
 var id: StringName = &""
-## Its name: the tip of its picture, and what the details call it. The search looks here.
+## Its name: the tip of its picture, and what the details call it. The search looks here,
+## so it is in the words of the language, not a key. The note and the state can be keys.
 var title: String = ""
 ## A quieter line under its name in the details.
 var note: String = ""

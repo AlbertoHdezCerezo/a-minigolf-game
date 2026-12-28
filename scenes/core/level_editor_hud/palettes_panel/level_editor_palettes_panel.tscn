@@ -11,11 +11,11 @@ script = ExtResource("script")
 [node name="Browser" parent="." instance=ExtResource("browser")]
 unique_name_in_owner = true
 layout_mode = 2
-search_hint = "Search palettes"
-empty_note = "No palette matches"
-nothing_picked_title = "No palette picked"
-nothing_picked_note = "Pick one, or make one from the biome's colours."
-nothing_picked_action = "New palette"
+search_hint = "editor.palettes.search"
+empty_note = "editor.palettes.empty"
+nothing_picked_title = "editor.palettes.nothing_picked"
+nothing_picked_note = "editor.palettes.nothing_picked_note"
+nothing_picked_action = "editor.palettes.new"
 has_starred = false
 has_names = true
 can_rename_picked = true
