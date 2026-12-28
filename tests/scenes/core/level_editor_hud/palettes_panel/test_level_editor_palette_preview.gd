@@ -35,6 +35,24 @@ func test_it_shows_a_hole_with_a_tee_and_a_cup() -> void:
 	assert_object(course.cup).is_not_null()
 
 
+func test_the_hole_has_water_which_draws_its_mirror_only_with_a_picture() -> void:
+	var courses: Array[Node] = _preview.find_children("*", "Course", true, false)
+	var course: Course = courses[0]
+
+	assert_int(course.waters.size()).is_equal(1)
+	var water: Water = course.waters[0]
+	var mirror: SubViewport = water.get_node("%Mirror")
+	assert_bool(water.is_processing()).is_false()
+	assert_int(mirror.render_target_update_mode).is_not_equal(SubViewport.UPDATE_ALWAYS)
+
+
+func test_the_mirror_of_the_water_sees_as_the_camera_does_in_a_picture_of_another_shape() -> void:
+	_preview.draw_under(_biome(Color.RED), Vector2i(100, 200))
+
+	var mirror_camera: Camera3D = _preview.find_child("MirrorCamera", true, false)
+	assert_float(mirror_camera.size).is_equal_approx(_preview.get_camera_3d().size, 0.001)
+
+
 func test_a_picture_is_drawn_under_the_biome_it_is_given() -> void:
 	_preview.draw_under(_biome(Color("#102030")))
 

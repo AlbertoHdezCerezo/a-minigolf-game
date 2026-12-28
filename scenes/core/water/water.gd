@@ -110,8 +110,8 @@ func reflect(shown: MeshInstance3D) -> void:
 	_follow_what_moves()
 
 
-## Draws the mirror once more, as the camera that shows this water sees now, and never
-## again: for a picture of one frame, where nothing moves.
+## Draws the mirror once more, as the camera that shows this water sees now, and then not
+## until it is asked again: for a picture of one frame, where nothing moves.
 func draw_once() -> void:
 	set_process(false)
 	_aim_mirror()
