@@ -13,6 +13,8 @@ const _UNDER: float = 0.2
 
 ## The sheet it is of.
 @export var sheet: PaperSheet
+## The material it starts from. Without one, the usual.
+@export var base_material: ShaderMaterial
 ## How high the sheet's underside stands over what the shadow falls on.
 @export_range(0.0, 100.0, 0.1) var lift: float = 1.0
 ## How dark it is, as a share of every shadow.
@@ -41,7 +43,7 @@ func _ready() -> void:
 	mesh = PaperMesher.sheet(
 		sheet.size + Vector2.ONE * 2.0 * room, sheet.divisions.x, sheet.divisions.y
 	)
-	_material = _MATERIAL.duplicate()
+	_material = (base_material if base_material else _MATERIAL).duplicate()
 	material_override = _material
 	LOOK.changed.connect(refresh)
 	refresh()
@@ -61,6 +63,11 @@ func refresh() -> void:
 		sheet.ground.apply_as_ground_to(_material, self)
 	_apply_hanging()
 	_apply_strength()
+
+
+## Sets a value only the shader of its [member base_material] has.
+func set_parameter(parameter: StringName, value: Variant) -> void:
+	_material.set_shader_parameter(parameter, value)
 
 
 func _apply_strength() -> void:

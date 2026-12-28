@@ -5,10 +5,8 @@ extends MeshInstance3D
 ## and stands on its own z. What it is stuck to bends it too. FRONT-06, ARC-31.
 
 const LOOK: PaperLookConfig = preload("res://lib/paper/paper_look.tres")
-## The materials every sheet starts from. Each sheet has a copy: a picture cannot be a
-## per-instance value.
+## The material of a sheet that names none.
 const _SHEET_MATERIAL: ShaderMaterial = preload("res://lib/paper/paper_sheet.tres")
-const _BOARD_MATERIAL: ShaderMaterial = preload("res://lib/paper/paper_board.tres")
 
 @export_group("Shape")
 ## Its size, in design pixels.
@@ -19,10 +17,13 @@ const _BOARD_MATERIAL: ShaderMaterial = preload("res://lib/paper/paper_board.tre
 @export_range(0.0, 100.0, 0.1) var thickness: float = 0.0
 ## How wide the flat cut round its front edge is, when it is solid.
 @export_range(0.0, 10.0, 0.1) var cut: float = 1.2
+## Whether a solid one has a back, for one that turns over.
+@export var has_back: bool = false
 ## Its columns and rows: more of them bend more smoothly.
 @export var divisions: Vector2i = Vector2i.ONE
-## Whether other pieces can go behind it or pass through it.
-@export var is_board: bool = false
+## The material it starts from: `paper_board.tres` for one that other pieces can go behind or
+## pass through. Each sheet has a copy: a picture cannot be a per-instance value.
+@export var base_material: ShaderMaterial
 
 @export_group("Look")
 ## Its colour, and the paper that shows through worn ink.
@@ -60,7 +61,7 @@ func _ready() -> void:
 	custom_aabb = AABB(
 		Vector3(-size.x, -size.y, -size.x), Vector3(2.0 * size.x, 2.0 * size.y, 2.0 * size.x)
 	)
-	_material = (_BOARD_MATERIAL if is_board else _SHEET_MATERIAL).duplicate()
+	_material = (base_material if base_material else _SHEET_MATERIAL).duplicate()
 	material_override = _material
 	LOOK.changed.connect(refresh)
 	refresh()
@@ -90,6 +91,11 @@ func refresh() -> void:
 		ground.apply_as_ground_to(_material, self)
 
 
+## Sets a value only the shader of its [member base_material] has.
+func set_parameter(parameter: StringName, value: Variant) -> void:
+	_material.set_shader_parameter(parameter, value)
+
+
 ## Gives [param material] the way this sheet bends, for the sheet and for its shadow.
 func apply_bend_to(material: ShaderMaterial) -> void:
 	material.set_shader_parameter(&"arch", arch)
@@ -112,7 +118,9 @@ func apply_as_ground_to(material: ShaderMaterial, thing: Node3D) -> void:
 
 func _make_mesh() -> ArrayMesh:
 	if thickness > 0.0:
-		return PaperMesher.slab(size, corner_radius, thickness, cut, divisions.x, divisions.y)
+		return PaperMesher.slab(
+			size, corner_radius, thickness, cut, divisions.x, divisions.y, has_back
+		)
 	return PaperMesher.sheet(size, divisions.x, divisions.y)
 
 

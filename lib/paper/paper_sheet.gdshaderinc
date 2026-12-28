@@ -1,8 +1,13 @@
 // The body of the sheet shaders: a sheet of paper, card or sticker, flat or solid, with its
 // picture on the front. The shaders that include it differ in what they write to the depth
-// buffer (FRONT-06).
+// buffer (FRONT-06). A shader that defines one of these before including it adds a part of a
+// notebook: TURNS, it turns over the wire with the cover; WIRED, it is punched for the wire;
+// TONED, a cover's gradient; COVERED, a cover lies on it and lifts.
 
 #include "paper.gdshaderinc"
+#ifdef TURNS
+#include "notebook/turn.gdshaderinc"
+#endif
 
 // How big a tile of the grain is, in design pixels, and the scales the ink reads it at.
 const float GRAIN_SIZE = 180.0;
@@ -54,18 +59,48 @@ uniform float crease = 0.0;
 uniform float bend_shading = 0.0;
 uniform float sheen = 0.0;
 
+// How thick each sheet of a block of paper is. 0: it is one piece.
+uniform float leaf = 0.0;
+#ifdef TURNS
+uniform vec4 back_color = vec4(1.0);
+#endif
+#ifdef WIRED
+// The holes: the first from the side, how far apart, how far down, and how far the wire's shadow
+// goes sideways on its way to the edge.
+uniform vec4 holes = vec4(22.0, 27.5, 18.0, 0.35);
+uniform vec4 hole_color = vec4(0.23, 0.2, 0.29, 1.0);
+#endif
+#ifdef TONED
+// From the corner in the light, by way of the middle, to the deep corner.
+uniform vec3 light_tone = vec3(1.0);
+uniform vec3 middle_tone = vec3(1.0);
+uniform vec3 deep_tone = vec3(1.0);
+#endif
+#ifdef COVERED
+// How far the cover has turned, 0 to 1, and how long it is.
+uniform float turned = 0.0;
+uniform float cover_length = 1.0;
+#endif
+
 varying vec3 facing;
 varying vec3 own_normal;
 varying vec2 point;
+varying float height;
 
 void vertex() {
 	point = VERTEX.xy;
 	own_normal = NORMAL;
+	height = VERTEX.z;
 	vec3 rise = bent(place_on(point, size), size, curl, arch);
+#ifdef TURNS
+	turn_over_the_wire(VERTEX, NORMAL, rise);
+	facing = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+#else
 	rise += bent_by_ground(point, ground, ground_size, ground_curl, ground_arch);
 	vec3 up = normalize(vec3(-rise.yz, 1.0));
 	VERTEX = vec3(point, rise.x) + up * VERTEX.z;
 	facing = normalize(MODEL_NORMAL_MATRIX * (up * NORMAL.z + vec3(NORMAL.xy, 0.0)));
+#endif
 }
 
 float grain_at(vec2 at) {
@@ -99,9 +134,42 @@ float reflections(vec2 uv, vec3 normal) {
 	);
 }
 
-// The colour of the sheet at this pixel, multiplied by its alpha.
-vec4 sheet_color(vec2 uv) {
+#ifdef TONED
+// One smooth curve through the three tones, with the sky's dither against bands.
+vec3 toned(vec2 uv, vec2 pixel) {
+	float deep = clamp(uv.x * 0.42 + uv.y * 0.58, 0.0, 1.0);
+	float light = 1.0 - deep;
+	float dither = fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715)))) - 0.5;
+	return (
+		light_tone * light * light + middle_tone * 2.0 * light * deep + deep_tone * deep * deep
+		+ dither / 255.0
+	);
+}
+#endif
+
+#ifdef WIRED
+// Punched holes, and the wire's shadow running from each to the edge.
+vec3 punched(vec3 paint) {
+	float down = size.y / 2.0 - point.y;
+	float across = point.x + size.x / 2.0 - holes.x;
+	float last = floor((size.x - 2.0 * holes.x) / holes.y + 0.5);
+	across -= clamp(floor(across / holes.y + 0.5), 0.0, last) * holes.y;
+	float pixel = fwidth(down);
+	float shade = across - 1.5 - (holes.z - down) * holes.w;
+	shade = min(abs(shade - 3.0), abs(shade + 3.0));
+	shade = (1.0 - smoothstep(1.7 - pixel, 1.7 + pixel, shade)) * step(down, holes.z);
+	float edge = box_distance(vec2(across, down - holes.z), vec2(5.6, 3.4), 2.4);
+	paint *= mix(vec3(1.0), hollow_tint, shade);
+	return mix(paint, hole_color.rgb, 1.0 - smoothstep(-pixel, pixel, edge));
+}
+#endif
+
+// The colour of the sheet at `uv`, shown at `pixel` of the screen, multiplied by its alpha.
+vec4 sheet_color(vec2 uv, vec2 pixel) {
 	vec4 paint = vec4(color.rgb * color.a, color.a);
+#ifdef TONED
+	paint = vec4(toned(uv, pixel), 1.0);
+#endif
 	if (has_picture) {
 		paint = texture(picture, uv);
 		if (ink_wear > 0.0) {
@@ -111,6 +179,14 @@ vec4 sheet_color(vec2 uv) {
 	bool is_side = is_solid && own_normal.z < SIDE;
 	if (is_side) {
 		paint = vec4(side_color.rgb, 1.0);
+		if (leaf > 0.0) {
+			paint.rgb *= 1.0 - 0.17 * step(0.5, fract(height / leaf));
+		}
+#ifdef TURNS
+		if (own_normal.z < -0.5) {
+			paint = vec4(back_color.rgb, 1.0);
+		}
+#endif
 	} else if (is_solid) {
 		// The rounded edge of the picture is as opaque as the sheet it is on.
 		paint = paint.a > 0.3 ? vec4(paint.rgb / paint.a, 1.0) : vec4(side_color.rgb, 1.0);
@@ -127,6 +203,17 @@ vec4 sheet_color(vec2 uv) {
 		light *= mix(vec3(1.0), hollow_tint, hollow * crease);
 		light *= 1.0 + bend_shading * dot(normal.xy, LIGHT_FROM);
 	}
+#ifdef WIRED
+	if (own_normal.z > 0.5) {
+		paint.rgb = punched(paint.rgb);
+	}
+#endif
+#ifdef COVERED
+	// The shadow of the cover as it lifts: one clean edge, as on the level's floor.
+	float reach = cover_length * max(cos(turned * TAU), 0.0);
+	float shaded = 1.0 - smoothstep(reach - 2.0, reach + 2.0, size.y / 2.0 - point.y);
+	light *= mix(vec3(1.0), hollow_tint, shaded * (1.0 - smoothstep(0.12, 0.27, turned)));
+#endif
 	paint.rgb *= light;
 	if (sheen > 0.0 && own_normal.z > FRONT) {
 		paint.rgb = mix(paint.rgb, vec3(paint.a), reflections(uv, normal) * sheen);

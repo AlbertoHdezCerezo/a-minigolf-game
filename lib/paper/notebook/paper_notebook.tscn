@@ -1,0 +1,98 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://lib/paper/paper_sheet.gd" id="sheet"]
+[ext_resource type="Script" path="res://lib/paper/paper_shadow.gd" id="shadow"]
+[ext_resource type="Script" path="res://lib/paper/notebook/paper_notebook.gd" id="notebook"]
+[ext_resource type="Script" path="res://lib/paper/notebook/notebook_pen.gd" id="pen"]
+[ext_resource type="Script" path="res://lib/paper/notebook/notebook_drag.gd" id="drag"]
+[ext_resource type="Material" path="res://lib/paper/notebook/cover.tres" id="m_cover"]
+[ext_resource type="Material" path="res://lib/paper/notebook/back_board.tres" id="m_back"]
+[ext_resource type="Material" path="res://lib/paper/paper_board.tres" id="m_board"]
+[ext_resource type="Material" path="res://lib/paper/notebook/page.tres" id="m_page"]
+[ext_resource type="Material" path="res://lib/paper/notebook/label.tres" id="m_label"]
+[ext_resource type="Material" path="res://lib/paper/notebook/label_shadow.tres" id="m_label_shadow"]
+[ext_resource type="Material" path="res://lib/paper/notebook/painted.tres" id="m_painted"]
+
+[node name="PaperNotebook" type="Node3D"]
+script = ExtResource("notebook")
+
+[node name="Back" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="BackShadow" type="MeshInstance3D" parent="Back" node_paths=PackedStringArray("sheet")]
+unique_name_in_owner = true
+script = ExtResource("shadow")
+sheet = NodePath("../BackBoard")
+lift = 7.0
+strength = 0.75
+
+[node name="BackBoard" type="MeshInstance3D" parent="Back"]
+unique_name_in_owner = true
+script = ExtResource("sheet")
+base_material = ExtResource("m_back")
+
+[node name="Block" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("sheet")
+base_material = ExtResource("m_board")
+corner_radius = 5.0
+cut = 0.4
+
+[node name="UnderCorner" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("sheet")
+visible = false
+corner_radius = 30.0
+
+[node name="CornerShadow" type="MeshInstance3D" parent="." node_paths=PackedStringArray("sheet")]
+unique_name_in_owner = true
+script = ExtResource("shadow")
+sheet = NodePath("../UnderCorner")
+lift = 7.0
+
+[node name="Page" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("sheet")
+base_material = ExtResource("m_page")
+corner_radius = 5.0
+divisions = Vector2i(24, 48)
+is_inked = true
+
+[node name="Content" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="Cover" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("sheet")
+base_material = ExtResource("m_cover")
+has_back = true
+divisions = Vector2i(1, 60)
+
+[node name="LabelShadow" type="MeshInstance3D" parent="." node_paths=PackedStringArray("sheet")]
+unique_name_in_owner = true
+script = ExtResource("shadow")
+sheet = NodePath("../Label")
+base_material = ExtResource("m_label_shadow")
+extra_cull_margin = 700.0
+
+[node name="Label" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("sheet")
+base_material = ExtResource("m_label")
+extra_cull_margin = 700.0
+corner_radius = 11.0
+divisions = Vector2i(32, 14)
+
+[node name="Pen" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+material_override = ExtResource("m_painted")
+script = ExtResource("pen")
+
+[node name="Wire" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+material_override = ExtResource("m_painted")
+
+[node name="NotebookDrag" type="Node" parent="." node_paths=PackedStringArray("notebook")]
+unique_name_in_owner = true
+script = ExtResource("drag")
+notebook = NodePath("..")
