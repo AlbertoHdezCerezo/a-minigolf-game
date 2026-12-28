@@ -22,6 +22,8 @@ const _FADED := Color(0.0, 0.0, 0.0, 0.0)
 @export var picture: CanvasItem
 ## The sticker on the Journey page that leads back.
 @export var close: PaperSticker
+## What lies on the page of Single Hole.
+@export var single_hole_page: SingleHolePage
 
 ## The page the menu is on, or on its way to.
 var page: StringName = AWAY
@@ -54,6 +56,10 @@ func _ready() -> void:
 		notebook.drag.drag_cancelled.connect(_on_notebook_drag_cancelled.bind(id))
 	if close:
 		close.pressed.connect(show_page.bind(LANDING))
+	if single_hole_page:
+		single_hole_page.fit_to(config.get_places(SINGLE_HOLE))
+		single_hole_page.touched.connect(func(at: Vector2) -> void: _lean(SINGLE_HOLE, at))
+		single_hole_page.let_go.connect(_notebooks[SINGLE_HOLE].stand_back)
 	put_on(LANDING)
 
 
@@ -63,6 +69,8 @@ func _process(delta: float) -> void:
 		if page == AWAY and not _notebooks[id].height.is_moving():
 			# Out of sight, it is closed, for when the menu comes back.
 			_notebooks[id].cover.hold(0.0)
+	if single_hole_page:
+		single_hole_page.step(delta)
 	_place()
 
 
@@ -89,7 +97,7 @@ func is_moving() -> bool:
 	for id: StringName in _notebooks:
 		if _notebooks[id].height.is_moving() or _notebooks[id].cover.is_moving():
 			return true
-	return false
+	return single_hole_page != null and single_hole_page.is_moving()
 
 
 ## Puts every notebook under its place, until it is let in. With reduced motion they are in.
@@ -139,6 +147,7 @@ func _send(to: StringName) -> bool:
 	if change == null:
 		push_error("NotebookStack: no way to the page %s." % to)
 		return false
+	_send_single_hole_page(page, to)
 	page = to
 	_is_following = false
 	if close:
@@ -162,6 +171,16 @@ func _send(to: StringName) -> bool:
 	return true
 
 
+func _send_single_hole_page(from: StringName, to: StringName) -> void:
+	if single_hole_page == null:
+		return
+	single_hole_page.is_motion_reduced = is_motion_reduced
+	if to == SINGLE_HOLE:
+		single_hole_page.come(from == JOURNEY, from == AWAY)
+	elif from == SINGLE_HOLE:
+		single_hole_page.leave(to == AWAY)
+
+
 ## Closes what the table takes for closed: a change asked for early leaves a cover open.
 func _close_all_but(id: StringName) -> void:
 	for other: StringName in _notebooks:
@@ -172,6 +191,8 @@ func _close_all_but(id: StringName) -> void:
 func _arrive() -> void:
 	for id: StringName in _notebooks:
 		_notebooks[id].arrive()
+	if single_hole_page:
+		single_hole_page.arrive()
 	_place()
 
 

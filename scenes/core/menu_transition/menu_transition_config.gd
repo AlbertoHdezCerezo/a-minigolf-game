@@ -22,6 +22,10 @@ extends EditableConfig
 @export var fog_out: Vector2 = Vector2(0.3, 0.8)
 @export var hud_out: Vector2 = Vector2(0.0, 0.4)
 
+@export_group("Another biome")
+## How long the hole takes to change its biome behind the menu.
+@export_range(0.01, 2.0, 0.01) var biome_time: float = 0.35
+
 @export_group("Reduced motion")
 ## How long the HUD fades.
 @export_range(0.01, 1.0, 0.01) var fade_time: float = 0.15

@@ -9,6 +9,10 @@ extends Node
 @export var config: MenuTransitionConfig
 ## The level it moves. Set by the Game.
 @export var level_loop: LevelGameLoop
+## What takes the picture of a biome that gives way to another.
+@export var pictures: LevelPictures
+## Shows the level as it was, while it fades out over the level as it is.
+@export var before: TextureRect
 
 ## Whether nothing moves by itself. The device says so until someone else does.
 var is_motion_reduced: bool = DeviceMotion.is_reduced()
@@ -19,6 +23,7 @@ var _fog := PlannedMove.new(1.0)
 var _hud := PlannedMove.new(0.0)
 var _moves: Array[PlannedMove] = [_slide, _fog, _hud]
 var _sunk: float = 0.0
+var _dressing: Tween
 
 
 func _ready() -> void:
@@ -57,6 +62,25 @@ func go_to_menu() -> void:
 	_go(_fog, 1.0, config.fog_out)
 	_go(_hud, 0.0, config.hud_out)
 	_set_off()
+
+
+## Shows the biome of [param id] around the level: the one before fades out over it.
+func change_biome(id: StringName) -> void:
+	before.texture = pictures.hold_screen(level_loop.level)
+	level_loop.show_biome(id)
+	if _dressing:
+		_dressing.kill()
+	before.modulate.a = 1.0
+	before.visible = true
+	_dressing = create_tween()
+	_dressing.tween_property(before, ^"modulate:a", 0.0, config.biome_time)
+	_dressing.tween_callback(_forget_before)
+
+
+func _forget_before() -> void:
+	before.hide()
+	before.texture = null
+	pictures.let_go_of_screen()
 
 
 ## Shows the level [param metres] down in the fog: it rises out of it as the game opens.

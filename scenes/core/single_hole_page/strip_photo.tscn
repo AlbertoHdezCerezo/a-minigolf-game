@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/single_hole_page/strip_photo.gd" id="1_photo"]
+[ext_resource type="Script" path="res://lib/paper/paper_sheet.gd" id="2_sheet"]
+[ext_resource type="Material" path="res://lib/paper/strip/photo_strip.tres" id="m_strip"]
+
+[node name="StripPhoto" type="Node3D"]
+script = ExtResource("1_photo")
+
+[node name="Photo" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("2_sheet")
+size = Vector2(120, 120)
+corner_radius = 2.0
+divisions = Vector2i(1, 12)
+base_material = ExtResource("m_strip")
+color = Color(0.87, 0.85, 0.81, 1)
+
+[node name="FlagEdge" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("2_sheet")
+size = Vector2(76, 80)
+divisions = Vector2i(1, 12)
+base_material = ExtResource("m_strip")
+
+[node name="Flag" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("2_sheet")
+size = Vector2(76, 80)
+divisions = Vector2i(1, 12)
+base_material = ExtResource("m_strip")
+sheen = 0.13

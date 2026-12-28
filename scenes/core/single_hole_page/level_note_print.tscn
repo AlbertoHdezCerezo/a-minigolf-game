@@ -1,0 +1,220 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/single_hole_page/level_note_print.gd" id="1_print"]
+[ext_resource type="Texture2D" path="res://scenes/core/single_hole_page/torn_paper.svg" id="2_torn"]
+[ext_resource type="Texture2D" path="res://scenes/core/single_hole_page/underline.svg" id="3_line"]
+[ext_resource type="FontFile" path="res://assets/fonts/gochi_hand/gochi_hand.ttf" id="font_hand"]
+
+[sub_resource type="StyleBoxFlat" id="medal_0"]
+bg_color = Color(1, 0.796, 0.271, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+corner_detail = 12
+
+[sub_resource type="StyleBoxFlat" id="medal_1"]
+bg_color = Color(0.827, 0.824, 0.886, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+corner_detail = 12
+
+[sub_resource type="StyleBoxFlat" id="medal_2"]
+bg_color = Color(0.922, 0.663, 0.467, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+corner_detail = 12
+
+[node name="LevelNotePrint" type="SubViewport"]
+script = ExtResource("1_print")
+design_size = Vector2i(256, 236)
+
+[node name="Paper" type="TextureRect" parent="."]
+offset_left = 0
+offset_top = 0
+offset_right = 256
+offset_bottom = 236
+texture = ExtResource("2_torn")
+expand_mode = 1
+
+[node name="Name" type="Label" parent="."]
+unique_name_in_owner = true
+offset_left = 44
+offset_top = 37
+offset_right = 244
+offset_bottom = 65
+theme_override_colors/font_color = Color(0.149, 0.137, 0.18, 0.94)
+theme_override_fonts/font = ExtResource("font_hand")
+theme_override_font_sizes/font_size = 26
+auto_translate_mode = 2
+vertical_alignment = 1
+
+[node name="Underline" type="TextureRect" parent="."]
+unique_name_in_owner = true
+offset_left = 44
+offset_top = 60
+offset_right = 146
+offset_bottom = 69
+texture = ExtResource("3_line")
+expand_mode = 1
+
+[node name="Message" type="Label" parent="."]
+unique_name_in_owner = true
+offset_left = 44
+offset_top = 93
+offset_right = 244
+offset_bottom = 153
+theme_override_colors/font_color = Color(0.369, 0.349, 0.42, 0.94)
+theme_override_fonts/font = ExtResource("font_hand")
+theme_override_font_sizes/font_size = 21
+text = "menu.single_hole.no_scores"
+theme_override_constants/line_spacing = 4
+
+[node name="Results" type="Control" parent="."]
+unique_name_in_owner = true
+offset_left = 44.0
+offset_top = 93.0
+offset_right = 244.0
+offset_bottom = 177.0
+
+[node name="Result1" type="Control" parent="Results"]
+offset_top = 0
+offset_right = 200.0
+offset_bottom = 28
+
+[node name="Medal" type="Panel" parent="Results/Result1"]
+offset_top = 3.0
+offset_right = 20.0
+offset_bottom = 23.0
+theme_override_styles/panel = SubResource("medal_0")
+
+[node name="Place" type="Label" parent="Results/Result1"]
+auto_translate_mode = 2
+offset_left = 0
+offset_top = 2
+offset_right = 20
+offset_bottom = 23
+theme_override_colors/font_color = Color(0.149, 0.137, 0.18, 0.94)
+theme_override_fonts/font = ExtResource("font_hand")
+theme_override_font_sizes/font_size = 13
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Shots" type="Label" parent="Results/Result1"]
+auto_translate_mode = 2
+offset_left = 31
+offset_top = 0
+offset_right = 109
+offset_bottom = 28
+theme_override_colors/font_color = Color(0.761, 0.2, 0.11, 0.94)
+theme_override_fonts/font = ExtResource("font_hand")
+theme_override_font_sizes/font_size = 21
+vertical_alignment = 1
+
+[node name="Time" type="Label" parent="Results/Result1"]
+auto_translate_mode = 2
+offset_left = 111
+offset_top = 0
+offset_right = 191
+offset_bottom = 28
+theme_override_colors/font_color = Color(0.369, 0.349, 0.42, 0.94)
+theme_override_fonts/font = ExtResource("font_hand")
+theme_override_font_sizes/font_size = 21
+vertical_alignment = 1
+
+[node name="Result2" type="Control" parent="Results"]
+offset_top = 28
+offset_right = 200.0
+offset_bottom = 56
+
+[node name="Medal" type="Panel" parent="Results/Result2"]
+offset_top = 3.0
+offset_right = 20.0
+offset_bottom = 23.0
+theme_override_styles/panel = SubResource("medal_1")
+
+[node name="Place" type="Label" parent="Results/Result2"]
+auto_translate_mode = 2
+offset_left = 0
+offset_top = 2
+offset_right = 20
+offset_bottom = 23
+theme_override_colors/font_color = Color(0.149, 0.137, 0.18, 0.94)
+theme_override_fonts/font = ExtResource("font_hand")
+theme_override_font_sizes/font_size = 13
+text = "2"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Shots" type="Label" parent="Results/Result2"]
+auto_translate_mode = 2
+offset_left = 31
+offset_top = 0
+offset_right = 109
+offset_bottom = 28
+theme_override_colors/font_color = Color(0.761, 0.2, 0.11, 0.94)
+theme_override_fonts/font = ExtResource("font_hand")
+theme_override_font_sizes/font_size = 21
+vertical_alignment = 1
+
+[node name="Time" type="Label" parent="Results/Result2"]
+auto_translate_mode = 2
+offset_left = 111
+offset_top = 0
+offset_right = 191
+offset_bottom = 28
+theme_override_colors/font_color = Color(0.369, 0.349, 0.42, 0.94)
+theme_override_fonts/font = ExtResource("font_hand")
+theme_override_font_sizes/font_size = 21
+vertical_alignment = 1
+
+[node name="Result3" type="Control" parent="Results"]
+offset_top = 56
+offset_right = 200.0
+offset_bottom = 84
+
+[node name="Medal" type="Panel" parent="Results/Result3"]
+offset_top = 3.0
+offset_right = 20.0
+offset_bottom = 23.0
+theme_override_styles/panel = SubResource("medal_2")
+
+[node name="Place" type="Label" parent="Results/Result3"]
+auto_translate_mode = 2
+offset_left = 0
+offset_top = 2
+offset_right = 20
+offset_bottom = 23
+theme_override_colors/font_color = Color(0.149, 0.137, 0.18, 0.94)
+theme_override_fonts/font = ExtResource("font_hand")
+theme_override_font_sizes/font_size = 13
+text = "3"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Shots" type="Label" parent="Results/Result3"]
+auto_translate_mode = 2
+offset_left = 31
+offset_top = 0
+offset_right = 109
+offset_bottom = 28
+theme_override_colors/font_color = Color(0.761, 0.2, 0.11, 0.94)
+theme_override_fonts/font = ExtResource("font_hand")
+theme_override_font_sizes/font_size = 21
+vertical_alignment = 1
+
+[node name="Time" type="Label" parent="Results/Result3"]
+auto_translate_mode = 2
+offset_left = 111
+offset_top = 0
+offset_right = 191
+offset_bottom = 28
+theme_override_colors/font_color = Color(0.369, 0.349, 0.42, 0.94)
+theme_override_fonts/font = ExtResource("font_hand")
+theme_override_font_sizes/font_size = 21
+vertical_alignment = 1
