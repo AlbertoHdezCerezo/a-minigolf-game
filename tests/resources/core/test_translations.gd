@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
 ## The texts the player reads are kept in one file per language, and scenes and code name
 ## them by key: the project loads every language file, every key has a text and is used,
-## every key used has a text, and a part whose texts were moved holds keys, not words.
+## every key used has a text, and every file of the game holds keys, not words, unless it is
+## exempt.
 
 const FOLDER: String = "res://resources/core/translations/"
 ## The language the others are written from.
@@ -9,40 +10,58 @@ const SOURCE: String = "res://resources/core/translations/en.po"
 const LOADED: String = "internationalization/locale/translations"
 const LANGUAGE_FILE: String = "po"
 ## Where a key can be used.
-const FOLDERS: Array[String] = ["res://scenes/", "res://lib/", "res://resources/"]
+const FOLDERS: Array[String] = ["res://scenes/", "res://lib/", "res://utils/", "res://resources/"]
 const KINDS: Array[String] = ["gd", "tscn", "tres", "json"]
 ## The first word of a key: the part of the game its text is read in.
 const AREAS: Array[String] = ["editor", "hud", "sky", "tile", "ui"]
-## The folders whose files hold no words any more. One is added as its texts are moved.
-const MOVED: Array[String] = [
-	"res://lib/ui/",
-	"res://resources/core/skies/",
-	"res://resources/core/tile_libraries/",
-	"res://scenes/core/level_editor_hud/",
-	"res://scenes/core/level_editor_tabs/",
-	"res://scenes/core/level_game_hud/",
+## The folders and files that can hold words. Every other one holds keys, a new one too:
+## one is added here only when no player reads its words, and says why.
+const EXEMPT: Array[String] = [
+	# Tools of development.
+	"res://scenes/debug/",
+	# Names a person can change and copy, kept as they were given.
+	"res://resources/core/biomes/",
+	"res://resources/core/levels/",
+	# Why a file is refused, which is told to the programmer.
+	"res://scenes/core/biome/biome_file_watcher.gd",
+	"res://scenes/core/biome/config_values.gd",
+	"res://scenes/core/colour_palette/colour_palette_format.gd",
+	"res://scenes/core/level_data/level_format.gd",
+	# A warning in the editor of Godot, and a name made from the name of a class.
+	"res://lib/contact_sound/contact_sound_source.gd",
+	"res://utils/resources/editable_config.gd",
 ]
 ## A key: a part of the game, then words with dots between them.
 const KEY: String = "(?:%s)(?:\\.[a-z0-9_]+)+"
-## The part of a line that can hold texts, in each kind of file.
+## A property of a scene or a resource, with all of its value. Left out: the name of a key
+## of the keyboard, written as it is on the key; names nothing shows; and code.
+const PROPERTY: String = (
+	"(?ms)^(?!(?:hint_key|resource_name|autoplay|wall_variants|code) )[a-z0-9_/]+ = "
+	+ "(.*?)(?=^[a-z0-9_/]+ = |^\\[|\\z)"
+)
+## Where texts can be, in each kind of file.
 const TEXTS: Dictionary[String, String] = {
-	# A property that is a text or a list of them. The name of a key of the keyboard is not
-	# one: it is written as it is on the key.
-	"tscn": '(?m)^(?!hint_key )[a-z0-9_/]+ = ((?:PackedStringArray\\()?".*)$',
-	# All of it, but for comments, the inspector's groups and what is told to the programmer.
-	"gd": '(?m)^(?!\\s*#)(?!@export_(?:sub)?group)(?!.*push_)(.*".*)$',
-	"tres": '(?m)^(?:display_name|description) = (".*)$',
+	"tscn": PROPERTY,
+	"tres": PROPERTY,
+	"gd": "(?m)^(?!\\s*#)(.*[\"'].*)$",
 	"json": '"name": ("[^"]*")',
 }
-const QUOTED: String = '([&^]?"[^"]*")'
-## What makes a text words, in each kind of file. A script also quotes names and paths, so
-## there it is two words or more, or one with a capital that is not a StringName.
-const WORDS: Dictionary[String, String] = {
-	"tscn": '^"(.*\\p{L}.*)"$',
-	"gd": '^(?:[&^]?"(.*\\p{L} \\p{L}.*)"|"(\\p{Lu}\\p{Ll}+)")$',
-	"tres": '^"(.*\\p{L}.*)"$',
-	"json": '^"(.*\\p{L}.*)"$',
-}
+## A call whose texts no player reads: told to the programmer, shown by the inspector, or
+## the name of a type or a node. On any number of lines.
+const NOT_SHOWN: String = (
+	"(?:\\b(?:push_error|push_warning|assert|refused|find_children"
+	+ "|NodePath|ExtResource|SubResource)"
+	+ "|@export_(?:group|subgroup|category|enum|flags|tool_button))"
+	+ "(\\((?:[^()\"']|\"(?:[^\"\\\\]|\\\\.)*\"|'[^'\\n]*'|(?1))*\\))"
+)
+const QUOTED: String = "(?s)[&^]?(?:\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*')"
+## What makes a text words. A script also quotes names and paths, so there it is two words
+## or more, or one with a capital that is not a StringName: a node is named &"Ball".
+const WORDS: String = "(?s)^[\"'](?!res://)(.*\\p{L}.*)[\"']$"
+const WORDS_IN_SCRIPT: String = (
+	"(?s)^(?:[&^]?[\"'](.*\\p{L} \\p{L}.*)[\"']"
+	+ "|[\"'](\\p{Lu}\\p{Ll}+(?:[^\\p{L}\\p{N}_/].*)?)[\"'])$"
+)
 
 
 func test_the_project_loads_every_language_file() -> void:
@@ -94,11 +113,11 @@ func test_every_key_used_has_a_text() -> void:
 		)
 
 
-func test_a_part_whose_texts_were_moved_holds_keys_not_words() -> void:
+func test_every_file_holds_keys_not_words_unless_it_is_exempt() -> void:
 	var keys: Array[String] = _keys()
 
 	for path: String in _files():
-		if not MOVED.any(path.begins_with):
+		if EXEMPT.any(path.begins_with):
 			continue
 		for words: String in _words_in(path):
 			(
@@ -130,13 +149,16 @@ func _keys_used() -> Dictionary[String, bool]:
 func _words_in(path: String) -> Array[String]:
 	var kind: String = path.get_extension()
 	var texts := RegEx.create_from_string(TEXTS[kind])
+	var not_shown := RegEx.create_from_string(NOT_SHOWN)
 	var quoted := RegEx.create_from_string(QUOTED)
-	var worded := RegEx.create_from_string(WORDS[kind])
+	var worded := RegEx.create_from_string(WORDS_IN_SCRIPT if kind == "gd" else WORDS)
 	var words: Array[String] = []
-	for part: RegExMatch in texts.search_all(FileAccess.get_file_as_string(path)):
+	var shown: String = not_shown.sub(FileAccess.get_file_as_string(path), "", true)
+	for part: RegExMatch in texts.search_all(shown):
 		for text: RegExMatch in quoted.search_all(part.get_string(1)):
-			if worded.search(text.get_string()) != null:
-				words.append(text.get_string().lstrip("&^").trim_prefix('"').trim_suffix('"'))
+			var found: RegExMatch = worded.search(text.get_string())
+			if found != null:
+				words.append(found.get_string(1) + found.get_string(2))
 	return words
 
 
