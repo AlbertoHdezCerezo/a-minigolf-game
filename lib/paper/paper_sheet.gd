@@ -32,6 +32,8 @@ const _SHEET_MATERIAL: ShaderMaterial = preload("res://lib/paper/paper_sheet.tre
 @export var side_color: Color = Color("f1ece2")
 ## What is printed on it. Without one it is plain.
 @export var printed: PaperPrint
+## A picture made elsewhere, as a photo, in place of a print.
+@export var picture: Texture2D
 ## How much of the grain it has, 0 to 1.
 @export_range(0.0, 1.0, 0.01) var grain: float = 0.0
 ## Whether what is printed on it is ink, which wears.
@@ -80,9 +82,9 @@ func refresh() -> void:
 	_material.set_shader_parameter(&"is_solid", thickness > 0.0)
 	_material.set_shader_parameter(&"color", color)
 	_material.set_shader_parameter(&"side_color", side_color)
-	_material.set_shader_parameter(&"has_picture", printed != null)
-	if printed:
-		_material.set_shader_parameter(&"picture", printed.get_texture())
+	var shown: Texture2D = printed.get_texture() if printed else picture
+	_material.set_shader_parameter(&"has_picture", shown != null)
+	_material.set_shader_parameter(&"picture", shown)
 	_material.set_shader_parameter(&"crease", crease)
 	_material.set_shader_parameter(&"bend_shading", bend_shading)
 	_material.set_shader_parameter(&"sheen", sheen)
@@ -94,6 +96,11 @@ func refresh() -> void:
 ## Sets a value only the shader of its [member base_material] has.
 func set_parameter(parameter: StringName, value: Variant) -> void:
 	_material.set_shader_parameter(parameter, value)
+
+
+## Hides what of it lies past [param plane] of the stage, as behind something it slides out of.
+func hide_past(plane: Plane) -> void:
+	set_parameter(&"hidden_past", Vector4(plane.normal.x, plane.normal.y, plane.normal.z, plane.d))
 
 
 ## Gives [param material] the way this sheet bends, for the sheet and for its shadow.

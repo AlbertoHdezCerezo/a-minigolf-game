@@ -106,6 +106,16 @@ func stand_back() -> void:
 	_apply_lean()
 
 
+## Returns how far it leans, in degrees: up and down, and sideways.
+func get_lean() -> Vector2:
+	return Vector2(_lean_x.value, _lean_y.value)
+
+
+## Returns how far it is on its way to lean.
+func get_lean_target() -> Vector2:
+	return Vector2(_lean_x.target, _lean_y.target)
+
+
 ## Goes at once to where it was going.
 func arrive() -> void:
 	height.hold(height.target)

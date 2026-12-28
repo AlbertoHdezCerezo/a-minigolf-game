@@ -7,6 +7,9 @@
 // Where the light comes from, across and up.
 const vec2 LIGHT_FROM = vec2(-0.5, 0.87);
 
+// A piece does not show past this plane of the stage: the way it faces, and how far that way it lies.
+uniform vec4 hidden_past = vec4(0.0);
+
 uniform vec3 lit_tint = vec3(1.0);
 uniform vec3 shade_tint = vec3(1.0);
 
