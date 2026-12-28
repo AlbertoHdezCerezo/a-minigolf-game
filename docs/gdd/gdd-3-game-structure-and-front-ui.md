@@ -235,7 +235,7 @@ Every level has a picture: the hole as the player first sees it, in the level's 
 
 #### SAVE-01 · Journey progress · *New*
 
-The game keeps the journey in progress: the course level reached and when it was last played. It is saved each time a level ends, so closing the game loses at most the level being played.
+The game keeps the journey in progress: the course level reached. It is saved each time a level ends, so closing the game loses at most the level being played.
 
 #### SAVE-02 · Records · *New*
 
