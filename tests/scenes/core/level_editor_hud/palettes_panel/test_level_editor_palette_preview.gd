@@ -58,6 +58,14 @@ func test_a_picture_of_another_shape_still_shows_all_of_the_hole() -> void:
 	assert_float(camera.size).is_greater(wide)
 
 
+func test_the_walls_go_down_past_the_bottom_of_a_picture_of_any_shape() -> void:
+	_preview.draw_under(_biome(Color.RED))
+	assert_float(_highest_end_of_the_walls()).is_less(_bottom_of_the_picture())
+
+	_preview.draw_under(_biome(Color.RED), LevelEditorBiomeDetails.game_screen_size())
+	assert_float(_highest_end_of_the_walls()).is_less(_bottom_of_the_picture())
+
+
 func test_the_biome_put_back_is_shown_again() -> void:
 	_preview.draw_under(_biome(Color("#102030")))
 
@@ -112,3 +120,21 @@ func test_it_listens_to_no_biome_once_one_is_put_back() -> void:
 	assert_bool(drawn.changed.has_connections()).is_false()
 	assert_bool(back.changed.has_connections()).is_false()
 	assert_bool(back.fog.changed.has_connections()).is_false()
+
+
+## Returns how high the bottom of the hole reaches in the view, at its highest corner.
+func _highest_end_of_the_walls() -> float:
+	var ground: MeshInstance3D = _preview.find_children("Floor", "MeshInstance3D", true, false)[0]
+	var box: AABB = ground.global_transform * ground.get_aabb()
+	var camera: Camera3D = _preview.get_camera_3d()
+	var highest: float = -INF
+	for index: int in 8:
+		var corner: Vector3 = box.get_endpoint(index)
+		if is_equal_approx(corner.y, box.position.y):
+			highest = maxf(highest, camera.to_local(corner).y)
+	return highest
+
+
+## Returns where the view of the camera ends, under its middle.
+func _bottom_of_the_picture() -> float:
+	return -_preview.get_camera_3d().size * 0.5
