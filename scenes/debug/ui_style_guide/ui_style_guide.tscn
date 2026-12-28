@@ -37,6 +37,7 @@
 [ext_resource type="PackedScene" path="res://lib/ui/components/ui_blank_slate.tscn" id="e36"]
 [ext_resource type="Texture2D" path="res://lib/ui/components/icons/search.svg" id="e37"]
 [ext_resource type="PackedScene" path="res://lib/ui/components/ui_browser_panel.tscn" id="e38"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_tab_strip.tscn" id="e39"]
 
 [sub_resource type="Gradient" id="g_Coral"]
 colors = PackedColorArray(0.898, 0.541, 0.424, 1, 0.561, 0.29, 0.235, 1)
@@ -568,6 +569,17 @@ layout_mode = 2
 picture = SubResource("t_Moss")
 title = "Moss garden"
 hint = "Moss garden"
+
+[node name="TabsHeading" type="Label" parent="Root/Page/Sections"]
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "UITABSTRIP OF UITAB (PRESS, CLOSE, ADD)"
+
+[node name="Tabs" parent="Root/Page/Sections" instance=ExtResource("e39")]
+unique_name_in_owner = true
+layout_mode = 2
+new_hint = "New level"
+close_hint = "Close"
 
 [node name="ListHeading" type="Label" parent="Root/Page/Sections"]
 layout_mode = 2
