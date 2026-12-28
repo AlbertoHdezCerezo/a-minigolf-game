@@ -146,6 +146,8 @@ func test_a_ball_on_the_tee_has_not_fallen_out() -> void:
 func test_a_ball_just_above_the_out_of_bounds_height_has_not_fallen_out() -> void:
 	var above: Vector3 = _below_the_hole(_level.course)
 	above.y = _level.course.out_of_bounds_height + _level.ball.config.radius + 0.01
+	# Beside the hole: under its middle there is water, which the ball would fall into.
+	above.x = _level.course.playing_bounds.end.x + 1.0
 	_level.ball.place_at(above)
 	await _wait_for_the_sensors()
 
