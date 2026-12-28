@@ -89,6 +89,19 @@ func test_a_press_on_the_biome_opens_the_biomes_panel_and_another_closes_it() ->
 	assert_bool(_hud.get_biomes_panel().visible).is_false()
 
 
+func test_its_biome_button_is_on_while_the_biomes_or_the_palettes_are_open() -> void:
+	assert_bool(_biome_button().is_on).is_false()
+
+	_hud.get_biomes_panel().status.is_open = true
+	assert_bool(_biome_button().is_on).is_true()
+
+	_hud.get_biomes_panel().palettes_requested.emit()
+	assert_bool(_biome_button().is_on).is_true()
+
+	_hud.get_palettes_panel().status.is_open = false
+	assert_bool(_biome_button().is_on).is_false()
+
+
 func test_the_rest_of_the_hud_stays_while_a_panel_is_open() -> void:
 	var plain := Control.new()
 	_hud.get_tools().get_options().add_child(plain)
