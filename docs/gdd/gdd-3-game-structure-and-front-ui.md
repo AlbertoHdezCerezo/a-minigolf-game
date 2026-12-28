@@ -28,29 +28,29 @@ Until now the game opens straight into one hole. Prototype III gives the game it
 
 People play this game for a few minutes at a time. Two principles follow, and every screen is judged by them:
 
-1. **As little time in the UI as possible.** A returning player is one tap away from the next shot.
+1. **As little time in the UI as possible.** A returning player is one move away from the next shot.
 2. **Learn by seeing.** A screen says what it is for without a manual.
 
-The result is a working mock: plain screens built from the UI library, with the whole structure behind them, so the look can be raised later without touching the structure.
+The look comes first: the landing page is built with its final look over the game as it is, and the structure grows behind it. A page shows what it is given and says what was pressed, so the two can change apart.
 
 ### 1.2 · In scope
 
 - **Game rules and constraints.** What completes a level, and the limits it is played under.
 - **Levels.** A hole wrapped with a name, a biome, an environment and a level game mode.
 - **Courses.** Levels in a tree, with the conditions to move from one to the next.
-- **The course loop.** The loop that plays a course, level by level, inside the main loop.
+- **The course loop.** The loop that plays a course, level by level, beside the menu.
 - **Game modes.** Journey and Single Hole.
-- **Front UI.** The landing page, and the pages of Journey and Single Hole on one shared layout.
+- **Front UI.** The landing page, and the notebooks of Journey and Single Hole, with their final look.
 - **Progress.** Where a journey stands, which holes were played, and their scores.
 
 ### 1.3 · Later
 
-- **Tournament.** Its UI is designed during this prototype and built in the next one. The front UI shows it as a page that says it is coming.
+- **Tournament.** Built in the next prototype. Until it exists the front UI does not show it.
 - **The scorecard of a course and the result between two levels** (CRS-05, FRONT-05). For now levels are played one after another.
 - **The level and course editor**, and the simpler tournament builder that writes the same course files.
 - **Playing a tournament across devices**, settings and about pages.
 - **Weather per level**, once weather is in the game.
-- **The final look of the front UI.** The direction is picked from the design exploration; this prototype builds the plain version first.
+- **How hard a level is** (LVL-09). Nothing else here waits for it.
 
 ## 2 · Game requirements
 
@@ -66,15 +66,22 @@ A level ends when it is completed or failed (RULE-05). The game no longer closes
 
 #### FLOW-06 · Leaving a level · *New*
 
-The player can leave a level at any time and go back to the page they came from. The level's shots and time are dropped; the course's progress up to that level is kept (SAVE-01).
+The player can leave a level at any time and go back to the page they came from. The menu comes back over the level, in the reverse of the way in (FLOW-08). The level's shots and time are dropped; the course's progress up to that level is kept (SAVE-01).
 
 #### FLOW-07 · From one level to the next · *New*
 
 When a level ends and another follows, the game moves from one hole to the next with a short, smooth animation, never a cut. It asks nothing of the player, and the next hole can be played as soon as it is in place. A level played again after failing puts the ball back on the tee, as a reset does. On a device set to reduce motion the change is a short fade. The animation is picked from a design exploration.
 
-#### FLOW-08 · Into a level from its picture · *New*
+#### FLOW-08 · Into a level and back · *New*
 
-Wherever a screen shows the picture of a level (FRONT-07), the level opens from it: the picture leaves its place, grows to fill the screen and becomes the level, with no jump between the two. Leaving the level goes back into the same picture. It is one transition, the same for every screen that shows such a picture. On a device set to reduce motion it is a short fade. How it moves is picked from a design exploration.
+The menu lies in front of the level, and a level starts by the menu getting out of the way: the words fade and the notebooks drop, while the level behind them settles into its place and its HUD comes in. There is no cut, and one does not wait for the other.
+
+- **At once.** The level answers the player from the moment it is asked for, not when the animation ends.
+- **The same level.** The level seen behind the menu is the one that is played. When the player picks another one, it takes its place behind the open notebook, with the fog hiding what the notebook does not cover, and the sky blends from one biome to the next.
+- **It can turn round.** Left half-way, everything goes back from where it is.
+- **Back.** Leaving the level plays it the other way and leads to the page the player came from. Finishing the course does the same and leads to the page of its game mode.
+
+On a device set to reduce motion it is a short fade.
 
 ### 2.2 · Rules and constraints
 
@@ -107,7 +114,7 @@ A level game mode is a title, a description, a set of rules and a set of constra
 
 #### RULE-07 · Limits while playing · *New*
 
-- **Known from the start.** The limits of a level come in with the level itself, as part of the animation that brings it (FLOW-07, FLOW-08). The player knows them before the first shot, without a tap and without waiting. A level played again does not introduce them again.
+- **Known from the start.** The limits of a level come in with the level itself, as part of the animation that brings it (FLOW-07, FLOW-08). The player knows them before the first shot, without a tap and without waiting. When that shot starts on the landing page (FRONT-01), they come in as soon as the player begins to pull. A level played again does not introduce them again.
 - **Felt while playing.** The player can tell how close a limit is, and the last shot or the last seconds never come as a surprise.
 - **Quiet.** The screen stays as minimal and clean as in a level without limits, which looks as it always did.
 
@@ -128,6 +135,10 @@ A level is a readable file that names its hole, kept the same way hole files are
 #### LVL-08 · The environment of a level · *New*
 
 A level can say what the air and the light are like while it is played: where the sun stands, and where the wind blows from and how hard. Each is a part of its own, and a part the level leaves out is the game's usual one. Weather is the next part to come (1.3), and a new part never changes the levels that already exist.
+
+#### LVL-09 · How hard a level is · *Later*
+
+A level says how hard it is, from 1 to 5. The Single Hole page shows it on the level's photo (FRONT-04).
 
 ### 2.4 · Courses
 
@@ -164,7 +175,7 @@ A game mode is a way to play: a title, a description, which course it plays and 
 
 #### MODE-02 · Journey · *New*
 
-The game's own course, played from its first level to its end. One journey is in progress at a time. It can be left after any level and continued later from the level it reached; a level left half-way starts again from its tee. A new journey can be started at any time, in place of the one in progress, after the player confirms.
+The game's own course, played from its first level to its end. One journey is in progress at a time. It can be left after any level and continued later from the level it reached; a level left half-way starts again from its tee. A new journey can be started at any time, in place of the one in progress, after the player confirms. It takes nothing else away: records stay, and the levels already unlocked stay open in Single Hole.
 
 #### MODE-03 · Single Hole · *New*
 
@@ -172,37 +183,49 @@ The player picks one level and plays it. When it ends, they are back on the list
 
 #### MODE-04 · Unlocking · *New*
 
-A level can be marked as locked. A locked one shows on the Single Hole list without its name and preview, and cannot be played until it has been completed in the Journey.
+A level can be marked as locked. A locked one shows in Single Hole with its name and a dark photo that is still developing, and cannot be played until it has been completed in the Journey. Once unlocked, it stays so.
 
 #### MODE-05 · Tournament · *Later*
 
-Several players, on one device or each on their own, play the same course, and the best score wins. The landing page lists it; its page says it is coming.
+Several players, on one device or each on their own, play the same course, and the best score wins. The front UI does not show it until it exists.
 
 ### 2.6 · Front UI
 
+The look and the movement of every page here are those of the [prototype of the front UI](https://claude.ai/artifact/EDmHycGEfdsxH99KosZLhq): what this section does not say, the prototype shows. The balls it shows on the photos come later (LVL-09), and its levels, names and scores are samples. On a device set to reduce motion, every move a page makes by itself is a short fade.
+
 #### FRONT-01 · Landing page · *New*
 
-The title of the game and the game modes. A returning player with a journey in progress can continue it from here with one tap.
+The title of the game, the level the player will play, a hint that a swipe starts it, and the tops of the two notebooks, Journey and Single Hole, at the foot of the screen.
+
+- **The level.** The real one, in its biome: the one the journey stands at, or the Journey's first when none is in progress.
+- **The first swipe is the first shot.** The player pulls back on the level as in the game (SHOT-01), and the page gives way while they aim (FLOW-08). There is no button to press first.
+- **The notebooks.** A tap on one, or pulling it up, opens its page.
+- **The opening.** When the game starts, the title shows, the level rises out of the fog, a thin line draws itself, the hints come out of it and the notebooks slide in. A tap hurries it, and the player never has to wait for it to play.
+- **Readable everywhere.** Title and hints are black or white, whichever reads better over the sky behind them.
 
 #### FRONT-02 · Mode pages share a layout · *New*
 
-Each game mode has a page: its title, a way back to the landing page, a short description, then the mode's own content.
+Each game mode is a notebook. Opened, it slides up, its cover turns over the wire, and the page shows its title, a short description, then the mode's own content. The other notebook stays in sight at the edge of the screen, and a tap on it goes straight there.
+
+Every page has a way back to the landing page: a tap on the level outside the notebook, or pulling the notebook down. The Journey page also has an X. Single Hole has none, and a tap on the notebook's top closes it.
 
 #### FRONT-03 · Journey page · *New*
 
-Two actions: continue, with the name of the level reached and when it was last played, and new journey. With no journey in progress there is only one: start.
+An instant photo of the level reached, with its name, and two actions: continue, and new journey, which asks first on a sticky note (MODE-02). With no journey in progress there is only one: start.
 
 #### FRONT-04 · Single Hole page · *New*
 
-The list of levels: each with its name, a preview, and its latest score if it was played. Played, not yet played and locked ones are told apart at a glance.
+A strip of photos, one for each level, slides under the finger. When it slows down, the note of the level in the middle slides out from behind it: its name, its three best scores, and the action to play. Levels passed on the way show no note, so nothing flickers.
+
+New, played and locked levels (MODE-04) are told apart at a glance.
 
 #### FRONT-05 · Between two levels · *Later*
 
 When a level of a course ends, a short result shows: completed or failed, the shots and the time, and one action to go on (next, retry, or back when the course is finished). It never needs more than one tap.
 
-#### FRONT-06 · Built from the UI library · *New*
+#### FRONT-06 · Made of paper · *New*
 
-Every front screen is built from the UI components and drawn with the UI theme (GDD 2 UI theme and components). The mock adds no look of its own.
+The menu is made of its own paper pieces: notebooks, sheets, stickers, photos and notes, with the look of section 3. They are not part of the UI library, which stays for the HUD, the level editor and the tools (GDD 2 UI theme and components).
 
 #### FRONT-07 · Pictures of levels · *New*
 
@@ -216,7 +239,7 @@ The game keeps the journey in progress: the course level reached and when it was
 
 #### SAVE-02 · Records · *New*
 
-For each level the game keeps whether it was played, its latest result and its best one (fewest shots, then shortest time), from any game mode.
+For each level the game keeps whether it was played and its three best results, from any game mode. A result counts when the level was completed; fewest shots go first, then shortest time.
 
 #### SAVE-03 · Saved on the device · *New*
 
@@ -224,7 +247,12 @@ Progress and records are files on the device. A file that is missing or cannot b
 
 ## 3 · Art direction
 
-The look of the front UI is picked from the design exploration (canvas linked from the milestone). This document is updated with the pick before the ticket that builds the final look is written. Until then FRONT-06 holds: plain screens from the UI library.
+The front UI is two spiral notebooks lying in front of the level. The [prototype](https://claude.ai/artifact/EDmHycGEfdsxH99KosZLhq) is the reference for shapes, colours, sizes and times, and the [reveal of the hint](https://claude.ai/artifact/KeG8BRRsAzVZt6Dg6AnPVE) shows the landing page's line on its own.
+
+- **Real things, drawn simply.** Hardcover notebooks with a pen in the wire, stickers, instant photos, torn notes. Flat colours and soft gradients close to the game's own, solid shadows as in the levels, and little texture: none on the stickers.
+- **Printed or stuck.** Titles are printed on the covers. What can be pressed is a notebook, a sticker, a photo or a note.
+- **Alive, not busy.** Things lean towards the finger and settle, each a little differently from what lies under it. Openings ease in and do not bounce.
+- **The level stays the hero.** Few words, pale hints, and the hole in sight on the landing page.
 
 ## 4 · Implementation
 
@@ -232,7 +260,7 @@ Sketches of public interfaces. Each ticket's How refines its own.
 
 #### ARC-25 · A loop can hold loops · *Changed (ARC-17)*
 
-GDD 2 said "no nesting". The course loop needs it: it is one loop of the main loop, and it plays level loops inside itself. A `GameLoop` can now be the child of a `Loop`, which passes its focus down: the inner loop being played has the focus only while the outer loop has it.
+GDD 2 said "no nesting". The course loop needs it: it is one loop of `Game`, and it plays level loops inside itself. A `GameLoop` can now be the child of a `Loop`, which passes its focus down: the inner loop being played has the focus only while the outer loop has it. `Game` itself stops being a `GameLoop` (ARC-30).
 
 ```gdscript
 class_name GameLoop
@@ -322,26 +350,44 @@ const LEFT: StringName = &"left"            # the player left the level (FLOW-06
 signal level_ended(course_level: CourseLevel, result: LevelResult)
 ```
 
+Before it is played it shows the level it stands at, without the focus: that is the level behind the menu (ARC-30). The player then plays that same one.
+
 Inside, a `GameLoop` plays the level loop (ARC-25). When a level ends, the course loop asks the course what follows and starts it. The scorecard and the result between two levels fit in the same place later.
 
 #### ARC-30 · Game modes and the main loop · *New*
 
-A game mode is the code that knows which course to hand to the course loop and what to keep when a level ends. `Game` holds the loops and how one leads to the next:
+A game mode is the code that knows which course to hand to the course loop and what to keep when a level ends.
 
-```gdscript
-add_loop(LANDING, LANDING_LOOP)
-add_loop(JOURNEY_PAGE, JOURNEY_PAGE_LOOP)
-add_loop(SINGLE_HOLE_PAGE, SINGLE_HOLE_PAGE_LOOP)
-add_loop(JOURNEY_COURSE, COURSE_LOOP)
-add_loop(SINGLE_HOLE_COURSE, COURSE_LOOP)
-add_transition(LANDING, &"journey", JOURNEY_PAGE)
-add_transition(JOURNEY_PAGE, &"play", JOURNEY_COURSE)
-add_transition(JOURNEY_COURSE, CourseLoop.FINISHED, JOURNEY_PAGE)
+ARC-17 has one main loop that plays one loop at a time and frees the one before. `Game` no longer works that way: the level behind the menu is the one that is played, so the menu and the course both exist all the time, and only one of them has the focus.
+
+```
+Game (Node)
+├── CourseLoop            plays the course; holds the level seen behind the menu
+├── MenuLoop              everything on paper (ARC-31)
+└── MenuTransition        one clock between the two (ARC-34)
 ```
 
-#### ARC-31 · Front loops · *New*
+```gdscript
+_menu.play_requested.connect(_on_play_requested)   # focus to the course, the menu leaves
+_course.ended.connect(_on_course_ended)            # focus to the menu, on the page of that mode
+```
 
-The landing page and each mode page are loops. A mode page is one shared scene, `GameModePage`, with a place for the mode's own content. Each has a `LoopController`, and its UI is a `UiRoot`.
+Neither loop knows the other: each says what happened, and `Game` decides. `GameLoop` stays, with what ARC-25 and ARC-34 add to it: the course loop uses it to go from level to level.
+
+#### ARC-31 · The menu loop · *New*
+
+`MenuLoop` is one loop with the landing page and every mode page, because they are on screen together and move together. Which page is open is a state inside it. It has a `LoopController`, and it never touches the level: it says which level to show or to play.
+
+```gdscript
+class_name MenuLoop extends Loop
+signal play_requested(mode: GameMode, from: StringName)   # the Journey: the course level; Single Hole: the level
+signal level_focused(level: StringName)      # the page is now about this level: have it ready behind
+func show_page(page: StringName) -> void     # the landing page, or a mode's
+```
+
+`GameModePage` is the scene the mode pages share, with a place for the mode's own content.
+
+The paper is drawn in a 3D world of its own, over the level: a transparent `SubViewport` with its camera and its pieces, so neither its light nor its camera touches the hole. The pieces are generic and live in `lib/paper`. The words of the landing page lie between the level and the paper.
 
 #### ARC-32 · Progress stores · *New*
 
@@ -361,7 +407,9 @@ In code `Level` and `LevelData` are the hole today, and `Course` is its baked mo
 
 #### ARC-34 · Transitions between loops · *New*
 
-A `GameLoop` can be given a transition for one way from a loop to another. It lets the old loop leave, swaps the loops, lets the new one arrive, and only then gives it the focus. One hole is in the tree at a time, because the sun, the wind and the biome's colours are global to the shaders.
+There are two kinds.
+
+**Between two levels** (FLOW-07) the old one has to leave before the new one arrives. Only one hole can be in the tree at a time, because the sun, the wind and the biome's colours are global to the shaders. A `GameLoop` can be given a transition for one way from a loop to another. It lets the old loop leave, swaps the loops, lets the new one arrive, and only then gives it the focus.
 
 ```gdscript
 class_name LoopTransition extends Node
@@ -369,7 +417,12 @@ func leave(loop: Loop) -> void      # awaited
 func arrive(loop: Loop) -> void     # awaited
 ```
 
-The change between two levels (FLOW-07) and the way in from a picture (FLOW-08) are each one transition. A page that opens a level ends with the level and the picture that was pressed; the transition does the rest.
+**Between the menu and the level** (FLOW-08) both are there, so both move at once. `MenuTransition` belongs to `Game` and has one clock, from the menu to the level and back.
+
+- **The focus goes first.** The level has it as the finger starts to pull, and takes over the drag under way (ARC-11).
+- **From where things are.** Every value eases from its present place, so turning round is never a jump.
+- **The hole does not move.** The camera slides its picture and the fog's heights shift with it, so the physics never notice. The ball fades into the fog as the course does.
+- **Another level** is built behind the open notebook, before its turn: as the Single Hole page settles on it, or as a new journey is confirmed. When Single Hole closes, the journey's level is put back before the notebook leaves.
 
 ## A · Glossary
 
@@ -391,8 +444,10 @@ Added to GDD 2's glossary, or changed in it.
 | **Scorecard** | The results of a course being played, by level and by player (CRS-05). |
 | **Game mode** | A way to play: Journey, Single Hole, Tournament (MODE-01). |
 | **Journey** | The game's own course, played from its first level to its end (MODE-02). |
-| **Landing page** | The first screen: the title and the game modes (FRONT-01). |
+| **Menu** | Everything on paper in front of the level: the landing page and the notebooks (ARC-31). |
+| **Landing page** | The first screen: the title, the level to play and the notebooks (FRONT-01). |
+| **Notebook** | A game mode in the menu. Opened, it shows its mode page. |
 | **Mode page** | The page of one game mode (FRONT-02). |
 | **Level picture** | The hole of a level as the player first sees it, shown where the level is offered (FRONT-07). |
-| **Transition** | The short animation from one loop to the next (ARC-34). |
-| **Record** | What the game keeps about a level: played, latest and best result (SAVE-02). |
+| **Transition** | The short animation from one level to the next, or between the menu and a level (ARC-34). |
+| **Record** | What the game keeps about a level: played, and its three best results (SAVE-02). |
