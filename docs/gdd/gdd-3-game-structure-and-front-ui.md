@@ -46,6 +46,7 @@ The result is a working mock: plain screens built from the UI library, with the 
 ### 1.3 · Later
 
 - **Tournament.** Its UI is designed during this prototype and built in the next one. The front UI shows it as a page that says it is coming.
+- **The scorecard of a course and the result between two levels** (CRS-05, FRONT-05). For now levels are played one after another.
 - **The level and course editor**, and the simpler tournament builder that writes the same course files.
 - **Playing a tournament across devices**, settings and about pages.
 - **Weather per level**, once weather is in the game.
@@ -66,6 +67,10 @@ A level ends when it is completed or failed (RULE-05). The game no longer closes
 #### FLOW-06 · Leaving a level · *New*
 
 The player can leave a level at any time and go back to the page they came from. The level's shots and time are dropped; the course's progress up to that level is kept (SAVE-01).
+
+#### FLOW-07 · From one level to the next · *New*
+
+When a level ends and another follows, the game moves from one hole to the next with a short, smooth animation, never a cut. It asks nothing of the player, and the next hole can be played as soon as it is in place. A level played again after failing puts the ball back on the tee, as a reset does. On a device set to reduce motion the change is a short fade. The animation is chosen by trying several in the game.
 
 ### 2.2 · Rules and constraints
 
@@ -139,9 +144,9 @@ A transition condition is asked about the result of the course level just played
 
 A course is a readable file with a name, kept the same way level files are. The Journey is one; a tournament will be another.
 
-#### CRS-05 · Scorecard · *New*
+#### CRS-05 · Scorecard · *Later*
 
-Playing a course keeps a scorecard: for each course level played, in order, each player's result. Prototype III has one player; the scorecard is kept by player so a tournament can add more.
+Playing a course keeps a scorecard: for each course level played, in order, each player's result.
 
 ### 2.5 · Game modes
 
@@ -183,7 +188,7 @@ Two actions: continue, with the name of the level reached and when it was last p
 
 The list of levels: each with its name, a preview, and its latest score if it was played. Played, not yet played and locked ones are told apart at a glance.
 
-#### FRONT-05 · Between two levels · *New*
+#### FRONT-05 · Between two levels · *Later*
 
 When a level of a course ends, a short result shows: completed or failed, the shots and the time, and one action to go on (next, retry, or back when the course is finished). It never needs more than one tap.
 
@@ -195,7 +200,7 @@ Every front screen is built from the UI components and drawn with the UI theme (
 
 #### SAVE-01 · Journey progress · *New*
 
-The game keeps the journey in progress: the course level reached, the scorecard so far and when it was last played. It is saved each time a level ends, so closing the game loses at most the level being played.
+The game keeps the journey in progress: the course level reached and when it was last played. It is saved each time a level ends, so closing the game loses at most the level being played.
 
 #### SAVE-02 · Records · *New*
 
@@ -295,21 +300,16 @@ func levels_after(course_level: CourseLevel) -> Array[CourseLevel]
 
 A course file is refused whole when it is not one tree: no first level, more than one, or a level that comes from one the course does not have. It is also refused when a course level can never be reached, because one with no conditions is listed before it and takes every completed level. Conditions are written by kind and values, as rules are: `{ "kind": "shots_at_most", "shots": 3 }`.
 
-#### ARC-29 · Course loop and scorecard · *New*
+#### ARC-29 · Course loop · *New*
 
 ```gdscript
 class_name CourseLoop extends Loop
-## Plays a course level by level. Started with a course, where to start in it and the players.
+## Plays a course level by level. Started with a course, and the course level to start at.
 const FINISHED: StringName = &"finished"
-const LEFT: StringName = &"left"
 signal level_ended(course_level: CourseLevel, result: LevelResult)
-
-class_name Scorecard extends RefCounted
-func add(course_level: StringName, player: StringName, result: LevelResult) -> void
-func results_of(player: StringName) -> Array[LevelResult]
 ```
 
-Inside, a `GameLoop` plays two loops in turn: the level loop and the result between two levels (FRONT-05). The course loop asks the course what follows and starts it.
+Inside, a `GameLoop` plays the level loop (ARC-25). When a level ends, the course loop asks the course what follows and starts it. The scorecard and the result between two levels fit in the same place later.
 
 #### ARC-30 · Game modes and the main loop · *New*
 
