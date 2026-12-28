@@ -9,5 +9,5 @@ padding_x = 3
 padding_y = 3
 border_width = 1.5
 has_own_colours = true
-own_background = Color(0.031, 0.031, 0.047, 0.55)
+own_background = Color(0.031, 0.031, 0.047, 0.86)
 own_border = Color(1, 1, 1, 1)
