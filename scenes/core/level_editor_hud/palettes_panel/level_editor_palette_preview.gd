@@ -35,6 +35,8 @@ var _biome: Biome
 ## The room the hole takes with the ground its file gives it, which the camera is pointed
 ## at. Its walls go on under it, out of the picture.
 var _box: AABB
+## The water of the hole. Its mirrors are drawn with each picture, and only then.
+var _waters: Array[Water] = []
 
 
 func _init() -> void:
@@ -78,6 +80,9 @@ func _ready() -> void:
 	box.size.y += ground
 	_box = box
 	_frame()
+	_waters = course.waters
+	# Left alone, a mirror is drawn on every frame of the game.
+	_draw_mirrors_once()
 
 
 ## Returns a picture of the hole under [param biome], [param picture_size] pixels large,
@@ -88,6 +93,7 @@ func draw_under(biome: BiomeConfig, picture_size: Vector2i = SIZE) -> Image:
 	if size != picture_size:
 		size = picture_size
 		_frame()
+	_draw_mirrors_once()
 	if DisplayServer.get_name() == _NO_SCREEN:
 		return null
 	render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -136,3 +142,9 @@ func _frame() -> void:
 	_camera.transform = Transform3D(basis, box.get_center() + basis.z * _VIEW_DEPTH * 0.5)
 	# A picture may be drawn before the frame in which the camera would be told its place.
 	_camera.force_update_transform()
+
+
+## Has each water of the hole draw its mirror once more, as the camera sees now.
+func _draw_mirrors_once() -> void:
+	for water: Water in _waters:
+		water.draw_once()
