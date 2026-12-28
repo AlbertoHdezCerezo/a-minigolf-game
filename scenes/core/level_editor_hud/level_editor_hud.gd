@@ -203,6 +203,7 @@ func _show() -> void:
 	var biome: BiomeConfig = _biomes.get_level_biome()
 	var title: String = biome.resource_name if biome != null else ""
 	_biome.text = title if not title.is_empty() else NO_BIOME
+	_biome.gradient = biome.sky_gradient() if biome != null else null
 	# A panel drops over the layers: they are out of the way while one is open, so
 	# nothing shows through it.
 	_left.visible = not (_biomes_status.is_open or _palettes_status.is_open)

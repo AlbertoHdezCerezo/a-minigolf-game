@@ -67,6 +67,15 @@ func test_its_biome_button_is_called_by_the_biome_of_the_level() -> void:
 	assert_str(_biome_button().text).is_equal("Moon harbour")
 
 
+func test_its_biome_button_shows_the_sky_of_the_biome_of_the_level() -> void:
+	_hud.biome_id = &"moon_harbour"
+
+	var sky: SkyConfig = _hud.get_level_biome().sky
+	var shown: Gradient = _biome_button().gradient
+	assert_that(shown.colors[0]).is_equal(sky.top_color)
+	assert_that(shown.colors[2]).is_equal(sky.bottom_color)
+
+
 func test_a_press_on_the_biome_opens_the_biomes_panel_and_another_closes_it() -> void:
 	assert_bool(_hud.get_biomes_panel().visible).is_false()
 

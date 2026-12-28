@@ -1,9 +1,9 @@
 class_name UiButton
 extends UiPressable
-## A pill with words, and if it is given them an icon and a key cap: the text button of a
-## UI. It is as tall as a step of the theme's control sizes and as wide as what it holds.
-## It never reads a key: the key cap only shows what the screen listens for. ARC-21,
-## ARC-11, PLAT-11.
+## A pill with words, and if it is given them an icon, a round sample of a gradient and a
+## key cap: the text button of a UI. It is as tall as a step of the theme's control sizes
+## and as wide as what it holds. It never reads a key: the key cap only shows what the
+## screen listens for. ARC-21, ARC-11, PLAT-11.
 
 ## Its words.
 @export var text: String = "":
@@ -14,6 +14,13 @@ extends UiPressable
 @export var icon: Texture2D:
 	set(value):
 		icon = value
+		_show()
+## The gradient a round sample of is shown before its icon and its words, if any: the sky
+## of a biome. The sample sits at the left, and the words take the middle of the room
+## that is left.
+@export var gradient: Gradient:
+	set(value):
+		gradient = value
 		_show()
 ## The key that does the same, shown after its words.
 @export var key_hint: String = "":
@@ -37,19 +44,12 @@ extends UiPressable
 		icon_pull = value
 		_show()
 
+## The sample of its gradient, made when it is first given one.
+var _sample: UiGradientSwatch
+
 @onready var _icon: UiIcon = %Icon
 @onready var _label: Label = %Text
 @onready var _key: UiKeyHint = %Key
-
-
-## Puts [param control] in front of its icon and its words: a sample, a picture. It sits
-## at the left, and the words take the middle of the room that is left.
-func add_leading(control: Control) -> void:
-	_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var content: Node = _icon.get_parent()
-	content.add_child(control)
-	content.move_child(control, 0)
 
 
 func _show() -> void:
@@ -66,8 +66,31 @@ func _show() -> void:
 	_icon.visible = icon != null
 	_icon.custom_minimum_size = Vector2.ONE * roundf(height * icon_share)
 	_icon.self_modulate = content
+	_show_sample(roundf(height * icon_share))
 	_key.key = key_hint
 	_key.is_inverse = is_filled()
+
+
+## Shows the sample of its gradient, [param side] wide and tall, or none.
+func _show_sample(side: float) -> void:
+	if gradient != null and _sample == null:
+		_sample = UiGradientSwatch.new()
+		_sample.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var content: Node = _icon.get_parent()
+		content.add_child(_sample)
+		content.move_child(_sample, 0)
+	if _sample == null:
+		return
+	_sample.visible = gradient != null
+	_sample.gradient = gradient
+	_sample.custom_minimum_size = Vector2(side, side)
+	# Beside a sample its words take the middle of the room that is left.
+	_label.size_flags_horizontal = (
+		Control.SIZE_EXPAND_FILL if gradient != null else Control.SIZE_FILL
+	)
+	_label.horizontal_alignment = (
+		HORIZONTAL_ALIGNMENT_CENTER if gradient != null else HORIZONTAL_ALIGNMENT_LEFT
+	)
 
 
 func _pad(margins: Dictionary[StringName, int]) -> void:

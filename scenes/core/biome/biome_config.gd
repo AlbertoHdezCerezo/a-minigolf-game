@@ -22,6 +22,18 @@ static var store := BiomeStore.new()
 @export var fog: FogConfig
 
 
+## Returns its sky as a gradient from the top colour down to the bottom one, with the
+## centre colour at its height: what a sample of the sky shows. None, without a sky or
+## its shape.
+func sky_gradient() -> Gradient:
+	if sky == null or sky_shape == null:
+		return null
+	var gradient := Gradient.new()
+	gradient.offsets = PackedFloat32Array([0.0, 1.0 - sky_shape.center_height, 1.0])
+	gradient.colors = PackedColorArray([sky.top_color, sky.center_color, sky.bottom_color])
+	return gradient
+
+
 ## Returns a biome like this one that shares nothing with it: its name, and a copy of each
 ## of its parts. A part it leaves empty is a new one in the copy.
 func copy() -> BiomeConfig:
