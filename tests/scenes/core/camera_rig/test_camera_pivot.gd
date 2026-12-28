@@ -67,6 +67,14 @@ func test_reset_goes_back_to_the_first_rest_view() -> void:
 	assert_float(_pivot.rotation.y).is_equal_approx(FIRST_REST, TOLERANCE)
 
 
+func test_turning_back_goes_the_short_way_round_to_the_first_rest_view() -> void:
+	_pivot.rotation.y = FIRST_REST + TAU * 0.75
+
+	_pivot.turn_back()
+
+	assert_float(_pivot.rotation.y).is_equal_approx(FIRST_REST + TAU, TOLERANCE)
+
+
 func test_reset_drops_a_settle_under_way() -> void:
 	_config.settle_time = 0.05
 	_pivot.drag(_pixels_for(100.0))

@@ -49,6 +49,12 @@ const BLUR_REACH: float = 8.0
 ## Space between the pill and the top of the safe area, under a Dynamic Island.
 @export_range(0.0, 64.0, 1.0, "suffix:px") var safe_area_gap: float = 4.0
 
+@export_group("Entrance")
+## How far over its place the HUD comes in from as a level starts.
+@export_range(0.0, 200.0, 1.0, "suffix:px") var enter_from: float = 100.0
+## When it starts to show on its way in, and when it is solid, as shares of the way.
+@export var enter_fade: Vector2 = Vector2(0.2, 0.87)
+
 @export_group("Digits")
 ## Time a digit takes to change: the old one slides up and out, the new one in from below.
 ## Under a second, so a second of the time lands before the next one comes.

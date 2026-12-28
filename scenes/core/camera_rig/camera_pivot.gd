@@ -27,6 +27,17 @@ func reset() -> void:
 	rotation.y = deg_to_rad(config.start_yaw_degrees)
 
 
+## Eases back to the first rest view, the short way round, dropping any turn under way. With
+## [param is_eased] off, it is there at once.
+func turn_back(is_eased: bool = true) -> void:
+	if not is_eased:
+		reset()
+		return
+	_is_dragging = false
+	var first: float = deg_to_rad(config.start_yaw_degrees)
+	_settle_to(first + roundf((rotation.y - first) / TAU) * TAU)
+
+
 ## Turns the view as the pointer moves [param screen_delta_x] pixels across the screen, as
 ## if the player turned the hole by hand (SCN-04).
 func drag(screen_delta_x: float) -> void:

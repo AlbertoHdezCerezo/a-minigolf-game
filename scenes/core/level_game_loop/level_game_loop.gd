@@ -16,7 +16,8 @@ signal status_changed(status: LevelGameState.Status)
 ## How the loop ends: the ball was holed (FLOW-02).
 const HOLED: StringName = &"holed"
 ## The key of the level to play in the data the loop starts with: a LevelData, or the path
-## of a level file. Without one the loop plays [member level_path].
+## of a level file. Without one the loop plays the hole in place again, or [member level_path]
+## when there is none.
 const LEVEL: StringName = &"level"
 
 ## The level file the loop plays when it is started with none.
@@ -24,6 +25,11 @@ const LEVEL: StringName = &"level"
 
 ## A short wait after holing out, so the cup's drop sound can play (BALL-06).
 @export_range(0.0, 3.0, 0.1, "suffix:s") var hole_out_delay: float = 1.0
+
+## The level it plays, also seen behind the menu (ARC-30).
+var level: Level:
+	get:
+		return _level
 
 var _state: LevelGameState = LevelGameState.new()
 ## Counts the times the ball was holed, so a pause for an earlier drop can't end a later one.
@@ -57,13 +63,16 @@ func _physics_process(delta: float) -> void:
 	_state.tick(delta)
 
 
-## Starts the hole: the level under [constant LEVEL] in `data`, or the one at
+## Starts the hole: the level under [constant LEVEL] in `data`, the one in place, or the one at
 ## [member level_path].
 func _start(data: Dictionary) -> void:
+	if not data.has(LEVEL) and _level.course != null:
+		reset()
+		return
 	var given: Variant = data.get(LEVEL, level_path)
 	if given is LevelData:
-		var level: LevelData = given
-		_level.open_level(level)
+		var level_data: LevelData = given
+		_level.open_level(level_data)
 	elif given is String:
 		var path: String = given
 		_level.open_file(path)
@@ -76,6 +85,17 @@ func _start(data: Dictionary) -> void:
 func reset() -> void:
 	_level.reset()
 	_state.reset()
+
+
+## Goes on with the drag of [param other]: the finger that started the level already aims
+## (FLOW-08, ARC-34).
+func take_over_drag(other: DragInputRouter) -> void:
+	_controller.drag_input_router.take_over(other)
+
+
+## Shows [param presence] of the HUD, from 0 to 1 (FLOW-08).
+func show_hud(presence: float) -> void:
+	_hud.show_presence(presence)
 
 
 ## What is going on in the hole.
@@ -138,6 +158,7 @@ func _end_after_the_drop() -> void:
 func _on_controller_enabled_changed(is_enabled: bool) -> void:
 	if not is_enabled:
 		UiPress.call_off_all_in(_hud)
+		_hud.close_guide()
 	_hud.mouse_behavior_recursive = (
 		Control.MOUSE_BEHAVIOR_INHERITED if is_enabled else Control.MOUSE_BEHAVIOR_DISABLED
 	)

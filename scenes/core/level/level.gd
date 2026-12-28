@@ -5,7 +5,7 @@ extends Node3D
 ## fallen out. The hole is a level of tiles, baked when it is opened; another level can take
 ## its place. No rules of its own: what the hole's status is and what happens
 ## next belong to LevelGameLoop. A ball in the cup gets no occlusion cutout. LVL-01, FLOW-01,
-## FLOW-03, FLOW-04, SCN-05, SCN-07, SCN-08, ARC-10.
+## FLOW-03, FLOW-04, SCN-05, SCN-07, SCN-08, ARC-10, FLOW-08.
 
 ## The ball dropped below the course's out-of-bounds height, or fell into its water (FLOW-04).
 signal ball_fell_out
@@ -103,6 +103,16 @@ func apply_biome(config: BiomeConfig) -> void:
 func apply_environment(config: LevelEnvironmentConfig) -> void:
 	environment = config
 	_environment.apply(config)
+
+
+## Shows the hole as it lies behind the menu, without moving it: its picture slid down by
+## [param pixels], up if negative, and the fog [param share] of the way to [param fog_heights],
+## a top and a bottom. It looks [param sunk] metres lower in that fog. A shot being aimed stays
+## under the finger (FLOW-08, FRONT-01).
+func show_behind_menu(pixels: float, fog_heights: Vector2, share: float, sunk: float) -> void:
+	_camera_rig.slide_picture(pixels, sunk)
+	_biome.shift_fog(fog_heights, share, sunk)
+	_shot_controller.measure_again()
 
 
 ## Shows the biome file `id` as the place around the hole, and keeps showing it as the file

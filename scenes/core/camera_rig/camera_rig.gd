@@ -5,7 +5,9 @@ extends Node3D
 ## view as its TurnDrag is dragged with a double press, anywhere on screen. Told to, it zooms
 ## in, easing: the view leaves the middle of the hole for its subject, the ball, and keeps it
 ## in the middle of the screen while zoomed. At full zoom-out it shows the whole hole and
-## never moves by itself. SCN-02, SCN-03, SCN-04, SCN-08, LVL-03, PLAT-07, DBG-01, ARC-06.
+## never moves by itself. Its picture can be slid on the screen, which moves nothing in the
+## world: behind the menu the hole lies elsewhere.
+## SCN-02, SCN-03, SCN-04, SCN-08, LVL-03, PLAT-07, DBG-01, ARC-06, FLOW-08.
 
 ## The zoom the view is heading for changed: 1 is the whole hole (SCN-08).
 signal zoom_changed(zoom: float)
@@ -25,6 +27,9 @@ var _fit: CameraFrameSettings
 var _zoom: CameraZoom
 ## The zoom last told to the listeners.
 var _told_zoom: float = 1.0
+## How far down its picture is slid: in the viewport's pixels, and in metres of height.
+var _slid_pixels: float = 0.0
+var _slid_metres: float = 0.0
 
 @onready var _pivot: CameraPivot = %CameraPivot
 @onready var _camera: Camera3D = %Camera3D
@@ -86,6 +91,22 @@ func reset_zoom() -> void:
 	_follow_zoom()
 
 
+## Eases the view back to how the hole is first seen. With [param is_eased] off, the turn is
+## there at once (FLOW-08).
+func turn_back(is_eased: bool = true) -> void:
+	_pivot.turn_back(is_eased)
+	reset_zoom()
+
+
+## Slides the picture down the screen by [param pixels], up if negative, and down by as much as
+## a hole [param metres] lower would show. Nothing in the world moves (FLOW-08).
+func slide_picture(pixels: float, metres: float) -> void:
+	_slid_pixels = pixels
+	_slid_metres = metres
+	if _fit:
+		_apply_zoom(0.0)
+
+
 ## Returns the screen the hole is framed on, with the part it must stay in (PLAT-07).
 func _device_screen() -> DeviceScreen:
 	return DeviceScreen.of(get_viewport())
@@ -127,7 +148,7 @@ func _apply_zoom(weight: float = 1.0) -> void:
 	var shown: float = 1.0 / _zoom.zoom
 	_camera.size = _fit.size * shown
 	_camera.h_offset = _fit.offset.x * shown
-	_camera.v_offset = _fit.offset.y * shown
+	_camera.v_offset = _fit.offset.y * shown + _slide()
 	var to_subject := Vector3.ZERO
 	if subject:
 		# Where the subject is drawn, between two physics ticks.
@@ -136,6 +157,13 @@ func _apply_zoom(weight: float = 1.0) -> void:
 	# Half the depth back from the middle of the hole, wherever the pivot stands, so the
 	# camera sees the same depth of the hole at every zoom.
 	_camera.position.z = config.view_depth / 2.0 - _pivot.position.dot(_pivot.basis.z)
+
+
+## Returns how far up the camera looks for its picture to be slid down, in metres.
+func _slide() -> float:
+	var metres_per_pixel: float = _camera.size / get_viewport().get_visible_rect().size.y
+	var seen_height: float = cos(deg_to_rad(config.elevation_degrees))
+	return _slid_pixels * metres_per_pixel + _slid_metres * seen_height
 
 
 func _refresh() -> void:

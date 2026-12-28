@@ -10,7 +10,9 @@ extends UiRoot
 ## Its ink follows the background it is over, so it reads on a dark sky and on a light one.
 ## The pill's digits change at once, without sliding, and the zoom comes and goes without
 ## fading, when the player's device asks for less motion.
-## FLOW-05, HUD-01, HUD-02, HUD-03, PLAT-07, PLAT-11, ART-01, ARC-19, ARC-20.
+## As the menu gives way to the level it comes in from the top of the screen.
+## FLOW-05, HUD-01, HUD-02, HUD-03, PLAT-07, PLAT-11, ART-01, ARC-19, ARC-20,
+## FLOW-08.
 
 const HOLED_ICON: Texture2D = preload("res://scenes/core/level_game_hud/icons/holed.svg")
 const SECONDS_PER_MINUTE: int = 60
@@ -35,6 +37,10 @@ var _is_zoom_shown: bool = false
 ## How much of the zoom shows: 0 away, 1 fully there.
 var _zoom_presence: float = 0.0
 var _zoom_fade: Tween
+## How much of the HUD shows: 0 away, 1 in its place.
+var _presence: float = 1.0
+## The part of the screen free to draw on, asked for only when the screen changes.
+var _safe_area: Rect2
 
 @onready var _pill: Control = %Pill
 @onready var _behind: BackBufferCopy = %Behind
@@ -125,6 +131,27 @@ func show_zoom(zoom: float) -> void:
 		_fade_zoom()
 
 
+## Closes the gesture guide, for a player who is no longer playing (FLOW-08).
+func close_guide() -> void:
+	_guide.close()
+
+
+## Shows [param presence] of the HUD: 0 is away, over the top of the screen, and 1 is in its
+## place. With less motion it fades where it is (FLOW-08).
+func show_presence(presence: float) -> void:
+	if presence == _presence:
+		return
+	_presence = presence
+	visible = presence > 0.0
+	var solid: float = clampf(
+		remap(presence, config.enter_fade.x, config.enter_fade.y, 0.0, 1.0), 0.0, 1.0
+	)
+	_pill.modulate.a = solid
+	(_glass.material as ShaderMaterial).set_shader_parameter(GLASS_OPACITY, solid)
+	_guide.show_button(solid)
+	place_in(_safe_area)
+
+
 ## Picks the ink that reads over [param background]: light on a dark one, dark on a light one.
 func use_ink_for(new_background: Color) -> void:
 	background = new_background
@@ -134,10 +161,11 @@ func use_ink_for(new_background: Color) -> void:
 ## Puts the pill in the top left corner of [param safe_area], given in viewport pixels, and
 ## the help button in its top right corner, level with the pill.
 func place_in(safe_area: Rect2) -> void:
-	_pill.position = Vector2(
-		safe_area.position.x + config.margin,
-		maxf(safe_area.position.y + config.safe_area_gap, config.margin)
-	)
+	_safe_area = safe_area
+	var top: float = maxf(safe_area.position.y + config.safe_area_gap, config.margin)
+	if not settings.reduces_motion:
+		top -= (1.0 - _presence) * config.enter_from
+	_pill.position = Vector2(safe_area.position.x + config.margin, top)
 	_guide.position = Vector2(safe_area.end.x - config.margin, _pill.position.y)
 	_place_zoom()
 
