@@ -88,10 +88,21 @@ const KIND_KEY: StringName = &"sky_shape/kind"
 
 ## The size a disc is given when it is turned on, as a share of the screen's height.
 @export_range(0.01, 1.5, 0.005) var new_disc_size: float = 0.12
-## How tall the picture of the biome is. It is as wide as the game's screen makes it.
-@export_range(64.0, 800.0, 1.0, "suffix:px") var screen_height: float = 392.0:
+## How tall the picture of the biome is at most. It is as wide as the game's screen
+## makes it, and shorter where the window has less room under it.
+@export_range(64.0, 1200.0, 1.0, "suffix:px") var screen_height: float = 640.0:
 	set(value):
 		screen_height = value
+		_show_screen()
+## How short the picture gets at most in a small window.
+@export_range(64.0, 800.0, 1.0, "suffix:px") var least_screen_height: float = 320.0:
+	set(value):
+		least_screen_height = value
+		_show_screen()
+## The room kept between the picture and the bottom of the window.
+@export_range(0.0, 200.0, 1.0, "suffix:px") var room_under_screen: float = 48.0:
+	set(value):
+		room_under_screen = value
 		_show_screen()
 
 ## The picture of the biome, in the shape of the game's screen. Whoever gives the biome
@@ -214,7 +225,17 @@ func _ready() -> void:
 	_delete_no.pressed.connect(_on_delete_no_pressed)
 	_delete_yes.pressed.connect(_on_delete_yes_pressed)
 	_show_screen()
+	# The picture is as tall as the window leaves room for, wherever it ends up.
+	sort_children.connect(_show_screen)
+	set_notify_transform(true)
+	get_viewport().size_changed.connect(_show_screen)
 	_show()
+
+
+func _notification(what: int) -> void:
+	# What holds it may be put in its place after it is laid out, or be moved later.
+	if what == NOTIFICATION_TRANSFORM_CHANGED:
+		_show_screen()
 
 
 ## Returns the swatch of the colour [param key].
@@ -237,7 +258,15 @@ func _show_screen() -> void:
 	if not is_node_ready():
 		return
 	var shape: Vector2i = game_screen_size()
-	_screen.custom_minimum_size = Vector2(screen_height * shape.x / shape.y, screen_height)
+	var height: float = screen_height
+	if is_visible_in_tree():
+		var room: float = get_viewport_rect().size.y - _screen.global_position.y
+		var least: float = minf(least_screen_height, screen_height)
+		height = clampf(room - room_under_screen, least, screen_height)
+	var wanted := Vector2(roundf(height * shape.x / shape.y), roundf(height))
+	# Asked for only when it changes: this runs each time it is laid out.
+	if _screen.custom_minimum_size != wanted:
+		_screen.custom_minimum_size = wanted
 	_screen.texture = screen
 
 

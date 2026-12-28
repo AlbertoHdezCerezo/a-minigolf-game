@@ -38,6 +38,34 @@ func test_its_picture_has_the_shape_of_the_game_s_screen() -> void:
 	assert_bool(screen.y > screen.x).is_true()
 
 
+func test_its_picture_is_shorter_where_the_window_has_less_room_but_never_too_short() -> void:
+	var picture: UiPicture = _part("Screen")
+	var room: float = get_viewport().get_visible_rect().size.y - picture.global_position.y
+
+	_details.room_under_screen = 0.0
+	_details.least_screen_height = 64.0
+	_details.screen_height = room + 400.0
+	assert_float(picture.custom_minimum_size.y).is_equal_approx(room, 1.0)
+
+	_details.least_screen_height = room + 100.0
+	assert_float(picture.custom_minimum_size.y).is_equal_approx(room + 100.0, 1.0)
+
+
+func test_its_picture_gets_shorter_as_what_holds_it_moves_down() -> void:
+	var picture: UiPicture = _part("Screen")
+	_details.least_screen_height = 64.0
+	_details.screen_height = 1200.0
+	await get_tree().process_frame
+	var before: float = picture.custom_minimum_size.y
+
+	_details.position.y += 40.0
+	# It is told that it moved at the end of a frame.
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	assert_float(picture.custom_minimum_size.y).is_equal_approx(before - 40.0, 1.0)
+
+
 func test_it_shows_the_picture_it_is_given() -> void:
 	var texture := ImageTexture.new()
 
