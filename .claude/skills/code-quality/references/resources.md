@@ -153,7 +153,9 @@ msgstr[1] "{count} tiles outside"
 - **In a scene** the key goes where the text was (`text = "hud.guide.aim"`). A `Label` or `Button` draws the text of a key on its own, and so does a `Ui*` component that hands its text to one, except the title of a `UiTab`, `UiListRow`, `UiThumbnail` or `UiBrowserItem`, which is a name shown as it is given; a control that draws its own text calls `atr()`.
 - **In code**: `tr(KEY)` with the key as a `StringName` constant; values go in by name, `tr(KEY).format({reason = error})`, so a language can move them; a text that changes with a number is `tr_n(KEY, KEY, count)`, and the file gives each form.
 - **A name the player typed** is not a key: the label that shows it sets `auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED`.
-- **Keys are written whole**, never glued from parts, so the spec can find them: it fails on a key with no text, a key nobody uses, and words left in a scene, script, tile or sky design of a folder listed as moved.
+- **Keys are written whole**, never glued from parts, so the spec can find them: it fails on a key with no text, a key nobody uses, and words left in any scene, script or resource.
+- **Every file is checked**, a new one without being listed. The spec's `EXEMPT` list names the few that can hold words, each with why: development tools, names a person can change, messages for the programmer. A text a player reads is no reason to add one.
+- **What the spec can't see** is for the review: in a script, a single word in lower case or in capitals (`"score"`, `"OK"`), a text in triple quotes, and a text built from parts. A node named in code is a `StringName` (`&"Ball"`), so it is not taken for a text.
 
 ## Untrusted content
 
