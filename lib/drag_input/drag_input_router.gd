@@ -8,7 +8,8 @@ extends Node
 ## a shot. Reads touch only: with "emulate touch from mouse" on and "emulate mouse from
 ## touch" off, the mouse arrives as touch and the desktop runs the phone's controls. Listens
 ## to unhandled input, so UI controls get their events first. Turned off (by its
-## LoopController), it cancels the drag under way. SHOT-01, SCN-04, SCN-08, PLAT-01, ARC-11.
+## LoopController), it cancels the drag under way; another router can take that drag over
+## first. SHOT-01, SCN-04, SCN-08, PLAT-01, ARC-11.
 
 ## A finger went down: listeners that want [param drag] bid for it ([method DragData.bid]).
 signal drag_offered(drag: DragData)
@@ -46,6 +47,28 @@ var _last_release_position: Vector2
 ## Recent positions and times of the drag, oldest first.
 var _sample_positions: Array[Vector2] = []
 var _sample_times: Array[float] = []
+
+
+## Goes on with the drag of [param other], if it has one, as a single press where its finger
+## went down: this router's listeners follow it from there, and the ones of [param other] hear it
+## cancelled. A finger that is just lifting ends the drag here at once: a quick flick counts
+## too. For a part of the game that takes the focus with a finger already down (FLOW-08).
+func take_over(other: DragInputRouter) -> void:
+	if other._finger == NO_FINGER or _finger != NO_FINGER:
+		return
+	var finger: int = other._finger
+	var at: Vector2 = other._drag.position
+	_fingers_down = other._fingers_down.duplicate()
+	_last_release_time = -INF
+	_begin(finger, other._drag.start_position)
+	_start_time = other._start_time
+	_sample_positions.assign(other._sample_positions)
+	_sample_times.assign(other._sample_times)
+	var is_lifting: bool = not other._fingers_down.has(finger)
+	other._cancel_drag()
+	_move(at)
+	if is_lifting:
+		_end(at)
 
 
 ## Counts the fingers down, before anyone takes their touches. A second finger ends the

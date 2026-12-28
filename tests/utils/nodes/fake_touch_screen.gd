@@ -30,6 +30,12 @@ func drag(finger: int, at: Vector2) -> void:
 	_viewport.push_input(motion, true)
 
 
+## Lifts [param finger] at [param at], where its last move only shows in the lift.
+func release_at(finger: int, at: Vector2) -> void:
+	_fingers[finger] = at
+	release(finger)
+
+
 ## Lifts [param finger] where it last was.
 func release(finger: int) -> void:
 	var touch := InputEventScreenTouch.new()
