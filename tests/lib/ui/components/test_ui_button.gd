@@ -46,6 +46,29 @@ func test_it_shows_the_icon_it_is_given() -> void:
 	assert_object(_icon().texture).is_same(icon)
 
 
+func test_without_a_gradient_it_shows_no_sample() -> void:
+	assert_array(_samples()).is_empty()
+
+
+func test_it_shows_a_sample_of_the_gradient_it_is_given_before_its_words() -> void:
+	var gradient := Gradient.new()
+
+	_button.gradient = gradient
+
+	assert_int(_samples().size()).is_equal(1)
+	assert_object(_samples()[0].gradient).is_same(gradient)
+	assert_bool(_samples()[0].visible).is_true()
+	assert_int(_samples()[0].get_index()).is_less(_label().get_index())
+
+
+func test_its_sample_goes_when_its_gradient_is_taken_away() -> void:
+	_button.gradient = Gradient.new()
+
+	_button.gradient = null
+
+	assert_bool(_samples()[0].visible).is_false()
+
+
 func test_its_icon_sits_nearer_the_edge_than_its_words() -> void:
 	var without: int = _button.get_theme_constant(UiPanel.MARGIN_LEFT)
 
@@ -100,3 +123,10 @@ func _key() -> UiKeyHint:
 
 func _ink_of(label: Label) -> Color:
 	return label.get_theme_color(UiThemeConfig.FONT_COLOR)
+
+
+func _samples() -> Array[UiGradientSwatch]:
+	var samples: Array[UiGradientSwatch] = []
+	for node: Node in _button.find_children("*", "UiGradientSwatch", true, false):
+		samples.append(node as UiGradientSwatch)
+	return samples

@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 ## BiomeConfig: a copy shares nothing with it, and it says the settings another biome has
-## another value for. ARC-04.
+## another value for, and its sky as a gradient. ARC-04.
 
 
 func test_a_copy_has_its_name_and_its_settings_and_shares_no_part() -> void:
@@ -48,3 +48,21 @@ func test_another_kind_of_sky_differs_at_its_kind_and_at_what_only_one_has() -> 
 	assert_array(biome.differs_at(other)).contains_exactly_in_any_order(
 		[&"sky_shape/kind", &"sky_shape/curve"]
 	)
+
+
+func test_its_sky_as_a_gradient_goes_from_the_top_colour_down_through_the_centre() -> void:
+	var biome: BiomeConfig = BiomeConfig.new().copy()
+	biome.sky.top_color = Color("#102030")
+	biome.sky.center_color = Color("#405060")
+	biome.sky.bottom_color = Color("#708090")
+	biome.sky_shape.center_height = 0.25
+
+	var gradient: Gradient = biome.sky_gradient()
+
+	assert_that(gradient.sample(0.0)).is_equal(Color("#102030"))
+	assert_that(gradient.sample(0.75)).is_equal(Color("#405060"))
+	assert_that(gradient.sample(1.0)).is_equal(Color("#708090"))
+
+
+func test_a_biome_without_a_sky_has_no_gradient() -> void:
+	assert_object(BiomeConfig.new().sky_gradient()).is_null()
