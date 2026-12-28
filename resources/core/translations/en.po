@@ -479,6 +479,18 @@ msgstr "Flag"
 msgid "editor.colour.trail"
 msgstr "Trail"
 
+msgid "editor.colour.water"
+msgstr "Water"
+
+msgid "editor.colour.water_deep"
+msgstr "Water Deep"
+
+msgid "editor.colour.water_foam"
+msgstr "Water Foam"
+
+msgid "editor.colour.water_reflection"
+msgstr "Water Reflection"
+
 msgid "editor.colour.sky_top"
 msgstr "Sky Top"
 

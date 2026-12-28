@@ -53,6 +53,10 @@ const TEE_COLOR: StringName = &"tee_color"
 const CUP_COLOR: StringName = &"cup_color"
 const FLAG_COLOR: StringName = &"flag_color"
 const TRAIL_COLOR: StringName = &"trail_color"
+const WATER_COLOR: StringName = &"water_color"
+const WATER_DEEP_COLOR: StringName = &"water_deep_color"
+const WATER_FOAM_COLOR: StringName = &"water_foam_color"
+const WATER_REFLECTION_COLOR: StringName = &"water_reflection_color"
 
 # Ambient light: the tone of a floor in the sun's shadow. Written by BiomeAmbient.
 const AMBIENT_SHADOW_TINT: StringName = &"ambient_shadow_tint"
@@ -118,6 +122,10 @@ const ALL: Array[StringName] = [
 	CUP_COLOR,
 	FLAG_COLOR,
 	TRAIL_COLOR,
+	WATER_COLOR,
+	WATER_DEEP_COLOR,
+	WATER_FOAM_COLOR,
+	WATER_REFLECTION_COLOR,
 	AMBIENT_SHADOW_TINT,
 	SUN_DIRECTION,
 	SUN_SHADOW_STRENGTH,
