@@ -23,7 +23,7 @@ has_names_first = true
 cell_size = Vector2(236, 186)
 columns_beside_details = 1
 list_size = Vector2(248, 446)
-picked_picture_height = 180.0
+has_picked_picture = false
 
 [node name="Preview" type="SubViewport" parent="."]
 unique_name_in_owner = true

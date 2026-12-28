@@ -2,7 +2,8 @@ class_name LevelEditorBiomesPanel
 extends MarginContainer
 ## The biomes panel of the level editor: a browser panel of the biomes of its library,
 ## with the picked one beside the list, there to be changed. Each biome's picture is a
-## small hole under it. A biome is made from the level's or as a copy of another, changed
+## small hole under it, and the picked one has a larger one in the shape of the game's
+## screen. A biome is made from the level's or as a copy of another, changed
 ## colour by colour, in the shape of its sky, in its disc, in its light and by name, saved
 ## and deleted here, through the library. A change starts a draft, kept in its status for
 ## each biome, so another one can be looked at meanwhile; a biome with such changes cannot
@@ -67,6 +68,11 @@ var _problem: String = ""
 var _problem_id: StringName = &""
 ## Whether the pictures are about to be drawn.
 var _is_drawing: bool = false
+## The picture of the picked biome in the shape of the game's screen, and the biome and
+## the settings it was last drawn with.
+var _screen: ImageTexture = ImageTexture.new()
+var _screen_id: StringName = &""
+var _screen_drawn: Dictionary = {}
 
 @onready var _browser: UiBrowserPanel = %Browser
 @onready var _preview: LevelEditorPalettePreview = %Preview
@@ -75,6 +81,7 @@ var _is_drawing: bool = false
 
 func _ready() -> void:
 	_browser.get_details().add_child(_details)
+	_details.screen = _screen
 	_browser.nothing_picked_action_pressed.connect(_on_new_requested)
 	_browser.item_copy_requested.connect(_on_item_copy_requested)
 	_browser.item_delete_requested.connect(_on_item_delete_requested)
@@ -243,8 +250,26 @@ func _draw_pictures() -> void:
 		if item.needs_picture():
 			item.show_picture(_preview.draw_under(item.biome))
 			is_drawn = true
-	if is_drawn:
+	if _draw_screen() or is_drawn:
 		_preview.put_back(get_level_biome())
+
+
+## Draws the picked biome in the shape of the game's screen, when it is another biome or
+## not as it was last drawn. Returns whether it drew.
+func _draw_screen() -> bool:
+	var id: StringName = status.picked_id
+	if id not in _items:
+		return false
+	var picked: BiomeConfig = _items[id].biome
+	var values: Dictionary = BiomeFormat.values_of(picked)
+	if id == _screen_id and values == _screen_drawn:
+		return false
+	_screen_id = id
+	_screen_drawn = values
+	var image: Image = _preview.draw_under(picked, LevelEditorBiomeDetails.game_screen_size())
+	if image != null and not image.is_empty():
+		_screen.set_image(image)
+	return true
 
 
 ## Returns the biome called [param id] as it is shown: with its changes not saved.

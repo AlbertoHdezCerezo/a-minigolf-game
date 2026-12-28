@@ -1,6 +1,7 @@
 class_name LevelEditorBiomeDetails
-extends VBoxContainer
-## What the biomes panel shows of the picked biome, under its picture, one part at a time:
+extends HBoxContainer
+## What the biomes panel shows of the picked biome: at the left a picture of it in the
+## shape of the game's screen, and beside it, one part at a time:
 ## its colours as swatches with a picker for the picked one, the shape of its sky, the
 ## disc in its sky, and its light, which is how its walls get darker and its fog. It is
 ## always there to be changed. As it was saved, it can be given to the level. With changes
@@ -87,6 +88,18 @@ const KIND_KEY: StringName = &"sky_shape/kind"
 
 ## The size a disc is given when it is turned on, as a share of the screen's height.
 @export_range(0.01, 1.5, 0.005) var new_disc_size: float = 0.12
+## How tall the picture of the biome is. It is as wide as the game's screen makes it.
+@export_range(64.0, 800.0, 1.0, "suffix:px") var screen_height: float = 392.0:
+	set(value):
+		screen_height = value
+		_show_screen()
+
+## The picture of the biome, in the shape of the game's screen. Whoever gives the biome
+## draws it.
+var screen: Texture2D:
+	set(value):
+		screen = value
+		_show_screen()
 
 ## The biome it shows. None, and it shows nothing.
 var biome: BiomeConfig:
@@ -139,6 +152,7 @@ var _swatches: Array[UiColourSwatch] = []
 ## The row of each number, by its part and its name: "fog/top".
 var _rows: Dictionary[StringName, LevelEditorBiomeSetting] = {}
 
+@onready var _screen: UiPicture = %Screen
 @onready var _sections: UiChoice = %Sections
 @onready var _pages: Array[Control] = [%Colours, %Sky, %Disc, %Light]
 @onready var _colours_note: Label = %ColoursNote
@@ -163,6 +177,13 @@ var _rows: Dictionary[StringName, LevelEditorBiomeSetting] = {}
 @onready var _asking: Control = %Asking
 @onready var _delete_yes: UiButton = %DeleteYes
 @onready var _delete_no: UiButton = %DeleteNo
+
+
+## Returns the size of the game's screen, which the picture has the shape of.
+static func game_screen_size() -> Vector2i:
+	var width: int = ProjectSettings.get_setting("display/window/size/viewport_width")
+	var height: int = ProjectSettings.get_setting("display/window/size/viewport_height")
+	return Vector2i(width, height)
 
 
 func _ready() -> void:
@@ -192,6 +213,7 @@ func _ready() -> void:
 	_cancel.pressed.connect(cancel_requested.emit)
 	_delete_no.pressed.connect(_on_delete_no_pressed)
 	_delete_yes.pressed.connect(_on_delete_yes_pressed)
+	_show_screen()
 	_show()
 
 
@@ -209,6 +231,14 @@ func get_setting(section: StringName, setting: StringName) -> LevelEditorBiomeSe
 func ask_to_delete() -> void:
 	_is_asking = true
 	_show()
+
+
+func _show_screen() -> void:
+	if not is_node_ready():
+		return
+	var shape: Vector2i = game_screen_size()
+	_screen.custom_minimum_size = Vector2(screen_height * shape.x / shape.y, screen_height)
+	_screen.texture = screen
 
 
 func _add_rows(

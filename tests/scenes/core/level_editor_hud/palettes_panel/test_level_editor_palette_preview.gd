@@ -41,6 +41,23 @@ func test_a_picture_is_drawn_under_the_biome_it_is_given() -> void:
 	assert_that(_sky_top()).is_equal(Color("#102030"))
 
 
+func test_a_picture_is_of_the_size_asked_for() -> void:
+	_preview.draw_under(_biome(Color.RED), Vector2i(100, 200))
+
+	assert_that(_preview.size).is_equal(Vector2i(100, 200))
+
+
+func test_a_picture_of_another_shape_still_shows_all_of_the_hole() -> void:
+	var camera: Camera3D = _preview.get_camera_3d()
+	_preview.draw_under(_biome(Color.RED))
+	var wide: float = camera.size
+
+	_preview.draw_under(_biome(Color.RED), Vector2i(100, 200))
+
+	# A view half as wide as tall is taller, so the hole still fits across it.
+	assert_float(camera.size).is_greater(wide)
+
+
 func test_the_biome_put_back_is_shown_again() -> void:
 	_preview.draw_under(_biome(Color("#102030")))
 

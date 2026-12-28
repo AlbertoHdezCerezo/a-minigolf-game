@@ -61,6 +61,15 @@ func test_without_starred_items_it_has_no_stars_and_no_room_for_them() -> void:
 	assert_bool(_panel.get_cell(0).can_be_marked).is_true()
 
 
+func test_the_picture_of_the_picked_item_can_be_left_out() -> void:
+	var picture: Control = _panel.get_node("%PickedPicture")
+	assert_bool(picture.visible).is_true()
+
+	_panel.has_picked_picture = false
+
+	assert_bool(picture.visible).is_false()
+
+
 func test_its_pictures_and_its_list_are_as_large_as_it_is_told() -> void:
 	_panel.cell_size = Vector2(112.0, 112.0)
 	_panel.list_size = Vector2(364.0, 352.0)

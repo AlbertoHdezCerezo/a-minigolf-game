@@ -30,6 +30,8 @@ const _NO_SCREEN: String = "headless"
 
 var _camera: Camera3D = Camera3D.new()
 var _biome: Biome
+## The room the hole takes, which the camera is pointed at.
+var _box: AABB
 
 
 func _init() -> void:
@@ -67,14 +69,18 @@ func _ready() -> void:
 	var box: AABB = course.playing_bounds
 	box.position.y -= level.ground_depth * TILES.grid.height_step
 	box.size.y += level.ground_depth * TILES.grid.height_step
-	_frame(box)
+	_box = box
+	_frame()
 
 
-## Returns a picture of the hole under [param biome], or null where nothing is drawn, as
-## in a test with no screen. The game is left showing that biome: call [method put_back]
-## after the last picture.
-func draw_under(biome: BiomeConfig) -> Image:
+## Returns a picture of the hole under [param biome], [param picture_size] pixels large,
+## or null where nothing is drawn, as in a test with no screen. The game is left showing
+## that biome: call [method put_back] after the last picture.
+func draw_under(biome: BiomeConfig, picture_size: Vector2i = SIZE) -> Image:
 	_show(biome)
+	if size != picture_size:
+		size = picture_size
+		_frame()
 	if DisplayServer.get_name() == _NO_SCREEN:
 		return null
 	render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -106,9 +112,10 @@ func _show(biome: BiomeConfig) -> void:
 	add_child(_biome)
 
 
-## Points the camera at the middle of [param box] from the editor's angle, far enough for
-## all of it to show.
-func _frame(box: AABB) -> void:
+## Points the camera at the middle of the hole from the editor's angle, far enough for
+## all of it to show in a picture of the size it has now.
+func _frame() -> void:
+	var box: AABB = _box
 	var basis := Basis.from_euler(
 		Vector3(deg_to_rad(-ELEVATION_DEGREES), deg_to_rad(YAW_DEGREES), 0.0)
 	)
@@ -118,7 +125,7 @@ func _frame(box: AABB) -> void:
 		var point := Vector2(corner.dot(basis.x), corner.dot(basis.y))
 		shown = Rect2(point, Vector2.ZERO) if index == 0 else shown.expand(point)
 	# The camera's size is how tall its view is.
-	_camera.size = maxf(shown.size.x * SIZE.y / SIZE.x, shown.size.y) / SHARE
+	_camera.size = maxf(shown.size.x * size.y / size.x, shown.size.y) / SHARE
 	_camera.transform = Transform3D(basis, box.get_center() + basis.z * _VIEW_DEPTH * 0.5)
 	# A picture may be drawn before the frame in which the camera would be told its place.
 	_camera.force_update_transform()

@@ -27,6 +27,25 @@ func test_given_no_biome_it_shows_nothing() -> void:
 	assert_bool(_details.visible).is_false()
 
 
+func test_its_picture_has_the_shape_of_the_game_s_screen() -> void:
+	var screen: Vector2i = LevelEditorBiomeDetails.game_screen_size()
+	var picture: UiPicture = _part("Screen")
+
+	_details.screen_height = 200.0
+
+	assert_float(picture.custom_minimum_size.y).is_equal(200.0)
+	assert_float(picture.custom_minimum_size.x).is_equal_approx(200.0 * screen.x / screen.y, 0.01)
+	assert_bool(screen.y > screen.x).is_true()
+
+
+func test_it_shows_the_picture_it_is_given() -> void:
+	var texture := ImageTexture.new()
+
+	_details.screen = texture
+
+	assert_object((_part("Screen") as UiPicture).texture).is_same(texture)
+
+
 func test_it_shows_the_part_picked_and_no_other() -> void:
 	_details.picked_section = LevelEditorBiomeDetails.Section.DISC
 
