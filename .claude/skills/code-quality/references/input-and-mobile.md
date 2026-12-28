@@ -6,7 +6,7 @@ The reasoning and examples behind §11 of the checklist. Based on Godot's notifi
 
 Every gesture comes from one input layer that turns touch and mouse into the same events (ARC-11). It knows nothing about golf: the drags are the library `lib/drag_input/`, the tap detector is in `utils/`. Gameplay code listens to it, never to raw events:
 
-- **`LoopController`** is where a loop's input comes in (ARC-17). It holds the loop's `DragInputRouter` and `TapDetector`, and turns what the player does into requests (`reset_requested`). The main loop turns it on only while its loop has the focus.
+- **`LoopController`** is where a loop's input comes in (ARC-17). It holds the loop's `DragInputRouter` and `TapDetector`, and turns what the player does into requests (`reset_requested`). Its loop turns it on only while it has the focus.
 - **`DragInputRouter`** reads the touch events and says what the finger does: a press and drag, or a double press and drag (two presses close in time and place). It knows no draggable.
 - **`TapDetector`** reports a tap with two or more fingers.
 - **`Draggable`** is a node added to whatever can be dragged. It is given its router and connects itself, says which gesture it answers to and where it can be grabbed, and bids for the drags it accepts; `Draggable3D` can only be grabbed within a circle around a 3D node on screen, at least `InputConfig.min_touch_size` across.
