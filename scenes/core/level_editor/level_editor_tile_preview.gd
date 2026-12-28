@@ -1,11 +1,11 @@
 class_name LevelEditorTilePreview
 extends SubViewport
-## The picture of one tile, for the Tiles tool's picker. It is given a tile and draws it
+## The picture of one tile, for the draw tile tool. It is given a tile and draws it
 ## itself: a level of that one tile, baked as the game bakes a level, seen from the
 ## editor's angle in a small view of its own, with nothing behind it. So a tile looks in
 ## the picker as it will on the grid, in the colours of the biome. Its texture is the
 ## picture, and is only good while the preview lives. It draws one frame each time its
-## tile or its grid changes. ARC-21.
+## tile, its turn or its grid changes. ARC-21, TILE-07.
 
 ## The side of the picture, in pixels: enough for a cell of the picker on a dense screen.
 const SIDE: int = 168
@@ -24,6 +24,11 @@ const _VIEW_DEPTH: float = 8.0
 var tile: CourseTile:
 	set(value):
 		tile = value
+		_redraw()
+## How many quarter turns the tile is shown turned, as it would be placed.
+var quarter_turns: int = 0:
+	set(value):
+		quarter_turns = value
 		_redraw()
 ## The sizes the tile is built with: the game's own, unless it is given others.
 var grid: CourseGridData = CourseGridData.new():
@@ -88,8 +93,8 @@ func _stage() -> void:
 	library.grid = grid
 	library.tiles = [tile]
 	var level := LevelData.new()
-	level.set_tile(0, Vector2i.ZERO, LevelTile.new(tile.id))
-	for cell: Vector2i in tile.cells_at(0):
+	level.set_tile(0, Vector2i.ZERO, LevelTile.new(tile.id, quarter_turns))
+	for cell: Vector2i in tile.cells_at(quarter_turns):
 		level.set_ground(cell, false)
 	_course = TileCourseBaker.new(library).bake(level)
 	# A picture needs no flag and nothing for a ball to touch. The course is not in the
