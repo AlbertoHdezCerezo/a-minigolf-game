@@ -168,6 +168,10 @@ func _show_picked() -> void:
 ## of the preview under the biome with the palette's colours.
 func _draw_pictures() -> void:
 	_is_drawing = false
+	# It may have been closed, or given a closed status, since the pictures were asked
+	# for: a closed panel draws none, and so leaves the game's biome alone.
+	if status == null or not status.is_open:
+		return
 	var is_drawn: bool = false
 	for id: StringName in _items:
 		var item: LevelEditorPaletteBrowserItem = _items[id]
