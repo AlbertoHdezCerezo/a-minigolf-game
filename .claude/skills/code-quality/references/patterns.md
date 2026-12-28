@@ -72,7 +72,7 @@ add_transition(LEVEL_SELECTION, LevelSelectionLoop.PICKED, LEVEL)
 - Outcomes are `StringName` constants on the loop that ends with them.
 - What happens while a loop runs stays inside it: a reset is not an end.
 - An outcome without a transition finishes the game.
-- A loop that takes input has a `LoopController` under it, named in `Loop.controller`. The controller turns keys and touches into requests (signals such as `reset_requested`); the loop connects to them and decides. The main loop turns the controller on while the loop is the one being played and off otherwise, so a loop never checks whether it has the focus.
+- A loop that takes input has a `LoopController` under it, named in `Loop.controller`. The controller turns keys and touches into requests (signals such as `reset_requested`); the loop connects to them and decides. The loop turns its controller on while it has the focus, which the main loop gives it, and off otherwise, so a loop never checks whether it has the focus.
 
 ```gdscript
 class_name LevelSelectionController
@@ -87,7 +87,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 ```
 
-**Don't use** for a step inside a part of the game (the shot, the camera settling): that is a state machine. Don't nest loops; the library has no nesting yet.
+**Don't use** for a step inside a part of the game (the shot, the camera settling): that is a state machine. Nest loops (`Loop.nested_loop`, ARC-25) only when a part of the game plays other parts one after another, as a course plays levels.
 
 ## Feedback
 

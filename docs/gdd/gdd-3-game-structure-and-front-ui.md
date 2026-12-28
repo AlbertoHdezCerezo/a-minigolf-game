@@ -260,15 +260,31 @@ Sketches of public interfaces. Each ticket's How refines its own.
 
 #### ARC-25 · A loop can hold loops · *Changed (ARC-17)*
 
-GDD 2 said "no nesting". The course loop needs it: it is one loop of `Game`, and it plays level loops inside itself. A `GameLoop` can now be the child of a `Loop`, which passes its focus down: the inner loop being played has the focus only while the outer loop has it. `Game` itself stops being a `GameLoop` (ARC-30).
+GDD 1 said "no nesting". The course loop needs it: it is one loop of `Game`, and it plays level loops inside itself. A `GameLoop` can now be the child of a `Loop`, which passes its focus down: the inner loop being played has the focus only while the outer loop has it. `Game` itself stops being a `GameLoop` (ARC-30).
+
+```gdscript
+class_name Loop
+## The loops this one holds, if any: they get its focus, and its own controller stays off.
+@export var nested_loop: GameLoop
+## The loop this one is played inside; null when no loop holds it, as in `Game`.
+var parent_loop: Loop
+## Whether this loop may take input: the GameLoop or the `Game` that plays it sets it.
+var has_focus: bool = false
+```
 
 ```gdscript
 class_name GameLoop
+## The loop that holds this one; null for the main loop.
+var parent_loop: Loop
 ## Whether the loop being played may take input: a loop that holds this sets it from its own focus.
 var has_focus: bool = true
 ## A loop ended with an outcome that leads nowhere.
 signal finished(outcome: StringName, data: Dictionary)
 ```
+
+- **Only the innermost loop answers the player.** A loop that holds loops takes no input of its own: what it needs to ask the player is one more loop inside it.
+- **Down.** The outer loop starts the inner ones with data, and passes its focus on.
+- **Up.** An inner loop still ends with an outcome, and `finished` tells the outer loop how the last one ended. `parent_loop` is for reading: an inner loop never tells its parent what to do.
 
 #### ARC-26 · Rules, constraints and level options · *New*
 

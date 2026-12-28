@@ -1198,7 +1198,7 @@ extends Node
 
 signal loop_changed(loop: Loop)
 ## A loop ended with an outcome that leads nowhere: the game is over.
-signal finished
+signal finished(outcome: StringName, data: Dictionary)
 
 
 func add_loop(loop_name: StringName, scene: PackedScene) -> void
@@ -1216,26 +1216,26 @@ func _ready() -> void:
 	add_loop(LEVEL, LEVEL_GAME_LOOP)
 	if not can_close:
 		add_transition(LEVEL, LevelGameLoop.HOLED, LEVEL)
-	finished.connect(get_tree().quit)
+	finished.connect(get_tree().quit.unbind(2))
 	start(LEVEL)
 ```
 
 ```gdscript
 class_name LoopController
 extends Node
-## Where a loop's input comes in. Off until the main loop gives its loop the focus.
+## Where a loop's input comes in. Off until its loop is given the focus.
 
 var enabled: bool = false
 ```
 
 - **Controllers.** A loop's controller is the one place where its input comes in. It turns keys and touches into what the player asks for (`reset_requested`), and the loop decides what to do. `Loop.controller` names it; a loop that takes no input has none.
-- **Focus.** Only the loop being played has the focus: the main loop turns its controller on, and off when the loop is replaced or the game finishes. Off, neither the controller nor the nodes under it (the router, the tap detector) receive input, and a drag under way is cancelled. This is how a pause will take the input away from a level that stays alive.
+- **Focus.** Only the loop being played has the focus: the main loop gives it, the loop turns its controller on, and off when the loop is replaced or the game finishes. Off, neither the controller nor the nodes under it (the router, the tap detector) receive input, and a drag under way is cancelled. This is how a pause will take the input away from a level that stays alive.
 - **The main loop is called `GameLoop`.** Godot already has a class named `MainLoop`.
 - **Loops end with an outcome.** A loop calls `end()` with a name for how it ended (`HOLED`) and the data the next loop needs. Ending a loop that is not running does nothing.
 - **Transitions.** `add_transition(from, outcome, to)`: when `from` ends with `outcome`, `to` starts with the data `from` ended with. The loop that ended is freed. A loop that leads to itself is started again without being rebuilt.
 - **The end of the game.** An outcome without a transition finishes the main loop. `Game` then closes the window (FLOW-02).
 - **The one platform branch.** A browser tab and a phone app cannot close themselves, so there `Game` leads the holed level back to itself, and the hole starts again (FLOW-02). `Game.can_close` holds that answer.
-- **No nesting.** The main loop is not a loop itself, and a loop does not hold loops. A loop shown over another one, as an options menu over a level, is left for the milestone that needs it.
+- **Nesting.** The main loop is not a loop itself. A loop can hold loops of its own since Prototype III: ARC-25 in GDD 3 says how. A loop shown over another one, as an options menu over a level, is left for the milestone that needs it.
 - **Inside a loop.** What happens while a loop runs is the loop's own business: a reset starts the hole again without ending the level loop.
 
 #### ARC-18 · Feedback
