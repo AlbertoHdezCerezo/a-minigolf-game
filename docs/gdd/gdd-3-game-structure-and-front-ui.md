@@ -16,7 +16,7 @@ source: docs/gdd/gdd-3-game-structure-and-front-ui.md
 This is the game design document for Prototype III of A Minigolf Game. It says what the prototype adds and changes, so the person or code agent who builds it can work from it and from GDD 2.
 
 - **It holds additions only.** GDD 2 describes the whole game up to Prototype II. This document adds to it and names what it changes; everything else stays as GDD 2 says.
-- **Requirements have IDs.** New areas have new prefixes (`RULE`, `SETUP`, `CRS`, `MODE`, `FRONT`, `SAVE`). Architecture items go on from GDD 2's numbering, at `ARC-25`. Tickets and pull requests cite IDs; code does not.
+- **Requirements have IDs.** New areas have new prefixes (`RULE`, `CRS`, `MODE`, `FRONT`, `SAVE`). Levels go on from GDD 2's numbering at `LVL-06`, and architecture items at `ARC-25`. Tickets and pull requests cite IDs; code does not.
 - **Every item carries a mark.** *New*: Prototype III adds it. *Changed*: built before, and Prototype III changes it. *Later*: agreed, and built in a later milestone.
 - **Changes.** A change to the game is made here first, then in the code.
 
@@ -36,8 +36,8 @@ The result is a working mock: plain screens built from the UI library, with the 
 ### 1.2 · In scope
 
 - **Game rules and constraints.** What completes a level, and the limits it is played under.
-- **Level setups.** A hole wrapped with a name, a biome and a level game mode.
-- **Courses.** Level setups in a tree, with the conditions to move from one to the next.
+- **Levels.** A hole wrapped with a name, a biome, an environment and a level game mode.
+- **Courses.** Levels in a tree, with the conditions to move from one to the next.
 - **The course loop.** The loop that plays a course, level by level, inside the main loop.
 - **Game modes.** Journey and Single Hole.
 - **Front UI.** The landing page, and the pages of Journey and Single Hole on one shared layout.
@@ -100,21 +100,27 @@ A level game mode is a title, a description, a set of rules and a set of constra
 
 When a level has a limit, the level game HUD shows it beside what it limits: the shots as `3/5`, the time counting down.
 
-### 2.3 · Level setups
+### 2.3 · Levels
 
-#### SETUP-01 · What a level setup is · *New*
+GDD 2 used "level" and "hole" for the same thing. From here on they are two: a hole is the tiles, a level is a hole made playable.
 
-A level setup is a hole made playable: the hole (LVL-01), a name, a level game mode (RULE-06), and optionally a biome that replaces the hole's own. The same hole can be in many setups.
+#### LVL-06 · What a level is · *Changed (LVL-01)*
 
-#### SETUP-02 · A level setup is a file · *New*
+A level is a hole (LVL-01) with a name, a level game mode (RULE-06), and optionally a biome that replaces the hole's own and an environment (LVL-08). The same hole can be in many levels.
 
-A level setup is a readable file, kept the same way level files are (CMD-01). The game ships its own; later the player's are kept beside them.
+#### LVL-07 · A level is a file · *New*
+
+A level is a readable file that names its hole, kept the same way hole files are (CMD-01). The game ships its own; later the player's are kept beside them.
+
+#### LVL-08 · The environment of a level · *New*
+
+A level can say what the air and the light are like while it is played: where the sun stands, and where the wind blows from and how hard. Each is a part of its own, and a part the level leaves out is the game's usual one. Weather is the next part to come (1.3), and a new part never changes the levels that already exist.
 
 ### 2.4 · Courses
 
 #### CRS-01 · A course is a tree of course levels · *New*
 
-A course is a set of level setups and the order they are played in. It is a tree: each course level names the level setup it plays, the course level it comes from, and the condition to move to it. The first course level comes from none.
+A course is a set of levels and the order they are played in. It is a tree: each course level names the level it plays, the course level it comes from, and the condition to move to it. The first course level comes from none.
 
 #### CRS-02 · Transition conditions · *New*
 
@@ -149,11 +155,11 @@ The game's own course, played from its first level to its end. One journey is in
 
 #### MODE-03 · Single Hole · *New*
 
-The player picks one level setup and plays it. When it ends, they are back on the list.
+The player picks one level and plays it. When it ends, they are back on the list.
 
 #### MODE-04 · Unlocking · *New*
 
-A level setup can be marked as locked. A locked one shows on the Single Hole list without its name and preview, and cannot be played until it has been completed in the Journey.
+A level can be marked as locked. A locked one shows on the Single Hole list without its name and preview, and cannot be played until it has been completed in the Journey.
 
 #### MODE-05 · Tournament · *Later*
 
@@ -175,7 +181,7 @@ Two actions: continue, with the name of the level reached and when it was last p
 
 #### FRONT-04 · Single Hole page · *New*
 
-The list of level setups: each with its name, a preview, and its latest score if it was played. Played, not yet played and locked ones are told apart at a glance.
+The list of levels: each with its name, a preview, and its latest score if it was played. Played, not yet played and locked ones are told apart at a glance.
 
 #### FRONT-05 · Between two levels · *New*
 
@@ -193,7 +199,7 @@ The game keeps the journey in progress: the course level reached, the scorecard 
 
 #### SAVE-02 · Records · *New*
 
-For each level setup the game keeps whether it was played, its latest result and its best one (fewest shots, then shortest time), from any game mode.
+For each level the game keeps whether it was played, its latest result and its best one (fewest shots, then shortest time), from any game mode.
 
 #### SAVE-03 · Saved on the device · *New*
 
@@ -239,47 +245,50 @@ var rules: Array[GameRule]
 var constraints: Array[GameConstraint]
 ```
 
-`LevelGameLoop` is started with a level game mode. It applies the constraints to its options, asks the rules each time its state changes, and ends with `COMPLETED` or `FAILED` and a `HoleResult` (in place of `HOLED`). Rules and constraints are written in files by kind and values: `{ "kind": "shot_limit", "shots": 5 }`.
+`LevelGameLoop` is started with a level game mode. It applies the constraints to its options, asks the rules each time its state changes, and ends with `COMPLETED` or `FAILED` and a `LevelResult` (in place of `HOLED`). Rules and constraints are written in files by kind and values: `{ "kind": "shot_limit", "shots": 5 }`.
 
 ```gdscript
-class_name HoleResult extends RefCounted
+class_name LevelResult extends RefCounted
 var shots: int
 var seconds: float
 var is_completed: bool
 ```
 
-#### ARC-27 · Level setup · *New*
+#### ARC-27 · Level · *New*
 
 ```gdscript
-class_name LevelSetup extends RefCounted
-static var store := LevelSetupStore.new()    # a FileStore, as LevelData's
+class_name Level extends RefCounted
+static var store := LevelStore.new()        # a FileStore, as HoleData's
 var id: StringName
 var name: String
-var hole: StringName                # the id of the level file it plays
-var biome: StringName               # empty: the hole's own
+var hole: StringName                        # the id of the hole file it plays
 var mode: LevelGameMode
-var is_locked: bool                 # until completed in the Journey
+var biome: StringName                       # empty: the hole's own
+var environment: LevelEnvironmentConfig     # sun, wind, later weather; null: the usual one
+var is_locked: bool                         # until completed in the Journey
 ```
+
+`LevelEnvironmentConfig` exists already, with one small config for each part, and `LevelEnvironment` applies each part to the scene. A level brings its own config, so a new part, such as weather, is a new config in it and a node that applies it: neither the level nor its file format is written again. In the file each part is an optional section under `environment`, with its settings by name, as in a biome file.
 
 #### ARC-28 · Course · *New*
 
 ```gdscript
 class_name CourseLevel extends RefCounted
 var id: StringName
-var setup: StringName               # the level setup it plays
+var level: StringName               # the id of the level it plays
 var comes_from: StringName          # empty for the first
-var conditions: Array[CourseHoleTransitionCondition]     # all must hold; none: completed
-func follows(result: HoleResult) -> bool
+var conditions: Array[CourseLevelTransitionCondition]     # all must hold; none: completed
+func follows(result: LevelResult) -> bool
 
-class_name CourseHoleTransitionCondition extends RefCounted
-func holds_for(result: HoleResult) -> bool
+class_name CourseLevelTransitionCondition extends RefCounted
+func holds_for(result: LevelResult) -> bool
 # FailedTransitionCondition, ShotsAtMostTransitionCondition, TimeAtMostTransitionCondition
 
 class_name Course extends RefCounted
 static var store := CourseStore.new()
 var name: String
 func first() -> CourseLevel
-func next_after(course_level: CourseLevel, result: HoleResult) -> CourseLevel   # itself: retry; null: the end
+func next_after(course_level: CourseLevel, result: LevelResult) -> CourseLevel   # itself: retry; null: the end
 func path_to(course_level: CourseLevel) -> Array[CourseLevel]
 func levels_after(course_level: CourseLevel) -> Array[CourseLevel]
 ```
@@ -293,11 +302,11 @@ class_name CourseLoop extends Loop
 ## Plays a course level by level. Started with a course, where to start in it and the players.
 const FINISHED: StringName = &"finished"
 const LEFT: StringName = &"left"
-signal level_ended(course_level: CourseLevel, result: HoleResult)
+signal level_ended(course_level: CourseLevel, result: LevelResult)
 
 class_name Scorecard extends RefCounted
-func add(course_level: StringName, player: StringName, result: HoleResult) -> void
-func results_of(player: StringName) -> Array[HoleResult]
+func add(course_level: StringName, player: StringName, result: LevelResult) -> void
+func results_of(player: StringName) -> Array[LevelResult]
 ```
 
 Inside, a `GameLoop` plays two loops in turn: the level loop and the result between two levels (FRONT-05). The course loop asks the course what follows and starts it.
@@ -325,9 +334,17 @@ The landing page and each mode page are loops. A mode page is one shared scene, 
 
 `JourneyProgress` and `Records` are data with a store each, in `user://`, on the storage library.
 
-#### ARC-33 · The baked hole gives up the name "Course" · *Changed*
+#### ARC-33 · A hole is called a hole · *Changed*
 
-In code `Course` is the baked hole today (GDD 2, "Course, tee, cup and flag"). It is renamed (`HoleBuild`, with its bakers as builders), so that `Course` means what the glossary says.
+In code `Level` and `LevelData` are the hole today, and `Course` is its baked model. They are renamed, so that `Level` and `Course` mean what the glossary says:
+
+| Today | Becomes | What it is |
+|---|---|---|
+| `LevelData`, and its store, format, layer and tile | `HoleData`, `HoleStore`, `HoleFormat`, `HoleLayer`, `HoleTile` | the tiles, saved in a file |
+| `Course`, `TileCourseBaker` | `HoleBuild`, `TileHoleBuilder` | the model baked from them |
+| `Level` | `Hole` | the scene in play: the model, the ball, the camera |
+
+`LevelGameLoop`, its HUD and its state play a level and keep their names. The level editor edits holes; it is renamed when an editor for levels is built.
 
 ## A · Glossary
 
@@ -336,13 +353,14 @@ Added to GDD 2's glossary, or changed in it.
 | Term | Meaning |
 |---|---|
 | **Hole** | One layout from tee to cup, as the level editor saves it. |
-| **Level setup** | A hole made playable: with a name, a biome and a level game mode (SETUP-01). |
+| **Level** | A hole made playable: with a name, a level game mode, a biome and an environment (LVL-06). *Changed: it was another word for the hole.* |
+| **Environment** | What the air and the light are like in a level: its sun, its wind, later its weather (LVL-08). |
 | **Game rule** | One condition a level must meet to be completed. Satisfied or not (RULE-01). |
 | **Game constraint** | One limit a level is played under, such as a shot limit (RULE-03). |
 | **Level game mode** | A title, a description, rules and constraints: what a level is played as (RULE-06). |
 | **Result** | How a level ended: shots, time, completed or failed (RULE-05). |
-| **Course** | Level setups in a tree, with the conditions to move from one to the next (CRS-01). *Changed: it was "a set of holes played in order".* |
-| **Course level** | One place in a course: a level setup, where it comes from and on what conditions. |
+| **Course** | Levels in a tree, with the conditions to move from one to the next (CRS-01). *Changed: it was "a set of holes played in order".* |
+| **Course level** | One place in a course: a level, where it comes from and on what conditions. |
 | **Transition condition** | What the result of a course level must be for another one to follow it (CRS-02). |
 | **Course loop** | The loop that plays a course, level by level. |
 | **Scorecard** | The results of a course being played, by level and by player (CRS-05). |
@@ -350,4 +368,4 @@ Added to GDD 2's glossary, or changed in it.
 | **Journey** | The game's own course, played from its first level to its end (MODE-02). |
 | **Landing page** | The first screen: the title and the game modes (FRONT-01). |
 | **Mode page** | The page of one game mode (FRONT-02). |
-| **Record** | What the game keeps about a level setup: played, latest and best result (SAVE-02). |
+| **Record** | What the game keeps about a level: played, latest and best result (SAVE-02). |
