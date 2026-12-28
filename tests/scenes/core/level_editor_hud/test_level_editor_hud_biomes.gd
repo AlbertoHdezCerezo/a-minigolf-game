@@ -6,6 +6,8 @@ extends GdUnitTestSuite
 
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
 const HUD: PackedScene = preload("res://scenes/core/level_editor_hud/level_editor_hud.tscn")
+const BIOME: PackedScene = preload("res://scenes/core/biome/biome.tscn")
+const Parameters := preload("res://scenes/core/biome/biome_shader_parameters.gd")
 
 var _hud: LevelEditorHud
 var _screen: FakeTouchScreen
@@ -21,6 +23,42 @@ func before_test() -> void:
 	_screen = FakeTouchScreen.new(get_viewport())
 	# The containers give the buttons their places on the next frame.
 	await get_tree().process_frame
+
+
+func test_the_game_shows_the_level_s_biome_once_the_hud_has_started() -> void:
+	var biome: Biome = auto_free(BIOME.instantiate())
+	add_child(biome)
+	var hud: LevelEditorHud = _new_hud()
+	hud.biome_changed.connect(func(config: BiomeConfig) -> void: biome.config = config)
+	hud.biome_id = &"coral_cliff"
+
+	add_child(hud)
+	# The pictures a panel asked for as it started would be drawn by now.
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	var top: Vector3 = Parameters.read(Parameters.SKY_TOP_COLOR)
+	var coral: Color = hud.get_level_biome().sky.top_color
+	assert_vector(top).is_equal_approx(Vector3(coral.r, coral.g, coral.b), Vector3.ONE * 0.001)
+
+
+func test_a_biome_it_has_before_it_starts_is_said_too() -> void:
+	var hud: LevelEditorHud = _new_hud()
+	var said: Array[BiomeConfig] = []
+	hud.biome_changed.connect(func(config: BiomeConfig) -> void: said.append(config))
+	hud.biome_id = &"coral_cliff"
+
+	add_child(hud)
+
+	assert_int(said.size()).is_equal(1)
+	assert_str(said[0].resource_name).is_equal("Coral cliff")
+
+
+func test_its_palettes_panel_is_told_the_biome_of_the_level() -> void:
+	_hud.biome_id = &"coral_cliff"
+
+	assert_object(_hud.get_level_biome()).is_not_null()
+	assert_object(_hud.get_palettes_panel().shown_biome).is_same(_hud.get_level_biome())
 
 
 func test_its_biome_button_is_called_by_the_biome_of_the_level() -> void:
@@ -118,3 +156,13 @@ func test_a_press_on_the_biome_goes_back_from_the_palettes_to_the_biomes() -> vo
 
 func _biome_button() -> UiButton:
 	return _hud.get_node("%Biome")
+
+
+## Returns a HUD not yet in the tree, with the biomes of the game alone, whatever is
+## saved on this device.
+func _new_hud() -> LevelEditorHud:
+	var hud: LevelEditorHud = auto_free(HUD.instantiate())
+	hud.get_biomes_panel().library = BiomeLibrary.new(
+		PackedStringArray([BiomeLibrary.SHIPPED_DIRECTORY])
+	)
+	return hud

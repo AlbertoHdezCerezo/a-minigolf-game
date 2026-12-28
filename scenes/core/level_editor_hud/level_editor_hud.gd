@@ -111,10 +111,11 @@ func _ready() -> void:
 	_biomes_status.changed.connect(_show)
 	_palettes_status.changed.connect(_show)
 	_palettes.status = _palettes_status
-	_biomes.used_id = biome_id
 	_biome.pressed.connect(_on_biome_pressed)
 	_biomes.biome_used.connect(_on_biome_used)
+	# Before it is told the level's biome, so the first one is said too.
 	_biomes.level_biome_changed.connect(_on_level_biome_changed)
+	_biomes.used_id = biome_id
 	_biomes.palettes_requested.connect(_on_palettes_requested)
 	_palettes.palette_applied.connect(_on_palette_applied)
 	UiTooltip.connect_all_in(self, _tooltip)
@@ -150,6 +151,12 @@ func get_view_controls() -> LevelEditorViewControls:
 ## Returns the biomes panel, under the biome of the level.
 func get_biomes_panel() -> LevelEditorBiomesPanel:
 	return %BiomesPanel
+
+
+## Returns the biome of the level, as it shows: with its changes not saved. None, when
+## it is not one there is.
+func get_level_biome() -> BiomeConfig:
+	return _biomes.get_level_biome()
 
 
 ## Returns the palettes panel, which takes the place of the biomes panel.
@@ -218,7 +225,7 @@ func _show_cards() -> void:
 func _on_tree_node_added(node: Node) -> void:
 	if node is UiPressable and is_ancestor_of(node):
 		_tooltip.follow(node as UiPressable)
-	if node is UiBrowserPanel and is_ancestor_of(node):
+	if node is UiBrowserPanel and is_ancestor_of(node) and node not in _cards:
 		_cards.append(node as UiBrowserPanel)
 		_show_cards()
 
@@ -239,13 +246,14 @@ func _on_biome_used(id: StringName) -> void:
 
 
 func _on_level_biome_changed(biome: BiomeConfig) -> void:
+	# The palettes panel puts the level's biome back after its pictures.
+	_palettes.shown_biome = biome
 	_show()
 	biome_changed.emit(biome)
 
 
 ## The palettes panel takes the place of the biomes panel, on the biome picked there.
 func _on_palettes_requested() -> void:
-	_palettes.shown_biome = _biomes.get_level_biome()
 	_palettes.biome = _biomes.get_picked_biome()
 	_biomes_status.is_open = false
 	_palettes_status.is_open = true

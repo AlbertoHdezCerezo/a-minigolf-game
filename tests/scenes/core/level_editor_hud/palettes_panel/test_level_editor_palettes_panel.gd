@@ -145,6 +145,19 @@ func test_a_delete_not_meant_keeps_the_palette() -> void:
 	assert_bool(_stage.shows("Apply")).is_true()
 
 
+func test_closed_after_a_picture_was_asked_for_it_does_not_draw_it() -> void:
+	_stage.panel.get_browser().nothing_picked_action_pressed.emit()
+
+	_stage.status.is_open = false
+	await _stage.settle()
+
+	var waiting: int = 0
+	for id: StringName in _stage.ids():
+		if _stage.item(id).needs_picture():
+			waiting += 1
+	assert_int(waiting).is_equal(1)
+
+
 func test_it_shows_only_while_its_status_is_open() -> void:
 	_stage.status.is_open = false
 

@@ -166,5 +166,9 @@ vec3 out_of_fog(vec3 lit, float fog) {
 
 // The part of a surface that always shows, faded into the sky behind it.
 vec3 into_fog(vec3 kept, float fog, vec2 screen_uv, vec2 viewport_size) {
+	// Out of the fog the sky behind is not worked out at all.
+	if (fog <= 0.0) {
+		return kept;
+	}
 	return mix(kept, sky_behind(screen_uv, viewport_size), fog);
 }

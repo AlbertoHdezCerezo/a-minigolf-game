@@ -33,6 +33,15 @@ func test_the_picked_biome_shows_in_the_shape_of_the_screen_and_not_over_its_det
 	assert_object(_stage.panel.get_details().screen).is_not_null()
 
 
+func test_a_panel_closed_after_a_picture_was_asked_for_does_not_draw_it() -> void:
+	_stage.panel.get_browser().nothing_picked_action_pressed.emit()
+
+	_stage.status.is_open = false
+	await _stage.settle()
+
+	assert_bool(_stage.item(&"new_biome").needs_picture()).is_true()
+
+
 func test_a_closed_panel_draws_no_picture_until_it_opens() -> void:
 	_stage.status.is_open = false
 	_stage.panel.get_browser().nothing_picked_action_pressed.emit()

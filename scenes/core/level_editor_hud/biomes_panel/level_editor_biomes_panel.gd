@@ -244,6 +244,10 @@ func _say_level_biome() -> void:
 ## preview under it. The game is then left showing the level's biome again.
 func _draw_pictures() -> void:
 	_is_drawing = false
+	# It may have been closed, or given a closed status, since the pictures were asked
+	# for: a closed panel draws none, and so leaves the game's biome alone.
+	if status == null or not status.is_open:
+		return
 	var is_drawn: bool = false
 	for id: StringName in _items:
 		var item: LevelEditorBiomeBrowserItem = _items[id]
