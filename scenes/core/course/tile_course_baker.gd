@@ -1,7 +1,8 @@
 class_name TileCourseBaker
 extends RefCounted
 ## Bakes a level built from tiles into the course the game plays: the floors of its tiles,
-## the ground generated under them, its border walls, the cup's pocket, the tee and the cup.
+## the ground generated under them, its border walls, the cup's pocket, its water, the tee
+## and the cup.
 ## One mesh and one collision shape per kind of surface, whatever the size of the level, so a
 ## surface has no seam for the ball to catch on and the hole is a handful of draw calls.
 ##
@@ -17,6 +18,9 @@ extends RefCounted
 ## only at a point, and the tile's own blocks cut clear of them all. So a wall that turns a
 ## corner has no gap, whichever tiles carry it. A tile the library does not know is left out:
 ## the level's checks report it. ARC-05, LVL-04, SCN-03, FLOW-01, BALL-05.
+##
+## A water tile has no floor: its cell gets the ground alone, up to the height of the water,
+## and TileWaterBaker makes the water of each layer from its cells.
 
 ## How far below the lowest floor the ball counts as lost.
 const OUT_OF_BOUNDS_MARGIN: float = 0.25
@@ -37,12 +41,15 @@ const _FLOOR: StringName = &"floor"
 const _GROUND: StringName = &"ground"
 const _CUP: StringName = &"cup"
 const _WALLS: StringName = &"walls"
+## The tops of the cells of water: part of no surface, kept for the bounds.
+const _WATER: StringName = &"water"
 
 var _library: CourseTileLibrary
 var _grid: CourseGridData
 var _level: LevelData
 var _ground: PrismMesher
 var _walls: PrismMesher
+var _waters: TileWaterBaker
 ## The tiles that cover each cell, on every layer.
 var _covering: Dictionary[Vector2i, Array] = {}
 ## The height the ground goes down to.
@@ -60,6 +67,7 @@ func bake(level: LevelData) -> Course:
 	_level = level
 	_ground = PrismMesher.new()
 	_walls = PrismMesher.new()
+	_waters = TileWaterBaker.new(_grid)
 	_bottom = (_lowest_layer() - level.ground_depth) * _grid.height_step
 	var course := Course.new()
 	course.name = &"Course"
@@ -75,10 +83,23 @@ func bake(level: LevelData) -> Course:
 		Course.GROUND_LAYER,
 		null
 	)
-	_add_surface(course, &"Walls", [walls], [WALLS_MATERIAL], Course.WALLS_LAYER, WALLS_PHYSICS)
+	var border: MeshInstance3D = _add_surface(
+		course, &"Walls", [walls], [WALLS_MATERIAL], Course.WALLS_LAYER, WALLS_PHYSICS
+	)
+	var reflected: Array[Mesh] = []
 	if ground != null:
-		# Only the ball and the border walls cast a shadow: a raised deck shades nothing.
+		reflected.append(ground.mesh)
+	if border != null:
+		reflected.append(border.mesh)
+	course.waters = _waters.bake(reflected)
+	for water: Water in course.waters:
+		course.add_child(water)
+	if ground != null and course.waters.is_empty():
+		# Only the ball and the border walls cast a shadow: a raised deck shades nothing. But
+		# water lies deep between its banks: without theirs, the shadow of a wall on a bank
+		# would lie on the water as a band of its own, away from the bank.
 		ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	floors.append_array(_ground.triangles(_WATER))
 	course.playing_bounds = _bounds(floors, walls)
 	course.out_of_bounds_height = course.playing_bounds.position.y - OUT_OF_BOUNDS_MARGIN
 	return course
@@ -116,6 +137,9 @@ func _lowest_layer() -> int:
 
 func _add_tile(course: Course, placement: _Placement) -> void:
 	var tile: CourseTile = placement.tile
+	if tile.kind == CourseTile.Kind.WATER:
+		_add_water(placement)
+		return
 	# Only the first cup is a cup: another cup tile is plain floor, as another tee is.
 	var is_cup: bool = tile.marker == CourseTile.Marker.CUP and course.cup == null
 	for along: int in tile.size.x:
@@ -134,6 +158,34 @@ func _add_tile(course: Course, placement: _Placement) -> void:
 			_add_pocket(course.cup)
 		_:
 			pass
+
+
+## The block under a water tile, which is one cell: the ground up to the height of the
+## water, with no floor on it and nothing for the ball to land on. It goes as far down as a
+## floor's would.
+func _add_water(placement: _Placement) -> void:
+	var half: float = _grid.tile_size * 0.5
+	var top: float = _waters.height(placement.layer)
+	var bottom: float = _bottom
+	if not _level.has_ground(placement.cell):
+		bottom = (placement.layer - 1) * _grid.height_step
+	var outline: PackedVector2Array = (
+		placement
+		. outline(
+			PackedVector2Array(
+				[
+					Vector2(-half, -half),
+					Vector2(half, -half),
+					Vector2(half, half),
+					Vector2(-half, half),
+				]
+			)
+		)
+	)
+	var tops := PackedFloat64Array([top, top, top, top])
+	var bottoms := PackedFloat64Array([bottom, bottom, bottom, bottom])
+	_ground.add_prism(outline, tops, bottoms, _WATER, _GROUND)
+	_waters.add(placement.layer, placement.cell, bottom)
 
 
 ## The block under one cell of a tile: the ground, with the tile's floor on top unless the
@@ -297,7 +349,8 @@ func _add_surface(
 	return mesh_instance
 
 
-## The box round the floors and the walls: the playing surfaces, without the ground below.
+## The box round the floors, the water and the walls: the playing surfaces, without the
+## ground below.
 func _bounds(floors: PackedVector3Array, walls: PackedVector3Array) -> AABB:
 	if floors.is_empty():
 		return AABB()
@@ -354,6 +407,7 @@ class _Placement:
 	extends RefCounted
 	var tile: CourseTile
 	var cell: Vector2i
+	var layer: int
 	var turns: int
 	## The sides of the world whose edge carries a wall: those the level switched on that
 	## the tile can carry.
@@ -365,10 +419,15 @@ class _Placement:
 	var _climb: float
 
 	func _init(
-		course_tile: CourseTile, placed: LevelTile, at: Vector2i, layer: int, grid: CourseGridData
+		course_tile: CourseTile,
+		placed: LevelTile,
+		at: Vector2i,
+		on_layer: int,
+		grid: CourseGridData
 	) -> void:
 		tile = course_tile
 		cell = at
+		layer = on_layer
 		turns = posmod(placed.turns, GridSide.TURNS)
 		walled = placed.walls & course_tile.wall_sides_at(turns)
 		for step: Vector2i in course_tile.cells_at(turns):

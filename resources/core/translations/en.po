@@ -238,6 +238,9 @@ msgstr "Ramps"
 msgid "editor.tiles.obstacle"
 msgstr "Obstacles"
 
+msgid "editor.tiles.water"
+msgstr "Water"
+
 # The biome or the palette picked: what is done with it, and its state.
 msgid "editor.details.put_back"
 msgstr "Put back as saved"
@@ -575,6 +578,12 @@ msgstr "Bumper post"
 
 msgid "tile.bumper_post.description"
 msgstr "A round post in the middle of the tile."
+
+msgid "tile.water.name"
+msgstr "Water"
+
+msgid "tile.water.description"
+msgstr "One square of water. A ball that falls in goes back to the tee."
 
 # The sky designs a biome can start from.
 msgid "sky.band_of_light"
