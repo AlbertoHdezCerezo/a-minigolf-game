@@ -1,0 +1,57 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/notebook_stack/page_print.gd" id="1_print"]
+[ext_resource type="Shader" path="res://lib/paper/paper_dots.gdshader" id="2_dots"]
+[ext_resource type="FontFile" path="res://assets/fonts/josefin_sans/josefin_sans.ttf" id="font_josefin"]
+[ext_resource type="FontFile" path="res://assets/fonts/gochi_hand/gochi_hand.ttf" id="font_hand"]
+
+[sub_resource type="ShaderMaterial" id="material_dots"]
+shader = ExtResource("2_dots")
+shader_parameter/size = Vector2(370, 672)
+shader_parameter/spacing = 16.0
+shader_parameter/first = Vector2(15, 14)
+shader_parameter/radius = 0.95
+shader_parameter/dot_color = Color(0.227, 0.212, 0.278, 0.2)
+
+[sub_resource type="FontVariation" id="font_title"]
+base_font = ExtResource("font_josefin")
+variation_opentype = {
+2003265652: 315
+}
+spacing_glyph = 5
+
+[node name="PagePrint" type="SubViewport"]
+script = ExtResource("1_print")
+design_size = Vector2i(370, 672)
+
+[node name="Paper" type="ColorRect" parent="."]
+material = SubResource("material_dots")
+offset_right = 370.0
+offset_bottom = 672.0
+color = Color(0.9843, 0.9804, 0.9647, 1)
+
+[node name="Title" type="Label" parent="."]
+unique_name_in_owner = true
+offset_left = 23.0
+offset_top = 50.0
+offset_right = 356.0
+offset_bottom = 102.0
+theme_override_colors/font_color = Color(0.149, 0.137, 0.18, 0.94)
+theme_override_fonts/font = SubResource("font_title")
+theme_override_font_sizes/font_size = 29
+text = "menu.journey.title"
+uppercase = true
+vertical_alignment = 1
+
+[node name="About" type="Label" parent="."]
+unique_name_in_owner = true
+offset_left = 23.0
+offset_top = 104.0
+offset_right = 353.0
+offset_bottom = 224.0
+theme_override_colors/font_color = Color(0.149, 0.137, 0.18, 0.94)
+theme_override_fonts/font = ExtResource("font_hand")
+theme_override_font_sizes/font_size = 23
+theme_override_constants/line_spacing = 2
+text = "menu.journey.about"
+autowrap_mode = 2

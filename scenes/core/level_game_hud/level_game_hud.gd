@@ -26,9 +26,6 @@ const PERCENT_SIGN: String = "%"
 ## The zoom at the whole hole, which is not shown.
 const WHOLE_HOLE_PERCENT: int = 100
 
-## What the device answers when it is set to reduce motion; it can also say no or not know.
-const REDUCE_MOTION: int = 1
-
 ## The look of the HUD.
 @export var config: LevelGameHudConfig
 
@@ -189,7 +186,7 @@ func _show_zoom_at(presence: float) -> void:
 ## once with its pictures still.
 func _make_settings() -> UiSettings:
 	var made := UiSettings.new()
-	made.reduces_motion = DisplayServer.accessibility_should_reduce_animation() == REDUCE_MOTION
+	made.reduces_motion = DeviceMotion.is_reduced()
 	return made
 
 

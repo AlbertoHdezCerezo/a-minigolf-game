@@ -20,6 +20,19 @@ msgstr "Double-tap and drag to turn"
 msgid "hud.guide.zoom"
 msgstr "Pinch to zoom"
 
+# The menu: the game modes, each on its notebook.
+msgid "menu.journey.title"
+msgstr "Journey"
+
+msgid "menu.journey.about"
+msgstr "Nine holes, one after another. Beat the rule of each to move on. The ones you finish open in Single Hole."
+
+msgid "menu.single_hole.title"
+msgstr "Single Hole"
+
+msgid "menu.single_hole.about"
+msgstr "Any hole, as often as you like."
+
 # The panel that browses items: its search, its filters and the item picked.
 msgid "ui.browser.search"
 msgstr "Search"
