@@ -9,6 +9,11 @@ const BALL_SCENE: PackedScene = preload("res://scenes/core/ball/ball.tscn")
 const TIME_SCALE: int = 20
 const STEPS_PER_SECOND: int = 60
 const MAX_STEPS: int = 1200
+## The frames a second in which the roll's sound moves, and enough of them for it to die away.
+const FRAMES_PER_SECOND: int = 60
+const FADED_FRAMES: int = 60
+## A shot that comes to rest on the floor: a harder one rolls off its edge.
+const SHORT_SHOT: float = 1.0
 ## The players of the ball's sounds, from the ball.
 const ROLL: NodePath = ^"Feedback/Roll/Sound/Player"
 const KNOCK: NodePath = ^"Feedback/WallHit/Sound/Player"
@@ -30,6 +35,9 @@ func before_test() -> void:
 	_ball.config = BallConfig.new()
 	_hole.add_child(_ball)
 	_ball.place_at(Vector3(-1.0, _ball.config.radius, 0.0))
+	# The roll's sound moves only in _hear(): just after the physics clock changes, Godot can
+	# give a frame a delta under 0, and a fade would run backwards.
+	_player(ROLL).set_process(false)
 
 
 func after_test() -> void:
@@ -65,14 +73,15 @@ func test_a_ball_that_stops_being_ready_is_its_own_size_at_once() -> void:
 
 
 func test_the_roll_is_heard_while_the_ball_rolls_and_gone_once_it_rests() -> void:
-	_ball.shoot(Vector3.LEFT * 2.0)
+	_ball.shoot(Vector3.LEFT * SHORT_SHOT)
 
 	await _step(20)
-	await _hear(1)
+	_hear(1)
 	var rolling: float = _player(ROLL).get_volume()
 	await _step_until(func() -> bool: return _ball.is_at_rest)
-	await _hear(20)
+	_hear(FADED_FRAMES)
 
+	assert_bool(_ball.is_at_rest).is_true()
 	assert_float(rolling).is_greater(0.0)
 	assert_float(_player(ROLL).get_volume()).is_equal(0.0)
 	assert_int(_player(ROLL).state).is_equal(ContactSoundPlayer.State.SILENT)
@@ -81,7 +90,7 @@ func test_the_roll_is_heard_while_the_ball_rolls_and_gone_once_it_rests() -> voi
 func test_a_reset_mid_roll_ends_the_roll_without_waiting_as_over_a_hop() -> void:
 	_ball.shoot(Vector3.LEFT * 2.0)
 	await _step(20)
-	await _hear(1)
+	_hear(1)
 
 	_ball.place_at(Vector3(-1.0, _ball.config.radius, 0.0))
 	await _step(2)
@@ -126,6 +135,7 @@ func test_a_wall_hit_knocks_while_the_roll_goes_on() -> void:
 	_ball.shoot(Vector3.RIGHT * 2.0)
 	assert_int(_player(KNOCK).state).is_equal(ContactSoundPlayer.State.SILENT)
 	await _step_until(func() -> bool: return not hits.is_empty())
+	_hear(FADED_FRAMES)
 
 	assert_int(_player(KNOCK).state).is_equal(ContactSoundPlayer.State.BURST)
 	assert_int(_player(ROLL).state).is_not_equal(ContactSoundPlayer.State.SILENT)
@@ -177,10 +187,10 @@ func _step_until(is_done: Callable) -> void:
 		await get_tree().physics_frame
 
 
-## Lets the sounds catch up with the ball: they move between frames, not physics steps.
+## Lets the roll's sound catch up with the ball: it moves between frames, not physics steps.
 func _hear(frames: int) -> void:
 	for frame: int in frames:
-		await get_tree().process_frame
+		_player(ROLL)._process(1.0 / FRAMES_PER_SECOND)
 
 
 ## What the ball's shader is told of the pop: `pop_size` or `pop_lift`.
