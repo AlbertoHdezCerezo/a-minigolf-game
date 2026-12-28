@@ -69,5 +69,19 @@ func test_the_delete_button_opens_the_window() -> void:
 	assert_bool(window.is_open()).is_true()
 
 
+func test_its_tabs_are_picked_closed_and_added_as_asked() -> void:
+	var tabs: UiTabStrip = _guide.get_node("%Tabs")
+
+	tabs.picked.emit(2)
+	assert_bool(tabs.get_tab(2).is_picked).is_true()
+	tabs.close_requested.emit(0)
+	assert_int(tabs.get_tab_count()).is_equal(3)
+	assert_bool(tabs.get_tab(1).is_picked).is_true()
+	tabs.new_requested.emit()
+
+	assert_int(tabs.get_tab_count()).is_equal(4)
+	assert_bool(tabs.get_tab(3).is_picked).is_true()
+
+
 func _tap(control: Control) -> void:
 	_screen.tap(0, control.get_global_rect().get_center())

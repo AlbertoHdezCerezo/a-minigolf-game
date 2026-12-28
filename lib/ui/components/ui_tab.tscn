@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://lib/ui/components/ui_tab.gd" id="script"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_icon_button.tscn" id="icon_button"]
+[ext_resource type="Texture2D" path="res://lib/ui/components/icons/close.svg" id="close"]
+
+[node name="UiTab" type="MarginContainer"]
+theme_type_variation = &"UiPopup"
+script = ExtResource("script")
+kind = 2
+held_fill = 0.0
+
+[node name="Content" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Dot" type="Control" parent="Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(7, 7)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 2
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Close" parent="Content" instance=ExtResource("icon_button")]
+unique_name_in_owner = true
+layout_mode = 2
+kind = 2
+icon = ExtResource("close")
+size_step = 0

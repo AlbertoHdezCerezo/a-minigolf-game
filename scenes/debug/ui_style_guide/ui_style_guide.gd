@@ -7,13 +7,17 @@ extends Control
 ## godot --path . res://scenes/debug/ui_style_guide/ui_style_guide.tscn
 ##
 ## The search field filters the grid of tiles, and the button the grid shows when none is
-## left shows them all again. The rows of the list are put in order by dragging. The name
-## of the form is refused while it is "con". The Delete button opens the window.
+## left shows them all again. The tabs are picked, closed and added. The rows of the list
+## are put in order by dragging. The name of the form is refused while it is "con". The
+## Delete button opens the window.
 
 ## The tiles of the browser panel that count as warm: the others are cool.
 const WARM_TILES: PackedStringArray = ["Coral", "Rose", "Sand"]
 ## The name the form refuses, to show a row with a problem.
 const REFUSED_NAME: String = "con"
+
+## The name of a tab that is added.
+const NEW_TAB: String = "Untitled level"
 
 ## The dense theme of the tools.
 @export var editor_theme: UiThemeConfig
@@ -25,6 +29,10 @@ const REFUSED_NAME: String = "con"
 @export var light_sky: Color = Color("#E9D9C4")
 
 var _settings: UiSettings = UiSettings.new()
+## The names of the tabs, from the left, the one with a dot and the one picked.
+var _tab_names: Array[String] = ["First tiles", "Tower stair", "Over the bridge", "Windmill"]
+var _dotted_tab: String = "Tower stair"
+var _picked_tab: int = 0
 
 @onready var _sky: ColorRect = %Sky
 @onready var _root: UiRoot = %Root
@@ -35,6 +43,7 @@ var _settings: UiSettings = UiSettings.new()
 @onready var _search: UiSearchField = %Search
 @onready var _tiles: UiGridList = %Tiles
 @onready var _browser: UiBrowserPanel = %Browser
+@onready var _tabs: UiTabStrip = %Tabs
 @onready var _layers: UiDividedList = %Layers
 @onready var _name_row: UiFormRow = %NameRow
 @onready var _name: UiTextField = %Name
@@ -59,6 +68,10 @@ func _ready() -> void:
 	_tiles.empty_action_pressed.connect(_on_tiles_empty_action_pressed)
 	_name.text_edited.connect(_on_name_text_edited)
 	_on_name_text_edited(_name.text)
+	_tabs.picked.connect(_on_tab_picked)
+	_tabs.close_requested.connect(_on_tab_close_requested)
+	_tabs.new_requested.connect(_on_tab_new_requested)
+	_show_tabs()
 	for row: Node in _layers.get_children():
 		(row as UiListRow).moved.connect(_on_layer_moved.bind(row))
 	_open_window.pressed.connect(_window.open)
@@ -126,6 +139,29 @@ func _on_tiles_empty_action_pressed() -> void:
 
 func _on_name_text_edited(text: String) -> void:
 	_name_row.problem = "That name is taken" if text == REFUSED_NAME else ""
+
+
+func _show_tabs() -> void:
+	var dotted: PackedInt32Array = [_tab_names.find(_dotted_tab)]
+	_tabs.show_tabs(PackedStringArray(_tab_names), _picked_tab, dotted)
+
+
+func _on_tab_picked(index: int) -> void:
+	_picked_tab = index
+	_show_tabs()
+
+
+func _on_tab_close_requested(index: int) -> void:
+	_tab_names.remove_at(index)
+	if _picked_tab > index or _picked_tab >= _tab_names.size():
+		_picked_tab -= 1
+	_show_tabs()
+
+
+func _on_tab_new_requested() -> void:
+	_tab_names.append(NEW_TAB)
+	_picked_tab = _tab_names.size() - 1
+	_show_tabs()
 
 
 func _on_layer_moved(by: int, row: Node) -> void:
