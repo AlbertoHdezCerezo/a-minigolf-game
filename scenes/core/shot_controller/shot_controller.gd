@@ -34,6 +34,8 @@ var enabled: bool = true:
 
 var _aim := AimData.new()
 var _is_aiming: bool = false
+## The drag that aims.
+var _aiming_drag: DragData
 ## Seconds until the released shot is fired; below zero while none is on its way.
 var _dive_left: float = -1.0
 
@@ -90,6 +92,12 @@ func cancel() -> void:
 	aim_cancelled.emit()
 
 
+## Aims again with the finger where it is, for a view that slid under it (FLOW-08).
+func measure_again() -> void:
+	if _is_aiming and _update(_aiming_drag):
+		aim_changed.emit(_aim)
+
+
 ## Whether a shot was released and is not fired yet (SHOT-08).
 func is_diving() -> bool:
 	return _dive_left >= 0.0
@@ -102,6 +110,7 @@ func _on_drag_drag_started(drag_data: DragData) -> void:
 	if not _update(drag_data):
 		return
 	_is_aiming = true
+	_aiming_drag = drag_data
 	aim_started.emit(_aim)
 
 
