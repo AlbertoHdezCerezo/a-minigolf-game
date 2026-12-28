@@ -70,7 +70,7 @@ The player can leave a level at any time and go back to the page they came from.
 
 #### FLOW-07 · From one level to the next · *New*
 
-When a level ends and another follows, the game moves from one hole to the next with a short, smooth animation, never a cut. It asks nothing of the player, and the next hole can be played as soon as it is in place. A level played again after failing puts the ball back on the tee, as a reset does. On a device set to reduce motion the change is a short fade. The animation is chosen by trying several in the game.
+When a level ends and another follows, the game moves from one hole to the next with a short, smooth animation, never a cut. It asks nothing of the player, and the next hole can be played as soon as it is in place. A level played again after failing puts the ball back on the tee, as a reset does. On a device set to reduce motion the change is a short fade. The animation is picked from a design exploration.
 
 ### 2.2 · Rules and constraints
 
