@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="PaperLookConfig" format=3]
+
+[ext_resource type="Script" path="res://lib/paper/paper_look_config.gd" id="1_look"]
+[ext_resource type="Texture2D" path="res://assets/images/paper_grain.png" id="2_grain"]
+
+[resource]
+script = ExtResource("1_look")
+grain_texture = ExtResource("2_grain")

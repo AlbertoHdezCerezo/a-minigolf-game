@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://lib/paper/paper_picture.gd" id="1_picture"]
+
+[sub_resource type="CanvasItemMaterial" id="material_premultiplied"]
+blend_mode = 4
+
+[node name="PaperPicture" type="TextureRect"]
+material = SubResource("material_premultiplied")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+script = ExtResource("1_picture")
