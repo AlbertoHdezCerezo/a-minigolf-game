@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
 ## LevelEditorTilePreview: it is given a tile and shows it baked, alone, seen from the
-## editor's angle, every tile of one cell as large and standing on the same line. ARC-21.
+## editor's angle, every tile of one cell as large and standing on the same line, turned
+## as it is told. ARC-21, TILE-07.
 
 const LIBRARY: CourseTileLibrary = preload("res://resources/core/tile_libraries/course_tiles.tres")
 
@@ -109,3 +110,14 @@ func test_the_mirror_of_a_water_tile_sees_as_the_camera_does_after_another_tile(
 	assert_vector(mirror_camera.global_position).is_equal_approx(
 		_preview.get_camera_3d().global_position, Vector3.ONE * 0.0001
 	)
+
+
+func test_a_tile_turned_a_quarter_is_baked_turned() -> void:
+	_preview.tile = LIBRARY.find(&"ramp_long")
+	var straight: Vector3 = _preview.get_course().playing_bounds.size
+
+	_preview.quarter_turns = 1
+
+	var turned: Vector3 = _preview.get_course().playing_bounds.size
+	assert_float(turned.x).is_equal_approx(straight.z, 0.0001)
+	assert_float(turned.z).is_equal_approx(straight.x, 0.0001)
