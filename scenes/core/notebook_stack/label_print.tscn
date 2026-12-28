@@ -1,0 +1,53 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/notebook_stack/label_print.gd" id="1_print"]
+[ext_resource type="FontFile" path="res://assets/fonts/josefin_sans/josefin_sans.ttf" id="font_josefin"]
+
+[sub_resource type="FontVariation" id="font_label"]
+base_font = ExtResource("font_josefin")
+variation_opentype = {
+2003265652: 440
+}
+spacing_glyph = 3
+
+[sub_resource type="StyleBoxFlat" id="box_label"]
+bg_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+corner_detail = 12
+
+[node name="LabelPrint" type="SubViewport"]
+script = ExtResource("1_print")
+design_size = Vector2i(134, 40)
+
+[node name="Paper" type="ColorRect" parent="."]
+unique_name_in_owner = true
+offset_right = 134.0
+offset_bottom = 40.0
+
+[node name="Color" type="Panel" parent="Paper"]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = 3.0
+offset_right = -3.0
+offset_bottom = -3.0
+theme_override_styles/panel = SubResource("box_label")
+
+[node name="Word" type="Label" parent="Paper"]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = 3.0
+offset_bottom = 1.0
+theme_override_colors/font_color = Color(0.125, 0.12, 0.125, 0.95)
+theme_override_fonts/font = SubResource("font_label")
+theme_override_font_sizes/font_size = 16
+text = "menu.journey.title"
+horizontal_alignment = 1
+vertical_alignment = 1
+uppercase = true
