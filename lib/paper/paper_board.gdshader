@@ -5,7 +5,7 @@ render_mode unshaded, blend_mix, depth_draw_always, cull_back, shadows_disabled;
 #include "paper_sheet.gdshaderinc"
 
 void fragment() {
-	vec4 paint = sheet_color(UV);
+	vec4 paint = sheet_color(UV, FRAGCOORD.xy);
 	if (paint.a < 0.004) {
 		discard;
 	}

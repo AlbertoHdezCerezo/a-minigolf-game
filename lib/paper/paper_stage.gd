@@ -6,12 +6,14 @@ extends SubViewport
 ## Pieces cover each other in the order of the tree, as in 2D: what comes later is on top.
 ## A PaperPicture shows it. FRONT-06, ARC-31, PLAT-07.
 
+## How far back the camera stands unless a stage says otherwise.
+const USUAL_DISTANCE: float = 2200.0
 ## The near and far ends of what the camera sees.
 const _NEAR: float = 100.0
 const _FAR: float = 4000.0
 
 ## How far back the camera stands: the closer, the stronger the perspective.
-@export_range(500.0, 3500.0, 10.0) var camera_distance: float = 2200.0
+@export_range(500.0, 3500.0, 10.0) var camera_distance: float = USUAL_DISTANCE
 ## Where the camera stands, right of the middle and up. It looks straight ahead from there, so
 ## thick things show their foot and their right side, while what lies at z = 0 stays in place.
 @export var eye: Vector2 = Vector2(520.0, -1050.0)
