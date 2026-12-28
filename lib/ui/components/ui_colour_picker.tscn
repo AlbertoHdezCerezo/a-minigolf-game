@@ -37,7 +37,7 @@ theme_override_constants/separation = 8
 custom_minimum_size = Vector2(64, 0)
 layout_mode = 2
 theme_type_variation = &"Caption"
-text = "Hue"
+text = "ui.colour_picker.hue"
 vertical_alignment = 1
 
 [node name="Hue" parent="HueRow" instance=ExtResource("slider")]
@@ -61,7 +61,7 @@ theme_override_constants/separation = 8
 custom_minimum_size = Vector2(64, 0)
 layout_mode = 2
 theme_type_variation = &"Caption"
-text = "Saturation"
+text = "ui.colour_picker.saturation"
 vertical_alignment = 1
 
 [node name="Saturation" parent="SaturationRow" instance=ExtResource("slider")]
@@ -85,7 +85,7 @@ theme_override_constants/separation = 8
 custom_minimum_size = Vector2(64, 0)
 layout_mode = 2
 theme_type_variation = &"Caption"
-text = "Light"
+text = "ui.colour_picker.light"
 vertical_alignment = 1
 
 [node name="Light" parent="LightRow" instance=ExtResource("slider")]

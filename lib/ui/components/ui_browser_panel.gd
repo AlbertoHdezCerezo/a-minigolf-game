@@ -121,27 +121,27 @@ const DIVIDER_WIDTH: float = 1.0
 
 @export_group("Words")
 ## What the search line shows while it holds nothing.
-@export var search_hint: String = "Search":
+@export var search_hint: String = "ui.browser.search":
 	set(value):
 		search_hint = value
 		_show_words()
 ## What the filter that shows every item is called.
-@export var every_filter_label: String = "All":
+@export var every_filter_label: String = "ui.browser.every_filter":
 	set(value):
 		every_filter_label = value
 		_show_filters()
 ## What it says while the search and the filter leave no item, and the words of the
 ## button that shows them all again.
-@export var empty_note: String = "Nothing matches":
+@export var empty_note: String = "ui.browser.empty":
 	set(value):
 		empty_note = value
 		_show_words()
-@export var empty_action: String = "Show all":
+@export var empty_action: String = "ui.browser.show_all":
 	set(value):
 		empty_action = value
 		_show_words()
 ## What it says, in a few words and in a quieter line, while no item is picked.
-@export var nothing_picked_title: String = "Nothing picked":
+@export var nothing_picked_title: String = "ui.browser.nothing_picked":
 	set(value):
 		nothing_picked_title = value
 		_show_words()
