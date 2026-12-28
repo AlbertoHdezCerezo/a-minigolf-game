@@ -36,6 +36,7 @@ theme_override_constants/separation = 10
 [node name="Head" type="HBoxContainer" parent="Card/Content"]
 layout_mode = 2
 mouse_filter = 2
+theme_override_constants/separation = 16
 
 [node name="Title" type="Label" parent="Card/Content/Head"]
 unique_name_in_owner = true
