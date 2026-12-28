@@ -12,6 +12,8 @@ extends Node3D
 
 var _parts: Array[BiomePart] = []
 
+@onready var _fog: BiomeFog = $Fog
+
 
 func _ready() -> void:
 	for child: Node in get_children():
@@ -34,6 +36,11 @@ func apply(biome: BiomeConfig) -> void:
 	if config:
 		config.changed.connect(_apply_to_parts)
 	_apply_to_parts()
+
+
+## Moves the fog for as long as the hole lies behind the menu: see [method BiomeFog.shift].
+func shift_fog(heights: Vector2, share: float, raised: float) -> void:
+	_fog.shift(heights, share, raised)
 
 
 func _apply_to_parts() -> void:

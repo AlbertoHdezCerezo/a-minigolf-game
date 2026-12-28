@@ -100,3 +100,11 @@ func test_with_the_guide_open_a_pull_back_on_the_card_aims_too() -> void:
 	_screen.drag(0, on_the_card + PULL)
 
 	assert_int(_aims.size()).is_equal(1)
+
+
+func test_an_open_guide_closes_when_the_level_loses_the_focus() -> void:
+	_screen.tap(0, _on_the_button)
+
+	_loop.controller.enabled = false
+
+	assert_bool(_card.visible).is_false()

@@ -73,6 +73,18 @@ func _process(delta: float) -> void:
 		row.show_phase(_loop_age / config.guide_loop_time)
 
 
+## Closes the card, if it is open.
+func close() -> void:
+	if _is_open:
+		_on_help_pressed()
+
+
+## Shows the help button [param solid] of the way: 0 is not at all, 1 is fully (FLOW-08).
+func show_button(solid: float) -> void:
+	_help.opacity = solid
+	_help.modulate.a = solid
+
+
 ## Opens the card, or closes it.
 func _on_help_pressed() -> void:
 	_is_open = not _is_open

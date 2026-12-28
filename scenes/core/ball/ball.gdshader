@@ -1,9 +1,11 @@
 // The ball: flat, in its own colour, with no tone, light or shadow on it, so it always reads
 // clearly (SCN-07, ART-01). It still casts its shadow on the floor. Its ready pulse swells it
 // here, from the ground up, so its shadow swells with it and the body's mesh is never moved
-// (BALL-09, ART-03).
+// (BALL-09, ART-03). Under the fog it fades into the sky like the rest of the hole (SCN-06).
 shader_type spatial;
 render_mode unshaded, world_vertex_coords;
+
+#include "res://scenes/core/biome/painted_light.gdshaderinc"
 
 // The ball's colour, from BallConfig: the ball carries its own, not the biome's.
 instance uniform vec4 color : source_color = vec4(1.0);
@@ -19,5 +21,6 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = color.rgb;
+	float world_height = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y;
+	ALBEDO = into_fog(color.rgb, fog_amount(world_height), SCREEN_UV, VIEWPORT_SIZE);
 }

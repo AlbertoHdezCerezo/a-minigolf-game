@@ -39,6 +39,17 @@ func test_a_live_edit_shows_at_once() -> void:
 	assert_float(Parameters.read(Parameters.FOG_TOP)).is_equal(-4.0)
 
 
+func test_shifted_it_lies_part_of_the_way_to_other_heights() -> void:
+	_biome.fog.top = -2.0
+	_biome.fog.bottom = -6.0
+	_fog.apply(_biome)
+
+	_fog.shift(Vector2(0.0, -1.0), 0.5, 0.25)
+
+	assert_float(Parameters.read(Parameters.FOG_TOP)).is_equal_approx(-0.75, 0.0001)
+	assert_float(Parameters.read(Parameters.FOG_BOTTOM)).is_equal_approx(-3.25, 0.0001)
+
+
 func test_a_biome_without_fog_has_none() -> void:
 	_fog.apply(_biome)
 	_biome.fog = null
