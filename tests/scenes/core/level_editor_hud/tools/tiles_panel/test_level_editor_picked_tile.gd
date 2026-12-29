@@ -70,11 +70,11 @@ func test_the_tile_is_drawn_turned_as_it_is_told() -> void:
 func test_a_tile_given_again_is_not_baked_again() -> void:
 	var tile: CourseTile = LIBRARY.find(&"gate")
 	_picked.tile = tile
-	var course: Course = _picked.get_preview().get_course()
+	var build: HoleBuild = _picked.get_preview().get_build()
 
 	_picked.tile = tile
 
-	assert_object(_picked.get_preview().get_course()).is_same(course)
+	assert_object(_picked.get_preview().get_build()).is_same(build)
 
 
 func test_a_press_on_the_picture_asks_for_the_tiles() -> void:

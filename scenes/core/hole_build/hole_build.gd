@@ -1,7 +1,7 @@
-class_name Course
+class_name HoleBuild
 extends Node3D
 ## A baked hole: its floor and walls, the tee, the cup, the area the camera must frame and the
-## height below which the ball is lost. Made by TileCourseBaker from a hole of tiles: the
+## height below which the ball is lost. Made by TileHoleBuilder from a hole of tiles: the
 ## rest of the game only uses this class, never the nodes inside it. LVL-01, LVL-02, LVL-04,
 ## LVL-05, SCN-01, SCN-03, FLOW-01, FLOW-04, BALL-05, ARC-05.
 

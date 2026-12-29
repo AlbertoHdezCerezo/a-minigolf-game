@@ -63,7 +63,7 @@ func _process(delta: float) -> void:
 
 
 ## Frames [param bounds] from the first rest view, at full zoom-out: the whole box stays on
-## screen at every angle (SCN-03, SCN-04). Called once the course is in place, with its
+## screen at every angle (SCN-03, SCN-04). Called once the hole is in place, with its
 ## playing bounds.
 func frame(bounds: AABB) -> void:
 	_bounds = bounds

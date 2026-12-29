@@ -25,7 +25,7 @@ var data: HoleData:
 	get:
 		return _data
 ## The hole in play, baked from [member data], or null before the first one.
-var course: Course:
+var course: HoleBuild:
 	get:
 		return _course
 ## The ball in play.
@@ -39,7 +39,7 @@ var camera_rig: CameraRig:
 		return _camera_rig
 
 var _data: HoleData
-var _course: Course
+var _course: HoleBuild
 
 @onready var _biome: Biome = %Biome
 @onready var _environment: LevelEnvironment = %LevelEnvironment
@@ -75,7 +75,7 @@ func open_file(path: String) -> void:
 func open_level(level: HoleData) -> void:
 	_data = level
 	show_biome(level.biome)
-	_open(TileCourseBaker.new(_TILES).bake(level))
+	_open(TileHoleBuilder.new(_TILES).bake(level))
 
 
 ## Puts the ball back on the tee, at rest, drops any shot being aimed and eases the view back
@@ -140,7 +140,7 @@ func show_biome(id: StringName) -> void:
 
 ## Puts `another` course in place of the hole in play, frames it and sets the ball on its
 ## tee. A course without a tee or a cup can be shown, not played.
-func _open(another: Course) -> void:
+func _open(another: HoleBuild) -> void:
 	if _course != null:
 		remove_child(_course)
 		_course.queue_free()

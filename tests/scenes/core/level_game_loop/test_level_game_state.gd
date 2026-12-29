@@ -23,7 +23,7 @@ func test_a_shot_sets_the_ball_rolling() -> void:
 	assert_array(_changes).is_equal([LevelGameState.Status.ROLLING])
 
 
-func test_a_ball_that_stops_on_the_course_is_ready_again() -> void:
+func test_a_ball_that_stops_in_play_is_ready_again() -> void:
 	_state.ball_shot()
 
 	_state.ball_stopped()
@@ -50,7 +50,7 @@ func test_a_ball_in_the_cup_is_not_holed_while_it_moves() -> void:
 	assert_int(_state.status).is_equal(LevelGameState.Status.ROLLING)
 
 
-func test_a_ball_that_lips_out_and_stops_on_the_course_is_not_holed() -> void:
+func test_a_ball_that_lips_out_and_stops_in_play_is_not_holed() -> void:
 	_state.ball_shot()
 	_state.ball_entered_cup()
 	_state.ball_left_cup()

@@ -166,12 +166,12 @@ func test_given_no_status_it_makes_its_own_and_shows() -> void:
 
 func test_tiles_given_again_keep_the_previews_they_had() -> void:
 	var preview: LevelEditorTilePreview = _panel.get_preview(0)
-	var course: Course = preview.get_course()
+	var build: HoleBuild = preview.get_build()
 
 	_panel.tiles = _panel.tiles.slice(0, 2)
 
 	assert_object(_panel.get_preview(0)).is_same(preview)
-	assert_object(preview.get_course()).is_same(course)
+	assert_object(preview.get_build()).is_same(build)
 	assert_int(_panel.get_browser().items.size()).is_equal(2)
 
 

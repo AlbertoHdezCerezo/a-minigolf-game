@@ -35,7 +35,7 @@ func test_a_tile_too_large_for_the_picture_is_shown_smaller() -> void:
 
 func test_the_camera_looks_from_the_editors_angle_with_the_tile_near_the_bottom() -> void:
 	var camera: Camera3D = _camera_showing(&"ramp_long")
-	var box: AABB = _preview.get_course().playing_bounds
+	var box: AABB = _preview.get_build().playing_bounds
 	box.position.y -= LIBRARY.grid.height_step
 	box.size.y += LIBRARY.grid.height_step
 
@@ -59,24 +59,22 @@ func test_the_camera_looks_from_the_editors_angle_with_the_tile_near_the_bottom(
 func test_a_tile_given_is_baked_and_shown_with_nothing_for_a_ball_to_touch() -> void:
 	_preview.tile = LIBRARY.find(&"cup")
 
-	var course: Course = _preview.get_course()
-	assert_object(course.get_parent()).is_same(_preview)
-	assert_array(course.find_children("*", "MeshInstance3D", true, false)).is_not_empty()
-	assert_array(course.find_children("*", "CollisionObject3D", true, false)).is_empty()
-	assert_object(course.cup).is_null()
+	var build: HoleBuild = _preview.get_build()
+	assert_object(build.get_parent()).is_same(_preview)
+	assert_array(build.find_children("*", "MeshInstance3D", true, false)).is_not_empty()
+	assert_array(build.find_children("*", "CollisionObject3D", true, false)).is_empty()
+	assert_object(build.cup).is_null()
 	assert_int(_preview.render_target_update_mode).is_equal(SubViewport.UPDATE_ONCE)
 
 
 func test_another_tile_takes_the_place_of_the_one_before() -> void:
 	_preview.tile = LIBRARY.find(&"floor")
-	var first: Course = _preview.get_course()
+	var first: HoleBuild = _preview.get_build()
 
 	_preview.tile = LIBRARY.find(&"ramp_long")
 
-	assert_object(_preview.get_course()).is_not_same(first)
-	assert_float(_preview.get_course().playing_bounds.size.x).is_greater(
-		first.playing_bounds.size.x
-	)
+	assert_object(_preview.get_build()).is_not_same(first)
+	assert_float(_preview.get_build().playing_bounds.size.x).is_greater(first.playing_bounds.size.x)
 
 
 func test_no_tile_shows_nothing() -> void:
@@ -84,13 +82,13 @@ func test_no_tile_shows_nothing() -> void:
 
 	_preview.tile = null
 
-	assert_object(_preview.get_course()).is_null()
+	assert_object(_preview.get_build()).is_null()
 
 
 func test_a_water_tile_is_shown_with_its_mirror_drawn_once() -> void:
 	_preview.tile = LIBRARY.find(&"water")
 
-	var water: Water = _preview.get_course().waters[0]
+	var water: Water = _preview.get_build().waters[0]
 	var mirror: SubViewport = water.get_node("%Mirror")
 	var mirror_camera: Camera3D = water.get_node("%MirrorCamera")
 	assert_int(mirror.render_target_update_mode).is_equal(SubViewport.UPDATE_ONCE)
@@ -105,7 +103,7 @@ func test_the_mirror_of_a_water_tile_sees_as_the_camera_does_after_another_tile(
 
 	_preview.tile = LIBRARY.find(&"water")
 
-	var water: Water = _preview.get_course().waters[0]
+	var water: Water = _preview.get_build().waters[0]
 	var mirror_camera: Camera3D = water.get_node("%MirrorCamera")
 	assert_vector(mirror_camera.global_position).is_equal_approx(
 		_preview.get_camera_3d().global_position, Vector3.ONE * 0.0001
@@ -114,10 +112,10 @@ func test_the_mirror_of_a_water_tile_sees_as_the_camera_does_after_another_tile(
 
 func test_a_tile_turned_a_quarter_is_baked_turned() -> void:
 	_preview.tile = LIBRARY.find(&"ramp_long")
-	var straight: Vector3 = _preview.get_course().playing_bounds.size
+	var straight: Vector3 = _preview.get_build().playing_bounds.size
 
 	_preview.quarter_turns = 1
 
-	var turned: Vector3 = _preview.get_course().playing_bounds.size
+	var turned: Vector3 = _preview.get_build().playing_bounds.size
 	assert_float(turned.x).is_equal_approx(straight.z, 0.0001)
 	assert_float(turned.z).is_equal_approx(straight.x, 0.0001)

@@ -7,7 +7,7 @@ extends GdUnitTestSuite
 ## once and is back on the tee; a reset its controller asks for puts the ball back on the tee
 ## and calls the end off; the level's draggables take their drags from its controller; a
 ## pull-back on a holed ball shoots nothing, and shoots again after a reset. A ball
-## that stops on the course shows its ready pulse; one that is holed, lost or put back on the
+## that stops in play shows its ready pulse; one that is holed, lost or put back on the
 ## tee shows none. LVL-01, FLOW-01, FLOW-02, FLOW-03, FLOW-04, BALL-05, BALL-06, BALL-09,
 ## ARC-14, ARC-17.
 
@@ -142,7 +142,7 @@ func test_a_shot_that_lips_out_never_touches_the_cups_liner() -> void:
 	assert_array(_touched).not_contains([_cup.get_node("%Liner")])
 
 
-func test_a_shot_that_stops_on_the_course_is_ready_again() -> void:
+func test_a_shot_that_stops_in_play_is_ready_again() -> void:
 	_ball.shoot(Vector3.LEFT * SLOW)
 	await _step_until_rest()
 
@@ -155,7 +155,7 @@ func test_the_game_opens_without_a_ready_pulse() -> void:
 	assert_bool(_ready_pulse().is_playing()).is_false()
 
 
-func test_a_shot_that_stops_on_the_course_shows_the_ready_pulse() -> void:
+func test_a_shot_that_stops_in_play_shows_the_ready_pulse() -> void:
 	_ball.shoot(Vector3.LEFT * SLOW)
 	await _step_until_rest()
 

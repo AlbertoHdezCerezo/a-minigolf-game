@@ -35,7 +35,7 @@ func test_it_opens_with_its_level_saved_and_nothing_to_undo() -> void:
 	assert_str(_hud.biome_id).is_equal(_hole().biome)
 	assert_bool(_hud.is_saved).is_true()
 	assert_bool(_hud.can_undo or _hud.can_redo).is_false()
-	assert_bool(_view.get_course().playing_bounds.has_surface()).is_true()
+	assert_bool(_view.get_build().playing_bounds.has_surface()).is_true()
 
 
 func test_the_place_around_the_level_is_that_of_its_biome() -> void:

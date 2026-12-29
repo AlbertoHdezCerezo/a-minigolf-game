@@ -1,13 +1,13 @@
-class_name TileCourseBaker
+class_name TileHoleBuilder
 extends RefCounted
-## Bakes a hole built from tiles into the course the game plays: the floors of its tiles,
+## Bakes a hole built from tiles into the model the game plays: the floors of its tiles,
 ## the ground generated under them, its border walls, the cup's pocket, its water, the tee
 ## and the cup.
 ## One mesh and one collision shape per kind of surface, whatever the size of the hole, so a
 ## surface has no seam for the ball to catch on and the hole is a handful of draw calls.
 ##
 ## [codeblock]
-## var course: Course = TileCourseBaker.new(library).bake(hole)
+## var build: HoleBuild = TileHoleBuilder.new(library).bake(hole)
 ## [/codeblock]
 ##
 ## The ground is not part of a tile: every covered cell gets a block from its floor down to
@@ -24,11 +24,11 @@ extends RefCounted
 
 ## How far below the lowest floor the ball counts as lost.
 const OUT_OF_BOUNDS_MARGIN: float = 0.25
-const FLOOR_MATERIAL: Material = preload("res://scenes/core/course/floor.tres")
-const GROUND_MATERIAL: Material = preload("res://scenes/core/course/ground.tres")
-const WALLS_MATERIAL: Material = preload("res://scenes/core/course/walls.tres")
+const FLOOR_MATERIAL: Material = preload("res://scenes/core/hole_build/floor.tres")
+const GROUND_MATERIAL: Material = preload("res://scenes/core/hole_build/ground.tres")
+const WALLS_MATERIAL: Material = preload("res://scenes/core/hole_build/walls.tres")
 const CUP_MATERIAL: Material = preload("res://scenes/core/cup/cup.tres")
-const WALLS_PHYSICS: PhysicsMaterial = preload("res://scenes/core/course/walls_physics.tres")
+const WALLS_PHYSICS: PhysicsMaterial = preload("res://scenes/core/hole_build/walls_physics.tres")
 const TEE_SCENE: PackedScene = preload("res://scenes/core/tee/tee.tscn")
 const CUP_SCENE: PackedScene = preload("res://scenes/core/cup/cup.tscn")
 
@@ -61,48 +61,48 @@ func _init(library: CourseTileLibrary) -> void:
 	_grid = library.grid
 
 
-## Returns [param hole] as a course, not yet in the tree. A hole without a tee or a cup
-## gives a course without one: it can be shown, not played.
-func bake(hole: HoleData) -> Course:
+## Returns [param hole] as a build, not yet in the tree. A hole without a tee or a cup
+## gives a build without one: it can be shown, not played.
+func bake(hole: HoleData) -> HoleBuild:
 	_hole = hole
 	_ground = PrismMesher.new()
 	_walls = PrismMesher.new()
 	_waters = TileWaterBaker.new(_grid)
 	_bottom = (_lowest_layer() - hole.ground_depth) * _grid.height_step
-	var course := Course.new()
-	course.name = &"Course"
+	var build := HoleBuild.new()
+	build.name = &"HoleBuild"
 	for placement: _Placement in _placements():
-		_add_tile(course, placement)
+		_add_tile(build, placement)
 	var floors: PackedVector3Array = _ground.triangles(_FLOOR)
 	var walls: PackedVector3Array = _walls.triangles(_WALLS)
 	var ground: MeshInstance3D = _add_surface(
-		course,
+		build,
 		&"Floor",
 		[floors, _ground.triangles(_GROUND), _ground.triangles(_CUP)],
 		[FLOOR_MATERIAL, GROUND_MATERIAL, CUP_MATERIAL],
-		Course.GROUND_LAYER,
+		HoleBuild.GROUND_LAYER,
 		null
 	)
 	var border: MeshInstance3D = _add_surface(
-		course, &"Walls", [walls], [WALLS_MATERIAL], Course.WALLS_LAYER, WALLS_PHYSICS
+		build, &"Walls", [walls], [WALLS_MATERIAL], HoleBuild.WALLS_LAYER, WALLS_PHYSICS
 	)
 	var reflected: Array[Mesh] = []
 	if ground != null:
 		reflected.append(ground.mesh)
 	if border != null:
 		reflected.append(border.mesh)
-	course.waters = _waters.bake(reflected)
-	for water: Water in course.waters:
-		course.add_child(water)
-	if ground != null and course.waters.is_empty():
+	build.waters = _waters.bake(reflected)
+	for water: Water in build.waters:
+		build.add_child(water)
+	if ground != null and build.waters.is_empty():
 		# Only the ball and the border walls cast a shadow: a raised deck shades nothing. But
 		# water lies deep between its banks: without theirs, the shadow of a wall on a bank
 		# would lie on the water as a band of its own, away from the bank.
 		ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	floors.append_array(_ground.triangles(_WATER))
-	course.playing_bounds = _bounds(floors, walls)
-	course.out_of_bounds_height = course.playing_bounds.position.y - OUT_OF_BOUNDS_MARGIN
-	return course
+	build.playing_bounds = _bounds(floors, walls)
+	build.out_of_bounds_height = build.playing_bounds.position.y - OUT_OF_BOUNDS_MARGIN
+	return build
 
 
 ## The tiles of the hole where it puts them, from the lowest layer up, and which of them
@@ -135,27 +135,27 @@ func _lowest_layer() -> int:
 	return 0
 
 
-func _add_tile(course: Course, placement: _Placement) -> void:
+func _add_tile(build: HoleBuild, placement: _Placement) -> void:
 	var tile: CourseTile = placement.tile
 	if tile.kind == CourseTile.Kind.WATER:
 		_add_water(placement)
 		return
 	# Only the first cup is a cup: another cup tile is plain floor, as another tee is.
-	var is_cup: bool = tile.marker == CourseTile.Marker.CUP and course.cup == null
+	var is_cup: bool = tile.marker == CourseTile.Marker.CUP and build.cup == null
 	for along: int in tile.size.x:
 		for across: int in tile.size.y:
 			_add_ground(placement, Vector2i(along, across), not is_cup)
 	_add_walls(placement)
 	match tile.marker:
-		CourseTile.Marker.TEE when course.tee == null:
-			course.tee = TEE_SCENE.instantiate()
-			course.tee.position = placement.in_space(Vector2.ZERO)
-			course.add_child(course.tee)
-		CourseTile.Marker.CUP when course.cup == null:
-			course.cup = CUP_SCENE.instantiate()
-			course.cup.position = placement.in_space(Vector2.ZERO)
-			course.add_child(course.cup)
-			_add_pocket(course.cup)
+		CourseTile.Marker.TEE when build.tee == null:
+			build.tee = TEE_SCENE.instantiate()
+			build.tee.position = placement.in_space(Vector2.ZERO)
+			build.add_child(build.tee)
+		CourseTile.Marker.CUP when build.cup == null:
+			build.cup = CUP_SCENE.instantiate()
+			build.cup.position = placement.in_space(Vector2.ZERO)
+			build.add_child(build.cup)
+			_add_pocket(build.cup)
 		_:
 			pass
 
@@ -307,7 +307,7 @@ func _around(segment: int) -> Vector3:
 ## Adds a mesh with one surface per list of triangles, and a body with one collision shape
 ## of them all. Returns the mesh, or null when there are no triangles: nothing is added.
 func _add_surface(
-	course: Course,
+	build: HoleBuild,
 	surface_name: StringName,
 	surfaces: Array[PackedVector3Array],
 	materials: Array[Material],
@@ -331,7 +331,7 @@ func _add_surface(
 	var mesh_instance := MeshInstance3D.new()
 	mesh_instance.name = surface_name
 	mesh_instance.mesh = mesh
-	course.add_child(mesh_instance)
+	build.add_child(mesh_instance)
 	var body := StaticBody3D.new()
 	body.name = &"Body"
 	body.collision_layer = layer

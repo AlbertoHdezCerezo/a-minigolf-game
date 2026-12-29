@@ -106,7 +106,7 @@ func test_holing_out_leads_back_to_the_landing_page_ready_to_play_again() -> voi
 	_touch.cancel(0)
 	await get_tree().physics_frame
 
-	var course: Course = _level_loop.level.course
+	var course: HoleBuild = _level_loop.level.course
 
 	await _hole_out()
 	await await_signal_on(_level_loop, "ended", [LevelGameLoop.HOLED, {}], END_TIMEOUT)

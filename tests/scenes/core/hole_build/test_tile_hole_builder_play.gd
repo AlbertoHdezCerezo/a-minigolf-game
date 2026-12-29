@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## A course baked from tiles, played without a screen: the ball rolls across the joins of
+## A build baked from tiles, played without a screen: the ball rolls across the joins of
 ## tiles, up a ramp, along a wall that runs from tile to tile, through a gate and into the
 ## cup, without catching on a seam.
 
@@ -19,7 +19,7 @@ const HOP_TOLERANCE: float = 0.002
 const DRIFT_TOLERANCE: float = 0.01
 
 var _ball: Ball
-var _course: Course
+var _build: HoleBuild
 var _wall_hits: int = 0
 var _landings: int = 0
 var _is_in_cup: bool = false
@@ -167,7 +167,7 @@ func test_a_slow_ball_drops_into_the_cup() -> void:
 	await _step_until_rest()
 
 	assert_bool(_is_in_cup).is_true()
-	assert_bool(_course.cup.holds(_ball.global_position)).is_true()
+	assert_bool(_build.cup.holds(_ball.global_position)).is_true()
 
 
 ## A lane of floor tiles on layer 0, from the origin towards the east.
@@ -179,17 +179,17 @@ func _lane(length: int) -> HoleData:
 
 
 func _play(hole: HoleData) -> void:
-	_course = TileCourseBaker.new(LIBRARY).bake(hole)
-	add_child(_course)
-	auto_free(_course)
+	_build = TileHoleBuilder.new(LIBRARY).bake(hole)
+	add_child(_build)
+	auto_free(_build)
 	_ball = BALL_SCENE.instantiate()
 	_ball.config = BallConfig.new()
 	add_child(_ball)
 	auto_free(_ball)
 	_ball.wall_hit.connect(func(_collision: Collision3D) -> void: _wall_hits += 1)
 	_ball.landed.connect(func(_collision: Collision3D) -> void: _landings += 1)
-	if _course.cup != null:
-		_course.cup.ball_entered.connect(func(_entered: Ball) -> void: _is_in_cup = true)
+	if _build.cup != null:
+		_build.cup.ball_entered.connect(func(_entered: Ball) -> void: _is_in_cup = true)
 	await get_tree().physics_frame
 
 

@@ -1,7 +1,7 @@
 class_name TileWaterBaker
 extends RefCounted
 ## Bakes the water tiles of a hole into its waters: one Water for each layer that holds
-## water, whatever the number of its tiles. For TileCourseBaker, which tells it where
+## water, whatever the number of its tiles. For TileHoleBuilder, which tells it where
 ## the water is and builds the ground under it.
 ##
 ## [codeblock]

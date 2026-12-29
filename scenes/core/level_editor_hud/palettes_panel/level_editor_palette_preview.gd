@@ -68,19 +68,19 @@ func _ready() -> void:
 	# down from there, as deep as a level's can.
 	var ground: float = hole.ground_depth * TILES.grid.height_step
 	hole.ground_depth = HoleFormat.MAX_GROUND_DEPTH
-	var course: Course = TileCourseBaker.new(TILES).bake(hole)
+	var build: HoleBuild = TileHoleBuilder.new(TILES).bake(hole)
 	# A picture needs nothing for a ball to touch, but the cup, which is made of what it
-	# senses the ball with. The course is not in the tree yet, so the bodies can go at once.
-	for body: Node in course.find_children("*", "CollisionObject3D", true, false):
-		if course.cup == null or not course.cup.is_ancestor_of(body):
+	# senses the ball with. The build is not in the tree yet, so the bodies can go at once.
+	for body: Node in build.find_children("*", "CollisionObject3D", true, false):
+		if build.cup == null or not build.cup.is_ancestor_of(body):
 			body.free()
-	add_child(course)
-	var box: AABB = course.playing_bounds
+	add_child(build)
+	var box: AABB = build.playing_bounds
 	box.position.y -= ground
 	box.size.y += ground
 	_box = box
 	_frame()
-	_waters = course.waters
+	_waters = build.waters
 	# Left alone, a mirror is drawn on every frame of the game.
 	_draw_mirrors_once()
 
