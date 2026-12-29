@@ -49,5 +49,6 @@ extends EditableConfig
 @export var water_deep_color: Color = Color("#3B6E8C")
 ## The band where the water meets its shore, and the rings of a splash.
 @export var water_foam_color: Color = Color("#EAF2DC")
-## What the water shows of the hole and the ball, reflected or sunk: shapes in one flat colour.
+## The dark shapes on the water, all in one flat colour: the shadows of the sun, the hole and
+## the ball reflected, and what sank. Darker than the water, or the sun's shadows do not show.
 @export var water_reflection_color: Color = Color("#34617B")
