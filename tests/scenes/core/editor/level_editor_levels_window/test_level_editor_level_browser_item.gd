@@ -50,6 +50,18 @@ func test_one_saved_in_another_year_says_which() -> void:
 	assert_str(item.note).is_equal("Last saved: 3 Dec 2020, 14:02")
 
 
+func test_every_level_can_be_copied_and_only_a_saved_one_deleted() -> void:
+	var item := LevelEditorLevelBrowserItem.new(&"tower_stair")
+
+	item.show_level(_level("Tower Stair"), 0, false, false)
+	assert_bool(item.can_be_copied).is_true()
+	assert_bool(item.can_be_deleted).is_false()
+
+	item.show_level(_level("Tower Stair"), 100, false, false)
+	assert_bool(item.can_be_copied).is_true()
+	assert_bool(item.can_be_deleted).is_true()
+
+
 func test_it_is_marked_while_it_has_changes_not_saved() -> void:
 	var item := LevelEditorLevelBrowserItem.new(&"moon_pond")
 

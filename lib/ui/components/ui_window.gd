@@ -63,6 +63,8 @@ func _ready() -> void:
 	_close.pressed.connect(close)
 	_press.lifted.connect(_on_press_lifted)
 	_card.resized.connect(_place_card)
+	# It takes no more room than its content, which may need less than before.
+	_card.minimum_size_changed.connect(_place_card)
 	resized.connect(_place_card)
 	_show()
 	_show_presence(0.0)

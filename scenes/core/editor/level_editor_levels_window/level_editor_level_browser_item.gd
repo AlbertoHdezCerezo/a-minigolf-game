@@ -1,8 +1,9 @@
 class_name LevelEditorLevelBrowserItem
 extends UiBrowserItem
 ## A level, as the window of the levels lists it: called by its name, and noted by when it
-## was last saved, or that it comes with the game, and whether it is the one on screen. Its
-## picture is drawn for it by whoever lists it, and changed in place. EDIT-18, ARC-21.
+## was last saved, or that it comes with the game, and whether it is the one on screen. It
+## can be copied, and deleted when it is saved on this device. Its picture is drawn for it
+## by whoever lists it, and changed in place. EDIT-18, ARC-21.
 
 const UNTITLED: StringName = &"editor.tabs.untitled"
 const OF_THE_GAME: StringName = &"editor.levels.of_the_game"
@@ -51,6 +52,9 @@ func show_level(level: HoleData, last_saved_at: int, is_shown: bool, has_changes
 	saved_at = last_saved_at
 	title = tr(UNTITLED) if level.name.is_empty() else level.name
 	is_changed = has_changes
+	can_be_copied = true
+	# What comes with the game stays.
+	can_be_deleted = saved_at != 0
 	if saved_at == 0:
 		note = tr(OPEN_OF_THE_GAME if is_shown else OF_THE_GAME)
 	else:

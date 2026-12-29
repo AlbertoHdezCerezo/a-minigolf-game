@@ -235,6 +235,20 @@ msgstr "Last saved: {when}"
 msgid "editor.levels.open_saved"
 msgstr "Open now · last saved: {when}"
 
+# What is asked before a level is deleted, and what is lost: one of the game's that was
+# changed is as the game has it again.
+msgid "editor.levels.delete_question"
+msgstr "Delete the level?"
+
+msgid "editor.levels.delete_for_good"
+msgstr "{name} will be gone for good."
+
+msgid "editor.levels.delete_own_version"
+msgstr "Your version of {name} will be gone for good. The game's own comes back."
+
+msgid "editor.levels.delete_changes"
+msgstr "So will the changes you have not saved."
+
 msgid "editor.levels.when"
 msgstr "{day} {month}, {hour}:{minute}"
 

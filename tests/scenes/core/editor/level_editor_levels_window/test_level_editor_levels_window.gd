@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
 ## LevelEditorLevelsWindow: it lists every level, the last saved first, then the game's,
-## then a card for a new one, and says which is asked for as it closes. What the pictures
-## show is checked by eye. EDIT-18, ARC-21.
+## then a card for a new one, and says which is asked for as it closes. It saves a
+## copy and stays open, and deletes only after a yes. What the pictures show is checked by
+## eye. EDIT-18, ARC-21.
 
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
 const UiRootFixture := preload("res://tests/lib/ui/components/ui_root_fixture.gd")
@@ -31,6 +32,7 @@ func before_test() -> void:
 	_browser = _window.get_node("%Browser")
 	_window.level_requested.connect(func(id: StringName) -> void: _asked.append(id))
 	_window.new_requested.connect(func() -> void: _asked.append(&"a new one"))
+	_window.level_deleted.connect(func(id: StringName) -> void: _asked.append("deleted " + id))
 
 
 func after_test() -> void:
@@ -121,6 +123,126 @@ func test_a_second_press_while_it_fades_away_asks_for_nothing_more() -> void:
 	assert_array(_asked).is_equal([&"a new one"])
 
 
+func test_listed_again_while_open_it_keeps_the_search_and_tells_no_old_problem() -> void:
+	await _open(&"canal")
+	_browser.status.search_input = "moon"
+	var problem: Label = _window.get_node("%Problem")
+	problem.show()
+
+	_window.list_levels(&"canal", [])
+
+	assert_str(_browser.status.search_input).is_equal("moon")
+	assert_bool(problem.visible).is_false()
+
+
+func test_a_double_press_saves_one_copy_and_leaves_the_window_open() -> void:
+	await _open(&"canal")
+
+	_press(_browser.get_cell(0).get_node("%Copy"))
+	_press(_browser.get_cell(0).get_node("%Copy"))
+
+	var saved: Array[StringName] = _window.library.ids()
+	assert_array(saved).is_equal([&"canal", &"moon_pond", &"moon_pond_copy", &"windmill"])
+	assert_array(_titles()).contains(["Moon Pond copy"])
+	assert_bool(_window.is_open()).is_true()
+
+
+func test_a_copy_of_a_level_with_no_name_is_called_after_what_its_card_says() -> void:
+	_put(SAVED, &"moon_pond", "")
+	await _open(&"")
+
+	_press(_browser.get_cell(0).get_node("%Copy"))
+
+	assert_array(_titles()).contains(["Untitled level copy"])
+
+
+func test_a_copy_that_fails_is_told() -> void:
+	await _open(&"")
+
+	_browser.item_copy_requested.emit(&"nothing")
+
+	var problem: Label = _window.get_node("%Problem")
+	assert_bool(problem.visible).is_true()
+	assert_str(problem.text).contains(error_string(ERR_FILE_CANT_READ))
+
+
+func test_a_delete_that_fails_is_told_and_is_not_said_to_be_done() -> void:
+	await _ask_to_delete(0)
+	DirAccess.remove_absolute(SAVED.path_join("moon_pond.json"))
+
+	_press(_window.get_node("%DeleteYes"))
+
+	var problem: Label = _window.get_node("%Problem")
+	assert_bool(problem.visible).is_true()
+	assert_str(problem.text).contains(error_string(ERR_DOES_NOT_EXIST))
+	assert_array(_asked).is_empty()
+
+
+func test_a_level_is_deleted_once_and_only_after_a_yes() -> void:
+	await _ask_to_delete(0)
+	assert_bool(_window.library.is_saved(&"moon_pond")).is_true()
+	assert_str(_words()).is_equal("Moon Pond will be gone for good.")
+
+	_press(_window.get_node("%DeleteYes"))
+	_press(_window.get_node("%DeleteYes"))
+
+	assert_array(_asked).is_equal([&"deleted moon_pond"])
+	assert_bool(_window.library.is_saved(&"moon_pond")).is_false()
+	assert_array(_titles()).not_contains(["Moon Pond"])
+	assert_bool(_window.is_open()).is_true()
+
+
+func test_answered_no_or_esc_nothing_is_deleted_and_the_window_stays() -> void:
+	await _ask_to_delete(0)
+	_press(_window.get_node("%DeleteNo"))
+	assert_bool(_question().is_open()).is_false()
+
+	await _ask_to_delete(0)
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	get_viewport().push_input(esc)
+
+	assert_bool(_question().is_open()).is_false()
+	assert_bool(_window.is_open()).is_true()
+	assert_array(_asked).is_empty()
+
+
+func test_the_question_says_that_changes_not_saved_go_too() -> void:
+	_window.list_levels(&"", [&"moon_pond"])
+	_window.open()
+
+	await _ask_to_delete(0)
+
+	assert_str(_words()).is_equal(
+		"Moon Pond will be gone for good. So will the changes you have not saved."
+	)
+
+
+func test_of_a_level_of_the_game_only_the_persons_version_is_said_to_go() -> void:
+	_put(SAVED, &"canal", "Canal")
+
+	await _ask_to_delete(0)
+
+	assert_str(_words()).contains("Your version of Canal")
+
+
+func _ask_to_delete(index: int) -> void:
+	if not _window.is_open():
+		await _open(&"")
+	_browser.item_delete_requested.emit(_browser.items[index].id)
+	for frame: int in 3:
+		await get_tree().process_frame
+
+
+func _question() -> UiWindow:
+	return _window.get_node("%DeleteQuestion")
+
+
+func _words() -> String:
+	return (_window.get_node("%DeleteWords") as Label).text
+
+
 func _titles() -> Array[String]:
 	var titles: Array[String] = []
 	for item: UiBrowserItem in _browser.items:
@@ -136,8 +258,12 @@ func _open(shown_id: StringName) -> void:
 
 
 func _tap(index: int) -> void:
-	var at: Vector2 = _browser.get_cell(index).get_global_rect().get_center()
-	FakeTouchScreen.new(get_viewport()).tap(0, at)
+	_press(_browser.get_cell(index))
+
+
+func _press(node: Node) -> void:
+	var control: Control = node
+	FakeTouchScreen.new(get_viewport()).tap(0, control.get_global_rect().get_center())
 
 
 func _put(folder: String, id: StringName, level_name: String) -> void:

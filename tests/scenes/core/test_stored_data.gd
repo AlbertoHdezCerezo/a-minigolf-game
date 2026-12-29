@@ -9,7 +9,15 @@ const STORE: StringName = &"store"
 const SAVED: String = "user://test_stored_data/saved.txt"
 ## What FileLibrary does for every library.
 const SHARED: Array[String] = [
-	"save", "delete", "set_aside", "is_saved", "saved_at", "path_of", "free_id", "copy_of"
+	"save",
+	"delete",
+	"set_aside",
+	"is_saved",
+	"saved_at",
+	"path_of",
+	"free_id",
+	"copy_of",
+	"duplicate"
 ]
 
 

@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
 ## LevelEditorLoop, the window of the levels: the button and the keys open it, a level picked
-## there opens in a tab or shows the tab it has, and the editor's keys are quiet under it.
+## there opens in a tab or shows the tab it has, a deleted level takes its tab with it, and
+## the editor's keys are quiet under the window.
 ## EDIT-18, EDIT-20, ARC-24.
 
 const LOOP: PackedScene = preload("res://scenes/core/editor/level_editor/level_editor_loop.tscn")
@@ -68,6 +69,43 @@ func test_the_card_for_a_new_level_opens_an_empty_one() -> void:
 	assert_int(_tabs.get_open_tabs().size()).is_equal(2)
 
 
+func test_a_level_deleted_goes_with_its_file_its_card_and_its_tab() -> void:
+	_loop.open_hole(&"moon_pond")
+	_press(KEY_O)
+
+	_delete(&"moon_pond")
+
+	assert_bool(_loop.library.is_saved(&"moon_pond")).is_false()
+	assert_object(_item(&"moon_pond")).is_null()
+	assert_int(_tabs.get_open_tabs().size()).is_equal(1)
+	assert_str(_tabs.get_shown().file_name).is_equal("tower_stair.json")
+	assert_bool(_window.is_open()).is_true()
+
+
+func test_a_level_deleted_in_a_tab_not_shown_leaves_the_one_shown() -> void:
+	_loop.open_hole(&"moon_pond")
+	_tabs.get_hud().biome_used.emit(&"coral_cliff")
+	_loop.open_hole(SHIPPED_HOLE)
+	var shown: LevelEditorTabData = _tabs.get_shown()
+	_press(KEY_O)
+
+	_delete(&"moon_pond")
+
+	assert_object(_tabs.get_shown()).is_same(shown)
+	assert_int(_tabs.get_open_tabs().size()).is_equal(1)
+
+
+func test_deleting_the_only_open_level_leaves_a_new_one_that_takes_no_keys() -> void:
+	_tabs.get_hud().save_requested.emit()
+	_press(KEY_O)
+
+	_delete(SHIPPED_HOLE)
+
+	assert_str(_tabs.get_shown().file_name).is_empty()
+	assert_object(get_viewport().gui_get_focus_owner()).is_null()
+	assert_str(_item(SHIPPED_HOLE).note).is_equal("Comes with the game")
+
+
 func test_under_the_window_the_keys_of_the_editor_do_nothing() -> void:
 	var hole: HoleData = _tabs.get_shown().hole
 	var before: StringName = hole.biome
@@ -87,6 +125,11 @@ func _item(id: StringName) -> UiBrowserItem:
 		if item.id == id:
 			return item
 	return null
+
+
+func _delete(id: StringName) -> void:
+	_browser.item_delete_requested.emit(id)
+	(_window.get_node("%DeleteYes") as UiButton).pressed.emit()
 
 
 ## Presses [param keycode] with Command on a Mac and Control elsewhere.
