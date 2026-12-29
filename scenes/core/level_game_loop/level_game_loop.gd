@@ -1,24 +1,42 @@
 class_name LevelGameLoop
 extends Loop
 ## The game's flow while a level is played: it starts with the ball on the tee, puts it back
-## there when its controller asks or when it is lost, and ends when the ball is holed. Its
-## controller's router feeds the drags of the level, its HUD takes presses only while the
-## controller is on, and its pinches zoom the level's view, which the HUD shows. It tells a
-## LevelGameState what the ball, the cup and the level report, and acts when the status
-## changes. A ball that comes to
-## rest ready for a shot shows its ready pulse. It feeds the state the time that goes by, and
-## its HUD shows the state's shots and time. FLOW-01, FLOW-02, FLOW-03, FLOW-04, FLOW-05,
-## HUD-01, HUD-02, HUD-03, SCN-08, BALL-09, ARC-14.
+## there when its controller asks or when it is lost, and ends when the level is completed or
+## failed, as the LevelGameMode it is played under says. Its controller's router feeds the
+## drags of the level, its HUD takes presses only while the controller is on, and its pinches
+## zoom the level's view, which the HUD shows. It tells a LevelGameState what the ball, the cup
+## and the level report, and acts when the status changes. A ball that comes to rest ready for
+## a shot shows its ready pulse. It feeds the state the time that goes by, and its HUD shows
+## the state's shots and time. FLOW-01, FLOW-02, FLOW-03, FLOW-04, FLOW-05, HUD-01, HUD-02,
+## HUD-03, SCN-08, BALL-09, RULE-05, RULE-06, ARC-14, ARC-26.
 
 ## The hole's status became `status`: each change is sent once.
 signal status_changed(status: LevelGameState.Status)
 
-## How the loop ends: the ball was holed (FLOW-02).
-const HOLED: StringName = &"holed"
+## Where the level stands between its start and its end (RULE-05).
+enum CompletionState {
+	## Neither completed nor failed yet.
+	PLAYING,
+	## Every rule of its mode was satisfied.
+	COMPLETED,
+	## A constraint of its mode was broken first.
+	FAILED,
+}
+
+## How the loop ends: the level was completed (RULE-05).
+const COMPLETED: StringName = &"completed"
+## How the loop ends: the level was failed (RULE-05).
+const FAILED: StringName = &"failed"
+## The key of the LevelResult in the data the loop ends with.
+const RESULT: StringName = &"result"
 ## The key of the hole to play in the data the loop starts with: a HoleData, or the path
 ## of a hole file. Without one the loop plays the hole in place again, or [member hole_path]
 ## when there is none.
 const HOLE: StringName = &"hole"
+## The key of the LevelGameMode to play under in the data the loop starts with. A hole given
+## without one is played to hole out; started with neither, the loop keeps the mode in place
+## (RULE-06).
+const MODE: StringName = &"mode"
 
 ## The hole file the loop plays when it is started with none.
 @export_file("*.json") var hole_path: String
@@ -32,6 +50,8 @@ var hole: Hole:
 		return _hole
 
 var _state: LevelGameState = LevelGameState.new()
+var _mode: LevelGameMode = LevelGameMode.new()
+var _completion_state: CompletionState = CompletionState.PLAYING
 ## Counts the times the ball was holed, so a pause for an earlier drop can't end a later one.
 var _drops: int = 0
 
@@ -60,12 +80,20 @@ func _ready() -> void:
 ## The time of the hole runs in physics steps, like the ball: a long frame adds no time the
 ## ball did not move through (FLOW-05).
 func _physics_process(delta: float) -> void:
+	if _completion_state != CompletionState.PLAYING:
+		return
 	_state.tick(delta)
+	if is_running:
+		_update_completion_state()
 
 
 ## Starts the hole: the one under [constant HOLE] in `data`, the one in place, or the one at
-## [member hole_path].
+## [member hole_path]. It is played under the mode under [constant MODE].
 func _start(data: Dictionary) -> void:
+	if data.has(MODE):
+		_mode = data[MODE]
+	elif data.has(HOLE):
+		_mode = LevelGameMode.new()
 	if not data.has(HOLE) and _hole.build != null:
 		reset()
 		return
@@ -84,7 +112,7 @@ func _start(data: Dictionary) -> void:
 ## Starts the hole again: the ball back on the tee, at rest (FLOW-03, FLOW-04).
 func reset() -> void:
 	_hole.reset()
-	_state.reset()
+	_start_afresh()
 
 
 ## Shows the biome of [param id] around the hole in place, which stays as it is.
@@ -109,6 +137,46 @@ func get_status() -> LevelGameState.Status:
 	return _state.status
 
 
+## Nothing is shot or timed yet, the limits start again, and the player can shoot (RULE-04).
+func _start_afresh() -> void:
+	_completion_state = CompletionState.PLAYING
+	_state.reset()
+	_update_shooting()
+
+
+## Ends the level once it is completed or failed. The rules go first: holing out with the last
+## shot allowed completes it (RULE-05).
+func _update_completion_state() -> void:
+	if _is_game_completed():
+		_completion_state = CompletionState.COMPLETED
+		_end_after_the_drop()
+	elif _is_game_failed():
+		_completion_state = CompletionState.FAILED
+		_update_shooting()
+		end(FAILED, {RESULT: _result()})
+
+
+## A holed hole is over: a pull-back must not shoot the ball out of the cup (FLOW-02). So is a
+## failed level, also when its ball still rolls.
+func _update_shooting() -> void:
+	var is_holed: bool = _state.status == LevelGameState.Status.HOLED
+	_hole.set_shooting_enabled(not is_holed and _completion_state != CompletionState.FAILED)
+
+
+func _is_game_completed() -> bool:
+	return _mode.is_completed_by(_state)
+
+
+## Any broken constraint fails the level (RULE-04).
+func _is_game_failed() -> bool:
+	return not _mode.broken_constraints(_state).is_empty()
+
+
+func _result() -> LevelResult:
+	var is_completed: bool = _completion_state == CompletionState.COMPLETED
+	return LevelResult.new(_state.shots, _state.elapsed, is_completed)
+
+
 ## The HUD's ink reads over the sky of the hole's biome.
 func _show_ink() -> void:
 	if _hole.biome != null and _hole.biome.sky != null:
@@ -127,28 +195,24 @@ func _listen_to_the_cup() -> void:
 func _on_hole_build_changed() -> void:
 	_listen_to_the_cup()
 	_show_ink()
-	_state.reset()
+	_start_afresh()
 
 
-## A ball at rest is ready, holed or still lost: only a ready one shows its cue (BALL-09).
+## A ball at rest is ready, holed or still lost: only a ready one shows its cue, unless it just
+## failed the level (BALL-09).
 func _on_ball_came_to_rest() -> void:
 	_state.ball_stopped()
-	if _state.status == LevelGameState.Status.READY:
+	if _state.status == LevelGameState.Status.READY and not _is_game_failed():
 		_hole.ball.show_ready()
 
 
 func _on_state_changed(status: LevelGameState.Status) -> void:
 	status_changed.emit(status)
-	# A holed hole is over: a pull-back must not shoot the ball out of the cup (FLOW-02).
-	_hole.set_shooting_enabled(status != LevelGameState.Status.HOLED)
+	_update_shooting()
 	_hud.show_holed(status == LevelGameState.Status.HOLED)
-	match status:
-		LevelGameState.Status.LOST:
-			reset()
-		LevelGameState.Status.HOLED:
-			_end_after_the_drop()
-		_:
-			pass
+	# A failed level is over: what comes next is its owner's word, also when its ball is lost.
+	if status == LevelGameState.Status.LOST and _completion_state != CompletionState.FAILED:
+		reset()
 
 
 ## Ends the loop once the drop has sounded. A reset in the meantime calls the end off.
@@ -156,8 +220,9 @@ func _end_after_the_drop() -> void:
 	_drops += 1
 	var drop: int = _drops
 	await get_tree().create_timer(hole_out_delay).timeout
-	if is_inside_tree() and drop == _drops and get_status() == LevelGameState.Status.HOLED:
-		end(HOLED)
+	var is_still_completed: bool = _completion_state == CompletionState.COMPLETED
+	if is_inside_tree() and drop == _drops and is_still_completed:
+		end(COMPLETED, {RESULT: _result()})
 
 
 ## The HUD answers the player only while this loop has the focus (ARC-17).

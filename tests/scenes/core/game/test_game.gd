@@ -2,7 +2,8 @@ extends GdUnitTestSuite
 ## Game: the real main scene, played without a screen. It opens on the landing page, with the level
 ## behind it and the ball on the tee; the first pull on the level is already the first shot; and
 ## holing out leads back to the landing page, with the level ready to play again. A level picked in
-## Single Hole is played in its own biome and leads back to the list.
+## Single Hole is played in its own biome and leads back to the list. A failed level starts again,
+## still under its limits, without going back to the menu.
 ## MODE-03, FLOW-01, FLOW-02, FLOW-08, FRONT-01, ARC-17, ARC-30.
 
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
@@ -17,8 +18,6 @@ const TOLERANCE: float = 0.0001
 ## How far from the cup the shot at it starts, on the island green's open side.
 const RUN_UP: float = 0.1
 const SLOW: float = 0.6
-## How long the tests wait for the hole to end, in real milliseconds.
-const END_TIMEOUT: int = 2000
 const ON_THE_LEVEL: Vector2 = Vector2(200.0, 400.0)
 const PULLED: Vector2 = Vector2(200.0, 520.0)
 ## How far over the foot of the screen a finger lands on the Journey.
@@ -109,7 +108,7 @@ func test_holing_out_leads_back_to_the_landing_page_ready_to_play_again() -> voi
 	var build: HoleBuild = _level_loop.hole.build
 
 	await _hole_out()
-	await await_signal_on(_level_loop, "ended", [LevelGameLoop.HOLED, {}], END_TIMEOUT)
+	await get_tree().create_timer(_level_loop.hole_out_delay * 2.0).timeout
 
 	assert_str(_stack.page).is_equal(NotebookStack.LANDING)
 	assert_bool(_menu_loop.controller.enabled).is_true()
@@ -130,11 +129,35 @@ func test_a_level_picked_in_single_hole_is_played_in_its_biome_and_leads_back_to
 	assert_str(_level_loop.hole.biome.resource_name).is_not_equal(biome_before)
 
 	await _hole_out()
-	await await_signal_on(_level_loop, "ended", [LevelGameLoop.HOLED, {}], END_TIMEOUT)
+	await get_tree().create_timer(_level_loop.hole_out_delay * 2.0).timeout
 	assert_str(_stack.page).is_equal(NotebookStack.SINGLE_HOLE)
 
 	_menu_loop.show_page(NotebookStack.LANDING)
 	assert_str(_level_loop.hole.biome.resource_name).is_equal(biome_before)
+
+
+func test_a_failed_level_starts_again_without_going_back_to_the_menu() -> void:
+	var ends: Array[StringName] = []
+	_level_loop.ended.connect(
+		func(outcome: StringName, _data: Dictionary) -> void: ends.append(outcome)
+	)
+	var mode := LevelGameMode.new()
+	mode.constraints = [ShotLimit.new(1)]
+	_level_loop.start({LevelGameLoop.MODE: mode})
+	_touch.press(0, ON_THE_LEVEL)
+	_touch.drag(0, PULLED)
+	_touch.cancel(0)
+	await get_tree().physics_frame
+
+	for attempt: int in 2:
+		_level_loop.hole.ball.shoot(Vector3.LEFT * SLOW)
+		await _step_until_ended(ends, attempt + 1)
+
+		assert_str(_stack.page).is_equal(NotebookStack.AWAY)
+		assert_bool(_level_loop.controller.enabled).is_true()
+		_assert_ready_on_the_tee()
+
+	assert_array(ends).is_equal([LevelGameLoop.FAILED, LevelGameLoop.FAILED])
 
 
 func _assert_ready_on_the_tee() -> void:
@@ -156,3 +179,12 @@ func _hole_out() -> void:
 		if ball.is_at_rest:
 			return
 	fail("The ball did not come to rest within %d steps." % MAX_STEPS)
+
+
+## Steps until the level has ended [param count] times. One that never does fails the test.
+func _step_until_ended(ends: Array[StringName], count: int) -> void:
+	for i: int in MAX_STEPS:
+		await get_tree().physics_frame
+		if ends.size() >= count:
+			return
+	fail("The level did not end within %d steps." % MAX_STEPS)

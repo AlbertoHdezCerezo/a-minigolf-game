@@ -43,7 +43,7 @@ Prototype I's tree, from ARC-10, ARC-14, ARC-15 and ARC-17:
 DebugGame (Node)             # debug builds only: wraps the game and adds the tools
 ├── ConfigPanel, KeyboardAim, PerformanceOverlay
 └── Game (GameLoop)              # main scene of release builds: the loops and their transitions
-    └── (LevelGameLoop) (Loop)   # the loop being played: start, reset, end when holed
+    └── (LevelGameLoop) (Loop)   # the loop being played: start, reset, end when completed or failed
         ├── LevelGameController  # the loop's input: on only while the loop has the focus
         │   ├── DragInputRouter
         │   └── TapDetector

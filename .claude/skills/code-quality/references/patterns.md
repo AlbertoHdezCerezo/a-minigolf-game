@@ -42,7 +42,7 @@ Further reading: Robert Nystrom, *Game Programming Patterns* (free at gameprogra
 
 **Idea:** the game is made of parts with a start and an end. Each part is a loop that knows how it starts and how it ends, and one main loop decides which loop follows which.
 
-**Here:** `lib/loop/` (ARC-17). `LevelGameLoop` is a `Loop`: it starts with the ball on the tee and ends with `HOLED`. `Game`, the main scene, is the `GameLoop`: it declares the loops and their transitions, and listens to the loop being played. Later: the level selection and the options menu.
+**Here:** `lib/loop/` (ARC-17). `LevelGameLoop` is a `Loop`: it starts with the ball on the tee and ends with `COMPLETED` or `FAILED`. `Game`, the main scene, is the `GameLoop`: it declares the loops and their transitions, and listens to the loop being played. Later: the level selection and the options menu.
 
 **Smell it fixes:** a part of the game that loads the next scene itself, quits the game, or reaches into another part to start it.
 

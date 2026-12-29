@@ -25,7 +25,7 @@ signal shot_fired(aim: AimData)
 @export var ball: Ball
 
 ## Off, no pull-back aims or shoots, and the shot being aimed or on its way is dropped. The
-## level game loop turns it off while the ball is holed (FLOW-02).
+## level game loop turns it off once the ball is holed or the level failed (FLOW-02).
 var enabled: bool = true:
 	set(value):
 		enabled = value
