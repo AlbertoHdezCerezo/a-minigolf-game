@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ContactSound" format=3]
+
+[ext_resource type="Script" path="res://lib/contact_sound/contact_sound.gd" id="1_script"]
+[ext_resource type="AudioStream" path="res://assets/audio/menu/photo_rustle.wav" id="2_track"]
+
+[resource]
+script = ExtResource("1_script")
+track = ExtResource("2_track")
+volume_min_db = -14.0
+volume_max_db = -22.0
+pitch_variation = 0.06
