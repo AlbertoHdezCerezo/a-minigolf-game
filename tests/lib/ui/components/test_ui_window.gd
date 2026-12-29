@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## UiWindow: a card over the screen. Open, it takes every press: one beside its card
 ## closes it, as do its cross and Esc, and what is on its card is still pressed. What it
-## covers is not pressed. ARC-21, ARC-11, PLAT-11.
+## covers is not pressed, and hears no key pressed. ARC-21, ARC-11, PLAT-11.
 
 const UiStage := preload("res://tests/lib/ui/components/ui_stage.gd")
 
@@ -17,6 +17,16 @@ var _inside: UiButton
 var _closes: Array[bool] = []
 var _behind_presses: Array[bool] = []
 var _inside_presses: Array[bool] = []
+
+
+## Something behind the window that listens to the keys, as the editor does.
+class KeyListener:
+	extends Node
+
+	var heard: Array[bool]
+
+	func _unhandled_key_input(event: InputEvent) -> void:
+		heard.append(event.is_pressed())
 
 
 func before_test() -> void:
@@ -132,6 +142,29 @@ func test_esc_closes_it() -> void:
 	assert_bool(_window.is_open()).is_false()
 
 
+func test_a_key_pressed_does_not_reach_what_it_covers() -> void:
+	var heard: Array[bool] = _keys_heard_behind()
+	await _open()
+
+	_push_key(true)
+	_push_key(false)
+	assert_array(heard).is_equal([false])
+
+	_window.close()
+	_push_key(true)
+	assert_array(heard).is_equal([false, true])
+
+
+func test_one_that_is_not_modal_leaves_the_keys() -> void:
+	var heard: Array[bool] = _keys_heard_behind()
+	_window.is_modal = false
+	await _open()
+
+	_push_key(true)
+
+	assert_array(heard).is_equal([true])
+
+
 func test_closed_again_what_it_covered_is_pressed() -> void:
 	await _open()
 	_window.close()
@@ -163,6 +196,25 @@ func test_with_time_it_fades_in() -> void:
 
 	assert_bool(window.visible).is_true()
 	assert_float((window.get_node("%Card") as UiPanel).opacity).is_between(0.0, 0.99)
+
+
+## Returns the list of the keys that get past the window, as they come: true for one
+## pressed, false for one let go.
+func _keys_heard_behind() -> Array[bool]:
+	var heard: Array[bool] = []
+	var listener: KeyListener = auto_free(KeyListener.new())
+	listener.heard = heard
+	add_child(listener)
+	# What is earlier in the tree hears a key later.
+	move_child(listener, 0)
+	return heard
+
+
+func _push_key(is_pressed: bool) -> void:
+	var key := InputEventKey.new()
+	key.keycode = KEY_R
+	key.pressed = is_pressed
+	get_viewport().push_input(key)
 
 
 func _card() -> UiPanel:

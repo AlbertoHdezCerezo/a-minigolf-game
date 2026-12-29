@@ -2,11 +2,11 @@ class_name UiWindow
 extends Control
 ## A card over the screen with a title, a way out and room for content: a list to pick
 ## from, a question. Open, it shades what is behind it and takes every press and the
-## pointer: a press beside the card closes it, and so do its cross and Esc. It fades in and
-## rises a little, or shows at once when the player asks for less motion. Its card is a
-## panel of the card surface, drawn with the material it is given; one that keeps its own
-## colours needs the theme for those colours, which whoever wires the UI gives it. ARC-21,
-## ARC-11, PLAT-11.
+## pointer, and every key pressed: a press beside the card closes it, and so do its cross
+## and Esc. It fades in and rises a little, or shows at once when the player asks for less
+## motion. Its card is a panel of the card surface, drawn with the material it is given; one
+## that keeps its own colours needs the theme for those colours, which whoever wires the UI
+## gives it. ARC-21, ARC-11, PLAT-11.
 
 ## It closed, whichever way.
 signal closed
@@ -73,10 +73,21 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(shade, shade.a * _presence))
 
 
+## Esc when it leaves the keys alone, and what stands for Esc on something with no keys.
 func _unhandled_input(event: InputEvent) -> void:
 	if _is_open and event.is_action_pressed(&"ui_cancel"):
 		close()
 		get_viewport().set_input_as_handled()
+
+
+## Shading what is behind it, it keeps the keys from it too. A key let go is left alone, so
+## none that was held stays so.
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not _is_open or not is_modal or not event.is_pressed():
+		return
+	if event.is_action_pressed(&"ui_cancel"):
+		close()
+	get_viewport().set_input_as_handled()
 
 
 ## Whether it is open, or on its way there.

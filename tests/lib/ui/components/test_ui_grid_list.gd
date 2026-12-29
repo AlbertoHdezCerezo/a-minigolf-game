@@ -71,12 +71,16 @@ func test_only_one_cell_is_picked() -> void:
 	assert_bool(_cells[1].is_on).is_true()
 
 
-func test_a_press_on_the_picked_cell_says_nothing() -> void:
+func test_a_press_on_the_picked_cell_picks_nothing_and_says_it_was_pressed_again() -> void:
+	var again: Array[int] = []
+	_grid.pressed_again.connect(func(index: int) -> void: again.append(index))
 	_stage.tap(_cells[3])
+	assert_array(again).is_empty()
 
 	_stage.tap(_cells[3])
 
 	assert_array(_picks).is_equal([3])
+	assert_array(again).is_equal([3])
 	assert_bool(_cells[3].is_on).is_true()
 
 

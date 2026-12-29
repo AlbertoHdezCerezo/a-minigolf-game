@@ -27,3 +27,5 @@ var is_changed: bool = false
 var state: String = ""
 ## Whether that state is a good one, said by the tag's dot.
 var is_state_positive: bool = false
+## Whether the panel counts it: not one that stands for something else, as making a new one.
+var is_counted: bool = true

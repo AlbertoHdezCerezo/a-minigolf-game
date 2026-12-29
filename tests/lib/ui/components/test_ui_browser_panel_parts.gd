@@ -128,3 +128,45 @@ func test_a_copy_or_a_delete_asked_in_the_list_is_said_with_the_item() -> void:
 
 	assert_array(asked).is_equal(["copy floor", "delete floor"])
 	assert_str(_panel.status.picked_id).is_empty()
+
+
+func test_the_picked_item_pressed_again_is_said_and_stays_picked() -> void:
+	var asked: Array[StringName] = []
+	_panel.item_pressed_again.connect(func(id: StringName) -> void: asked.append(id))
+	var at: Vector2 = _panel.get_cell(0).get_global_rect().get_center()
+	_screen.tap(0, at)
+	assert_array(asked).is_empty()
+
+	_screen.tap(0, at)
+
+	assert_array(asked).is_equal([&"floor"])
+	assert_str(_panel.status.picked_id).is_equal("floor")
+
+
+func test_without_a_card_of_its_own_only_what_is_on_it_shows() -> void:
+	var card: UiPanel = _panel.get_node("%Card")
+
+	_panel.has_card = false
+
+	assert_float(card.opacity).is_equal(0.0)
+	assert_bool(card.has_padding).is_false()
+
+
+func test_with_words_for_it_it_says_how_many_items_it_has_and_how_many_match() -> void:
+	var count: Label = _panel.get_node("%Count")
+	assert_bool(count.visible).is_false()
+	var wall := UiBrowserItem.new()
+	wall.id = &"wall"
+	wall.title = "Wall"
+	var maker := UiBrowserItem.new()
+	maker.id = &"new"
+	maker.title = "New floor"
+	maker.is_counted = false
+	_panel.items = [_panel.items[0], wall, maker]
+
+	_panel.count_words = "{count} items"
+	_panel.found_words = "{found} of {count} items"
+	assert_str(count.text).is_equal("2 items")
+
+	_panel.status.search_input = "floor"
+	assert_str(count.text).is_equal("1 of 2 items")
