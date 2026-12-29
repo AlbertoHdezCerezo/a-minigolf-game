@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "name": "Stair at dusk",
+  "hole": "tower_stair",
+  "difficulty": 2,
+  "biome": "garden_at_dusk",
+  "locked": false,
+  "environment": {
+    "wind": {
+      "direction_degrees": 90.0,
+      "strength": 0.6
+    }
+  },
+  "mode": {
+    "title": "Five shots",
+    "description": "Hole out in five shots or fewer.",
+    "rules": [
+      {
+        "kind": "hole_out"
+      }
+    ],
+    "constraints": [
+      {
+        "kind": "shot_limit",
+        "shots": 5
+      }
+    ]
+  }
+}

@@ -22,6 +22,7 @@ const EXEMPT: Array[String] = [
 	# Names a person can change and copy, kept as they were given.
 	"res://resources/core/biomes/",
 	"res://resources/core/holes/",
+	"res://resources/core/levels/",
 	# Names only a developer reads, in the preview.
 	"res://resources/core/soundscapes/",
 	# Samples, until the levels bring their own names.
@@ -31,6 +32,8 @@ const EXEMPT: Array[String] = [
 	"res://scenes/core/colour_palette/colour_palette_format.gd",
 	"res://scenes/core/course/course_format.gd",
 	"res://scenes/core/hole_data/hole_format.gd",
+	"res://scenes/core/level/level_format.gd",
+	"res://scenes/core/level_game_mode/level_game_mode_format.gd",
 	"res://lib/soundscape/music_layer.gd",
 	"res://lib/soundscape/recording_layer.gd",
 	"res://lib/soundscape/soundscape_format.gd",
