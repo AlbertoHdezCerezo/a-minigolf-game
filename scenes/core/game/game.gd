@@ -1,12 +1,12 @@
 class_name Game
 extends Node
 ## The main scene of release builds. It holds two loops that always exist, the level and the menu
-## in front of it, and gives one of them the focus: the level seen behind the menu is the one
-## that is played. Neither loop knows the other: each says what happened, and this decides. The
-## game opens on the landing page. The first pull on the level is already its first shot, and
-## holing out leads back to the landing page. A level picked in Single Hole is played in its own
-## biome, and leads back to the list. Its GameCursor draws the game's own mouse pointer.
-## MODE-03, FLOW-01, FLOW-02, FLOW-08, ARC-17, ARC-30, ARC-35.
+## in front of it, and gives one of them the focus: the level seen behind the menu is the one that
+## is played. Neither loop knows the other: each says what happened, and this decides. The game
+## opens on the landing page. The first pull on the level is already its first shot, and completing
+## it leads back to the landing page; a failed level starts again. A level picked in Single Hole is
+## played in its own biome, and leads back to the list. Its GameCursor draws the game's own mouse
+## pointer. MODE-03, FLOW-01, FLOW-02, FLOW-08, ARC-17, ARC-30, ARC-35.
 
 ## The hole file behind the menu.
 const HOLE: String = "res://resources/core/holes/tower_stair.json"
@@ -27,7 +27,7 @@ var _biome: StringName
 
 
 func _ready() -> void:
-	_level_loop.ended.connect(_on_level_loop_ended.unbind(2))
+	_level_loop.ended.connect(_on_level_loop_ended)
 	_level_loop.hole.build_changed.connect(_on_hole_build_changed)
 	_menu_loop.play_requested.connect(_on_menu_loop_play_requested)
 	_menu_loop.level_requested.connect(_on_menu_loop_level_requested)
@@ -105,8 +105,12 @@ func _on_menu_loop_page_changed(page: StringName) -> void:
 		_show_biome(_level_loop.hole.data.biome)
 
 
-## The hole stays in place and is ready to play again (FLOW-02).
-func _on_level_loop_ended() -> void:
+## The hole stays in place and is ready to play again (FLOW-02). A failed level keeps the focus:
+## the player goes straight on with the next try.
+func _on_level_loop_ended(outcome: StringName, _data: Dictionary) -> void:
+	if outcome == LevelGameLoop.FAILED:
+		_level_loop.start()
+		return
 	_give_focus_to(_menu_loop)
 	_level_loop.start()
 	_transition.go_to_menu()

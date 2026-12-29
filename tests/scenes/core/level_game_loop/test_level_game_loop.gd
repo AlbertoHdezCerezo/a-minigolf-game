@@ -29,8 +29,6 @@ const FAST: float = 3.0
 ## A shot that dips into the cup off its centre and lips out.
 const LIP_OUT: float = 1.0
 const LIP_OUT_OFF_CENTRE: float = 0.015
-## How long the tests wait for the loop to end, in real milliseconds.
-const END_TIMEOUT: int = 2000
 ## A pull-back on the screen, long enough to arm a shot.
 const PULL_FROM: Vector2 = Vector2(200.0, 300.0)
 const PULL_TO: Vector2 = Vector2(200.0, 700.0)
@@ -224,9 +222,9 @@ func test_holing_out_ends_the_loop_after_the_pause_for_the_drop() -> void:
 	await _step_until_rest()
 
 	assert_array(_ends).is_empty()
-	await await_signal_on(_loop, "ended", [LevelGameLoop.HOLED, {}], END_TIMEOUT)
+	await get_tree().create_timer(_loop.hole_out_delay * 2.0).timeout
 
-	assert_array(_ends).is_equal([LevelGameLoop.HOLED])
+	assert_array(_ends).is_equal([LevelGameLoop.COMPLETED])
 	assert_bool(_loop.is_running).is_false()
 
 
