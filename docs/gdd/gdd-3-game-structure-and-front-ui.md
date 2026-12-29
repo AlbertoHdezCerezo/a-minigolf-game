@@ -253,7 +253,7 @@ Progress and records are files on the device. A file that is missing or cannot b
 
 A soundscape is what a place sounds like: sounds of nature, such as wind, birds or the sea, and under them a very quiet music that belongs to the place. It is made of layers, each with its own volume. One can have only nature, only music, or several of each.
 
-- **Quiet.** It is felt more than heard, as loud in the menu as in a level. The sounds of the ball (BALL-06) always read clearly over it.
+- **Quiet.** It is felt more than heard. Behind the menu there is only nature; the music comes in with the level (SND-03). The sounds of the ball (BALL-06) always read clearly over it.
 - **Never a loop you notice.** The recordings of nature go round without a jump. The music has no loop: slow chords that come and go, a few soft notes, long silences, a little different each time.
 - **One family.** The music of every place shares the same small ideas, each with its own instrument and pace, so a journey through several sounds like one game.
 
@@ -263,7 +263,7 @@ A biome was only a look. Now it also names its soundscape, so a level sounds lik
 
 #### SND-03 · It never cuts · *New*
 
-The soundscape follows the level in sight, also behind the menu (FRONT-01). When the place changes, one fades into the other while the levels change (FLOW-07, FLOW-08). When it does not change, it goes on as if nothing had happened: from the menu into a level, between two levels of the same place, and when a hole is played again.
+The soundscape follows the level in sight, also behind the menu (FRONT-01). When the place changes, one fades into the other while the levels change (FLOW-07, FLOW-08). When it does not change, it goes on as if nothing had happened: from the menu into a level, between two levels of the same place, and when a hole is played again. Only the music comes and goes: it fades in when a level is played, and out again behind the menu.
 
 #### SND-04 · A good guest · *New*
 
@@ -496,6 +496,7 @@ var layers: Array[SoundscapeLayer]           # not a setting: the file lists the
 
 class_name SoundscapePlayer extends Node
 func play(soundscape: Soundscape) -> void    # fades from the one before; the same id goes on; null: silence
+var has_music: bool                          # whether the music is heard; it fades in and out
 ```
 
 A soundscape is a readable file in `resources/core/soundscapes/`. Its layers are written by kind and values, as rules are (ARC-26). `track` and `instrument` are names in the folders of recordings and instruments that the game gives the library:
@@ -521,7 +522,7 @@ A soundscape is a readable file in `resources/core/soundscapes/`. Its layers are
 
 #### ARC-37 · Who plays the soundscape · *New*
 
-`Game` holds one `SoundscapePlayer`, beside the course and the menu (ARC-30). The hole does not: it leaves the tree between two levels (ARC-34), and the sound would be cut with it. When the level in sight changes, `Game` plays the level's soundscape, or its biome's when it names none. A biome file names its own beside the biome's name: `"soundscape": "moon_harbour"`, `BiomeConfig.soundscape` in code. `Game` also pauses the player while the game is in the background, and goes on when it is back (SND-04).
+`Game` holds one `SoundscapePlayer`, beside the course and the menu (ARC-30). The hole does not: it leaves the tree between two levels (ARC-34), and the sound would be cut with it. When the level in sight changes, `Game` plays the level's soundscape, or its biome's when it names none. A biome file names its own beside the biome's name: `"soundscape": "moon_harbour"`, `BiomeConfig.soundscape` in code. `Game` lets the music be heard while the level has the focus, and not behind the menu. It also pauses the player while the game is in the background, and goes on when it is back (SND-04).
 
 ## A · Glossary
 
