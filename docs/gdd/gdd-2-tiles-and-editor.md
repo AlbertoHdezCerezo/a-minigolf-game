@@ -15,7 +15,7 @@ source: docs/gdd/gdd-2-tiles-and-editor.md
 
 This is the game design document for Prototype II of A Minigolf Game. It says what the prototype must do, how it should look, and how it is built, so the person or code agent who builds it can work from it alone.
 
-- **It stands alone.** It describes the whole game: what Prototype I built, what Prototype II adds or changes, and how far the code is, as of 28 December 2026. Nobody needs GDD 1 to build from it. GDD 1 stays in the repository as the record of Prototype I.
+- **It stands alone.** It describes the whole game: what Prototype I built, what Prototype II adds or changes, and how far the code is, as of 29 December 2026. Nobody needs GDD 1 to build from it. GDD 1 stays in the repository as the record of Prototype I.
 - **The Markdown file is the source of truth.** Any print or copy of it comes second.
 - **Requirements have IDs.** Each one is a prefix and a number, such as `TILE-03`. What Prototype I built keeps the ID it had in GDD 1; new areas have new prefixes (`TILE`, `EDIT`, `CMD`). GDD 3 goes on from the last number of each prefix here.
 - **Tickets cite IDs; code does not.** Tickets and pull requests name the IDs they cover. Code, tests and commits describe what they do in plain words, so a change of numbering never touches the code.
@@ -74,7 +74,8 @@ Built last, once the rest works:
 | Cutout decided by grid cells | Written, waiting for review; the game still uses rays |
 | Flexible ramp | Data and bake written, waiting for review; its tool is to be brought over |
 | Editor: panels, layers, tools column, tabs, grid | Built as pieces, seen together in a preview scene |
-| Editor: changing a level, undo, checks, save, play-test, levels window | To build |
+| Editor: commands that change a level, with undo and redo | Built as code; no screen uses them yet |
+| Editor: its own screen, tools, checks, save, play-test, levels window | To build |
 | Text commands for agents | To build |
 
 ## 2 · Game requirements
@@ -539,7 +540,7 @@ The ball counts as stopped only when it has stayed still for a short moment, not
 
 The editor is where holes are made. It runs inside the game, on a computer, and shows the level in the same 3D view the player gets. A person uses it with mouse and keyboard; a code agent uses the same actions as text (2.7). Its screens started from the [editor mockups](https://claude.ai/artifact/8Ja1y4HgbWrJLHcZdwC3Cx); where this section differs, it wins.
 
-**How far it is.** What the person sees is built first, piece by piece, and can be tried in a preview scene with made-up levels. Nothing in the editor changes a level yet: the edits with their undo come next, then the editor's own screen, then drawing, saving and playing.
+**How far it is.** What the person sees is built first, piece by piece, and can be tried in a preview scene with made-up levels. The commands that change a level, with their undo and redo, are built too, but no screen uses them yet: the editor's own screen comes next, then drawing, saving and playing.
 
 #### EDIT-01 · Inside the game, on desktop
 
@@ -568,9 +569,18 @@ Every control has a tip that names it and gives its key. One browser panel is op
 
 #### EDIT-03 · Every edit is a command
 
-*New, to build.*
+*New, in part.*
 
-Each change to a level is one command that can be done and undone: placing tiles, setting a wall, moving the level, adding a layer, renaming, changing the biome. The buttons, the undo history and the agent's text commands all go through the same commands, so anything a person can do an agent can do, and the other way round.
+Each change to a level is one command that can be done and undone: placing tiles, setting a wall, moving the level, adding a layer, renaming, changing the biome. The buttons, the undo history and the agent's text commands all go through the same commands, so anything a person can do an agent can do, and the other way round. Each command has a name and a few words that say what it does.
+
+| About | Commands |
+|---|---|
+| Tiles | place a tile, remove a tile, set a tile's walls |
+| Ground | solid or absent under a cell, how deep it goes |
+| Layers | add, remove, move |
+| Level | rename, change the biome, move the whole level |
+
+**As built.** These commands exist, and nothing on the screen runs them yet. The commands for areas and flexible ramps come with their tools. A command that cannot be done, such as removing the last layer, does nothing and does not say why.
 
 #### EDIT-04 · View: zoom, turn, grid and phone frame
 
@@ -755,9 +765,15 @@ Opened by the button beside the level's name: a window over the editor, with a b
 
 #### EDIT-19 · Undo and redo
 
-*New, to build.*
+*New, in part.*
 
 Undo and redo cover every change to the level: tiles, walls, ramps, layers, ground, name and biome. One gesture is one step, however many cells it touches. Each open level has a history of its own. Changes to biomes and palettes are not in it: they have their drafts (EDIT-13).
+
+- The last 200 steps can be undone.
+- A gesture that changed nothing leaves no step.
+- The history knows what the next undo and redo would act on, so their buttons can say it: "Undo: Place tiles".
+
+**As built.** The history works and is tested; the buttons and keys are not connected to it yet. Ramps join it with their tool (EDIT-09).
 
 #### EDIT-20 · Several levels open
 
@@ -1213,6 +1229,7 @@ scenes/                 one folder per scene, holding its scripts, shaders and m
                         its data: tile_library, level_data
                         the editor's pieces: level_editor, level_editor_grid,
                         level_editor_hud, level_editor_tabs
+                        the menu's notebooks, for GDD 3: notebook_stack
   debug/                scenes to look at things while building: ui_style_guide,
                         level_editor_hud_preview
 utils/                  shared building blocks that know nothing about minigolf
@@ -1222,7 +1239,7 @@ utils/                  shared building blocks that know nothing about minigolf
   shaders/              occlusion_cutout, occlusion_cutout_ring, dashes, glass
   scripts/              camera_frame_settings, device_screen, screen_projection,
                         occlusion_cutout_parameters, collision_3d, prism_mesher,
-                        spring, planned_move
+                        spring, planned_move, device_motion
 lib/                    libraries: one folder per pattern the game is built on
   loop/                 loop, game_loop, loop_controller (ARC-17)
   drag_input/           drag_input_router, draggable, draggable_3d, drag_data (ARC-11)
@@ -2257,7 +2274,7 @@ It avoids the problems tiles cause when each is its own model:
 
 *New, in part.*
 
-**What is built** is what the person sees. Each piece shows what it is told and says what the person asks for; none changes a level.
+**What is built** is what the person sees, and the commands that change a level. The two are not connected yet: each piece of the screen shows what it is told and says what the person asks for.
 
 ```
 LevelEditorTabs                          the open levels, over the HUD (EDIT-20)
@@ -2276,10 +2293,21 @@ LevelEditorGrid (Node3D)                 the grid of the active layer; finds the
 - **Pictures are the real thing.** A tile's picture is a level of that one tile, baked as the game bakes it. Biome colours are global (ARC-16), so the pictures of biomes and palettes are drawn one at a time, out of sight between two frames, and the game's own biome is put back.
 - **Sharp on any screen.** The game stretches its picture to the window, which blurs fine lines. While the editor shows, the window is drawn at the screen's own scale.
 
+**Changing a level** (EDIT-03, EDIT-19). A tool, a key or a line of text never writes to the `LevelData` itself. It takes a command from the library and gives it to the level's history:
+
+```gdscript
+history.run(LevelCommandLibrary.place_tile(0, cell, LevelTile.new(&"floor")))
+history.commit()    # the gesture is over: one step, however many cells
+history.undo()
+```
+
+- **`LevelCommand`** is a name, the key of the text that describes it, and the operation on the level. It only knows how to make its change, not how to take it back.
+- **`LevelCommandLibrary`** makes every command there is, one short function each: `place_tile`, `remove_tile`, `set_walls`, `set_ground`, `set_ground_depth`, `move_level`, `add_layer`, `remove_layer`, `move_layer`, `rename_level` and `set_biome`.
+- **`LevelEditHistory`** runs the commands of one open level and says `changed`. It keeps a copy of the level after each step, so undo and redo put a copy back, and a new command needs no code to be undone. It keeps up to 200 steps. A step is known by the first command that changed something in it (`command_to_undo()`, `command_to_redo()`).
+
 **What is to build.** An earlier version of the whole editor exists outside the game and is the base for it; the names below are a proposal.
 
 - **A loop.** The editor is a loop like the level being played (ARC-17), with a controller for its keys and its mouse. A desktop build opens it from a key; phone and web builds leave it out (PLAT-12).
-- **Edits.** Every change goes through one object that makes it, remembers how to take it back, and says that the level changed (EDIT-03, EDIT-19). A tool never writes to the `LevelData` itself. One gesture is one edit, however many cells it touches.
 - **Tools.** One script per tool. It shows its edit live while the pointer is down, keeps it on release, and takes it back when it is called off.
 - **The view is the bake.** The level is shown by baking it again after each change, so what is seen is what will be played.
 - **Checks.** Plain code that takes a level and returns its issues, each with its cells (EDIT-16). Reaching the cup is a walk over the tiles, through open edges and ramps, with drops down from open edges.
