@@ -1,10 +1,10 @@
-class_name LevelTile
+class_name HoleTile
 extends RefCounted
-## One tile placed in a level: which tile of the library, how it is turned and which of its
+## One tile placed in a hole: which tile of the library, how it is turned and which of its
 ## edges carry a border wall. Walls are switched by hand, edge by edge, and stored here as
 ## sides of the world (GridSide), so they read the same however the tile is turned.
 ##
-## A placed tile is never changed: another takes its place. Copies of a level share their tiles.
+## A placed tile is never changed: another takes its place. Copies of a hole share their tiles.
 
 ## The id of the tile in the library.
 var tile: StringName
@@ -21,5 +21,5 @@ func _init(tile_id: StringName = &"", quarter_turns: int = 0, walled_sides: int 
 
 
 ## Whether [param other] is the same tile placed the same way.
-func equals(other: LevelTile) -> bool:
+func equals(other: HoleTile) -> bool:
 	return other != null and tile == other.tile and turns == other.turns and walls == other.walls

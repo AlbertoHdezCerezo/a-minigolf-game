@@ -95,11 +95,11 @@ func _stage() -> void:
 	var library := CourseTileLibrary.new()
 	library.grid = grid
 	library.tiles = [tile]
-	var level := LevelData.new()
-	level.set_tile(0, Vector2i.ZERO, LevelTile.new(tile.id, quarter_turns))
+	var hole := HoleData.new()
+	hole.set_tile(0, Vector2i.ZERO, HoleTile.new(tile.id, quarter_turns))
 	for cell: Vector2i in tile.cells_at(quarter_turns):
-		level.set_ground(cell, false)
-	_course = TileCourseBaker.new(library).bake(level)
+		hole.set_ground(cell, false)
+	_course = TileCourseBaker.new(library).bake(hole)
 	# A picture needs no flag and nothing for a ball to touch. The course is not in the
 	# tree yet, so they can go at once.
 	if _course.cup != null:

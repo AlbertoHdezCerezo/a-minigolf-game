@@ -59,16 +59,16 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	var parsed: Parsed = LevelData.store.load_from(LEVEL)
+	var parsed: Parsed = HoleData.store.load_from(LEVEL)
 	if parsed.value == null:
 		push_error("The hole of the palettes' pictures is not read: %s" % parsed.error)
 		return
-	var level: LevelData = parsed.value
+	var hole: HoleData = parsed.value
 	# The camera is pointed at the hole and the ground its file gives it. Its walls go on
 	# down from there, as deep as a level's can.
-	var ground: float = level.ground_depth * TILES.grid.height_step
-	level.ground_depth = LevelFormat.MAX_GROUND_DEPTH
-	var course: Course = TileCourseBaker.new(TILES).bake(level)
+	var ground: float = hole.ground_depth * TILES.grid.height_step
+	hole.ground_depth = HoleFormat.MAX_GROUND_DEPTH
+	var course: Course = TileCourseBaker.new(TILES).bake(hole)
 	# A picture needs nothing for a ball to touch, but the cup, which is made of what it
 	# senses the ball with. The course is not in the tree yet, so the bodies can go at once.
 	for body: Node in course.find_children("*", "CollisionObject3D", true, false):

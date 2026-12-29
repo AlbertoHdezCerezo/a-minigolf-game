@@ -6,15 +6,15 @@ extends RefCounted
 ## ARC-21, EDIT-19, EDIT-20.
 
 ## The level.
-var level: LevelData
+var hole: HoleData
 ## Every change to the level, with its undo and redo.
 var history: LevelEditHistory
 ## Where the layer being edited is, 0 being the lowest. It stays the same layer when others
 ## come, go or move, and when that is undone; when it goes itself, the nearest takes over.
 var active_layer: int = 0:
 	set(value):
-		active_layer = clampi(value, 0, level.layers.size() - 1)
-		_edited = level.layers[active_layer].identity
+		active_layer = clampi(value, 0, hole.layers.size() - 1)
+		_edited = hole.layers[active_layer].identity
 ## The file the level is saved in, when it has one.
 var file_name: String = ""
 ## Whether the level has no change that is not saved.
@@ -26,16 +26,16 @@ var problem: String = ""
 var _edited: RefCounted
 
 
-func _init(opened: LevelData = LevelData.new()) -> void:
-	level = opened
-	history = LevelEditHistory.new(level)
+func _init(opened: HoleData = HoleData.new()) -> void:
+	hole = opened
+	history = LevelEditHistory.new(hole)
 	history.changed.connect(_follow_layer)
 	active_layer = 0
 
 
 func _follow_layer() -> void:
 	var place: int = active_layer
-	for index: int in level.layers.size():
-		if level.layers[index].identity == _edited:
+	for index: int in hole.layers.size():
+		if hole.layers[index].identity == _edited:
 			place = index
 	active_layer = place

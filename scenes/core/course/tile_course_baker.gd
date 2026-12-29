@@ -1,23 +1,23 @@
 class_name TileCourseBaker
 extends RefCounted
-## Bakes a level built from tiles into the course the game plays: the floors of its tiles,
+## Bakes a hole built from tiles into the course the game plays: the floors of its tiles,
 ## the ground generated under them, its border walls, the cup's pocket, its water, the tee
 ## and the cup.
-## One mesh and one collision shape per kind of surface, whatever the size of the level, so a
+## One mesh and one collision shape per kind of surface, whatever the size of the hole, so a
 ## surface has no seam for the ball to catch on and the hole is a handful of draw calls.
 ##
 ## [codeblock]
-## var course: Course = TileCourseBaker.new(library).bake(level)
+## var course: Course = TileCourseBaker.new(library).bake(hole)
 ## [/codeblock]
 ##
 ## The ground is not part of a tile: every covered cell gets a block from its floor down to
-## the level's ground depth, or a slab one step thick where the level leaves the ground out,
+## the hole's ground depth, or a slab one step thick where the hole leaves the ground out,
 ## and nothing is drawn between two blocks that touch. Walls are built the same way, from
 ## pieces that never overlap: a strip along each walled edge, a square in each corner a
 ## walled edge reaches, a post in each corner where the walls of two neighbours would meet
 ## only at a point, and the tile's own blocks cut clear of them all. So a wall that turns a
 ## corner has no gap, whichever tiles carry it. A tile the library does not know is left out:
-## the level's checks report it. ARC-05, LVL-04, SCN-03, FLOW-01, BALL-05.
+## the hole's checks report it. ARC-05, LVL-04, SCN-03, FLOW-01, BALL-05.
 ##
 ## A water tile has no floor: its cell gets the ground alone, up to the height of the water,
 ## and TileWaterBaker makes the water of each layer from its cells.
@@ -46,7 +46,7 @@ const _WATER: StringName = &"water"
 
 var _library: CourseTileLibrary
 var _grid: CourseGridData
-var _level: LevelData
+var _hole: HoleData
 var _ground: PrismMesher
 var _walls: PrismMesher
 var _waters: TileWaterBaker
@@ -61,14 +61,14 @@ func _init(library: CourseTileLibrary) -> void:
 	_grid = library.grid
 
 
-## Returns [param level] as a course, not yet in the tree. A level without a tee or a cup
+## Returns [param hole] as a course, not yet in the tree. A hole without a tee or a cup
 ## gives a course without one: it can be shown, not played.
-func bake(level: LevelData) -> Course:
-	_level = level
+func bake(hole: HoleData) -> Course:
+	_hole = hole
 	_ground = PrismMesher.new()
 	_walls = PrismMesher.new()
 	_waters = TileWaterBaker.new(_grid)
-	_bottom = (_lowest_layer() - level.ground_depth) * _grid.height_step
+	_bottom = (_lowest_layer() - hole.ground_depth) * _grid.height_step
 	var course := Course.new()
 	course.name = &"Course"
 	for placement: _Placement in _placements():
@@ -105,16 +105,16 @@ func bake(level: LevelData) -> Course:
 	return course
 
 
-## The tiles of the level where it puts them, from the lowest layer up, and which of them
+## The tiles of the hole where it puts them, from the lowest layer up, and which of them
 ## cover each cell.
 func _placements() -> Array[_Placement]:
 	var placements: Array[_Placement] = []
 	_covering.clear()
-	for layer: int in _level.layers.size():
-		var cells: Array[Vector2i] = _level.layers[layer].tiles.keys()
+	for layer: int in _hole.layers.size():
+		var cells: Array[Vector2i] = _hole.layers[layer].tiles.keys()
 		cells.sort()
 		for cell: Vector2i in cells:
-			var placed: LevelTile = _level.layers[layer].tiles[cell]
+			var placed: HoleTile = _hole.layers[layer].tiles[cell]
 			var tile: CourseTile = _library.find(placed.tile)
 			if tile == null:
 				continue
@@ -127,10 +127,10 @@ func _placements() -> Array[_Placement]:
 	return placements
 
 
-## The lowest layer that holds a tile, or 0 in an empty level.
+## The lowest layer that holds a tile, or 0 in an empty hole.
 func _lowest_layer() -> int:
-	for layer: int in _level.layers.size():
-		if not _level.layers[layer].tiles.is_empty():
+	for layer: int in _hole.layers.size():
+		if not _hole.layers[layer].tiles.is_empty():
 			return layer
 	return 0
 
@@ -167,7 +167,7 @@ func _add_water(placement: _Placement) -> void:
 	var half: float = _grid.tile_size * 0.5
 	var top: float = _waters.height(placement.layer)
 	var bottom: float = _bottom
-	if not _level.has_ground(placement.cell):
+	if not _hole.has_ground(placement.cell):
 		bottom = (placement.layer - 1) * _grid.height_step
 	var outline: PackedVector2Array = (
 		placement
@@ -205,7 +205,7 @@ func _add_ground(placement: _Placement, tile_cell: Vector2i, has_floor: bool) ->
 	var tops: PackedFloat64Array = placement.heights(corners)
 	var bottoms := PackedFloat64Array()
 	for top: float in tops:
-		bottoms.append(_bottom if _level.has_ground(cell) else top - _grid.height_step)
+		bottoms.append(_bottom if _hole.has_ground(cell) else top - _grid.height_step)
 	_ground.add_prism(
 		placement.outline(corners), tops, bottoms, _FLOOR if has_floor else &"", _GROUND
 	)
@@ -402,28 +402,24 @@ func _has_wall_ending_at(cell: Vector2i, side: int, place: Vector2, height: floa
 	return false
 
 
-## One tile where the level puts it: turns points of the tile into points of the world.
+## One tile where the hole puts it: turns points of the tile into points of the world.
 class _Placement:
 	extends RefCounted
 	var tile: CourseTile
 	var cell: Vector2i
 	var layer: int
 	var turns: int
-	## The sides of the world whose edge carries a wall: those the level switched on that
+	## The sides of the world whose edge carries a wall: those the hole switched on that
 	## the tile can carry.
 	var walled: int
-	## The cells of the level the tile covers.
+	## The cells of the hole the tile covers.
 	var cells: Array[Vector2i] = []
 	var _origin: Vector3
 	var _length: float
 	var _climb: float
 
 	func _init(
-		course_tile: CourseTile,
-		placed: LevelTile,
-		at: Vector2i,
-		on_layer: int,
-		grid: CourseGridData
+		course_tile: CourseTile, placed: HoleTile, at: Vector2i, on_layer: int, grid: CourseGridData
 	) -> void:
 		tile = course_tile
 		cell = at
@@ -476,7 +472,7 @@ class _Placement:
 			-half if sides & GridSide.NORTH != 0 else tile.size.y * tile_size - half
 		)
 
-	## The cell of the level that holds the corner of the tile between [param sides].
+	## The cell of the hole that holds the corner of the tile between [param sides].
 	func corner_cell(sides: int) -> Vector2i:
 		var step := Vector2i(
 			0 if sides & GridSide.WEST != 0 else tile.size.x - 1,

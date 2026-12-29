@@ -82,7 +82,7 @@ func tile_over(tab: LevelEditorTabData, cell: Vector2i) -> CourseTile:
 	var anchors: Array[Vector2i] = _anchors_over(tab, [cell])
 	if anchors.is_empty():
 		return null
-	return _library.find(tab.level.tile_at(tab.active_layer, anchors[0]).tile)
+	return _library.find(tab.hole.tile_at(tab.active_layer, anchors[0]).tile)
 
 
 func _apply(cell: Vector2i, is_erasing: bool) -> void:
@@ -99,9 +99,9 @@ func _apply(cell: Vector2i, is_erasing: bool) -> void:
 	var replaced: Array[Vector2i] = _anchors_over(_tab, cells)
 	replaced.erase(cell)
 	# The new tile first: the step is known by its first command.
-	var placed := LevelTile.new(tile.id, status.quarter_turns)
+	var placed := HoleTile.new(tile.id, status.quarter_turns)
 	_tab.history.run(LevelCommandLibrary.place_tile(_tab.active_layer, cell, placed))
-	if _tab.level.tile_at(_tab.active_layer, cell) != placed:
+	if _tab.hole.tile_at(_tab.active_layer, cell) != placed:
 		# A full level took no more: what is there stays.
 		return
 	_remove(replaced)
@@ -118,7 +118,7 @@ func _remove(anchors: Array[Vector2i]) -> void:
 ## on its first cell, and can cover more.
 func _anchors_over(tab: LevelEditorTabData, cells: Array[Vector2i]) -> Array[Vector2i]:
 	var anchors: Array[Vector2i] = []
-	var tiles: Dictionary[Vector2i, LevelTile] = tab.level.layers[tab.active_layer].tiles
+	var tiles: Dictionary[Vector2i, HoleTile] = tab.hole.layers[tab.active_layer].tiles
 	# Only the cells near enough are looked at: a level can have thousands of tiles.
 	var near := Rect2i(cells[0], Vector2i.ONE)
 	for cell: Vector2i in cells:
@@ -132,7 +132,7 @@ func _anchors_over(tab: LevelEditorTabData, cells: Array[Vector2i]) -> Array[Vec
 	return anchors
 
 
-func _covers_any(placed: LevelTile, anchor: Vector2i, cells: Array[Vector2i]) -> bool:
+func _covers_any(placed: HoleTile, anchor: Vector2i, cells: Array[Vector2i]) -> bool:
 	var tile: CourseTile = _library.find(placed.tile)
 	# A tile the library does not have covers the cell it is on.
 	if tile == null:

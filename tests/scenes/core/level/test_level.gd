@@ -49,9 +49,9 @@ func test_another_level_takes_the_place_of_the_hole_in_play() -> void:
 	var tower_stair: Course = _level.course
 	var changes: Array[bool] = []
 	_level.course_changed.connect(func() -> void: changes.append(true))
-	var other := LevelData.new()
-	other.set_tile(0, Vector2i(8, 0), LevelTile.new(&"tee"))
-	other.set_tile(0, Vector2i(9, 0), LevelTile.new(&"cup"))
+	var other := HoleData.new()
+	other.set_tile(0, Vector2i(8, 0), HoleTile.new(&"tee"))
+	other.set_tile(0, Vector2i(9, 0), HoleTile.new(&"cup"))
 
 	_level.open_level(other)
 

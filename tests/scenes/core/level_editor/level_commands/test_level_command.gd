@@ -3,13 +3,13 @@ extends GdUnitTestSuite
 
 
 func test_a_command_makes_its_change_on_the_level() -> void:
-	var level := LevelData.new()
+	var hole := HoleData.new()
 	var command := LevelCommand.new(
-		&"deepen", &"", func(changed: LevelData) -> void: changed.ground_depth += 1
+		&"deepen", &"", func(changed: HoleData) -> void: changed.ground_depth += 1
 	)
-	var depth: int = level.ground_depth
+	var depth: int = hole.ground_depth
 
-	command.run(level)
+	command.run(hole)
 
 	assert_str(command.name).is_equal("deepen")
-	assert_int(level.ground_depth).is_equal(depth + 1)
+	assert_int(hole.ground_depth).is_equal(depth + 1)

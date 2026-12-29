@@ -19,6 +19,6 @@ func _init(command_name: StringName, text_key: StringName, operation: Callable) 
 	_operation = operation
 
 
-## Makes the change on [param level].
-func run(level: LevelData) -> void:
-	_operation.call(level)
+## Makes the change on [param hole].
+func run(hole: HoleData) -> void:
+	_operation.call(hole)

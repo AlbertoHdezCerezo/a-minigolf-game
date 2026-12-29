@@ -18,8 +18,8 @@ var _beside: Vector2
 func before_test() -> void:
 	_loop = auto_free(LOOP.instantiate())
 	# The levels saved on this computer are not the test's.
-	_loop.library = LevelLibrary.new(
-		PackedStringArray([LevelLibrary.SHIPPED_DIRECTORY, "user://test_level_editor_loop"])
+	_loop.library = HoleLibrary.new(
+		PackedStringArray([HoleLibrary.SHIPPED_DIRECTORY, "user://test_level_editor_loop"])
 	)
 	add_child(_loop)
 	_loop.start()
@@ -163,8 +163,8 @@ func test_esc_calls_the_drag_off_before_it_puts_the_tiles_away() -> void:
 	assert_bool(_tiles.status.is_open).is_false()
 
 
-func _placed() -> Dictionary[Vector2i, LevelTile]:
-	return _tabs.get_shown().level.layers[0].tiles
+func _placed() -> Dictionary[Vector2i, HoleTile]:
+	return _tabs.get_shown().hole.layers[0].tiles
 
 
 func _outline(mark: MeshInstance3D) -> Color:

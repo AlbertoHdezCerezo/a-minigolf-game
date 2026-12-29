@@ -307,11 +307,11 @@ func _pull_back_and_release() -> void:
 ## walled row with the tee, floor, the cup and more floor.
 func _play_an_open_green() -> void:
 	var lane: int = GridSide.NORTH | GridSide.SOUTH
-	var green := LevelData.new()
-	green.set_tile(0, Vector2i(0, 0), LevelTile.new(&"tee", 0, lane | GridSide.WEST))
-	green.set_tile(0, Vector2i(1, 0), LevelTile.new(&"floor", 0, lane))
-	green.set_tile(0, Vector2i(2, 0), LevelTile.new(&"cup", 0, lane))
-	green.set_tile(0, Vector2i(3, 0), LevelTile.new(&"floor", 0, lane | GridSide.EAST))
+	var green := HoleData.new()
+	green.set_tile(0, Vector2i(0, 0), HoleTile.new(&"tee", 0, lane | GridSide.WEST))
+	green.set_tile(0, Vector2i(1, 0), HoleTile.new(&"floor", 0, lane))
+	green.set_tile(0, Vector2i(2, 0), HoleTile.new(&"cup", 0, lane))
+	green.set_tile(0, Vector2i(3, 0), HoleTile.new(&"floor", 0, lane | GridSide.EAST))
 	_loop.start({LevelGameLoop.LEVEL: green})
 	await get_tree().physics_frame
 	_cup = _level.course.cup

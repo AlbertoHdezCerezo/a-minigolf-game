@@ -19,7 +19,7 @@ func test_the_game_keeps_levels_biomes_sky_designs_and_palettes_in_files() -> vo
 		kinds.append(kind.get_global_name())
 	kinds.sort()
 
-	assert_array(kinds).is_equal(["BiomeConfig", "ColourPalette", "LevelData", "SkyShapeConfig"])
+	assert_array(kinds).is_equal(["BiomeConfig", "ColourPalette", "HoleData", "SkyShapeConfig"])
 
 
 func test_every_store_is_the_store_of_one_data_class() -> void:

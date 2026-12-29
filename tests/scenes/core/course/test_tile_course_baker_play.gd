@@ -53,10 +53,10 @@ func test_the_ball_rolls_straight_across_the_joins_of_a_lane() -> void:
 
 
 func test_the_ball_rolls_straight_along_the_seam_between_two_rows() -> void:
-	var level: LevelData = _lane(8)
+	var hole: HoleData = _lane(8)
 	for x: int in 8:
-		level.set_tile(0, Vector2i(x, 1), LevelTile.new(&"floor"))
-	await _play(level)
+		hole.set_tile(0, Vector2i(x, 1), HoleTile.new(&"floor"))
+	await _play(hole)
 
 	# Right on the line where the two rows meet.
 	_shoot(Vector3(0.0, 0.0, TILE * 0.5), Vector3.RIGHT * 1.2)
@@ -67,10 +67,10 @@ func test_the_ball_rolls_straight_along_the_seam_between_two_rows() -> void:
 
 
 func test_the_ball_slides_along_a_wall_that_runs_from_tile_to_tile() -> void:
-	var level: LevelData = _lane(8)
+	var hole: HoleData = _lane(8)
 	for x: int in 8:
-		level.tile_at(0, Vector2i(x, 0)).walls = GridSide.NORTH
-	await _play(level)
+		hole.tile_at(0, Vector2i(x, 0)).walls = GridSide.NORTH
+	await _play(hole)
 	var against_the_wall: float = -TILE * 0.5 + WALL + _ball.config.radius
 
 	# Pressed lightly into the wall all the way: a seam between two tiles would kick it back.
@@ -83,12 +83,12 @@ func test_the_ball_slides_along_a_wall_that_runs_from_tile_to_tile() -> void:
 
 
 func test_the_ball_climbs_a_ramp_onto_the_next_deck() -> void:
-	var level: LevelData = _lane(2)
-	level.layers.append(LevelLayer.new())
-	level.set_tile(0, Vector2i(2, 0), LevelTile.new(&"ramp_1"))
+	var hole: HoleData = _lane(2)
+	hole.layers.append(HoleLayer.new())
+	hole.set_tile(0, Vector2i(2, 0), HoleTile.new(&"ramp_1"))
 	for x: int in range(3, 9):
-		level.set_tile(1, Vector2i(x, 0), LevelTile.new(&"floor"))
-	await _play(level)
+		hole.set_tile(1, Vector2i(x, 0), HoleTile.new(&"floor"))
+	await _play(hole)
 
 	_shoot(Vector3.ZERO, Vector3.RIGHT * 1.6)
 	await _step_until_rest()
@@ -99,14 +99,14 @@ func test_the_ball_climbs_a_ramp_onto_the_next_deck() -> void:
 
 
 func test_the_ball_rolls_down_a_ramp_without_leaving_the_floor() -> void:
-	var level := LevelData.new()
-	level.layers.append(LevelLayer.new())
-	level.set_tile(1, Vector2i(0, 0), LevelTile.new(&"floor"))
+	var hole := HoleData.new()
+	hole.layers.append(HoleLayer.new())
+	hole.set_tile(1, Vector2i(0, 0), HoleTile.new(&"floor"))
 	# Turned half round, the ramp climbs towards the west: it comes down towards the east.
-	level.set_tile(0, Vector2i(2, 0), LevelTile.new(&"ramp_long", 2))
+	hole.set_tile(0, Vector2i(2, 0), HoleTile.new(&"ramp_long", 2))
 	for x: int in range(3, 10):
-		level.set_tile(0, Vector2i(x, 0), LevelTile.new(&"floor"))
-	await _play(level)
+		hole.set_tile(0, Vector2i(x, 0), HoleTile.new(&"floor"))
+	await _play(hole)
 
 	_shoot(Vector3(0.0, STEP, 0.0), Vector3.RIGHT * 0.6)
 	await _step_until_rest()
@@ -117,9 +117,9 @@ func test_the_ball_rolls_down_a_ramp_without_leaving_the_floor() -> void:
 
 
 func test_the_ball_passes_through_the_opening_of_a_gate() -> void:
-	var level: LevelData = _lane(6)
-	level.set_tile(0, Vector2i(2, 0), LevelTile.new(&"gate"))
-	await _play(level)
+	var hole: HoleData = _lane(6)
+	hole.set_tile(0, Vector2i(2, 0), HoleTile.new(&"gate"))
+	await _play(hole)
 
 	_shoot(Vector3.ZERO, Vector3.RIGHT * 1.1)
 	await _step_until_rest()
@@ -129,9 +129,9 @@ func test_the_ball_passes_through_the_opening_of_a_gate() -> void:
 
 
 func test_the_ball_bounces_back_from_a_post_of_a_gate() -> void:
-	var level: LevelData = _lane(6)
-	level.set_tile(0, Vector2i(2, 0), LevelTile.new(&"gate"))
-	await _play(level)
+	var hole: HoleData = _lane(6)
+	hole.set_tile(0, Vector2i(2, 0), HoleTile.new(&"gate"))
+	await _play(hole)
 
 	_shoot(Vector3(0.0, 0.0, 0.09), Vector3.RIGHT * 1.1)
 	await _step_until_rest()
@@ -141,14 +141,14 @@ func test_the_ball_bounces_back_from_a_post_of_a_gate() -> void:
 
 
 func test_a_bank_corner_sends_the_ball_round_the_turn() -> void:
-	var level := LevelData.new()
+	var hole := HoleData.new()
 	for x: int in range(-3, 0):
-		level.set_tile(0, Vector2i(x, 0), LevelTile.new(&"floor"))
-	level.set_tile(0, Vector2i.ZERO, LevelTile.new(&"bank_corner"))
+		hole.set_tile(0, Vector2i(x, 0), HoleTile.new(&"floor"))
+	hole.set_tile(0, Vector2i.ZERO, HoleTile.new(&"bank_corner"))
 	for y: int in range(-6, 0):
 		var walls: int = GridSide.WEST | GridSide.EAST
-		level.set_tile(0, Vector2i(0, y), LevelTile.new(&"floor", 0, walls))
-	await _play(level)
+		hole.set_tile(0, Vector2i(0, y), HoleTile.new(&"floor", 0, walls))
+	await _play(hole)
 
 	# From the west into the corner: the bank faces north-west and sends it north.
 	_shoot(Vector3(-3 * TILE, 0.0, 0.0), Vector3.RIGHT * 1.6)
@@ -159,9 +159,9 @@ func test_a_bank_corner_sends_the_ball_round_the_turn() -> void:
 
 
 func test_a_slow_ball_drops_into_the_cup() -> void:
-	var level: LevelData = _lane(3)
-	level.set_tile(0, Vector2i(3, 0), LevelTile.new(&"cup", 0, GridSide.EAST))
-	await _play(level)
+	var hole: HoleData = _lane(3)
+	hole.set_tile(0, Vector2i(3, 0), HoleTile.new(&"cup", 0, GridSide.EAST))
+	await _play(hole)
 
 	_shoot(Vector3(2 * TILE, 0.0, 0.0), Vector3.RIGHT * 0.65)
 	await _step_until_rest()
@@ -171,15 +171,15 @@ func test_a_slow_ball_drops_into_the_cup() -> void:
 
 
 ## A lane of floor tiles on layer 0, from the origin towards the east.
-func _lane(length: int) -> LevelData:
-	var level := LevelData.new()
+func _lane(length: int) -> HoleData:
+	var hole := HoleData.new()
 	for x: int in length:
-		level.set_tile(0, Vector2i(x, 0), LevelTile.new(&"floor"))
-	return level
+		hole.set_tile(0, Vector2i(x, 0), HoleTile.new(&"floor"))
+	return hole
 
 
-func _play(level: LevelData) -> void:
-	_course = TileCourseBaker.new(LIBRARY).bake(level)
+func _play(hole: HoleData) -> void:
+	_course = TileCourseBaker.new(LIBRARY).bake(hole)
 	add_child(_course)
 	auto_free(_course)
 	_ball = BALL_SCENE.instantiate()

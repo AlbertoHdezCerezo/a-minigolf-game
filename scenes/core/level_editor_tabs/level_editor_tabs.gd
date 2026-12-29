@@ -111,12 +111,12 @@ func show_changes() -> void:
 	var dotted: PackedInt32Array = []
 	for index: int in _tabs.size():
 		var tab: LevelEditorTabData = _tabs[index]
-		titles.append(tr(UNTITLED) if tab.level.name.is_empty() else tab.level.name)
+		titles.append(tr(UNTITLED) if tab.hole.name.is_empty() else tab.hole.name)
 		hints.append(tab.file_name if tab.is_saved else tr(LevelEditorHud.NOT_SAVED))
 		if not tab.is_saved:
 			dotted.append(index)
 	_strip.show_tabs(titles, _tabs.find(_shown), dotted, hints)
-	_hud.get_level_name().level_name = "" if _shown == null else _shown.level.name
+	_hud.get_level_name().level_name = "" if _shown == null else _shown.hole.name
 	_hud.file_name = "" if _shown == null else _shown.file_name
 	_hud.is_saved = _shown == null or _shown.is_saved
 	_hud.problem = "" if _shown == null else _shown.problem

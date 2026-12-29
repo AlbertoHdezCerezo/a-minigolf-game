@@ -48,19 +48,19 @@ func after_test() -> void:
 
 
 func test_the_file_is_a_level_of_tiles_the_library_knows_with_a_tee_and_a_cup() -> void:
-	var parsed: Parsed = LevelData.store.load_from(PATH)
+	var parsed: Parsed = HoleData.store.load_from(PATH)
 
 	assert_str(parsed.error).is_empty()
-	var level: LevelData = parsed.value
+	var hole: HoleData = parsed.value
 	var markers: Array[CourseTile.Marker] = []
-	for layer: LevelLayer in level.layers:
+	for layer: HoleLayer in hole.layers:
 		for cell: Vector2i in layer.tiles:
 			var tile: CourseTile = TILES.find(layer.tiles[cell].tile)
 			assert_object(tile).is_not_null()
 			markers.append(tile.marker)
 	assert_int(markers.count(CourseTile.Marker.TEE)).is_equal(1)
 	assert_int(markers.count(CourseTile.Marker.CUP)).is_equal(1)
-	assert_bool(BiomeLibrary.new().path_of(level.biome).is_empty()).is_false()
+	assert_bool(BiomeLibrary.new().path_of(hole.biome).is_empty()).is_false()
 
 
 func test_a_ball_that_falls_short_of_the_island_lands_in_the_water() -> void:

@@ -15,8 +15,8 @@ var _tab: LevelEditorTabData
 func before_test() -> void:
 	_tool = LevelEditorDrawTileTool.new(LIBRARY)
 	_tab = LevelEditorTabData.new()
-	_tab.level.add_layer(1)
-	_tab = LevelEditorTabData.new(_tab.level)
+	_tab.hole.add_layer(1)
+	_tab = LevelEditorTabData.new(_tab.hole)
 	_tab.active_layer = 1
 
 
@@ -26,8 +26,8 @@ func test_a_press_places_the_picked_tile_turned_on_the_layer_edited() -> void:
 
 	_click(Vector2i(2, 3))
 
-	var placed: LevelTile = _tab.level.tile_at(1, Vector2i(2, 3))
-	assert_bool(placed.equals(LevelTile.new(&"tee", 1))).is_true()
+	var placed: HoleTile = _tab.hole.tile_at(1, Vector2i(2, 3))
+	assert_bool(placed.equals(HoleTile.new(&"tee", 1))).is_true()
 	assert_array(_cells(0)).is_empty()
 
 
@@ -44,18 +44,18 @@ func test_a_press_replaces_the_tile_there() -> void:
 
 	_click(Vector2i.ZERO)
 
-	assert_str(_tab.level.tile_at(1, Vector2i.ZERO).tile).is_equal(&"cup")
+	assert_str(_tab.hole.tile_at(1, Vector2i.ZERO).tile).is_equal(&"cup")
 
 
 func test_a_tile_a_full_level_does_not_take_leaves_what_it_would_cover() -> void:
-	for index: int in LevelFormat.MAX_TILES:
-		_tab.level.set_tile(1, Vector2i(1 + index % 100, index / 100), LevelTile.new(&"floor"))
+	for index: int in HoleFormat.MAX_TILES:
+		_tab.hole.set_tile(1, Vector2i(1 + index % 100, index / 100), HoleTile.new(&"floor"))
 	_tool.status.picked_id = LONG
 
 	_click(Vector2i.ZERO)
 
-	assert_object(_tab.level.tile_at(1, Vector2i.ZERO)).is_null()
-	assert_object(_tab.level.tile_at(1, Vector2i(1, 0))).is_not_null()
+	assert_object(_tab.hole.tile_at(1, Vector2i.ZERO)).is_null()
+	assert_object(_tab.hole.tile_at(1, Vector2i(1, 0))).is_not_null()
 
 
 func test_a_fast_drag_leaves_no_gap() -> void:
@@ -188,4 +188,4 @@ func _draw_row(count: int) -> void:
 
 
 func _cells(layer: int = 1) -> Array[Vector2i]:
-	return _tab.level.layers[layer].tiles.keys()
+	return _tab.hole.layers[layer].tiles.keys()
