@@ -21,6 +21,7 @@ const EXEMPT: Array[String] = [
 	"res://scenes/debug/",
 	# Names a person can change and copy, kept as they were given.
 	"res://resources/core/biomes/",
+	"res://resources/core/courses/",
 	"res://resources/core/holes/",
 	"res://resources/core/levels/",
 	# Names only a developer reads, in the preview.
