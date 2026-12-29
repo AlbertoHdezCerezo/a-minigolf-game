@@ -7,10 +7,8 @@ extends Node
 ## FLOW-08, ARC-34.
 
 @export var config: MenuTransitionConfig
-## What takes the picture of a biome that gives way to another.
-@export var pictures: LevelPictures
-## Shows the level as it was, while it fades out over the level as it is.
-@export var before: TextureRect
+## Shows the level as it was, while it fades out over the level in another biome.
+@export var snapshot: LevelSnapshot
 
 ## The level it moves. The Game sets it, once a level is there.
 var level_loop: LevelGameLoop
@@ -72,21 +70,12 @@ func go_to_menu() -> void:
 
 ## Shows the biome of [param id] around the level: the one before fades out over it.
 func change_biome(id: StringName) -> void:
-	before.texture = pictures.hold_screen(level_loop.hole)
-	level_loop.show_biome(id)
 	if _dressing:
 		_dressing.kill()
-	before.modulate.a = 1.0
-	before.visible = true
+	snapshot.cover(level_loop.hole)
+	level_loop.show_biome(id)
 	_dressing = create_tween()
-	_dressing.tween_property(before, ^"modulate:a", 0.0, config.biome_time)
-	_dressing.tween_callback(_forget_before)
-
-
-func _forget_before() -> void:
-	before.hide()
-	before.texture = null
-	pictures.let_go_of_screen()
+	_dressing.tween_property(snapshot, ^"opacity", 0.0, config.biome_time)
 
 
 ## Shows the level [param metres] down in the fog: it rises out of it as the game opens.
