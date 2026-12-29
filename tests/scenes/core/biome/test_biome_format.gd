@@ -89,6 +89,21 @@ func test_a_file_from_before_the_sky_had_a_shape_still_reads() -> void:
 	assert_float(read.sky_shape.center_height).is_equal_approx(0.3, 0.0001)
 
 
+func test_the_soundscape_is_read_and_written() -> void:
+	var text: String = '{"version": 1, "soundscape": "moon_harbour"}'
+
+	var biome: BiomeConfig = _format.parse(text).value
+	assert_str(biome.soundscape).is_equal("moon_harbour")
+
+	var data: Dictionary = JSON.parse_string(_format.to_text(biome))
+	assert_str(data["soundscape"]).is_equal("moon_harbour")
+
+
+func test_a_biome_that_names_no_soundscape_is_written_without_one() -> void:
+	assert_str(_biome().soundscape).is_empty()
+	assert_str(_format.to_text(_biome())).not_contains("soundscape")
+
+
 @warning_ignore("unused_parameter")
 func test_a_file_that_is_not_a_biome_is_refused(
 	text: String,
@@ -99,6 +114,8 @@ func test_a_file_that_is_not_a_biome_is_refused(
 		["{}", "version"],
 		['{"version": 2}', "version"],
 		['{"version": 1, "name": 3}', "name"],
+		['{"version": 1, "soundscape": 3}', "soundscape is the name"],
+		['{"version": 1, "soundscape": "../moon"}', "soundscape is the name"],
 		['{"version": 1, "colours": {}}', 'no "colours"'],
 		['{"version": 1, "palette": []}', "palette is an object"],
 		['{"version": 1, "sky_shape": {"kind": "swirls"}}', "sky_shape: kind is one of"],

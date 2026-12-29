@@ -3,7 +3,7 @@ extends EditableConfig
 ## A biome: the place around the hole, made of one small config per feature. A feature left
 ## empty is hidden. Each part sends its own changed; swapping a whole part sends this config's
 ## changed, so whoever listens to the old part picks up the new one. ARC-04, SCN-05, SCN-06,
-## ART-01.
+## ART-01, SND-02.
 
 ## Where biomes are kept on the disk.
 static var store := BiomeStore.new()
@@ -20,6 +20,8 @@ static var store := BiomeStore.new()
 @export var palette: PaletteConfig
 ## The fog below the hole.
 @export var fog: FogConfig
+## What the place sounds like: the id of a [Soundscape]. Left empty, it is silent.
+@export var soundscape: StringName
 
 
 ## Returns its sky as a gradient from the top colour down to the bottom one, with the
@@ -34,11 +36,12 @@ func sky_gradient() -> Gradient:
 	return gradient
 
 
-## Returns a biome like this one that shares nothing with it: its name, and a copy of each
-## of its parts. A part it leaves empty is a new one in the copy.
+## Returns a biome like this one that shares nothing with it: its name, its soundscape,
+## and a copy of each of its parts. A part it leaves empty is a new one in the copy.
 func copy() -> BiomeConfig:
 	var made := BiomeConfig.new()
 	made.resource_name = resource_name
+	made.soundscape = soundscape
 	for section: StringName in BiomeFormat.SECTIONS:
 		var part: EditableConfig = get(section)
 		made.set(section, part.duplicate() if part != null else BiomeFormat.new_part(section))

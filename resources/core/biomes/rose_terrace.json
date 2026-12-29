@@ -1,6 +1,7 @@
 {
   "version": 1,
   "name": "Rose terrace",
+  "soundscape": "garden_at_dusk",
   "palette": {
     "ground_top_color": "#FBD3C9",
     "ground_lit_color": "#F59C93",

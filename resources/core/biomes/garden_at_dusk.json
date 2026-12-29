@@ -1,6 +1,7 @@
 {
   "version": 1,
   "name": "Garden at dusk",
+  "soundscape": "garden_at_dusk",
   "palette": {
     "ground_top_color": "#B9C76A",
     "ground_lit_color": "#8E9A66",

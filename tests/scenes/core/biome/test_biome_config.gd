@@ -3,15 +3,17 @@ extends GdUnitTestSuite
 ## another value for, and its sky as a gradient. ARC-04.
 
 
-func test_a_copy_has_its_name_and_its_settings_and_shares_no_part() -> void:
+func test_a_copy_has_its_name_its_soundscape_and_its_settings_and_shares_no_part() -> void:
 	var biome := BiomeConfig.new()
 	biome.resource_name = "Dusk"
+	biome.soundscape = &"garden"
 	biome.fog = FogConfig.new()
 	biome.fog.strength = 0.25
 
 	var copy: BiomeConfig = biome.copy()
 
 	assert_str(copy.resource_name).is_equal("Dusk")
+	assert_str(copy.soundscape).is_equal("garden")
 	assert_float(copy.fog.strength).is_equal(0.25)
 	assert_object(copy.fog).is_not_same(biome.fog)
 
