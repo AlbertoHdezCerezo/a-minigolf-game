@@ -1,10 +1,10 @@
 class_name LevelGameState
 extends RefCounted
-## What is going on in the hole, from what the ball, the cup and the level report: ready for a
-## shot, rolling, holed or lost. It is told what happened and says `changed` only when the
-## status really changes, so each thing is reported once. It also keeps the score of the
-## hole: the shots taken, and the time from the first shot until the ball is holed. No nodes:
-## the rules run without the scene tree. FLOW-02, FLOW-04, FLOW-05, BALL-05, CODE-04, ARC-14.
+## What is going on in the hole, from what the ball, the cup and the level report: ready for a shot,
+## rolling, holed or lost. It is told what happened and says `changed` only when the status really
+## changes, so each thing is reported once. It also keeps the score of the hole: the shots taken,
+## and the time from the first shot until the ball is holed. No nodes: the rules run without the
+## scene tree. FLOW-02, FLOW-04, FLOW-05, BALL-05, SAVE-01, CODE-04, ARC-14.
 
 ## The status became `status`.
 signal changed(status: Status)
@@ -90,6 +90,16 @@ func reset() -> void:
 	if had_seconds:
 		seconds_changed.emit(0)
 	_become(Status.READY)
+
+
+## The hole goes on after [param shots_taken] shots and [param seconds_played] seconds, with the
+## ball ready for the next shot (SAVE-01).
+func resume(shots_taken: int, seconds_played: float) -> void:
+	reset()
+	shots = shots_taken
+	elapsed = seconds_played
+	shots_changed.emit(shots)
+	seconds_changed.emit(floori(elapsed))
 
 
 func _become(new_status: Status) -> void:
