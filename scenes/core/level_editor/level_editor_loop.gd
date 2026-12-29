@@ -3,7 +3,7 @@ extends Loop
 ## The level editor: a loop of the game, for the desktop, that shows the levels open in it,
 ## each in a tab, and changes the one shown. Every change is a command run by the history of
 ## its level, whoever asks for it. It shows the HUD and the view what they need after each
-## one. EDIT-01, EDIT-03, EDIT-05, EDIT-15, EDIT-19, EDIT-20, ARC-24.
+## one. EDIT-01, EDIT-03, EDIT-05, EDIT-15, EDIT-18, EDIT-19, EDIT-20, ARC-24.
 
 const TILES_PANEL: PackedScene = preload(
 	"res://scenes/core/level_editor_hud/tools/tiles_panel/level_editor_tiles_panel.tscn"
@@ -26,6 +26,7 @@ var _pointer: Vector2 = Vector2.INF
 @onready var _view: LevelEditorView = %View
 @onready var _tabs: LevelEditorTabs = %Tabs
 @onready var _hud: LevelEditorHud = _tabs.get_hud()
+@onready var _levels: LevelEditorLevelsWindow = _tabs.get_levels_window()
 @onready var _tiles_panel: LevelEditorTilesPanel = TILES_PANEL.instantiate()
 @onready var _controller: LevelEditorController = %Controller
 
@@ -34,6 +35,7 @@ func _ready() -> void:
 	_controller.undo_requested.connect(_undo)
 	_controller.redo_requested.connect(_redo)
 	_controller.save_requested.connect(_on_save_requested)
+	_controller.levels_requested.connect(_open_levels)
 	_controller.pointer_pressed.connect(_on_controller_pointer_pressed)
 	_controller.pointer_moved.connect(_on_controller_pointer_moved)
 	_controller.pointer_released.connect(_tool.release)
@@ -47,6 +49,10 @@ func _ready() -> void:
 	_hud.biome_changed.connect(_on_hud_biome_changed)
 	_hud.biome_used.connect(_on_hud_biome_used)
 	_hud.get_level_name().name_typed.connect(_on_level_name_typed)
+	_hud.get_level_name().levels_requested.connect(_open_levels)
+	_levels.library = library
+	_levels.level_requested.connect(open_hole)
+	_levels.new_requested.connect(open_new)
 	var layers: LevelEditorLayerStack = _hud.get_layers()
 	layers.layer_picked.connect(_on_layer_picked)
 	layers.layer_add_requested.connect(_on_layer_add_requested)
@@ -88,6 +94,19 @@ func open_new() -> void:
 	tab.is_saved = false
 	_open(tab)
 	_hud.get_level_name().start_renaming()
+
+
+## Lists every level in the window of the levels. What is under way ends first: a drag, and
+## a name being typed.
+func _open_levels() -> void:
+	_tool.release()
+	get_viewport().gui_release_focus()
+	var changed: Array[StringName] = []
+	for tab: LevelEditorTabData in _tabs.get_open_tabs():
+		if not tab.is_saved:
+			changed.append(tab.file_name.get_basename())
+	_levels.list_levels(_tabs.get_shown().file_name.get_basename(), changed)
+	_levels.open()
 
 
 func _open(tab: LevelEditorTabData) -> void:
@@ -263,6 +282,7 @@ func _on_tabs_close_requested(tab: LevelEditorTabData, is_saved_first: bool) -> 
 ## The tabs and the HUD are told the sky behind them, so their inks read over it.
 func _on_hud_biome_changed(biome: BiomeConfig) -> void:
 	_view.show_biome(biome)
+	_levels.shown_biome = biome
 	_tiles_panel.redraw()
 	if biome != null and biome.sky != null:
 		_tabs.background = biome.sky.center_color

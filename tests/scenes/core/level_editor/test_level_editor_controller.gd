@@ -1,8 +1,8 @@
 extends GdUnitTestSuite
-## LevelEditorController: the keys every program undoes, redoes and saves with ask for each,
+## LevelEditorController: the keys every program undoes, redoes, saves and opens with ask for each,
 ## one never for another, and a tool's key with Command or Control is not the tool's, only
 ## while the editor has the focus and no text is being typed. What the mouse and the tool's
-## keys do is seen in the loop. EDIT-06, EDIT-15, EDIT-19, ARC-24.
+## keys do is seen in the loop. EDIT-06, EDIT-15, EDIT-18, EDIT-19, ARC-24.
 
 var _controller: LevelEditorController
 var _asked: Array[StringName] = []
@@ -15,6 +15,7 @@ func before_test() -> void:
 	_controller.undo_requested.connect(func() -> void: _asked.append(&"undo"))
 	_controller.redo_requested.connect(func() -> void: _asked.append(&"redo"))
 	_controller.save_requested.connect(func() -> void: _asked.append(&"save"))
+	_controller.levels_requested.connect(func() -> void: _asked.append(&"levels"))
 	_controller.enabled = true
 
 
@@ -36,8 +37,14 @@ func test_the_save_keys_ask_for_a_save_only() -> void:
 	assert_array(_asked).is_equal([&"save"])
 
 
+func test_the_keys_of_the_levels_ask_for_them_only() -> void:
+	_press(false, KEY_O)
+
+	assert_array(_asked).is_equal([&"levels"])
+
+
 func test_a_letter_alone_asks_for_nothing() -> void:
-	for keycode: Key in [KEY_Z, KEY_S]:
+	for keycode: Key in [KEY_Z, KEY_S, KEY_O]:
 		var key := InputEventKey.new()
 		key.keycode = keycode
 		key.pressed = true
