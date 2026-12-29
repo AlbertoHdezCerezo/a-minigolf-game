@@ -72,7 +72,8 @@ def cut(sound, seconds, rate):
 
 
 def harp_note(note, random):
-    """A plucked string: a burst of noise going round a loop as long as its wave."""
+    """A string plucked with the flesh of the finger: a burst of noise going round a loop as
+    long as its wave, dark, and rising slowly enough that no pluck is heard."""
     period = RATE / frequency(note)
     whole = int(period - 0.5)
     part = period - 0.5 - whole
@@ -86,11 +87,13 @@ def harp_note(note, random):
         near = string[i - whole] + string[i - whole - 1]
         far = string[i - whole - 1] + string[i - whole - 2]
         string[i] += 0.498 * ((1 - part) * near + part * far)
-    string /= np.abs(string).max()
+    string = lfilter(*butter(2, 900 / (RATE / 2)), string)
     time = np.arange(len(string)) / RATE
-    string *= np.minimum(time / 0.012, 1) * np.where(time < 2.5, 1, np.exp((2.5 - time) / 0.4))
+    string *= np.sin(np.minimum(time / 0.12, 1) * np.pi / 2) ** 2
+    string /= np.abs(string).max()
+    string *= np.where(time < 2.5, 1, np.exp((2.5 - time) / 0.4))
     side = random.uniform(0.3, 0.7) * np.pi / 2
-    return 0.35 * string[:, None] * np.array([[np.cos(side), np.sin(side)]])
+    return 0.13 * string[:, None] * np.array([[np.cos(side), np.sin(side)]])
 
 
 def soft_tone(note):
@@ -122,12 +125,12 @@ def make_harp():
 
 
 def make_wind():
-    """Low and high noise that swell in gusts."""
+    """Low and high noise that swell a little, in slow gusts: more would sound like waves."""
     random = np.random.default_rng(7)
     length = 24 * RATE
     pitches = np.fft.rfftfreq(length, 1 / RATE)
     turn = 2 * np.pi * np.arange(length) / length
-    gust = 0.55 + 0.25 * np.sin(2 * turn) + 0.15 * np.sin(5 * turn + 1)
+    gust = 0.7 + 0.12 * np.sin(turn) + 0.06 * np.sin(3 * turn + 1)
 
     def noise(shape):
         phases = np.exp(2j * np.pi * random.random(pitches.size))
