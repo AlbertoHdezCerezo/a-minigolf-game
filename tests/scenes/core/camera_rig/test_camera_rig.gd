@@ -5,7 +5,6 @@ extends GdUnitTestSuite
 ## back out it frames the whole hole. SCN-02, SCN-03, SCN-04, SCN-08, LVL-03, PLAT-07,
 ## DBG-01, ARC-06, ARC-11.
 
-const Fixture := preload("res://tests/scenes/core/camera_rig/test_camera_rig_fixture.gd")
 const RouterFixture := preload("res://tests/lib/drag_input/test_drag_input_router_fixture.gd")
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
 const RIG_SCENE: PackedScene = preload("res://scenes/core/camera_rig/camera_rig.tscn")
@@ -26,7 +25,7 @@ const START: Vector2 = Vector2(150.0, 500.0)
 const QUICK: float = 0.05
 
 var _screen: SubViewport
-var _rig: Fixture
+var _rig: CameraRig
 var _pivot: CameraPivot
 var _config: CameraConfig
 var _bounds: AABB
@@ -43,9 +42,7 @@ func before_test() -> void:
 	_screen = auto_free(SubViewport.new())
 	_screen.size = PHONE
 	add_child(_screen)
-	var rig: Node3D = auto_free(RIG_SCENE.instantiate())
-	rig.set_script(Fixture)
-	_rig = rig
+	_rig = auto_free(RIG_SCENE.instantiate())
 	_rig.config = _config
 	_screen.add_child(_rig)
 	_pivot = _rig.get_node(^"%CameraPivot")
@@ -78,7 +75,7 @@ func test_frame_keeps_the_whole_hole_on_a_16_9_screen_at_every_angle() -> void:
 
 
 func test_frame_keeps_the_hole_clear_of_the_dynamic_island_and_the_home_indicator() -> void:
-	_rig.safe_area = PHONE_SAFE
+	_rig.screen = DeviceScreen.new(PHONE, PHONE_SAFE)
 
 	_rig.frame(_bounds)
 

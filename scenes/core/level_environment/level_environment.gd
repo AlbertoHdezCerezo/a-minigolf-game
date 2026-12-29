@@ -2,9 +2,9 @@
 class_name LevelEnvironment
 extends Node3D
 ## The environment of a level, taken from a LevelEnvironmentConfig: its sun and its wind.
-## Each child LevelEnvironmentPart applies one feature; add a part to add a feature. One
-## environment is in the tree at a time: what its parts give the shaders is global. SCN-05,
-## ART-01, ARC-10.
+## Each child LevelEnvironmentPart applies one feature; add a part to add a feature. What
+## its parts give the shaders is global, so the one applied last shows: only a LevelPicture has a
+## second one in the tree, and the game's is applied again after it. SCN-05, ART-01, ARC-10.
 
 ## The environment shown. Its parts are applied again when one of them is swapped.
 @export var config: LevelEnvironmentConfig:
