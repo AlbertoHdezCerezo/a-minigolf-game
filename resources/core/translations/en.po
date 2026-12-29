@@ -185,6 +185,81 @@ msgstr "Untitled level"
 msgid "editor.tabs.changes"
 msgstr "{name} has changes that are not saved."
 
+# The window of the levels: what it says of how many there are, and of each.
+msgid "editor.levels.search"
+msgstr "Search levels"
+
+msgid "editor.levels.empty"
+msgstr "No level matches"
+
+msgid "editor.levels.count"
+msgid_plural "editor.levels.count"
+msgstr[0] "{count} level"
+msgstr[1] "{count} levels"
+
+msgid "editor.levels.found"
+msgid_plural "editor.levels.found"
+msgstr[0] "{found} of {count} level"
+msgstr[1] "{found} of {count} levels"
+
+msgid "editor.levels.new_note"
+msgstr "Empty grid, one layer"
+
+msgid "editor.levels.of_the_game"
+msgstr "Comes with the game"
+
+msgid "editor.levels.open_of_the_game"
+msgstr "Open now · comes with the game"
+
+msgid "editor.levels.saved"
+msgstr "Last saved: {when}"
+
+msgid "editor.levels.open_saved"
+msgstr "Open now · last saved: {when}"
+
+msgid "editor.levels.when"
+msgstr "{day} {month}, {hour}:{minute}"
+
+msgid "editor.levels.when_past_year"
+msgstr "{day} {month} {year}, {hour}:{minute}"
+
+# The months, short, in a date.
+msgid "editor.months.jan"
+msgstr "Jan"
+
+msgid "editor.months.feb"
+msgstr "Feb"
+
+msgid "editor.months.mar"
+msgstr "Mar"
+
+msgid "editor.months.apr"
+msgstr "Apr"
+
+msgid "editor.months.may"
+msgstr "May"
+
+msgid "editor.months.jun"
+msgstr "Jun"
+
+msgid "editor.months.jul"
+msgstr "Jul"
+
+msgid "editor.months.aug"
+msgstr "Aug"
+
+msgid "editor.months.sep"
+msgstr "Sep"
+
+msgid "editor.months.oct"
+msgstr "Oct"
+
+msgid "editor.months.nov"
+msgstr "Nov"
+
+msgid "editor.months.dec"
+msgstr "Dec"
+
 # How the level is looked at.
 msgid "editor.view.grid"
 msgstr "Grid"

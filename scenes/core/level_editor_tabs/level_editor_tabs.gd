@@ -7,7 +7,7 @@ extends Control
 ## whoever owns it opens and closes. Before it asks to close a level with changes not
 ## saved it shows that level and a question: save them, discard them, or cancel. A level
 ## with no name shows as untitled, and one with changes not saved has a dot, named by its
-## tip. ARC-21, ARC-20.
+## tip. It also holds the window of all the levels, which its owner opens. ARC-21, ARC-20.
 
 ## Another level is shown, or none is.
 signal shown_changed
@@ -39,6 +39,7 @@ var _asked: LevelEditorTabData
 @onready var _hud: LevelEditorHud = %Hud
 @onready var _bar: UiRoot = %Bar
 @onready var _strip: UiTabStrip = %Strip
+@onready var _levels: LevelEditorLevelsWindow = %Levels
 @onready var _tooltip: UiTooltip = %Tooltip
 @onready var _question: UiWindow = %Question
 @onready var _question_words: Label = %Words
@@ -66,6 +67,16 @@ func _ready() -> void:
 ## Returns the HUD under the strip.
 func get_hud() -> LevelEditorHud:
 	return _hud
+
+
+## Returns the window that lists every level.
+func get_levels_window() -> LevelEditorLevelsWindow:
+	return _levels
+
+
+## Returns the levels open, from the left.
+func get_open_tabs() -> Array[LevelEditorTabData]:
+	return _tabs
 
 
 ## Returns the level shown, or null when none is open.
@@ -135,11 +146,11 @@ func _show_background() -> void:
 		return
 	_bar.background = background
 	_hud.background = background
-	# The question's card keeps its own colours, so what is on it has the theme for them.
+	# The card of a window keeps its own colours, so what is on it has the theme for them.
 	var card: UiSurfaceConfig = _bar.ui_theme.card
-	_question.content_theme = (
-		_bar.theme_over(card.own_background) if card.has_own_colours else null
-	)
+	var on_card: Theme = _bar.theme_over(card.own_background) if card.has_own_colours else null
+	for window: UiWindow in [_question, _levels]:
+		window.content_theme = on_card
 
 
 ## Puts the strip a large space from the sides of the screen and a small one from its

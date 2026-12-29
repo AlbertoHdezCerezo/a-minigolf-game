@@ -7,6 +7,8 @@ extends LoopController
 signal undo_requested
 signal redo_requested
 signal save_requested
+## The levels are asked for, to open another one.
+signal levels_requested
 ## The left button went down over the level, [param at] in the pixels of the viewport.
 ## [param is_erasing] says Shift is held: the tool does its opposite.
 signal pointer_pressed(at: Vector2, is_erasing: bool)
@@ -32,6 +34,7 @@ const TILES_KEY: Key = KEY_T
 const CANCEL_KEY: Key = KEY_ESCAPE
 ## With Command on a Mac and Control elsewhere.
 const SAVE_KEY: Key = KEY_S
+const LEVELS_KEY: Key = KEY_O
 
 var _is_pressed: bool = false
 
@@ -77,6 +80,8 @@ func _read_key(key: InputEventKey) -> void:
 	if key.pressed and key.is_command_or_control_pressed():
 		if key.keycode == SAVE_KEY:
 			save_requested.emit()
+		elif key.keycode == LEVELS_KEY:
+			levels_requested.emit()
 		return
 	if key.keycode in HELD_KEYS:
 		action_held.emit(HELD_KEYS[key.keycode], key.pressed)
