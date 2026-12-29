@@ -32,6 +32,16 @@ var min_height: float = 0.0
 var shade := Color(0.0, 0.0, 0.0, 0.0)
 
 
+## Cuts nothing until [method resume], whoever cuts: for a picture drawn between two frames.
+static func pause() -> void:
+	RenderingServer.global_shader_parameter_set(CUTOUT, Vector4.ZERO)
+
+
+## Cuts again what was cut before [method pause].
+static func resume() -> void:
+	RenderingServer.global_shader_parameter_set(CUTOUT, _written_cutout)
+
+
 ## Gives the fields to the shaders. What did not change is not sent again.
 func write() -> void:
 	var cutout := Vector4(position.x, position.y, position.z, radius)
