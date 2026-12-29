@@ -74,7 +74,7 @@ When a level ends and another follows, the game moves from one hole to the next 
 
 #### FLOW-08 · Into a level and back · *New*
 
-The menu lies in front of the level, and a level starts by the menu getting out of the way: the words fade and the notebooks drop, while the level behind them settles into its place and its HUD comes in. There is no cut, and one does not wait for the other.
+The menu lies in front of the level, and a level starts by the menu getting out of the way: the title and the hint fade and the notebooks drop, while the level behind them settles into its place and its HUD comes in. There is no cut, and one does not wait for the other.
 
 - **At once.** The level answers the player from the moment it is asked for, not when the animation ends.
 - **The same level.** The level seen behind the menu is the one that is played. When the player picks another one, it takes its place behind the open notebook, with the fog hiding what the notebook does not cover, and the sky blends from one biome to the next.
@@ -200,7 +200,7 @@ The title of the game, the level the player will play, a hint that a swipe start
 - **The level.** The real one, in its biome: the one the journey stands at, or the Journey's first when none is in progress.
 - **The first swipe is the first shot.** The player pulls back on the level as in the game (SHOT-01), and the page gives way while they aim (FLOW-08). There is no button to press first.
 - **The notebooks.** A tap on one, or pulling it up, opens its page.
-- **The opening.** When the game starts, the title shows, the level rises out of the fog, a thin line draws itself, the hints come out of it and the notebooks slide in. A tap hurries it, and the player never has to wait for it to play.
+- **The opening.** When the game starts, the level rises slowly out of the fog, the title shows as it settles, a thin line draws itself, the hints come out of it and the notebooks slide in. A tap hurries it, and the player never has to wait for it to play.
 - **Readable everywhere.** Title and hints are black or white, whichever reads better over the sky behind them.
 
 #### FRONT-02 · Mode pages share a layout · *New*
@@ -396,14 +396,14 @@ Neither loop knows the other: each says what happened, and `Game` decides. `Game
 
 ```gdscript
 class_name MenuLoop extends Loop
-signal play_requested(mode: GameMode, from: StringName)   # the Journey: the course level; Single Hole: the level
+signal play_requested(mode: GameMode, from: StringName, drag: DragInputRouter)   # the Journey: the course level; Single Hole: the level; the drag under way is the first shot (ARC-34)
 signal level_focused(level: StringName)      # the page is now about this level: have it ready behind
 func show_page(page: StringName) -> void     # the landing page, or a mode's
 ```
 
 `GameModePage` is the scene the mode pages share, with a place for the mode's own content.
 
-The paper is drawn in a 3D world of its own, over the level: a transparent `SubViewport` with its camera and its pieces, so neither its light nor its camera touches the hole. The pieces are generic and live in `lib/paper`. The words of the landing page lie between the level and the paper.
+The paper is drawn in a 3D world of its own, over the level: a transparent `SubViewport` with its camera and its pieces, so neither its light nor its camera touches the hole. The pieces are generic and live in `lib/paper`. The title and the hint of the landing page lie between the level and the paper. How the page opens and how it leaves are animations of the scene, made in the editor, and it comes back the way it left.
 
 #### ARC-32 · Progress stores · *New*
 

@@ -2,7 +2,7 @@ class_name Loop
 extends Node
 ## One part of the game, with a start and an end: a level being played, the level selection,
 ## the options menu. A loop knows how it starts and how it ends, and nothing about the other
-## loops: a GameLoop starts it, listens to it, gives it the focus and decides what comes next.
+## loops: its owner starts it, listens to it, gives it the focus and decides what comes next.
 ## A loop can hold loops of its own, played by its nested GameLoop: a course that plays
 ## levels. It starts them, and hears from the nested GameLoop how the last one ended. Only the
 ## innermost loop answers the player: a loop hands its focus to its nested loops, or else to
@@ -26,8 +26,8 @@ signal ended(outcome: StringName, data: Dictionary)
 ## The loop this one is played inside, to read from; null when the main loop plays it. The
 ## GameLoop that plays this loop sets it.
 var parent_loop: Loop
-## Whether this loop, or the loops it holds, may take input. The GameLoop that plays this loop
-## sets it.
+## Whether this loop, or the loops it holds, may take input. Its owner sets it: the
+## GameLoop that plays it, or whatever else holds it.
 var has_focus: bool = false:
 	set(value):
 		has_focus = value
@@ -43,7 +43,7 @@ func start(data: Dictionary = {}) -> void:
 	_start(data)
 
 
-## Ends the loop: for the loop's own script, as the last thing it does, because the GameLoop
+## Ends the loop: for the loop's own script, as the last thing it does, because its owner
 ## may free the loop before this returns. Ending a loop that is not running does nothing.
 func end(outcome: StringName, data: Dictionary = {}) -> void:
 	if not is_running:
