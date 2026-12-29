@@ -51,7 +51,7 @@ The look comes first: the landing page is built with its final look over the gam
 - **The level and course editor**, and the simpler tournament builder that writes the same course files.
 - **Playing a tournament across devices**, what the settings hold, and an about page.
 - **Weather per level**, once weather is in the game.
-- **How hard a level is** (LVL-09). Nothing else here waits for it.
+- **Showing how hard a level is** on its photo (LVL-09). Nothing else here waits for it.
 - **Switches for the sound** (SND-05), and sounds that come now and then in a soundscape, such as one gull.
 
 ## 2 · Game requirements
@@ -128,7 +128,7 @@ GDD 2 used "level" and "hole" for the same thing. From here on they are two: a h
 
 #### LVL-06 · What a level is · *Changed (LVL-01)*
 
-A level is a hole (LVL-01) with a name, a level game mode (RULE-06), and optionally a biome that replaces the hole's own, an environment (LVL-08) and a soundscape (SND-02). The same hole can be in many levels.
+A level is a hole (LVL-01) with a name, how hard it is (LVL-09), a level game mode (RULE-06), and optionally a biome that replaces the hole's own, an environment (LVL-08) and a soundscape (SND-02). The same hole can be in many levels.
 
 #### LVL-07 · A level is a file · *New*
 
@@ -138,9 +138,9 @@ A level is a readable file that names its hole, kept the same way hole files are
 
 A level can say what the air and the light are like while it is played: where the sun stands, and where the wind blows from and how hard. Each is a part of its own, and a part the level leaves out is the game's usual one. Weather is the next part to come (1.3), and a new part never changes the levels that already exist.
 
-#### LVL-09 · How hard a level is · *Later*
+#### LVL-09 · How hard a level is · *New*
 
-A level says how hard it is, from 1 to 5. The Single Hole page shows it on the level's photo (FRONT-04).
+A level says how hard it is, from 1 to 5; one that does not is a 1. Later the Single Hole page shows it on the level's photo (FRONT-04).
 
 ### 2.4 · Courses
 
@@ -349,6 +349,7 @@ static var store := LevelStore.new()        # a FileStore, as HoleData's
 var id: StringName
 var name: String
 var hole: StringName                        # the id of the hole file it plays
+var difficulty: int                         # 1 to 5
 var mode: LevelGameMode
 var biome: StringName                       # empty: the hole's own
 var environment: LevelEnvironmentConfig     # sun, wind, later weather; null: the usual one
@@ -529,7 +530,7 @@ Added to GDD 2's glossary, or changed in it.
 | Term | Meaning |
 |---|---|
 | **Hole** | One layout from tee to cup, as the level editor saves it. |
-| **Level** | A hole made playable: with a name, a level game mode, a biome, an environment and a soundscape (LVL-06). *Changed: it was another word for the hole.* |
+| **Level** | A hole made playable: with a name, how hard it is, a level game mode, a biome, an environment and a soundscape (LVL-06). *Changed: it was another word for the hole.* |
 | **Biome** | The place around a hole: its colours, its sky, its fog and what it sounds like (SND-02). *Changed: it was only a look.* |
 | **Environment** | What the air and the light are like in a level: its sun, its wind, later its weather (LVL-08). |
 | **Game rule** | One condition a level must meet to be completed. Satisfied or not (RULE-01). |
