@@ -3,8 +3,9 @@ extends GdUnitTestSuite
 ## behind it and the ball on the tee; the first pull on the level is already the first shot; and
 ## holing out leads back to the landing page, with the level ready to play again. A level picked in
 ## Single Hole is played in its own biome and leads back to the list. A failed level starts again,
-## still under its limits, without going back to the menu.
-## MODE-03, FLOW-01, FLOW-02, FLOW-08, FRONT-01, ARC-17, ARC-30.
+## still under its limits, without going back to the menu. The place in sight is heard, and it is
+## held while the game is in the background.
+## MODE-03, FLOW-01, FLOW-02, FLOW-08, FRONT-01, SND-02, SND-03, SND-04, ARC-17, ARC-30, ARC-37.
 
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
 const MAIN_SCENE: PackedScene = preload("res://scenes/core/game/game.tscn")
@@ -22,11 +23,17 @@ const ON_THE_LEVEL: Vector2 = Vector2(200.0, 400.0)
 const PULLED: Vector2 = Vector2(200.0, 520.0)
 ## How far over the foot of the screen a finger lands on the Journey.
 const JOURNEY_OVER_FOOT: float = 184.0
+## Levels of Single Hole: one in a place that is silent, and one in Garden at dusk, which sounds as
+## the place behind the landing page does.
+const SILENT_LEVEL: int = 1
+const GARDEN_LEVEL: int = 4
 
 var _level_loop: LevelGameLoop
 var _menu_loop: MenuLoop
 var _stack: NotebookStack
 var _touch: FakeTouchScreen
+var _soundscape_player: SoundscapePlayer
+var _audibility: Audibility
 
 
 func before_test() -> void:
@@ -38,6 +45,8 @@ func before_test() -> void:
 	_menu_loop = game.get_node(^"%MenuLoop")
 	_stack = _menu_loop.get_node(^"%NotebookStack")
 	_touch = FakeTouchScreen.new(get_viewport())
+	_soundscape_player = game.get_node(^"%SoundscapePlayer")
+	_audibility = game.get_node(^"%Audibility")
 
 
 func after_test() -> void:
@@ -158,6 +167,67 @@ func test_a_failed_level_starts_again_without_going_back_to_the_menu() -> void:
 		_assert_ready_on_the_tee()
 
 	assert_array(ends).is_equal([LevelGameLoop.FAILED, LevelGameLoop.FAILED])
+
+
+func test_the_landing_page_sounds_like_the_place_behind_it() -> void:
+	await _let_fade()
+
+	assert_array(_sounding()).has_size(2)
+
+
+func test_a_level_in_a_place_with_the_same_soundscape_goes_on_with_it() -> void:
+	await _let_fade()
+	var sounding: Array[SoundscapeLayerPlayer] = _sounding()
+
+	_pick_level(GARDEN_LEVEL)
+	await _let_fade()
+
+	assert_array(_sounding()).is_equal(sounding)
+
+
+func test_a_silent_place_fades_the_sound_out_and_the_landing_page_brings_it_back() -> void:
+	await _let_fade()
+
+	_pick_level(SILENT_LEVEL)
+	await _let_fade()
+	assert_array(_sounding()).is_empty()
+
+	_menu_loop.show_page(NotebookStack.LANDING)
+	await _let_fade()
+	assert_array(_sounding()).has_size(2)
+
+
+func test_the_sound_is_held_in_the_background_and_goes_on_after_it() -> void:
+	await _let_fade()
+	var sounding: Array[SoundscapeLayerPlayer] = _sounding()
+
+	_audibility.notification(NOTIFICATION_APPLICATION_PAUSED)
+	assert_bool(_soundscape_player.can_process()).is_false()
+
+	_audibility.notification(NOTIFICATION_APPLICATION_RESUMED)
+	assert_bool(_soundscape_player.can_process()).is_true()
+	assert_array(_sounding()).is_equal(sounding)
+
+
+func _pick_level(index: int) -> void:
+	_menu_loop.is_motion_reduced = true
+	_menu_loop.show_page(NotebookStack.SINGLE_HOLE)
+	(_stack.get_page(NotebookStack.SINGLE_HOLE) as SingleHolePage).play_requested.emit(index)
+
+
+func _let_fade() -> void:
+	await get_tree().create_timer(_soundscape_player.fade_seconds * 1.5).timeout
+
+
+## The players of the layers that are heard.
+func _sounding() -> Array[SoundscapeLayerPlayer]:
+	var players: Array[SoundscapeLayerPlayer] = []
+	for node: Node in _soundscape_player.find_children("*", "Node", true, false):
+		if node is SoundscapeLayerPlayer:
+			var player: SoundscapeLayerPlayer = node
+			if player.loudness > 0.0:
+				players.append(player)
+	return players
 
 
 func _assert_ready_on_the_tee() -> void:

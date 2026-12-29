@@ -6,10 +6,13 @@ extends Node
 ## opens on the landing page. The first pull on the level is already its first shot, and completing
 ## it leads back to the landing page; a failed level starts again. A level picked in Single Hole is
 ## played in its own biome, and leads back to the list. Its GameCursor draws the game's own mouse
-## pointer. MODE-03, FLOW-01, FLOW-02, FLOW-08, ARC-17, ARC-30, ARC-35.
+## pointer. It plays what the place in sight sounds like, for as long as the player can hear it.
+## MODE-03, FLOW-01, FLOW-02, FLOW-08, SND-02, SND-03, SND-04, ARC-17, ARC-30, ARC-35, ARC-37.
 
 ## The hole file behind the menu.
 const HOLE: String = "res://resources/core/holes/tower_stair.json"
+## Where the soundscapes that biomes name are.
+const SOUNDSCAPES: String = "res://resources/core/soundscapes"
 
 ## What Single Hole offers until the game has levels and records of its own: this one hole in every
 ## biome, with made-up results.
@@ -19,11 +22,14 @@ const _SAMPLES: LevelList = preload("res://resources/core/menu/sample_levels.tre
 var _page_after: StringName = NotebookStack.LANDING
 ## The biome around the level, by its id.
 var _biome: StringName
+var _soundscapes := FileLibrary.new(Soundscape.store, PackedStringArray([SOUNDSCAPES]))
 
 @onready var _level_loop: LevelGameLoop = %LevelGameLoop
 @onready var _menu_loop: MenuLoop = %MenuLoop
 @onready var _transition: MenuTransition = %MenuTransition
 @onready var _pictures: LevelPictures = %LevelPictures
+@onready var _soundscape_player: SoundscapePlayer = %SoundscapePlayer
+@onready var _audibility: Audibility = %Audibility
 
 
 func _ready() -> void:
@@ -33,6 +39,8 @@ func _ready() -> void:
 	_menu_loop.level_requested.connect(_on_menu_loop_level_requested)
 	_menu_loop.page_changed.connect(_on_menu_loop_page_changed)
 	_menu_loop.level_sunk_changed.connect(_transition.sink_level)
+	_audibility.changed.connect(_let_sound)
+	_let_sound(_audibility.is_audible)
 	_level_loop.start({LevelGameLoop.HOLE: HOLE})
 	_transition.hold_menu()
 	_menu_loop.start()
@@ -70,6 +78,21 @@ func _show_biome(id: StringName) -> void:
 	_biome = id
 	_transition.change_biome(id)
 	_ink_the_page_for_the_sky()
+	_play_soundscape()
+
+
+## Plays the soundscape of the biome around the level. The player fades into it, or goes on when
+## it is the same (SND-03).
+func _play_soundscape() -> void:
+	var biome: BiomeConfig = _level_loop.hole.biome
+	if biome == null or biome.soundscape.is_empty():
+		_soundscape_player.play(null)
+		return
+	var parsed: Parsed = _soundscapes.read(biome.soundscape)
+	if parsed.value == null:
+		push_error("Game: no soundscape '%s'. %s" % [biome.soundscape, parsed.error])
+	var soundscape: Soundscape = parsed.value
+	_soundscape_player.play(soundscape)
 
 
 ## Only one loop answers the player (ARC-17).
@@ -120,6 +143,13 @@ func _on_level_loop_ended(outcome: StringName, _data: Dictionary) -> void:
 func _on_hole_build_changed() -> void:
 	_biome = _level_loop.hole.data.biome
 	_ink_the_page_for_the_sky()
+	_play_soundscape()
+
+
+## Lets the soundscape sound, or holds it where it is, to go on from there. One held from the
+## start is loaded already, so the first touch, which may be a shot, does not wait for it.
+func _let_sound(is_audible: bool) -> void:
+	_soundscape_player.process_mode = PROCESS_MODE_INHERIT if is_audible else PROCESS_MODE_DISABLED
 
 
 func _ink_the_page_for_the_sky() -> void:

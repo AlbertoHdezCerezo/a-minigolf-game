@@ -7,6 +7,8 @@
 [ext_resource type="Resource" path="res://resources/core/menu/menu_transition.tres" id="5_config"]
 [ext_resource type="Script" path="res://scenes/core/level_pictures/level_pictures.gd" id="6_pictures"]
 [ext_resource type="Script" path="res://scenes/core/game_cursor/game_cursor.gd" id="7_cursor"]
+[ext_resource type="Script" path="res://lib/soundscape/soundscape_player.gd" id="8_soundscape"]
+[ext_resource type="Script" path="res://utils/nodes/audibility.gd" id="9_audibility"]
 
 [node name="Game" type="Node"]
 script = ExtResource("1_game")
@@ -41,3 +43,11 @@ script = ExtResource("6_pictures")
 
 [node name="GameCursor" type="Node" parent="."]
 script = ExtResource("7_cursor")
+
+[node name="SoundscapePlayer" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("8_soundscape")
+
+[node name="Audibility" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("9_audibility")
