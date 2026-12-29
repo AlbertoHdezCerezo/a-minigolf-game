@@ -1,0 +1,68 @@
+class_name SoundscapePlayer
+extends Node
+## Plays one [Soundscape] at a time and never cuts it: asked for another, it fades from one
+## into the other; asked for the same one, it goes on. SND-03, ARC-36.
+##
+## [codeblock]
+## _soundscape_player.play(soundscape)
+## _soundscape_player.play(null)    # fades into silence
+## [/codeblock]
+
+## How long one soundscape takes to fade into the next, in seconds.
+@export_range(0.0, 10.0, 0.1) var fade_seconds: float = 2.0
+
+## What sounds: the soundscape asked for last, and those that still fade out.
+var _voices: Array[Voice] = []
+
+
+func _process(delta: float) -> void:
+	var step: float = delta / fade_seconds if fade_seconds > 0.0 else 1.0
+	for index: int in range(_voices.size() - 1, -1, -1):
+		_voices[index].fade(step)
+		if _voices[index].is_over():
+			_voices[index].queue_free()
+			_voices.remove_at(index)
+
+
+## Fades into [param soundscape], from its start, or into silence when it is null. One that
+## already plays goes on from where it is, also when it was fading out.
+func play(soundscape: Soundscape) -> void:
+	var is_playing: bool = false
+	for voice: Voice in _voices:
+		voice.is_wanted = soundscape != null and voice.soundscape.is_same_as(soundscape)
+		is_playing = is_playing or voice.is_wanted
+	if soundscape == null or is_playing:
+		return
+	var added := Voice.new(soundscape)
+	add_child(added)
+	_voices.append(added)
+
+
+## One soundscape that sounds: a player for each of its layers.
+class Voice:
+	extends Node
+	var soundscape: Soundscape
+	## Whether it is the one asked for: if not, it fades out.
+	var is_wanted: bool = true
+
+	var _layer_players: Array[SoundscapeLayerPlayer] = []
+	## How far it has faded in, from 0 to 1.
+	var _share: float = 0.0
+
+	func _init(of_soundscape: Soundscape) -> void:
+		soundscape = of_soundscape
+		for layer: SoundscapeLayer in soundscape.layers:
+			var player: SoundscapeLayerPlayer = layer.new_player()
+			add_child(player)
+			_layer_players.append(player)
+
+	## Fades one [param step], a share of the whole fade, towards where it should be.
+	func fade(step: float) -> void:
+		_share = move_toward(_share, 1.0 if is_wanted else 0.0, step)
+		# Along a sine, so that two that fade into each other are together as loud as one.
+		var loudness: float = soundscape.volume * sin(_share * PI / 2.0)
+		for player: SoundscapeLayerPlayer in _layer_players:
+			player.loudness = loudness
+
+	func is_over() -> bool:
+		return not is_wanted and _share <= 0.0

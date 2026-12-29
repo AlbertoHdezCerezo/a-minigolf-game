@@ -22,6 +22,8 @@ const EXEMPT: Array[String] = [
 	# Names a person can change and copy, kept as they were given.
 	"res://resources/core/biomes/",
 	"res://resources/core/holes/",
+	# Names only a developer reads, in the preview.
+	"res://resources/core/soundscapes/",
 	# Samples, until the levels bring their own names.
 	"res://resources/core/menu/sample_levels.tres",
 	# Why a file is refused, which is told to the programmer.
@@ -29,6 +31,9 @@ const EXEMPT: Array[String] = [
 	"res://scenes/core/colour_palette/colour_palette_format.gd",
 	"res://scenes/core/course/course_format.gd",
 	"res://scenes/core/hole_data/hole_format.gd",
+	"res://lib/soundscape/music_layer.gd",
+	"res://lib/soundscape/recording_layer.gd",
+	"res://lib/soundscape/soundscape_format.gd",
 	"res://lib/storage/config_values.gd",
 	# A warning in the editor of Godot, and a name made from the name of a class.
 	"res://lib/contact_sound/contact_sound_source.gd",

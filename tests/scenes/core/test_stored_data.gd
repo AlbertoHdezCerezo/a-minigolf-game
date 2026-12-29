@@ -13,14 +13,14 @@ func after_test() -> void:
 	DirAccess.remove_absolute(SAVED.get_base_dir())
 
 
-func test_the_game_keeps_holes_courses_biomes_sky_designs_and_palettes_in_files() -> void:
+func test_the_game_keeps_its_kinds_of_data_in_files() -> void:
 	var kinds: Array[String] = []
 	for kind: GDScript in _stored_kinds():
 		kinds.append(kind.get_global_name())
 	kinds.sort()
 
 	assert_array(kinds).is_equal(
-		["BiomeConfig", "ColourPalette", "Course", "HoleData", "SkyShapeConfig"]
+		["BiomeConfig", "ColourPalette", "Course", "HoleData", "SkyShapeConfig", "Soundscape"]
 	)
 
 
