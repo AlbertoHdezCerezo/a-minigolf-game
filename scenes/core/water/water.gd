@@ -123,7 +123,7 @@ func _aim_mirror() -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera == null:
 		return
-	_mirror_camera.global_transform = camera.get_global_transform_interpolated()
+	_mirror_camera.global_transform = _drawn_transform_of(camera)
 	_mirror_camera.projection = camera.projection
 	_mirror_camera.keep_aspect = camera.keep_aspect
 	_mirror_camera.fov = camera.fov
@@ -134,6 +134,15 @@ func _aim_mirror() -> void:
 	_mirror_camera.h_offset = camera.h_offset
 	_mirror_camera.v_offset = camera.v_offset
 	_mirror_camera.frustum_offset = camera.frustum_offset
+
+
+## Where [param node] is drawn in this frame. The engine works it out for what glides between two
+## ticks. For the rest it keeps where it was in the last frame, which in a picture drawn at once
+## (HolePicture) is where the hole before had it.
+func _drawn_transform_of(node: Node3D) -> Transform3D:
+	if node.is_physics_interpolated():
+		return node.get_global_transform_interpolated()
+	return node.global_transform
 
 
 ## Stops reflecting [param shown].
@@ -161,7 +170,7 @@ func _follow_what_moves() -> void:
 	for shown: MeshInstance3D in _moving:
 		var reflection: MeshInstance3D = _moving[shown]
 		reflection.visible = shown.is_visible_in_tree()
-		var seen: Vector3 = shown.get_global_transform_interpolated().origin
+		var seen: Vector3 = _drawn_transform_of(shown).origin
 		reflection.set_instance_shader_parameter(_MOVED, to_local(seen))
 
 
