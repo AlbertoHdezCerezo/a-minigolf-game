@@ -48,11 +48,14 @@ func _ready() -> void:
 	_let_sound(_audibility.is_audible)
 	_transition.hold_menu()
 	_menu_loop.start()
+	_pictures.hole = _level_loop.hole
+	_pictures.set_process(false)
+	_offer_samples()
 	_give_focus_to(_menu_loop)
 	# Nothing shows until everything is ready. What is drawn has to be in the world first, which it
 	# is one frame later.
 	RenderingServer.render_loop_enabled = false
-	get_tree().process_frame.connect(_take_pictures, CONNECT_ONE_SHOT)
+	get_tree().process_frame.connect(_warm_up, CONNECT_ONE_SHOT)
 
 
 func _exit_tree() -> void:
@@ -86,18 +89,26 @@ func _course_of_a_sample() -> Course:
 func _warm_up() -> void:
 	ShaderWarmUp.draw_all_in(self)
 	RenderingServer.render_loop_enabled = true
+	# The first picture waits until the game shows.
+	RenderingServer.frame_post_draw.connect(_pictures.set_process.bind(true), CONNECT_ONE_SHOT)
 
 
-func _take_pictures() -> void:
-	var biomes: Array[StringName] = []
+## The pictures fill in once the game is open, one by one (FRONT-07).
+func _offer_samples() -> void:
+	# What a sample is played on: see _course_of_a_sample().
+	var parsed: Parsed = LevelLibrary.new().read(_journey.first().level)
+	if parsed.value == null:
+		push_error("Game: the Journey has no first level. %s" % parsed.error)
+		return
+	var played: Level = parsed.value
+	var pictures: Array[Texture2D] = []
 	for listing: LevelListing in _SAMPLES.levels:
-		biomes.append(listing.biome)
-	var pictures: Array[Texture2D] = _pictures.take(_level_loop.hole, biomes)
-	# Taking them brought the level to its place.
-	_transition.hold_menu()
+		var level := Level.new()
+		level.hole = played.hole
+		level.environment = played.environment
+		level.biome = listing.biome
+		pictures.append(_pictures.picture_of(level))
 	_menu_loop.show_levels(_SAMPLES.levels, pictures)
-	# What the pictures lie on is new in the world, so it can be drawn one frame later.
-	get_tree().process_frame.connect(_warm_up, CONNECT_ONE_SHOT)
 
 
 func _show_biome(id: StringName) -> void:
@@ -124,13 +135,14 @@ func _play_soundscape() -> void:
 
 
 ## Only one loop answers the player (ARC-17). The music belongs to the level: behind the menu only
-## nature is heard (SND-03).
+## nature is heard (SND-03). Pictures wait while a level is played (ARC-35).
 func _give_focus_to(loop: Loop) -> void:
 	for other: Loop in [_course_loop, _menu_loop]:
 		if other != loop:
 			other.has_focus = false
 	loop.has_focus = true
 	_soundscape_player.has_music = loop == _course_loop
+	_pictures.is_paused = loop == _course_loop
 
 
 ## The level gets the focus first, with the drag under way, so the finger never stops aiming

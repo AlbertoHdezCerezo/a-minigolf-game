@@ -21,6 +21,9 @@ const NEAR: float = 0.05
 ## of the hole.
 @export var subject: Node3D
 
+## The screen it frames the hole on. Without one, the one its viewport is shown on.
+var screen: DeviceScreen
+
 var _bounds: AABB
 ## The settings that show the whole hole: the zoom starts from them.
 var _fit: CameraFrameSettings
@@ -100,11 +103,6 @@ func turn_back(is_eased: bool = true) -> void:
 	reset_zoom()
 
 
-## Returns how far above the horizon it looks from, in radians.
-func get_elevation() -> float:
-	return deg_to_rad(config.elevation_degrees)
-
-
 ## Gives [param camera] the view it has now.
 func copy_view_to(camera: Camera3D) -> void:
 	camera.projection = _camera.projection
@@ -129,7 +127,7 @@ func slide_picture(pixels: float, metres: float, share: float = 1.0) -> void:
 
 ## Returns the screen the hole is framed on, with the part it must stay in (PLAT-07).
 func _device_screen() -> DeviceScreen:
-	return DeviceScreen.of(get_viewport())
+	return screen if screen else DeviceScreen.of(get_viewport())
 
 
 func _on_turn_drag_drag_moved(drag: DragData) -> void:
