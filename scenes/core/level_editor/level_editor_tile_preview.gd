@@ -1,7 +1,7 @@
 class_name LevelEditorTilePreview
 extends SubViewport
 ## The picture of one tile, for the draw tile tool. It is given a tile and draws it
-## itself: a level of that one tile, baked as the game bakes a level, seen from the
+## itself: a hole of that one tile, baked as the game bakes a hole, seen from the
 ## editor's angle in a small view of its own, with nothing behind it. So a tile looks in
 ## the picker as it will on the grid, in the colours of the biome. Its texture is the
 ## picture, and is only good while the preview lives. It draws one frame each time its

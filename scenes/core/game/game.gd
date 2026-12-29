@@ -8,8 +8,8 @@ extends Node
 ## biome, and leads back to the list. Its GameCursor draws the game's own mouse pointer.
 ## MODE-03, FLOW-01, FLOW-02, FLOW-08, ARC-17, ARC-30, ARC-35.
 
-## The level file behind the menu.
-const LEVEL: String = "res://resources/core/levels/tower_stair.json"
+## The hole file behind the menu.
+const HOLE: String = "res://resources/core/levels/tower_stair.json"
 
 ## What Single Hole offers until the game has levels and records of its own: this one hole in every
 ## biome, with made-up results.
@@ -28,12 +28,12 @@ var _biome: StringName
 
 func _ready() -> void:
 	_level_loop.ended.connect(_on_level_loop_ended.unbind(2))
-	_level_loop.level.course_changed.connect(_on_level_course_changed)
+	_level_loop.hole.build_changed.connect(_on_hole_build_changed)
 	_menu_loop.play_requested.connect(_on_menu_loop_play_requested)
 	_menu_loop.level_requested.connect(_on_menu_loop_level_requested)
 	_menu_loop.page_changed.connect(_on_menu_loop_page_changed)
 	_menu_loop.level_sunk_changed.connect(_transition.sink_level)
-	_level_loop.start({LevelGameLoop.LEVEL: LEVEL})
+	_level_loop.start({LevelGameLoop.HOLE: HOLE})
 	_transition.hold_menu()
 	_menu_loop.start()
 	_give_focus_to(_menu_loop)
@@ -56,7 +56,7 @@ func _take_pictures() -> void:
 	var biomes: Array[StringName] = []
 	for listing: LevelListing in _SAMPLES.levels:
 		biomes.append(listing.biome)
-	var pictures: Array[Texture2D] = _pictures.take(_level_loop.level, biomes)
+	var pictures: Array[Texture2D] = _pictures.take(_level_loop.hole, biomes)
 	# Taking them brought the level to its place.
 	_transition.hold_menu()
 	_menu_loop.show_levels(_SAMPLES.levels, pictures)
@@ -102,7 +102,7 @@ func _on_menu_loop_level_requested(index: int) -> void:
 ## The level behind every page but Single Hole is the one of the landing page (ARC-34).
 func _on_menu_loop_page_changed(page: StringName) -> void:
 	if page != NotebookStack.SINGLE_HOLE and page != NotebookStack.AWAY:
-		_show_biome(_level_loop.level.data.biome)
+		_show_biome(_level_loop.hole.data.biome)
 
 
 ## The hole stays in place and is ready to play again (FLOW-02).
@@ -113,12 +113,12 @@ func _on_level_loop_ended() -> void:
 	_menu_loop.show_page(_page_after)
 
 
-func _on_level_course_changed() -> void:
-	_biome = _level_loop.level.data.biome
+func _on_hole_build_changed() -> void:
+	_biome = _level_loop.hole.data.biome
 	_ink_the_page_for_the_sky()
 
 
 func _ink_the_page_for_the_sky() -> void:
-	var biome: BiomeConfig = _level_loop.level.biome
+	var biome: BiomeConfig = _level_loop.hole.biome
 	if biome and biome.sky:
 		_menu_loop.read_over(biome.sky)

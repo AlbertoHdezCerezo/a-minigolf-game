@@ -7,7 +7,7 @@ extends GdUnitTestSuite
 const LOOP: PackedScene = preload("res://scenes/core/level_game_loop/level_game_loop.tscn")
 const CONFIG: MenuTransitionConfig = preload("res://resources/core/menu/menu_transition.tres")
 const Parameters = preload("res://scenes/core/biome/biome_shader_parameters.gd")
-const LEVEL: String = "res://resources/core/levels/tower_stair.json"
+const HOLE: String = "res://resources/core/levels/tower_stair.json"
 const PHONE: Vector2i = Vector2i(402, 874)
 const FRAME: float = 1.0 / 60.0
 const SETTLED: float = 4.0
@@ -27,7 +27,7 @@ func before_test() -> void:
 	add_child(screen)
 	_loop = LOOP.instantiate()
 	screen.add_child(_loop)
-	_loop.start({LevelGameLoop.LEVEL: LEVEL})
+	_loop.start({LevelGameLoop.HOLE: HOLE})
 	_hud = _loop.get_node(^"%LevelGameHud")
 	_in_place = _tee_on_screen()
 	_transition = MenuTransition.new()
@@ -49,7 +49,7 @@ func test_the_level_goes_to_its_place_and_takes_its_fog_and_hud() -> void:
 	_run(SETTLED)
 
 	assert_float(_tee_on_screen()).is_equal_approx(_in_place, PIXEL)
-	assert_float(_fog_top()).is_equal_approx(_loop.level.biome.fog.top, 0.001)
+	assert_float(_fog_top()).is_equal_approx(_loop.hole.biome.fog.top, 0.001)
 	assert_bool(_hud.visible).is_true()
 
 
@@ -91,7 +91,7 @@ func test_turned_round_half_way_the_level_does_not_jump() -> void:
 
 
 func test_a_view_the_player_turned_is_back_as_first_seen_behind_the_menu() -> void:
-	var pivot: CameraPivot = _loop.level.find_children("*", "CameraPivot", true, false)[0]
+	var pivot: CameraPivot = _loop.hole.find_children("*", "CameraPivot", true, false)[0]
 	var first: float = pivot.rotation.y
 	_transition.is_motion_reduced = true
 	pivot.rotation.y += PI / 2.0
@@ -134,7 +134,7 @@ func _run(seconds: float) -> void:
 ## Returns how far down the screen the ball's tee shows.
 func _tee_on_screen() -> float:
 	var camera: Camera3D = _loop.get_viewport().get_camera_3d()
-	return camera.unproject_position(_loop.level.course.tee.global_position).y
+	return camera.unproject_position(_loop.hole.build.tee.global_position).y
 
 
 func _fog_top() -> float:

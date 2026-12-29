@@ -4,14 +4,14 @@
 [ext_resource type="Resource" path="res://resources/core/input/input_config.tres" id="2_config"]
 [ext_resource type="Script" path="res://utils/nodes/tap_detector.gd" id="3_taps"]
 [ext_resource type="Script" path="res://scenes/core/level_game_loop/level_game_loop.gd" id="4_loop"]
-[ext_resource type="PackedScene" path="res://scenes/core/level/level.tscn" id="5_level"]
+[ext_resource type="PackedScene" path="res://scenes/core/hole/hole.tscn" id="5_hole"]
 [ext_resource type="Script" path="res://scenes/core/level_game_loop/level_game_controller.gd" id="6_controller"]
 [ext_resource type="PackedScene" path="res://scenes/core/level_game_hud/level_game_hud.tscn" id="7_hud"]
 [ext_resource type="Script" path="res://utils/nodes/pinch_detector.gd" id="8_pinches"]
 
 [node name="LevelGameLoop" type="Node" node_paths=PackedStringArray("controller")]
 script = ExtResource("4_loop")
-level_path = "res://resources/core/levels/tower_stair.json"
+hole_path = "res://resources/core/levels/tower_stair.json"
 controller = NodePath("LevelGameController")
 
 [node name="LevelGameController" type="Node" parent="."]
@@ -34,7 +34,7 @@ unique_name_in_owner = true
 script = ExtResource("8_pinches")
 config = ExtResource("2_config")
 
-[node name="Level" parent="." instance=ExtResource("5_level")]
+[node name="Hole" parent="." instance=ExtResource("5_hole")]
 unique_name_in_owner = true
 
 [node name="HudLayer" type="CanvasLayer" parent="."]

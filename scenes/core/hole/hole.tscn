@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scenes/core/level/level.gd" id="1_level"]
+[ext_resource type="Script" path="res://scenes/core/hole/hole.gd" id="1_hole"]
 [ext_resource type="Script" path="res://scenes/core/biome/biome_file_watcher.gd" id="3_watcher"]
 [ext_resource type="PackedScene" path="res://scenes/core/biome/biome.tscn" id="4_biome"]
 [ext_resource type="PackedScene" path="res://scenes/core/ball/ball.tscn" id="5_ball"]
@@ -13,8 +13,8 @@
 [sub_resource type="BoxShape3D" id="BoxShape3D_out"]
 size = Vector3(200, 20, 200)
 
-[node name="Level" type="Node3D"]
-script = ExtResource("1_level")
+[node name="Hole" type="Node3D"]
+script = ExtResource("1_hole")
 environment = ExtResource("10_environment")
 
 [node name="Biome" parent="." instance=ExtResource("4_biome")]

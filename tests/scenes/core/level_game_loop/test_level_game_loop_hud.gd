@@ -36,9 +36,9 @@ func before_test() -> void:
 	auto_free(_loop)
 	_loop.controller.enabled = true
 	_loop.start()
-	var level: Level = _loop.get_node("%Level")
-	_ball = level.ball
-	_cup = level.course.cup
+	var hole: Hole = _loop.get_node("%Hole")
+	_ball = hole.ball
+	_cup = hole.build.cup
 	var hud: LevelGameHud = _loop.get_node("%LevelGameHud")
 	_shots = hud.get_node("%Shots")
 	_time = hud.get_node("%Time")

@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
-## LevelGameLoop started with a level: the loop plays that level in place of the hole its
-## Level was made with, the new hole's cup is the one that counts, and the HUD's ink reads
+## LevelGameLoop started with a hole: the loop plays it in place of the hole the
+## loop was made with, the new hole's cup is the one that counts, and the HUD's ink reads
 ## over the new hole's sky. LVL-01, FLOW-02, HUD-01, ARC-14.
 
 const LEVEL_GAME_LOOP: PackedScene = preload(
@@ -19,7 +19,7 @@ const SHOT: float = 0.84
 const DARK_BIOME: StringName = &"garden_at_dusk"
 
 var _loop: LevelGameLoop
-var _level: Level
+var _hole: Hole
 var _other: HoleData
 
 
@@ -29,14 +29,14 @@ func before_test() -> void:
 	_loop = LEVEL_GAME_LOOP.instantiate()
 	add_child(_loop)
 	auto_free(_loop)
-	_level = _loop.get_node("%Level")
+	_hole = _loop.get_node("%Hole")
 	_other = HoleData.new()
 	_other.biome = DARK_BIOME
 	_other.set_tile(0, Vector2i(8, 0), HoleTile.new(&"tee"))
 	_other.set_tile(0, Vector2i(9, 0), HoleTile.new(&"floor"))
 	_other.set_tile(0, Vector2i(10, 0), HoleTile.new(&"cup", 0, GridSide.EAST))
 	_loop.controller.enabled = true
-	_loop.start({LevelGameLoop.LEVEL: _other})
+	_loop.start({LevelGameLoop.HOLE: _other})
 	# Shapes added to the tree answer queries after a physics frame (#21).
 	await get_tree().physics_frame
 
@@ -46,18 +46,18 @@ func after_test() -> void:
 	Engine.physics_ticks_per_second = STEPS_PER_SECOND
 
 
-func test_the_loop_plays_the_level_and_its_cup_is_the_one_that_counts() -> void:
-	_level.ball.shoot(Vector3.RIGHT * SHOT)
+func test_the_loop_plays_the_hole_and_its_cup_is_the_one_that_counts() -> void:
+	_hole.ball.shoot(Vector3.RIGHT * SHOT)
 	for i: int in MAX_STEPS:
 		await get_tree().physics_frame
-		if _level.ball.is_at_rest:
+		if _hole.ball.is_at_rest:
 			break
 
-	assert_float(_level.course.tee.global_position.x).is_equal_approx(2.0, TOLERANCE)
+	assert_float(_hole.build.tee.global_position.x).is_equal_approx(2.0, TOLERANCE)
 	assert_int(_loop.get_status()).is_equal(LevelGameState.Status.HOLED)
 
 
-func test_the_huds_ink_reads_over_the_sky_of_the_level() -> void:
+func test_the_huds_ink_reads_over_the_sky_of_the_hole() -> void:
 	var hud: LevelGameHud = _loop.get_node("%LevelGameHud")
 	var shots: Control = hud.get_node("%Shots")
 
