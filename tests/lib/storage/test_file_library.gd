@@ -107,6 +107,23 @@ func test_nothing_is_saved_under_a_name_that_is_not_an_id() -> void:
 	assert_int(_library.save(&"../mine", "words")).is_equal(ERR_INVALID_PARAMETER)
 
 
+func test_a_file_set_aside_leaves_its_id_free_and_is_kept_whole() -> void:
+	_library.save(&"notes", "first")
+	assert_int(_library.set_aside(&"notes")).is_equal(OK)
+	_library.save(&"notes", "second")
+	assert_int(_library.set_aside(&"notes")).is_equal(OK)
+
+	assert_bool(_library.is_saved(&"notes")).is_false()
+	assert_array(_library.ids()).is_empty()
+	var first: String = SAVED.path_join("notes.json" + FileLibrary.SET_ASIDE)
+	assert_str(FileAccess.get_file_as_string(first)).is_equal("first")
+	assert_str(FileAccess.get_file_as_string(first + "2")).is_equal("second")
+
+
+func test_a_file_that_is_not_there_cannot_be_set_aside() -> void:
+	assert_int(_library.set_aside(&"notes")).is_equal(ERR_DOES_NOT_EXIST)
+
+
 func test_a_file_that_is_not_there_has_no_path() -> void:
 	assert_str(_library.path_of(&"nothing")).is_empty()
 	assert_str(_library.path_of(&"../beta")).is_empty()
