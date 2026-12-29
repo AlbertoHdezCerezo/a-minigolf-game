@@ -5,7 +5,7 @@ extends EditableConfig
 
 ## The recording.
 @export var track: AudioStream
-## A loop held while the contact lasts (a roll), or one burst (a knock).
+## A loop held while the contact lasts (a roll), or a sound played once (a knock).
 @export var is_continuous: bool = false
 
 @export_group("Volume")

@@ -96,6 +96,17 @@ func test_set_tones_play_whatever_is_touched() -> void:
 	assert_object(_player().sound).is_same(hum)
 
 
+func test_with_set_tones_what_touches_nothing_is_followed_at_the_cues_speed() -> void:
+	_feedback_channel.tones = _tones(_sound(false))
+	var feedback_cue: FeedbackCue = _cue_at(2.0)
+	feedback_cue.subject = auto_free(Node3D.new())
+	feedback_cue.other = null
+
+	_feedback_channel.play(feedback_cue)
+
+	assert_int(_player().state).is_equal(ContactSoundPlayer.State.FOLLOWING)
+
+
 func test_a_subject_with_no_sound_source_plays_nothing() -> void:
 	var feedback_cue: FeedbackCue = _cue_at(2.0)
 	feedback_cue.subject = auto_free(Node3D.new())

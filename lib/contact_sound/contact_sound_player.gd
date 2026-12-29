@@ -1,7 +1,7 @@
 class_name ContactSoundPlayer
 extends Node
 ## Plays one ContactSound at a time and moves between its states at the sound's pace: a
-## burst plays to its end; a continuous sound follows the contact's strength, plays on
+## burst plays to its end; a followed sound goes with the contact's strength, plays on
 ## through a short loss of contact, and dies away. Not positional. ARC-09.
 
 enum State {
@@ -32,6 +32,8 @@ var _strength: float = 0.0
 var _is_heard: bool = false
 ## How loud the continuous sound is now, from 0 to 1.
 var _volume: float = 0.0
+## Whether the followed sound has started since it was last silent.
+var _has_played: bool = false
 ## How long contact has been lost.
 var _lost_for: float = 0.0
 
@@ -74,19 +76,18 @@ func burst(one_shot: ContactSound, strength: float) -> void:
 
 
 ## Keeps the continuous `loop` on a contact of `strength` (0 to 1). `is_heard` false means
-## in contact but too slow to sound: it dies away. Call it every step the contact lasts.
+## in contact but too slow to sound: it dies away. Call it every step the contact lasts. A
+## sound that is no loop plays once, and again only after it went silent.
 func follow(loop: ContactSound, strength: float, is_heard: bool = true) -> void:
 	if loop == null or loop.track == null or not is_heard:
 		_is_heard = false
 		if state == State.CONTACT_LOST:
 			state = State.FOLLOWING  # back in contact, but silent: dies away at once
 		return
-	if not loop.is_continuous:
-		push_error("A one-shot sound is burst, not followed: %s" % get_path())
-		return
 	if _player.stream != loop.track:
 		_player.stop()
 		_player.stream = loop.track
+		_has_played = false
 	sound = loop
 	_strength = strength
 	_is_heard = true
@@ -137,8 +138,10 @@ func _fade_volume_towards(target_volume: float, delta: float) -> void:
 	_player.volume_db = linear_to_db(_volume)
 	var pitch: float = sound.pitch_at(_strength)
 	if not _player.playing:
-		_player.pitch_scale = pitch
-		_player.play()
+		if sound.is_continuous or not _has_played:
+			_has_played = true
+			_player.pitch_scale = pitch
+			_player.play()
 		return
 	var pitch_range: float = absf(sound.pitch_max - sound.pitch_min)
 	var pitch_step: float = pitch_range * delta / maxf(sound.fade_in_time, 0.001)
@@ -156,6 +159,7 @@ func _next_volume(target_volume: float, delta: float) -> float:
 
 func _go_silent() -> void:
 	_volume = 0.0
+	_has_played = false
 	_player.stop()
 	state = State.SILENT
 

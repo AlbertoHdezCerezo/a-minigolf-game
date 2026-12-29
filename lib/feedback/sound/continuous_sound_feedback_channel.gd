@@ -4,6 +4,7 @@ extends FeedbackChannel
 ## what the two sound like rubbing, as their materials say, following how fast they rub,
 ## which their sound sources tell. Playing it every step keeps it going; stopping it lets it
 ## die away. How fast is loud is the materials' to say, so this channel needs no speeds.
+## With set tones it also follows something that moves and touches nothing, at the cue's speed.
 ## ARC-18, ARC-09.
 
 ## Tones to play whatever is touched. Without them the channel asks the two materials for
@@ -24,14 +25,16 @@ func _init() -> void:
 
 
 func _play(feedback_cue: FeedbackCue, _strength: float) -> void:
-	_follow_contact_of(feedback_cue)
-	if _contact == null:
-		return
+	var contact_speed: float = feedback_cue.speed
+	if tones == null or feedback_cue.other != null:
+		_follow_contact_of(feedback_cue)
+		if _contact == null:
+			return
+		contact_speed = _contact.get_speed()
 	var heard: MaterialContactSoundTones = _tones_of(_contact)
 	if heard == null:
 		_player.follow(null, 0.0, false)  # no such sound against this body: the last dies away
 		return
-	var contact_speed: float = _contact.get_speed()
 	_player.follow(
 		heard.sound_at(contact_speed),
 		heard.strength_at(contact_speed),

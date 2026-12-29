@@ -4,6 +4,7 @@ extends GdUnitTestSuite
 
 ## Long enough for any fade to finish.
 const LONG: float = 10.0
+const FRAME: float = 1.0 / 60.0
 
 var _player: ContactSoundPlayer
 var _loop: ContactSound
@@ -144,6 +145,25 @@ func test_a_contact_back_but_too_slow_to_sound_dies_away_without_waiting() -> vo
 	assert_float(_player.get_volume()).is_less(playing)
 
 
+func test_a_followed_sound_that_is_no_loop_plays_once_until_it_was_silent() -> void:
+	_burst.track = _short_track()
+	_player.follow(_burst, 1.0)
+	_player._process(LONG)
+	var audio: AudioStreamPlayer = _player.get_child(0)
+	var at_first: bool = audio.playing
+	audio.stop()
+	_player._process(FRAME)
+	var after_its_end: bool = audio.playing
+	_player.follow(_burst, 0.0, false)
+	_player._process(LONG)
+	_player.follow(_burst, 1.0)
+	_player._process(LONG)
+
+	assert_bool(at_first).is_true()
+	assert_bool(after_its_end).is_false()
+	assert_bool(audio.playing).is_true()
+
+
 func test_releasing_a_silent_player_or_a_burst_changes_nothing() -> void:
 	_player.release()
 	assert_int(_player.state).is_equal(ContactSoundPlayer.State.SILENT)
@@ -151,3 +171,12 @@ func test_releasing_a_silent_player_or_a_burst_changes_nothing() -> void:
 	_player.burst(_burst, 1.0)
 	_player.release()
 	assert_int(_player.state).is_equal(ContactSoundPlayer.State.BURST)
+
+
+## A second of silence.
+func _short_track() -> AudioStreamWAV:
+	var track := AudioStreamWAV.new()
+	var silence := PackedByteArray()
+	silence.resize(track.mix_rate)
+	track.data = silence
+	return track
