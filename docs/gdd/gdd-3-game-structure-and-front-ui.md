@@ -16,7 +16,7 @@ source: docs/gdd/gdd-3-game-structure-and-front-ui.md
 This is the game design document for Prototype III of A Minigolf Game. It says what the prototype adds and changes, so the person or code agent who builds it can work from it and from GDD 2.
 
 - **It holds additions only.** GDD 2 describes the whole game up to Prototype II. This document adds to it and names what it changes; everything else stays as GDD 2 says.
-- **Requirements have IDs.** New areas have new prefixes (`RULE`, `CRS`, `MODE`, `FRONT`, `SAVE`). Levels go on from GDD 2's numbering at `LVL-06`, and architecture items at `ARC-25`. Tickets and pull requests cite IDs; code does not.
+- **Requirements have IDs.** New areas have new prefixes (`RULE`, `CRS`, `MODE`, `FRONT`, `SAVE`, `SND`). Levels go on from GDD 2's numbering at `LVL-06`, and architecture items at `ARC-25`. Tickets and pull requests cite IDs; code does not.
 - **Every item carries a mark.** *New*: Prototype III adds it. *Changed*: built before, and Prototype III changes it. *Later*: agreed, and built in a later milestone.
 - **Changes.** A change to the game is made here first, then in the code.
 
@@ -36,12 +36,13 @@ The look comes first: the landing page is built with its final look over the gam
 ### 1.2 · In scope
 
 - **Game rules and constraints.** What completes a level, and the limits it is played under.
-- **Levels.** A hole wrapped with a name, a biome, an environment and a level game mode.
+- **Levels.** A hole wrapped with a name, a biome, an environment, a soundscape and a level game mode.
 - **Courses.** Levels, the ways from one to the next, and the conditions to take each way.
 - **The course loop.** The loop that plays a course, level by level, beside the menu.
 - **Game modes.** Journey and Single Hole.
 - **Front UI.** The landing page, and the notebooks of Journey and Single Hole, with their final look. The notebook of the settings is there, still empty.
 - **Progress.** Where a journey stands, which holes were played, and their scores.
+- **Soundscapes.** The sounds of nature and the quiet music of each place.
 
 ### 1.3 · Later
 
@@ -51,6 +52,7 @@ The look comes first: the landing page is built with its final look over the gam
 - **Playing a tournament across devices**, what the settings hold, and an about page.
 - **Weather per level**, once weather is in the game.
 - **How hard a level is** (LVL-09). Nothing else here waits for it.
+- **Switches for the sound** (SND-05), and sounds that come now and then in a soundscape, such as one gull.
 
 ## 2 · Game requirements
 
@@ -126,7 +128,7 @@ GDD 2 used "level" and "hole" for the same thing. From here on they are two: a h
 
 #### LVL-06 · What a level is · *Changed (LVL-01)*
 
-A level is a hole (LVL-01) with a name, a level game mode (RULE-06), and optionally a biome that replaces the hole's own and an environment (LVL-08). The same hole can be in many levels.
+A level is a hole (LVL-01) with a name, a level game mode (RULE-06), and optionally a biome that replaces the hole's own, an environment (LVL-08) and a soundscape (SND-02). The same hole can be in many levels.
 
 #### LVL-07 · A level is a file · *New*
 
@@ -245,6 +247,32 @@ For each level the game keeps whether it was played and its three best results, 
 
 Progress and records are files on the device. A file that is missing or cannot be read is treated as no progress, with a reason in the log, and never stops the game.
 
+### 2.8 · Sound
+
+#### SND-01 · A soundscape · *New*
+
+A soundscape is what a place sounds like: sounds of nature, such as wind, birds or the sea, and under them a very quiet music that belongs to the place. It is made of layers, each with its own volume. One can have only nature, only music, or several of each.
+
+- **Quiet.** It is felt more than heard, as loud in the menu as in a level. The sounds of the ball (BALL-06) always read clearly over it.
+- **Never a loop you notice.** The recordings of nature go round without a jump. The music has no loop: slow chords that come and go, a few soft notes, long silences, a little different each time.
+- **One family.** The music of every place shares the same small ideas, each with its own instrument and pace, so a journey through several sounds like one game.
+
+#### SND-02 · Every place has its own · *Changed (ARC-04)*
+
+A biome was only a look. Now it also names its soundscape, so a level sounds like its place with nothing to set. A level can name another one instead. With neither there is silence, and a level that wants silence names a soundscape with no layers.
+
+#### SND-03 · It never cuts · *New*
+
+The soundscape follows the level in sight, also behind the menu (FRONT-01). When the place changes, one fades into the other while the levels change (FLOW-07, FLOW-08). When it does not change, it goes on as if nothing had happened: from the menu into a level, between two levels of the same place, and when a hole is played again.
+
+#### SND-04 · A good guest · *New*
+
+The game's sound never surprises the player. On a phone it leaves the player's own music playing, and on an iPhone it respects the silent switch. On the web it starts with the first touch, as browsers ask. In the background it stops.
+
+#### SND-05 · Switches for the sound · *Later*
+
+The settings turn nature, music and the sounds of the game on and off, each on its own.
+
 ## 3 · Art direction
 
 The front UI is a stack of spiral notebooks lying in front of the level. The [prototype](https://claude.ai/artifact/EDmHycGEfdsxH99KosZLhq) is the reference for shapes, colours, sizes and times, and the [reveal of the hint](https://claude.ai/artifact/KeG8BRRsAzVZt6Dg6AnPVE) shows the landing page's line on its own.
@@ -324,6 +352,7 @@ var hole: StringName                        # the id of the hole file it plays
 var mode: LevelGameMode
 var biome: StringName                       # empty: the hole's own
 var environment: LevelEnvironmentConfig     # sun, wind, later weather; null: the usual one
+var soundscape: StringName                  # empty: the biome's
 var is_locked: bool                         # until completed in the Journey
 ```
 
@@ -382,7 +411,8 @@ ARC-17 has one main loop that plays one loop at a time and frees the one before.
 Game (Node)
 ├── CourseLoop            plays the course; holds the level seen behind the menu
 ├── MenuLoop              everything on paper (ARC-31)
-└── MenuTransition        one clock between the two (ARC-34)
+├── MenuTransition        one clock between the two (ARC-34)
+└── SoundscapePlayer      what the place in sight sounds like (ARC-37)
 ```
 
 ```gdscript
@@ -446,6 +476,51 @@ func arrive(loop: Loop) -> void     # awaited
 
 The first time something is drawn, its shader is compiled, and the game stops for a moment. So before its first picture, `Game` draws everything it holds once, hidden or not, in a frame that never reaches the screen (`ShaderWarmUp`), and takes the pictures of the levels in the same way (FRONT-07). The player waits a little longer for the game to open, and never in the middle of it.
 
+#### ARC-36 · Soundscapes · *New*
+
+The library, `lib/soundscape/`, knows nothing of biomes, levels or minigolf.
+
+```gdscript
+class_name Soundscape extends EditableConfig
+static var store := SoundscapeStore.new()    # a FileStore, as BiomeConfig's
+var id: StringName                           # the name of its file
+@export var volume: float                    # from 0 to 1, over all its layers
+@export var layers: Array[SoundscapeLayer]
+
+@abstract class_name SoundscapeLayer extends EditableConfig
+@export var volume: float                    # from 0 to 1
+@abstract func new_player() -> Node          # plays this layer for as long as it is in the tree
+# RecordingLayer: a recording, and how long its end fades into its start
+# MusicLayer: an instrument, its chords, how it plays them and how slowly
+
+class_name SoundscapePlayer extends Node
+func play(soundscape: Soundscape) -> void    # fades from the one before; the same id goes on; null: silence
+```
+
+A soundscape is a readable file in `resources/core/soundscapes/`. Its layers are written by kind and values, as rules are (ARC-26). `track` and `instrument` are names in the folders of recordings and instruments that the game gives the library:
+
+```json
+{
+  "version": 1,
+  "name": "Moon harbour",
+  "volume": 0.45,
+  "layers": [
+    { "kind": "recording", "track": "sea_in_harbour", "volume": 0.5 },
+    { "kind": "music", "instrument": "electric_piano", "volume": 0.18,
+      "chords": [[0, 10, 15, 17], [-5, 5, 12, 15]], "seconds_per_chord": 17 }
+  ]
+}
+```
+
+- **Layers are open.** Each layer makes the node that plays it, so a new kind is one class and one kind in the file. The player and the soundscapes that exist do not change.
+- **One way to read settings.** `ConfigValues`, which reads and checks a biome's settings, moves to `lib/storage/`, so both formats use it.
+- **Notes are recordings.** An instrument is a few short notes and chord tones, made for the game by a script, with their echo already in them. The music layer picks which to play and when, and the engine only plays files. On the web Godot plays files as samples, which can be neither made nor filtered while the game runs, so no generated or polyphonic streams and no effects on a bus.
+- **Channels.** Nature, music and the sounds of the game each have an audio bus, and the sounds the game already has move to theirs. The switches come later (SND-05).
+
+#### ARC-37 · Who plays the soundscape · *New*
+
+`Game` holds one `SoundscapePlayer`, beside the course and the menu (ARC-30). The hole does not: it leaves the tree between two levels (ARC-34), and the sound would be cut with it. When the level in sight changes, `Game` plays the level's soundscape, or its biome's when it names none. A biome file names its own beside the biome's name: `"soundscape": "moon_harbour"`, `BiomeConfig.soundscape` in code. `Game` also pauses the player while the game is in the background, and goes on when it is back (SND-04).
+
 ## A · Glossary
 
 Added to GDD 2's glossary, or changed in it.
@@ -453,7 +528,8 @@ Added to GDD 2's glossary, or changed in it.
 | Term | Meaning |
 |---|---|
 | **Hole** | One layout from tee to cup, as the level editor saves it. |
-| **Level** | A hole made playable: with a name, a level game mode, a biome and an environment (LVL-06). *Changed: it was another word for the hole.* |
+| **Level** | A hole made playable: with a name, a level game mode, a biome, an environment and a soundscape (LVL-06). *Changed: it was another word for the hole.* |
+| **Biome** | The place around a hole: its colours, its sky, its fog and what it sounds like (SND-02). *Changed: it was only a look.* |
 | **Environment** | What the air and the light are like in a level: its sun, its wind, later its weather (LVL-08). |
 | **Game rule** | One condition a level must meet to be completed. Satisfied or not (RULE-01). |
 | **Game constraint** | One limit a level is played under, such as a shot limit (RULE-03). |
@@ -474,3 +550,4 @@ Added to GDD 2's glossary, or changed in it.
 | **Level picture** | The hole of a level as the player first sees it, shown where the level is offered (FRONT-07). |
 | **Transition** | The short animation from one level to the next, or between the menu and a level (ARC-34). |
 | **Record** | What the game keeps about a level: played, and its three best results (SAVE-02). |
+| **Soundscape** | What a place sounds like: its sounds of nature and its quiet music, in layers (SND-01). |
