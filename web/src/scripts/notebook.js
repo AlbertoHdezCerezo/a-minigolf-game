@@ -69,6 +69,17 @@ const TURN_SECONDS = 0.75;
 const TILT = 0.28; // how far the view leans back from straight above, in radians
 // Each sheet lies a little askew, as in a real notebook: its turn about the page's middle.
 const ASKEW = [0.004, -0.007, 0.006, -0.004];
+// How the free corner of a sticker or a tab peels, as the game's stickers do (PaperLookConfig):
+// under the pointer it goes down to this share, pressed or chosen it lies flat.
+const PEEL_HOVERED = 0.5;
+const PEEL_RATE = 24;
+const PEEL_DAMPING = 0.7;
+const PEEL_STUCK = 0.05; // with less than this left it counts as stuck down
+const STICKER_PEEL = { reach: 0.17, height: 0.075 };
+const TAB_PEEL = { across: 0.34, down: 0.5, height: 0.26 };
+const PEEL_CREASE = 0.22; // how much darker the hollow of a bend is
+const SUN_SLANT = 0.425; // how far a shadow falls to the left and down for each unit of height
+const SHADOW_OFF = { left: 0.6, down: 1.1 }; // how far a flat sticker's shadow lies off it, in design pixels
 const TURN_STAGGER = 0.14; // between two pages that turn together
 const SHADOW = 0.3; // the desk's share of the notebook's shadow
 const LIFT = 0.1; // how far the notebook floats above the desk once it has come to rest
@@ -294,44 +305,55 @@ function loadBlueprint(blueprint, seconds) {
 	});
 }
 
-// The languages' flags as one picture: the page's own drawings (#languages), with the pencil
-// set they share, the one in use at full strength and circled.
-const FLAGS = { x: 248, y: 18, width: 96, height: 40 }; // on a page, in design pixels
+// The stickers in the page's top corners: the languages (#languages), and on a phone the one that
+// puts the notebook away (#close-manual). Each is a piece of its own, so its corner can peel.
+const LANGUAGES = { x: 248, y: 18 }; // the first one on a page, in design pixels
+const CLOSE = { x: 32, y: 18 };
+const STICKER = { width: 32, height: 40, radius: 12.5 }; // the room of each, and of its disc
+const MARK_ROOM = 10; // the ring reaches this far out of it
 
-function loadFlags() {
+// The pencilled ring round the language in use, which is drawn on the paper under its sticker.
+function loadMark() {
 	const buttons = Array.from(document.querySelectorAll('#languages [data-language]'));
-	const pitch = FLAGS.width / buttons.length;
-	const drawings = buttons.map(function (button, index) {
-		const drawing = button.querySelector('svg').cloneNode(true);
-		const pressed = button.getAttribute('aria-pressed') === 'true';
-		drawing.querySelector('[data-flag]').setAttribute('opacity', pressed ? 1 : 0.85);
-		if (!pressed) {
-			drawing.querySelector('[data-mark]').remove();
-		}
-		for (const [name, value] of Object.entries({ x: index * pitch, width: pitch, height: FLAGS.height, overflow: 'visible' })) {
-			drawing.setAttribute(name, value);
-		}
-		return drawing.outerHTML;
-	});
-	return loadStickers(FLAGS, drawings.join(''));
+	const index = buttons.findIndex((button) => button.getAttribute('aria-pressed') === 'true');
+	if (index < 0) {
+		return Promise.resolve(null);
+	}
+	const drawing = sized(buttons[index].querySelector('svg'));
+	drawing.querySelector('[data-flag]').remove();
+	drawing.setAttribute('x', MARK_ROOM);
+	drawing.setAttribute('y', MARK_ROOM);
+	const box = {
+		x: LANGUAGES.x + index * STICKER.width - MARK_ROOM,
+		y: LANGUAGES.y - MARK_ROOM,
+		width: STICKER.width + 2 * MARK_ROOM,
+		height: STICKER.height + 2 * MARK_ROOM,
+	};
+	return loadStickers(box, drawing.outerHTML).then((picture) => picture && { picture, ...box });
 }
 
-// The sticker that puts the notebook away (#close-manual), which only a phone has.
-const CLOSE = { x: 32, y: 18, width: 32, height: 40 }; // on a page, in design pixels
+// A sticker's picture without its ring and its shadow, which are not on it.
+function loadSticker(button) {
+	const drawing = sized(button.querySelector('svg'));
+	drawing.querySelector('[data-mark]')?.remove();
+	drawing.querySelector('[data-shadow]').remove();
+	return loadStickers(STICKER, drawing.outerHTML, 2);
+}
 
-function loadClose() {
-	const drawing = document.querySelector('#close-manual svg').cloneNode(true);
-	for (const [name, value] of Object.entries({ width: CLOSE.width, height: CLOSE.height, overflow: 'visible' })) {
-		drawing.setAttribute(name, value);
+// A copy of a sticker's drawing that fills its room.
+function sized(drawing) {
+	const copy = drawing.cloneNode(true);
+	for (const [name, value] of Object.entries({ width: STICKER.width, height: STICKER.height, overflow: 'visible' })) {
+		copy.setAttribute(name, value);
 	}
-	return loadStickers(CLOSE, drawing.outerHTML);
+	return copy;
 }
 
 // The page's sticker drawings as one picture the size of `box`, with the pencil set they share.
-function loadStickers(box, drawings) {
+function loadStickers(box, drawings, sharper = 1) {
 	const set = document.getElementById('pencil-set').innerHTML;
 	const picture =
-		`<svg xmlns="http://www.w3.org/2000/svg" width="${box.width * PX}" height="${box.height * PX}" ` +
+		`<svg xmlns="http://www.w3.org/2000/svg" width="${box.width * PX * sharper}" height="${box.height * PX * sharper}" ` +
 		`viewBox="0 0 ${box.width} ${box.height}">${set}${drawings}</svg>`;
 	return new Promise(function (resolve) {
 		const image = new Image();
@@ -514,7 +536,7 @@ function drawFigure(context, picture, x, y) {
 
 // Draws one section on a sheet with its text at the given scale. Returns the sheet, where its
 // figures are, and how far down the text reaches.
-function drawPage(page, pictures, scale, flags, close) {
+function drawPage(page, pictures, scale, mark) {
 	const { sheet, context } = sheetCanvas();
 	const right = TEXTURE_WIDTH - MARGIN;
 	const textWidth = right - MARGIN;
@@ -525,12 +547,8 @@ function drawPage(page, pictures, scale, flags, close) {
 	setType(context, 300, 19 * PX, DISPLAY, 0.2);
 	context.fillText(page.heading, MARGIN, 84 * PX);
 	drawRule(context, 94 * PX, COLOUR.ink);
-	// The languages' flags, in the top corner: where shell.html puts #languages.
-	if (flags) {
-		context.drawImage(flags, FLAGS.x * PX, FLAGS.y * PX, FLAGS.width * PX, FLAGS.height * PX);
-	}
-	if (close) {
-		context.drawImage(close, CLOSE.x * PX, CLOSE.y * PX, CLOSE.width * PX, CLOSE.height * PX);
+	if (mark) {
+		context.drawImage(mark.picture, mark.x * PX, mark.y * PX, mark.width * PX, mark.height * PX);
 	}
 
 	let y = 116 * PX;
@@ -576,10 +594,10 @@ function drawPage(page, pictures, scale, flags, close) {
 }
 
 // The section drawn at the largest text size that fits its page.
-function fitPage(page, pictures, flags, close) {
+function fitPage(page, pictures, mark) {
 	let drawn = null;
 	for (const scale of TEXT_SCALES) {
-		drawn = drawPage(page, pictures, scale, flags, close);
+		drawn = drawPage(page, pictures, scale, mark);
 		if (drawn.bottom <= TEXT_BOTTOM) {
 			return drawn;
 		}
@@ -924,6 +942,35 @@ async function start(renderer, canvas) {
 	const pageCount = manual.querySelectorAll('[data-page]').length;
 	const sheetShadow = textureOf(drawSheetShadow(), 1);
 	const sheets = [];
+	// The stickers: a picture and a peel each, shared by the pieces every page has of its own.
+	const shadowOfSticker = textureOf(drawStickerShadow(), 1);
+	const closeButton = document.getElementById('close-manual');
+	const languageButtons = Array.from(document.querySelectorAll('#languages [data-language]'));
+	const isChosen = (button) => button.getAttribute('aria-pressed') === 'true';
+	const places = [
+		...languageButtons.map((button, index) => ({ button, x: LANGUAGES.x + index * STICKER.width, y: LANGUAGES.y })),
+		{ button: closeButton, x: CLOSE.x, y: CLOSE.y },
+	];
+	const stickerPictures = await Promise.all(places.map(({ button }) => loadSticker(button)));
+	const stickers = [];
+	for (const [index, { button, x, y }] of places.entries()) {
+		const picture = stickerPictures[index];
+		if (picture) {
+			const [across, down] = button.querySelector('g[transform]').getAttribute('transform').match(/translate\((\S+) (\S+)\)/).slice(1).map(Number);
+			const isClose = button === closeButton;
+			stickers.push({
+				x,
+				y,
+				// The middle of its disc: its drawing is 38 by 48 around (0, 2). Its slight turn is left out.
+				middle: { x: x + STICKER.width / 2 + across / 1.2, y: y + STICKER.height / 2 + (down - 2) / 1.2 },
+				isClose,
+				isDull: () => !isClose && !isChosen(button),
+				peel: peelOf(button, () => !isClose && isChosen(button)),
+				material: new MeshLambertMaterial({ map: textureOf(picture, anisotropy), vertexColors: true, transparent: true, depthWrite: false }),
+				shadow: new MeshBasicMaterial({ map: shadowOfSticker, transparent: true, depthWrite: false }),
+			});
+		}
+	}
 	for (let index = 0; index < pageCount; index++) {
 		// Blank until paint() has drawn them.
 		const pageTexture = textureOf(sheetCanvas().sheet, anisotropy);
@@ -931,12 +978,13 @@ async function start(renderer, canvas) {
 		const tabTop = HINGE + TAB_FIRST + index * TAB_STEP;
 		const left = -PAGE_WIDTH / 2;
 		const pageStrip = stripGeometry(left, -left, HINGE, HINGE + PAGE_HEIGHT);
-		const tabStrip = stripGeometry(left - TAB_SHOWN, left + TAB_HIDDEN, tabTop, tabTop + TAB_HEIGHT);
+		const tabStrip = patchGeometry(left - TAB_SHOWN, left + TAB_HIDDEN, tabTop, tabTop + TAB_HEIGHT, 16, 24, tabPeelAt, TAB_PEEL.height);
 		const pageSides = twoSided(pageStrip, pageTexture, blankSide);
 		pageStrip.userData.askew = tabStrip.userData.askew = ASKEW[index % ASKEW.length];
-		const tab = new Mesh(tabStrip, new MeshLambertMaterial({ map: tabTexture, side: DoubleSide, shadowSide: DoubleSide, transparent: true, alphaTest: 0.5 }));
+		const tab = new Mesh(tabStrip, new MeshLambertMaterial({ map: tabTexture, vertexColors: true, side: DoubleSide, shadowSide: DoubleSide, transparent: true, alphaTest: 0.5 }));
 		tab.castShadow = tab.receiveShadow = true;
 		book.add(pageSides, tab);
+		const stuck = stickers.map((sticker) => stickOn(sticker, book, tabStrip.userData.askew));
 		// The sun's shadow map cannot tell sheets this close apart, so each sheet carries its own:
 		// a soft dark patch just under it, a little down and to the left, that shows on the sheet
 		// below wherever this one does not cover it.
@@ -953,6 +1001,9 @@ async function start(renderer, canvas) {
 			pageStrip,
 			tabStrip,
 			tab,
+			tabPeel: peelOf(tabLabels[index], () => index === current),
+			tabShown: -1, // the peel its tab was last drawn with
+			stuck,
 			face: pageSides.children[0].material,
 			materials: [...pageSides.children.map((mesh) => mesh.material), tab.material],
 			turned: 0, // 0 = lying on the notebook, 1 = folded all the way over the wire and under it
@@ -981,8 +1032,7 @@ async function start(renderer, canvas) {
 	async function paint() {
 		const round = ++painting;
 		const pages = readManual(manual);
-		const flags = await loadFlags();
-		const close = wideLayout.matches ? null : await loadClose();
+		const mark = await loadMark();
 		let moving = null;
 		const ready = [];
 		const fresh = [];
@@ -996,7 +1046,7 @@ async function start(renderer, canvas) {
 			const blueprints = page.entries.filter((entry) => entry.drawing).map((entry) => readBlueprint(entry.drawing));
 			// The page opens on each blueprint a little way into its loop, so none starts out empty.
 			const pictures = await Promise.all(blueprints.map((blueprint) => loadBlueprint(blueprint, blueprint.seconds * 0.4)));
-			const drawn = round === painting ? fitPage(page, pictures, flags, close) : null;
+			const drawn = round === painting ? fitPage(page, pictures, mark) : null;
 			if (drawn) {
 				const pageTexture = send(drawn.sheet);
 				const tabCanvas = document.createElement('canvas');
@@ -1049,6 +1099,61 @@ async function start(renderer, canvas) {
 		changed = true;
 	}
 
+	// ---- Peeling: a sticker or a tab under the pointer, pressed, or chosen ----
+
+	// Follows the element in the page that a sticker or a tab stands for. `isChosen` says whether it
+	// is the one in use, which always lies flat.
+	function peelOf(element, isChosen) {
+		const peel = { isChosen, isHovered: false, isHeld: false, isSticking: false, value: 1, velocity: 0 };
+		const set = function (changes) {
+			Object.assign(peel, changes);
+			changed = true;
+		};
+		element.addEventListener('pointerenter', (event) => set({ isHovered: event.pointerType === 'mouse' }));
+		// Slid off it, the press is over and the corner peels at once. After a tap it still goes down.
+		element.addEventListener('pointerleave', () => set({ isHovered: false, isHeld: false, isSticking: peel.isSticking && !peel.isHeld }));
+		element.addEventListener('pointerdown', function (event) {
+			if (event.button !== 0) {
+				return;
+			}
+			// A finger is held by what it touched first, and would never leave it.
+			if (element.hasPointerCapture(event.pointerId)) {
+				element.releasePointerCapture(event.pointerId);
+			}
+			set({ isHeld: true, isSticking: true });
+		});
+		element.addEventListener('pointerup', () => set({ isHeld: false }));
+		element.addEventListener('pointercancel', () => set({ isHeld: false, isSticking: false }));
+		// The keyboard presses it too.
+		element.addEventListener('click', () => set({ isSticking: true }));
+		return peel;
+	}
+
+	// Moves a peel on, like a weight on a spring. However short the press, the corner goes all the
+	// way down before it comes up again. Returns whether it moved.
+	function stepPeel(peel, seconds) {
+		peel.isSticking = peel.isSticking && peel.value > PEEL_STUCK && !reducedMotion.matches;
+		const target = peel.isChosen() || peel.isHeld || peel.isSticking ? 0 : peel.isHovered ? PEEL_HOVERED : 1;
+		if (peel.value === target && peel.velocity === 0) {
+			return false;
+		}
+		const offset = peel.value - target;
+		if (reducedMotion.matches || (Math.abs(offset) < 1e-3 && Math.abs(peel.velocity) < 1e-2)) {
+			peel.value = target;
+			peel.velocity = 0;
+			return true;
+		}
+		const pull = PEEL_DAMPING * PEEL_RATE;
+		const swing = PEEL_RATE * Math.sqrt(1 - PEEL_DAMPING * PEEL_DAMPING);
+		const decay = Math.exp(-pull * seconds);
+		const cosine = Math.cos(swing * seconds);
+		const sine = Math.sin(swing * seconds) / swing;
+		const velocity = peel.velocity;
+		peel.value = target + decay * (offset * cosine + (velocity + pull * offset) * sine);
+		peel.velocity = decay * (velocity * cosine - (pull * velocity + PEEL_RATE * PEEL_RATE * offset) * sine);
+		return true;
+	}
+
 	// ---- Turning pages: manual.js says which page is open, and where a held page is ----
 
 	let current = 0;
@@ -1093,6 +1198,10 @@ async function start(renderer, canvas) {
 
 	function turnPages(seconds) {
 		let moving = false;
+		for (const { peel, material, isDull } of stickers) {
+			moving = stepPeel(peel, seconds) || moving;
+			material.opacity = isDull() ? 0.85 : 1;
+		}
 		sheets.forEach(function (sheet, index) {
 			if (sheet.wait > 0 && !reducedMotion.matches) {
 				sheet.wait -= seconds;
@@ -1117,14 +1226,36 @@ async function start(renderer, canvas) {
 				sheet.tab.position.x += (out - sheet.tab.position.x) * (reducedMotion.matches ? 1 : 1 - Math.exp(-12 * seconds));
 				moving = true;
 			}
-			if (sheet.placedAt === sheet.turned) {
+			moving = stepPeel(sheet.tabPeel, seconds) || moving;
+			const isPlaced = sheet.placedAt === sheet.turned;
+			// Slow off the page, quick over the wire: most of the time goes to the half that shows.
+			const turned = Math.pow(sheet.turned * sheet.turned * (3 - 2 * sheet.turned), 1.3);
+			if (!isPlaced || sheet.tabShown !== sheet.tabPeel.value) {
+				sheet.tabShown = sheet.tabPeel.value;
+				bendPatch(sheet.tabStrip, turned, sheet.restY - 0.004, sheet.foldedY - 0.004, sheet.tabShown);
+			}
+			// Under another page a sticker has no room to peel: its corner comes up as that one lifts.
+			const room = index === 0 ? 1 : ease(Math.min(1, Math.max(0, (sheets[index - 1].turned - 0.1) / 0.2)));
+			const isSeen = sheet.turned < 1 && (index === 0 || sheets[index - 1].turned > 0);
+			for (const piece of sheet.stuck) {
+				piece.group.visible = isSeen && !(piece.sticker.isClose && wideLayout.matches);
+				if (!piece.group.visible) {
+					piece.shown = -1; // bent again when it shows
+					continue;
+				}
+				const shown = piece.sticker.peel.value * room;
+				if (!isPlaced || piece.shown !== shown) {
+					piece.shown = shown;
+					piece.face.userData.swing = piece.shade.userData.swing = sheet.swing;
+					bendPatch(piece.shade, turned, sheet.restY, sheet.foldedY, shown);
+					bendPatch(piece.face, turned, sheet.restY, sheet.foldedY, shown);
+				}
+			}
+			if (isPlaced) {
 				return;
 			}
 			sheet.placedAt = sheet.turned;
-			// Slow off the page, quick over the wire: most of the time goes to the half that shows.
-			const turned = Math.pow(sheet.turned * sheet.turned * (3 - 2 * sheet.turned), 1.3);
 			bendStrip(sheet.pageStrip, turned, sheet.restY, sheet.foldedY);
-			bendStrip(sheet.tabStrip, turned, sheet.restY - 0.004, sheet.foldedY - 0.004);
 			// Its shadow lies with it, and goes as soon as it lifts.
 			const askew = sheet.pageStrip.userData.askew + sheet.swing;
 			sheet.shade.rotation.y = askew;
@@ -1209,7 +1340,7 @@ async function start(renderer, canvas) {
 	}).observe(body, { attributes: true, attributeFilter: ['data-flipping'] });
 	onLanguageChange(() => paint().catch(console.error));
 	// Only a phone's pages carry the sticker that puts the notebook away.
-	wideLayout.addEventListener('change', () => paint().catch(console.error));
+	wideLayout.addEventListener('change', () => (changed = true));
 	// On a phone the notebook is away until "?" brings it up (manual.js): it comes as it first
 	// came, sliding up from under the screen, and the card slips out after it.
 	function arrive() {
@@ -1448,6 +1579,10 @@ async function start(renderer, canvas) {
 	await paint();
 	arrive(); // "?" may have been pressed while the pages were still being drawn
 	open(Array.from(manual.querySelectorAll('[data-page]')).findIndex((page) => page.dataset.page === 'current'));
+	// What is chosen lies flat from the first.
+	for (const peel of [...stickers.map((sticker) => sticker.peel), ...sheets.map((sheet) => sheet.tabPeel)]) {
+		peel.value = peel.isChosen() ? 0 : 1;
+	}
 	renderer.setAnimationLoop(frame);
 }
 
@@ -1570,23 +1705,11 @@ function stripGeometry(left, right, near, far) {
 function bendStrip(geometry, turned, restY, foldedY) {
 	const { left, right, near, far, askew, swing = 0 } = geometry.userData;
 	const position = geometry.attributes.position;
-	const angle = turned * Math.PI * 2;
-	const curl = turned < 0.5 ? 0.85 * Math.sin(turned * Math.PI * 4) : -0.6 * Math.sin((turned - 0.5) * Math.PI * 2);
-	const step = PAGE_HEIGHT / 120;
 	const middle = HINGE + PAGE_HEIGHT / 2;
-	// Walk down the bent page from the wire, a short step at a time.
-	let z = Math.cos(angle) * HINGE;
-	let y = restY + (foldedY - restY) * turned + Math.sin(angle) * HINGE;
-	let walked = HINGE;
+	const walk = walkPage(turned, restY, foldedY);
 	for (let column = 0; column <= COLUMNS; column++) {
 		const distance = near + ((far - near) * column) / COLUMNS;
-		while (walked < distance - 1e-6) {
-			const next = Math.min(distance, walked + step);
-			const slope = angle + curl * Math.pow((walked - HINGE) / PAGE_HEIGHT, 1.6);
-			z += Math.cos(slope) * (next - walked);
-			y += Math.sin(slope) * (next - walked);
-			walked = next;
-		}
+		const { y, z } = walk(distance);
 		// Askew: the sheet is turned a touch about the page's middle.
 		// And swung out about the wire while its tab is under the pointer.
 		const shift = askew * (distance - middle) + swing * (distance - HINGE);
@@ -1596,6 +1719,155 @@ function bendStrip(geometry, turned, restY, foldedY) {
 	position.needsUpdate = true;
 	geometry.computeVertexNormals();
 	geometry.computeBoundingSphere();
+}
+
+// Walks down a page from the wire as it is bent `turned` of the way: says where it is at a
+// distance, and its slope there. Each distance must be further than the one before.
+function walkPage(turned, restY, foldedY) {
+	const angle = turned * Math.PI * 2;
+	const curl = turned < 0.5 ? 0.85 * Math.sin(turned * Math.PI * 4) : -0.6 * Math.sin((turned - 0.5) * Math.PI * 2);
+	const step = PAGE_HEIGHT / 120;
+	const slopeAt = (distance) => angle + curl * Math.pow((distance - HINGE) / PAGE_HEIGHT, 1.6);
+	let z = Math.cos(angle) * HINGE;
+	let y = restY + (foldedY - restY) * turned + Math.sin(angle) * HINGE;
+	let walked = HINGE;
+	// A short step at a time.
+	return function (distance) {
+		while (walked < distance - 1e-6) {
+			const next = Math.min(distance, walked + step);
+			const slope = slopeAt(walked);
+			z += Math.cos(slope) * (next - walked);
+			y += Math.sin(slope) * (next - walked);
+			walked = next;
+		}
+		return { y, z, slope: slopeAt(distance) };
+	};
+}
+
+// A grid of quads lying like a strip, with a corner that stands `high` off what it lies on.
+// `peelAt` says how far a point is into the peel: below 0 it is stuck, at 1 it is the corner.
+// `fall` is how far a point moves with its height, as a shadow does. bendPatch() moves its points.
+function patchGeometry(left, right, near, far, columns, rows, peelAt, high, { lift = 0, fall = 0 } = {}) {
+	const geometry = new BufferGeometry();
+	const uv = [];
+	const index = [];
+	const heights = [];
+	const hollows = []; // where the bend is dark
+	for (let row = 0; row <= rows; row++) {
+		for (let column = 0; column <= columns; column++) {
+			uv.push(column / columns, 1 - row / rows);
+			const across = (right - left) * (column / columns);
+			const down = (far - near) * (row / rows);
+			const along = peelAt(across, down, far - near);
+			heights.push(high * Math.max(0, along) ** 2);
+			hollows.push(smoothstep(-0.45, 0.15, along) * (1 - smoothstep(0.15, 0.8, along)) * PEEL_CREASE);
+			if (row < rows && column < columns) {
+				const a = row * (columns + 1) + column;
+				const b = a + columns + 1;
+				index.push(a, b, a + 1, a + 1, b, b + 1);
+			}
+		}
+	}
+	geometry.setAttribute('position', new BufferAttribute(new Float32Array(heights.length * 3), 3));
+	geometry.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2));
+	geometry.setAttribute('color', new BufferAttribute(new Float32Array(heights.length * 3).fill(1), 3));
+	geometry.setIndex(index);
+	geometry.userData = { left, right, near, far, columns, rows, heights, hollows, lift, fall };
+	return geometry;
+}
+
+// Lays a patch on its page wherever the page is in its turn, with its corner peeled by `peel`, a
+// share of its height.
+function bendPatch(geometry, turned, restY, foldedY, peel) {
+	const { left, right, near, far, columns, rows, heights, hollows, lift, fall, askew, swing = 0 } = geometry.userData;
+	const { position, color } = geometry.attributes;
+	const middle = HINGE + PAGE_HEIGHT / 2;
+	const walk = walkPage(turned, restY, foldedY);
+	const share = Math.max(0, peel);
+	for (let row = 0; row <= rows; row++) {
+		const distance = near + ((far - near) * row) / rows;
+		const { y, z, slope } = walk(distance);
+		const shift = askew * (distance - middle) + swing * (distance - HINGE);
+		for (let column = 0; column <= columns; column++) {
+			const point = row * (columns + 1) + column;
+			const across = left + ((right - left) * column) / columns;
+			const height = heights[point] * share;
+			const off = lift + (fall ? 0 : height);
+			const shade = 1 - hollows[point] * share;
+			color.setXYZ(point, shade, shade, shade);
+			position.setXYZ(
+				point,
+				across + shift - fall * height,
+				y + Math.cos(slope) * off,
+				z - (askew + swing) * across - Math.sin(slope) * off + fall * height
+			);
+		}
+	}
+	position.needsUpdate = color.needsUpdate = true;
+	if (!fall) {
+		geometry.computeVertexNormals(); // a shadow is not lit
+	}
+	geometry.computeBoundingSphere();
+}
+
+function smoothstep(from, to, at) {
+	const t = Math.min(1, Math.max(0, (at - from) / (to - from)));
+	return t * t * (3 - 2 * t);
+}
+
+// A tab's lower outer corner peels.
+function tabPeelAt(across, down, height) {
+	return 1 - across / TAB_PEEL.across - (height - down) / TAB_PEEL.down;
+}
+
+// A page's own piece of a sticker, with its shadow. Its lower left edge peels, away from the sun.
+function stickOn(sticker, book, askew) {
+	const left = -PAGE_WIDTH / 2 + sticker.x / 100;
+	const near = HINGE + sticker.y / 100;
+	const middle = { x: (sticker.middle.x - sticker.x) / 100, y: (sticker.middle.y - sticker.y) / 100 };
+	const radius = STICKER.radius / 100;
+	const peelAt = function (across, down) {
+		const towards = (middle.x - across + down - middle.y) / Math.SQRT2;
+		return (towards - radius) / STICKER_PEEL.reach + 1;
+	};
+	const patch = (options) => patchGeometry(left, left + STICKER.width / 100, near, near + STICKER.height / 100, 14, 16, peelAt, STICKER_PEEL.height, options);
+	const face = patch({ lift: 0.006 });
+	const shade = patch({ lift: 0.003, fall: SUN_SLANT });
+	face.userData.askew = shade.userData.askew = askew;
+	// The shadow's picture has its disc in the middle: the sticker's lies a little off it.
+	const { uv } = shade.attributes;
+	for (let point = 0; point < uv.count; point++) {
+		uv.setXY(
+			point,
+			uv.getX(point) + 0.5 - (middle.x * 100 - SHADOW_OFF.left) / STICKER.width,
+			uv.getY(point) - 0.5 + (middle.y * 100 + SHADOW_OFF.down) / STICKER.height
+		);
+	}
+	const group = new Group();
+	const shadow = new Mesh(shade, sticker.shadow);
+	const paper = new Mesh(face, sticker.material);
+	// Over the pages, which are see-through at their holes and drawn first.
+	shadow.renderOrder = 1;
+	paper.renderOrder = 2;
+	paper.receiveShadow = true;
+	group.add(shadow, paper);
+	book.add(group);
+	return { sticker, group, face, shade, shown: -1 };
+}
+
+// A sticker's shadow: a dark disc in the middle of its room, just soft at the edge.
+function drawStickerShadow() {
+	const room = document.createElement('canvas');
+	room.width = STICKER.width * PX * 2;
+	room.height = STICKER.height * PX * 2;
+	const context = room.getContext('2d');
+	const radius = STICKER.radius * PX * 2;
+	const disc = context.createRadialGradient(room.width / 2, room.height / 2, radius * 0.9, room.width / 2, room.height / 2, radius * 1.08);
+	disc.addColorStop(0, 'rgba(38,35,46,.34)');
+	disc.addColorStop(1, 'rgba(38,35,46,0)');
+	context.fillStyle = disc;
+	context.fillRect(0, 0, room.width, room.height);
+	return room;
 }
 
 // A sheet with a different picture on each face.
