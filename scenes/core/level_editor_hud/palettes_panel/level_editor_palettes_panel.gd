@@ -59,7 +59,7 @@ var _problem_id: StringName = &""
 var _is_drawing: bool = false
 
 @onready var _browser: UiBrowserPanel = %Browser
-@onready var _preview: LevelEditorPalettePreview = %Preview
+@onready var _preview: LevelEditorHolePreview = %Preview
 @onready var _details: LevelEditorPaletteDetails = DETAILS.instantiate()
 
 

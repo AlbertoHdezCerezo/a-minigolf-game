@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scenes/core/level_editor_hud/biomes_panel/level_editor_biomes_panel.gd" id="script"]
 [ext_resource type="PackedScene" path="res://lib/ui/components/ui_browser_panel.tscn" id="browser"]
-[ext_resource type="Script" path="res://scenes/core/level_editor_hud/palettes_panel/level_editor_palette_preview.gd" id="preview"]
+[ext_resource type="Script" path="res://scenes/core/level_editor_hud/hole_preview/level_editor_hole_preview.gd" id="preview"]
 
 [node name="LevelEditorBiomesPanel" type="MarginContainer"]
 mouse_filter = 2
