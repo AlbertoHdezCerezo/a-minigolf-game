@@ -24,17 +24,17 @@ const _VIEW_DEPTH: float = 8.0
 var tile: CourseTile:
 	set(value):
 		tile = value
-		_redraw()
+		redraw()
 ## How many quarter turns the tile is shown turned, as it would be placed.
 var quarter_turns: int = 0:
 	set(value):
 		quarter_turns = value
-		_redraw()
+		redraw()
 ## The sizes the tile is built with: the game's own, unless it is given others.
 var grid: CourseGridData = CourseGridData.new():
 	set(value):
 		grid = value
-		_redraw()
+		redraw()
 
 var _camera: Camera3D = Camera3D.new()
 var _course: Course
@@ -56,15 +56,17 @@ func _init() -> void:
 	_camera.environment = Environment.new()
 	_camera.environment.background_mode = Environment.BG_CLEAR_COLOR
 	add_child(_camera)
-	# The sun gives a floor its full colour and casts no shadow from straight above. The
-	# tones of the sides are the biome's own, as on the grid.
+	# The sun gives a floor its full colour, and from straight above no shadow of it shows.
+	# It has to cast them all the same: without, a floor in a level that has a sun is drawn
+	# as if in the shade. The tones of the sides are the biome's own, as on the grid.
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees.x = -90.0
+	sun.shadow_enabled = true
 	add_child(sun)
 
 
 func _ready() -> void:
-	_redraw()
+	redraw()
 
 
 ## Returns the course it shows, or null for none.
@@ -72,8 +74,9 @@ func get_course() -> Course:
 	return _course
 
 
-## Bakes the tile again and draws one frame of it.
-func _redraw() -> void:
+## Bakes the tile again and draws one frame of it. To be asked for when the biome changes:
+## its colours are those of the moment the picture is drawn.
+func redraw() -> void:
 	if not is_inside_tree():
 		return
 	if _course != null:

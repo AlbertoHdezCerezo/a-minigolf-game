@@ -5,18 +5,36 @@ extends Loop
 ## its level, whoever asks for it. It shows the HUD and the view what they need after each
 ## one. EDIT-01, EDIT-03, EDIT-05, EDIT-19, EDIT-20, ARC-24.
 
+const TILES_PANEL: PackedScene = preload(
+	"res://scenes/core/level_editor_hud/tools/tiles_panel/level_editor_tiles_panel.tscn"
+)
+const TOOL_ICON: Texture2D = preload("res://scenes/core/level_editor_hud/icons/tool_tile.svg")
+const TOOL_HINT: String = "editor.tiles.draw"
+
 ## The level file the editor opens with.
 @export_file("*.json") var level_path: String
+
+var _tool := LevelEditorDrawTileTool.new(LevelEditorView.TILES)
+## Where the pointer last was over the level, in the pixels of the viewport.
+var _pointer: Vector2 = Vector2.INF
 
 @onready var _view: LevelEditorView = %View
 @onready var _tabs: LevelEditorTabs = %Tabs
 @onready var _hud: LevelEditorHud = _tabs.get_hud()
+@onready var _tiles_panel: LevelEditorTilesPanel = TILES_PANEL.instantiate()
 @onready var _controller: LevelEditorController = %Controller
 
 
 func _ready() -> void:
 	_controller.undo_requested.connect(_undo)
 	_controller.redo_requested.connect(_redo)
+	_controller.pointer_pressed.connect(_on_controller_pointer_pressed)
+	_controller.pointer_moved.connect(_on_controller_pointer_moved)
+	_controller.pointer_released.connect(_tool.release)
+	_controller.enabled_changed.connect(_tool.cancel.unbind(1))
+	_controller.tiles_requested.connect(_on_controller_tiles_requested)
+	_controller.cancel_requested.connect(_on_controller_cancel_requested)
+	_controller.action_held.connect(_on_controller_action_held)
 	_hud.undo_requested.connect(_undo)
 	_hud.redo_requested.connect(_redo)
 	_hud.biome_changed.connect(_on_hud_biome_changed)
@@ -27,6 +45,7 @@ func _ready() -> void:
 	layers.layer_add_requested.connect(_on_layer_add_requested)
 	layers.layer_remove_requested.connect(_on_layer_remove_requested)
 	layers.layer_moved.connect(_on_layer_moved)
+	_show_tool()
 	_tabs.shown_changed.connect(_on_tabs_shown_changed)
 	_tabs.new_requested.connect(open_new)
 	_tabs.close_requested.connect(_on_tabs_close_requested)
@@ -77,11 +96,14 @@ func _run(command: LevelCommand) -> void:
 	history.commit()
 
 
+## A drag going on ends first: it is the step undone.
 func _undo() -> void:
+	_tool.release()
 	_tabs.get_shown().history.undo()
 
 
 func _redo() -> void:
+	_tool.release()
 	_tabs.get_shown().history.redo()
 
 
@@ -97,11 +119,41 @@ func _show_layers() -> void:
 	_view.active_layer = tab.active_layer
 	var heights: Array = range(tab.level.layers.size() - 1, -1, -1)
 	_hud.get_layers().show_layers(PackedInt32Array(heights), _from_the_other_end(tab.active_layer))
+	_show_mark()
 
 
 ## Turns a place in the stack into a layer of the level shown, and back.
 func _from_the_other_end(index: int) -> int:
 	return _tabs.get_shown().level.layers.size() - 1 - index
+
+
+## Puts the tool and its tiles in the HUD.
+func _show_tool() -> void:
+	var tools: LevelEditorTools = _hud.get_tools()
+	tools.icons = [TOOL_ICON]
+	tools.hints = [TOOL_HINT]
+	_tiles_panel.status = _tool.status
+	_tiles_panel.tiles = LevelEditorView.TILES.tiles
+	_tiles_panel.shortcuts = [
+		_shortcut("editor.tiles.erase_key", "editor.tiles.erase", LevelEditorController.ERASE),
+		_shortcut("R", "editor.tiles.turn_tile", LevelEditorController.TURN),
+	]
+	tools.get_options().add_child(_tiles_panel)
+
+
+func _shortcut(key: String, words: String, action: StringName) -> UiShortcut:
+	var shortcut := UiShortcut.new()
+	shortcut.key = key
+	shortcut.words = words
+	shortcut.action = action
+	return shortcut
+
+
+## Marks the cell under the pointer, once it has been over the level.
+func _show_mark() -> void:
+	if _pointer.is_finite():
+		var cell: Vector2i = _view.cell_at(_pointer)
+		_view.mark(cell, _tool.tile_over(_tabs.get_shown(), cell))
 
 
 ## Shows the HUD all it needs of the level shown.
@@ -119,6 +171,39 @@ func _show_level() -> void:
 	_show_layers()
 
 
+func _on_controller_pointer_pressed(at: Vector2, is_erasing: bool) -> void:
+	_pointer = at
+	_tool.press(_tabs.get_shown(), _view.cell_at(at), is_erasing)
+
+
+func _on_controller_pointer_moved(at: Vector2, is_erasing: bool) -> void:
+	_pointer = at
+	_tool.drag(_view.cell_at(at), is_erasing)
+	_show_mark()
+
+
+func _on_controller_tiles_requested() -> void:
+	_tool.status.is_open = not _tool.status.is_open
+
+
+## The drag going on first, then the tiles that are open.
+func _on_controller_cancel_requested() -> void:
+	if _tool.is_drawing():
+		_tool.cancel()
+	else:
+		_tool.status.is_open = false
+
+
+func _on_controller_action_held(action: StringName, is_held: bool) -> void:
+	if is_held and action == LevelEditorController.TURN:
+		_tool.turn()
+	var held: Array[StringName] = _tiles_panel.held_actions.duplicate()
+	held.erase(action)
+	if is_held:
+		held.append(action)
+	_tiles_panel.held_actions = held
+
+
 ## Only the level shown is ever changed. A command can change nothing: then there is no step.
 func _on_history_changed() -> void:
 	var tab: LevelEditorTabData = _tabs.get_shown()
@@ -130,6 +215,7 @@ func _on_history_changed() -> void:
 
 ## The editor is never left with no level: a new one takes the place of the last.
 func _on_tabs_shown_changed() -> void:
+	_tool.release()
 	var tab: LevelEditorTabData = _tabs.get_shown()
 	if tab == null:
 		open_new()
@@ -147,6 +233,7 @@ func _on_tabs_close_requested(tab: LevelEditorTabData, is_saved_first: bool) -> 
 ## The tabs and the HUD are told the sky behind them, so their inks read over it.
 func _on_hud_biome_changed(biome: BiomeConfig) -> void:
 	_view.show_biome(biome)
+	_tiles_panel.redraw()
 	if biome != null and biome.sky != null:
 		_tabs.background = biome.sky.center_color
 

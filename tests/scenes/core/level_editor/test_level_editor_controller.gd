@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
 ## LevelEditorController: the keys every program undoes and redoes with ask for an undo and
-## a redo, one never for the other, only while the editor has the focus and no text is being
-## typed. EDIT-19, ARC-24.
+## a redo, one never for the other, and a tool's key with Command or Control is not the tool's,
+## only while the editor has the focus and no text is being typed. What the mouse and the
+## tool's keys do is seen in the loop. EDIT-06, EDIT-19, ARC-24.
 
 var _controller: LevelEditorController
 var _asked: Array[StringName] = []
@@ -35,6 +36,22 @@ func test_the_letter_alone_asks_for_nothing() -> void:
 	get_viewport().push_input(key)
 
 	assert_array(_asked).is_empty()
+
+
+func test_a_tools_key_with_command_or_control_is_not_the_tools() -> void:
+	var held: Array[StringName] = []
+	_controller.action_held.connect(
+		func(action: StringName, _is: bool) -> void: held.append(action)
+	)
+	_controller.tiles_requested.connect(func() -> void: held.append(&"tiles"))
+	for keycode: Key in [KEY_R, KEY_T]:
+		var key := InputEventKey.new()
+		key.keycode = keycode
+		key.command_or_control_autoremap = true
+		key.pressed = true
+		get_viewport().push_input(key)
+
+	assert_array(held).is_empty()
 
 
 func test_without_the_focus_it_asks_for_nothing() -> void:
