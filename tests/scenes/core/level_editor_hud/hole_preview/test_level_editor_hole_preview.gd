@@ -1,15 +1,15 @@
 extends GdUnitTestSuite
-## LevelEditorPalettePreview: it shows a small hole of its own under the biome it is given,
-## and has the game show its biome again afterwards. What it draws is checked by eye.
-## EDIT-13, ARC-21.
+## LevelEditorHolePreview: it shows a small hole of its own under the biome it is given,
+## or another hole it is given, and has the game show its biome again afterwards. What it
+## draws is checked by eye. EDIT-13, EDIT-18, ARC-21.
 
 const Parameters := preload("res://scenes/core/biome/biome_shader_parameters.gd")
 
-var _preview: LevelEditorPalettePreview
+var _preview: LevelEditorHolePreview
 
 
 func before_test() -> void:
-	_preview = auto_free(LevelEditorPalettePreview.new())
+	_preview = auto_free(LevelEditorHolePreview.new())
 	add_child(_preview)
 
 
@@ -19,6 +19,12 @@ func _biome(sky_top: Color) -> BiomeConfig:
 		biome.set(section, BiomeFormat.new_part(section))
 	biome.sky.top_color = sky_top
 	return biome
+
+
+func _one_tile() -> HoleData:
+	var hole := HoleData.new()
+	hole.set_tile(0, Vector2i.ZERO, HoleTile.new(&"floor"))
+	return hole
 
 
 func _sky_top() -> Color:
@@ -84,6 +90,38 @@ func test_the_walls_go_down_past_the_bottom_of_a_picture_of_any_shape() -> void:
 	assert_float(_highest_end_of_the_walls()).is_less(_bottom_of_the_picture())
 
 
+func test_a_hole_it_is_given_takes_the_place_of_the_one_before_and_is_not_changed() -> void:
+	var hole: HoleData = _one_tile()
+
+	_preview.show_hole(hole)
+	await get_tree().process_frame
+
+	var builds: Array[Node] = _preview.find_children("*", "HoleBuild", true, false)
+	assert_int(builds.size()).is_equal(1)
+	assert_object((builds[0] as HoleBuild).cup).is_null()
+	assert_int(hole.ground_depth).is_equal(16)
+
+
+func test_the_depth_of_the_ground_makes_a_hole_smaller_only_when_it_is_framed() -> void:
+	var camera: Camera3D = _preview.get_camera_3d()
+	_preview.is_ground_framed = false
+	_preview.show_hole(_one_tile())
+	var close: float = camera.size
+
+	_preview.is_ground_framed = true
+	_preview.show_hole(_one_tile())
+
+	assert_float(camera.size).is_greater(close)
+
+
+func test_a_hole_with_no_tiles_still_has_a_view() -> void:
+	_preview.is_ground_framed = false
+
+	_preview.show_hole(HoleData.new())
+
+	assert_float(_preview.get_camera_3d().size).is_greater(0.0)
+
+
 func test_the_biome_put_back_is_shown_again() -> void:
 	_preview.draw_under(_biome(Color("#102030")))
 
@@ -119,7 +157,7 @@ func test_it_writes_nothing_before_its_first_picture() -> void:
 	_preview.put_back(shown)
 	await get_tree().process_frame
 
-	var other: LevelEditorPalettePreview = auto_free(LevelEditorPalettePreview.new())
+	var other: LevelEditorHolePreview = auto_free(LevelEditorHolePreview.new())
 	add_child(other)
 	await get_tree().process_frame
 
