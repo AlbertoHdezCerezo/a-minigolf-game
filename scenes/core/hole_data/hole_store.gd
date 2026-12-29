@@ -4,7 +4,7 @@ extends FileStore
 ## [HoleFormat]'s business.
 ##
 ## [codeblock]
-## var parsed: Parsed = HoleData.store.load_from("res://resources/core/levels/tower_stair.json")
+## var parsed: Parsed = HoleData.store.load_from("res://resources/core/holes/tower_stair.json")
 ## if parsed.value == null:
 ##     push_error(parsed.error)
 ## [/codeblock]

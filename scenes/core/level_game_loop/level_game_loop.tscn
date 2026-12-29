@@ -11,7 +11,7 @@
 
 [node name="LevelGameLoop" type="Node" node_paths=PackedStringArray("controller")]
 script = ExtResource("4_loop")
-hole_path = "res://resources/core/levels/tower_stair.json"
+hole_path = "res://resources/core/holes/tower_stair.json"
 controller = NodePath("LevelGameController")
 
 [node name="LevelGameController" type="Node" parent="."]

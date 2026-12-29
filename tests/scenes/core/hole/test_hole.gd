@@ -7,7 +7,7 @@ extends GdUnitTestSuite
 
 const HOLE_SCENE: PackedScene = preload("res://scenes/core/hole/hole.tscn")
 const Parameters = preload("res://scenes/core/biome/biome_shader_parameters.gd")
-const TOWER_STAIR: String = "res://resources/core/levels/tower_stair.json"
+const TOWER_STAIR: String = "res://resources/core/holes/tower_stair.json"
 const NOT_A_HOLE: String = "res://project.godot"
 const TOLERANCE: float = 0.0001
 ## Physics frames for a sensor to see a ball that was put somewhere.

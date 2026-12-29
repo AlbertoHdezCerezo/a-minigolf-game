@@ -15,7 +15,7 @@ extends SubViewport
 ## EDIT-13, ARC-21.
 
 ## The hole the pictures show, and the tiles it is made of.
-const HOLE: String = "res://resources/core/levels/palette_preview.json"
+const HOLE: String = "res://resources/core/holes/palette_preview.json"
 const TILES: CourseTileLibrary = preload("res://resources/core/tile_libraries/course_tiles.tres")
 const BIOME: PackedScene = preload("res://scenes/core/biome/biome.tscn")
 ## The size of a picture, in pixels: wider than tall, as the card it is shown on, and
