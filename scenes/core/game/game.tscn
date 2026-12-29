@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/core/game/game.gd" id="1_game"]
-[ext_resource type="PackedScene" path="res://scenes/core/level_game_loop/level_game_loop.tscn" id="2_level"]
+[ext_resource type="PackedScene" path="res://scenes/core/course_loop/course_loop.tscn" id="2_course"]
 [ext_resource type="PackedScene" path="res://scenes/core/menu_loop/menu_loop.tscn" id="3_menu"]
 [ext_resource type="Script" path="res://scenes/core/menu_transition/menu_transition.gd" id="4_transition"]
 [ext_resource type="Resource" path="res://resources/core/menu/menu_transition.tres" id="5_config"]
@@ -13,17 +13,16 @@
 [node name="Game" type="Node"]
 script = ExtResource("1_game")
 
-[node name="LevelGameLoop" parent="." instance=ExtResource("2_level")]
+[node name="CourseLoop" parent="." instance=ExtResource("2_course")]
 unique_name_in_owner = true
 
 [node name="MenuLoop" parent="." instance=ExtResource("3_menu")]
 unique_name_in_owner = true
 
-[node name="MenuTransition" type="Node" parent="." node_paths=PackedStringArray("level_loop", "pictures", "before")]
+[node name="MenuTransition" type="Node" parent="." node_paths=PackedStringArray("pictures", "before")]
 unique_name_in_owner = true
 script = ExtResource("4_transition")
 config = ExtResource("5_config")
-level_loop = NodePath("../LevelGameLoop")
 pictures = NodePath("../LevelPictures")
 before = NodePath("BeforeLayer/Before")
 

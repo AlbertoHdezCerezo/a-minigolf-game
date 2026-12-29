@@ -1,11 +1,13 @@
 extends GdUnitTestSuite
 ## Game: the real main scene, played without a screen. It opens on the landing page, with the level
 ## behind it and the ball on the tee; the first pull on the level is already the first shot; and
-## holing out leads back to the landing page, with the level ready to play again. A level picked in
-## Single Hole is played in its own biome and leads back to the list. A failed level starts again,
-## still under its limits, without going back to the menu. The place in sight is heard, and it is
-## held while the game is in the background.
-## MODE-03, FLOW-01, FLOW-02, FLOW-08, FRONT-01, SND-02, SND-03, SND-04, ARC-17, ARC-30, ARC-37.
+## holing out leads straight on through the Journey, whose end leads back to the landing page, with
+## its first level ready to play again. A level picked in Single Hole is played alone in its own
+## biome and leads back to the list. A failed level starts again, still under its limits, without
+## going back to the menu. The place in sight is heard, and it is held while the game is in the
+## background.
+## MODE-02, MODE-03, FLOW-01, FLOW-02, FLOW-08, FRONT-01, SND-02, SND-03, SND-04, ARC-17, ARC-29,
+## ARC-30, ARC-37.
 
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
 const MAIN_SCENE: PackedScene = preload("res://scenes/core/game/game.tscn")
@@ -41,7 +43,8 @@ func before_test() -> void:
 	Engine.physics_ticks_per_second = STEPS_PER_SECOND * TIME_SCALE
 	var game: Game = auto_free(MAIN_SCENE.instantiate())
 	add_child(game)
-	_level_loop = game.get_node(^"%LevelGameLoop")
+	var course_loop: CourseLoop = game.get_node(^"%CourseLoop")
+	_level_loop = course_loop.level_loop
 	_menu_loop = game.get_node(^"%MenuLoop")
 	_stack = _menu_loop.get_node(^"%NotebookStack")
 	_touch = FakeTouchScreen.new(get_viewport())
@@ -108,21 +111,26 @@ func test_a_tap_on_a_notebook_opens_it_and_plays_nothing() -> void:
 	assert_bool(_level_loop.controller.enabled).is_false()
 
 
-func test_holing_out_leads_back_to_the_landing_page_ready_to_play_again() -> void:
+func test_the_journey_is_played_level_by_level_and_leads_back_to_the_landing_page() -> void:
+	var first: String = _level_loop.hole.data.biome
 	_touch.press(0, ON_THE_LEVEL)
 	_touch.drag(0, PULLED)
 	_touch.cancel(0)
 	await get_tree().physics_frame
 
-	var build: HoleBuild = _level_loop.hole.build
+	await _complete_the_level()
 
-	await _hole_out()
-	await get_tree().create_timer(_level_loop.hole_out_delay * 2.0).timeout
+	assert_str(_level_loop.hole.data.biome).is_not_equal(first)
+	assert_str(_stack.page).is_equal(NotebookStack.AWAY)
+	assert_bool(_level_loop.controller.enabled).is_true()
+	_assert_ready_on_the_tee()
 
+	await _complete_the_level()
+
+	assert_str(_level_loop.hole.data.biome).is_equal(first)
 	assert_str(_stack.page).is_equal(NotebookStack.LANDING)
 	assert_bool(_menu_loop.controller.enabled).is_true()
 	assert_bool(_level_loop.controller.enabled).is_false()
-	assert_object(_level_loop.hole.build).is_same(build)
 	_assert_ready_on_the_tee()
 
 
@@ -137,8 +145,7 @@ func test_a_level_picked_in_single_hole_is_played_in_its_biome_and_leads_back_to
 	assert_bool(_level_loop.controller.enabled).is_true()
 	assert_str(_level_loop.hole.biome.resource_name).is_not_equal(biome_before)
 
-	await _hole_out()
-	await get_tree().create_timer(_level_loop.hole_out_delay * 2.0).timeout
+	await _complete_the_level()
 	assert_str(_stack.page).is_equal(NotebookStack.SINGLE_HOLE)
 
 	_menu_loop.show_page(NotebookStack.LANDING)
@@ -181,7 +188,7 @@ func test_the_music_comes_in_with_the_level_and_leaves_with_it() -> void:
 	await _let_fade()
 	assert_array(_sounding()).has_size(2)
 
-	_level_loop.ended.emit(LevelGameLoop.COMPLETED, {})
+	_end_the_level()
 	await _let_fade()
 	assert_array(_sounding()).has_size(1)
 
@@ -203,7 +210,7 @@ func test_a_silent_place_fades_the_sound_out_and_the_landing_page_brings_it_back
 	await _let_fade()
 	assert_array(_sounding()).is_empty()
 
-	_level_loop.ended.emit(LevelGameLoop.COMPLETED, {})
+	_end_the_level()
 	_menu_loop.show_page(NotebookStack.LANDING)
 	await _let_fade()
 	assert_array(_sounding()).has_size(1)
@@ -225,6 +232,16 @@ func _pick_level(index: int) -> void:
 	_menu_loop.is_motion_reduced = true
 	_menu_loop.show_page(NotebookStack.SINGLE_HOLE)
 	(_stack.get_page(NotebookStack.SINGLE_HOLE) as SingleHolePage).play_requested.emit(index)
+
+
+## Completes the level at once, without playing it.
+func _end_the_level() -> void:
+	_level_loop.end(LevelGameLoop.COMPLETED, {LevelGameLoop.RESULT: LevelResult.new(1, 1.0, true)})
+
+
+func _complete_the_level() -> void:
+	await _hole_out()
+	await get_tree().create_timer(_level_loop.hole_out_delay * 2.0).timeout
 
 
 func _let_fade() -> void:
