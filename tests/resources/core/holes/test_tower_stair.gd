@@ -3,7 +3,7 @@ extends GdUnitTestSuite
 ## one the tile library knows, and the hole can be finished, shot by shot, from the tee down
 ## the stair, up the climb and over the gap onto the island green. LVL-01, LVL-04.
 
-const PATH: String = "res://resources/core/levels/tower_stair.json"
+const PATH: String = "res://resources/core/holes/tower_stair.json"
 const TILES: CourseTileLibrary = preload("res://resources/core/tile_libraries/course_tiles.tres")
 const HOLE_SCENE: PackedScene = preload("res://scenes/core/hole/hole.tscn")
 ## How much faster than real time the shots run; the steps per second go up with it, so a

@@ -38,7 +38,7 @@ func before_test() -> void:
 	_hud.config.arrow_pop_time = 0.0
 	_hud.config.wave_time = 0.0
 	_screen.add_child(_hole)
-	_hole.open_file("res://resources/core/levels/tower_stair.json")
+	_hole.open_file("res://resources/core/holes/tower_stair.json")
 	_router = auto_free(RouterFixture.new())
 	_router.config = InputConfig.new()
 	_screen.add_child(_router)

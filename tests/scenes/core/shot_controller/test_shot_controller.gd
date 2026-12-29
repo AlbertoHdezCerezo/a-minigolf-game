@@ -37,7 +37,7 @@ func before_test() -> void:
 	add_child(_screen)
 	_hole = auto_free(HOLE_SCENE.instantiate())
 	_screen.add_child(_hole)
-	_hole.open_file("res://resources/core/levels/tower_stair.json")
+	_hole.open_file("res://resources/core/holes/tower_stair.json")
 	_router = auto_free(RouterFixture.new())
 	_router.config = InputConfig.new()
 	_screen.add_child(_router)

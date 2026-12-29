@@ -43,5 +43,5 @@ func test_a_saved_biome_that_is_broken_shows_the_default_one_when_none_is_shown(
 func _open(hole: Hole) -> Hole:
 	add_child(hole)
 	auto_free(hole)
-	hole.open_file("res://resources/core/levels/tower_stair.json")
+	hole.open_file("res://resources/core/holes/tower_stair.json")
 	return hole

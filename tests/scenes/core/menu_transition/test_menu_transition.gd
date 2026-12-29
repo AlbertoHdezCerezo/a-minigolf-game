@@ -7,7 +7,7 @@ extends GdUnitTestSuite
 const LOOP: PackedScene = preload("res://scenes/core/level_game_loop/level_game_loop.tscn")
 const CONFIG: MenuTransitionConfig = preload("res://resources/core/menu/menu_transition.tres")
 const Parameters = preload("res://scenes/core/biome/biome_shader_parameters.gd")
-const HOLE: String = "res://resources/core/levels/tower_stair.json"
+const HOLE: String = "res://resources/core/holes/tower_stair.json"
 const PHONE: Vector2i = Vector2i(402, 874)
 const FRAME: float = 1.0 / 60.0
 const SETTLED: float = 4.0

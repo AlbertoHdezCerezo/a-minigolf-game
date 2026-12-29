@@ -5,7 +5,7 @@ extends FileLibrary
 ## takes its place here and leaves the game's file as it was. EDIT-15, ARC-22.
 
 ## Where the holes that ship with the game are.
-const SHIPPED_DIRECTORY: String = "res://resources/core/levels"
+const SHIPPED_DIRECTORY: String = "res://resources/core/holes"
 ## Where holes made on this computer are saved. The folder keeps its first name, so the ones
 ## saved before still open.
 const SAVED_DIRECTORY: String = "user://levels"

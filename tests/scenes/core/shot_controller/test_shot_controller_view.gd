@@ -26,7 +26,7 @@ func before_test() -> void:
 	add_child(_screen)
 	_hole = HOLE_SCENE.instantiate()
 	_screen.add_child(_hole)
-	_hole.open_file("res://resources/core/levels/tower_stair.json")
+	_hole.open_file("res://resources/core/holes/tower_stair.json")
 	var router := RouterFixture.new()
 	router.config = InputConfig.new()
 	_screen.add_child(router)

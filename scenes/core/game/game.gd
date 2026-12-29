@@ -9,7 +9,7 @@ extends Node
 ## MODE-03, FLOW-01, FLOW-02, FLOW-08, ARC-17, ARC-30, ARC-35.
 
 ## The hole file behind the menu.
-const HOLE: String = "res://resources/core/levels/tower_stair.json"
+const HOLE: String = "res://resources/core/holes/tower_stair.json"
 
 ## What Single Hole offers until the game has levels and records of its own: this one hole in every
 ## biome, with made-up results.
