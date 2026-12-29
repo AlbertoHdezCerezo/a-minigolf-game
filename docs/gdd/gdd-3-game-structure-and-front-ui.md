@@ -68,7 +68,7 @@ A level ends when it is completed or failed (RULE-05). The game no longer closes
 
 #### FLOW-06 · Leaving a level · *New*
 
-The player can leave a level at any time and go back to the page they came from. The menu comes back over the level, in the reverse of the way in (FLOW-08). The level's shots and time are dropped; the course's progress up to that level is kept (SAVE-01).
+The player can leave a level at any time and go back to the page they came from. The menu comes back over the level, in the reverse of the way in (FLOW-08). In a course that keeps its progress, the level is kept as it stands, to go on from there (SAVE-01). A level of Single Hole is dropped.
 
 #### FLOW-07 · From one level to the next · *New*
 
@@ -179,7 +179,7 @@ A game mode is a way to play: a title, a description, which course it plays and 
 
 #### MODE-02 · Journey · *New*
 
-The game's own course, played from its first level to its end. One journey is in progress at a time. It can be left after any level and continued later from the level it reached; a level left half-way starts again from its tee. A new journey can be started at any time, in place of the one in progress, after the player confirms. It takes nothing else away: records stay, and the levels already unlocked stay open in Single Hole.
+The game's own course, played from its first level to its end. One journey is in progress at a time. It can be left at any time and continued later from the level it reached; a level left half-way goes on with the ball, the shots and the time where they were (SAVE-01). A new journey can be started at any time, in place of the one in progress, after the player confirms. It takes nothing else away: records stay, and the levels already unlocked stay open in Single Hole.
 
 #### MODE-03 · Single Hole · *New*
 
@@ -247,15 +247,17 @@ What is made of paper sounds like paper, quietly: the notebooks when they come i
 
 #### SAVE-01 · Journey progress · *New*
 
-The game keeps the journey in progress: the course level reached. It is saved each time a level ends, so closing the game loses at most the level being played.
+For each course that keeps its progress, today only the Journey, the game keeps the run in progress: the course levels played, in order, which is the way taken, since ways can join (CRS-02). For each one it keeps the shots, the time and whether it is completed, failed or still being played. For the last one it also keeps where the ball lies.
+
+It is saved each time the ball comes to rest or goes back to the tee, and when a level ends. So closing the game loses at most the shot under way, and the time since the ball last stopped. When the hole of a level left half-way has changed since, the level starts again from its tee.
 
 #### SAVE-02 · Records · *New*
 
-For each level the game keeps whether it was played and its three best results, from any game mode. A result counts when the level was completed; fewest shots go first, then shortest time.
+For each level the game keeps whether it was played and its three best results, from any game mode. A level is played once it has ended, also when it was failed. A result counts when the level was completed; fewest shots go first, then shortest time.
 
 #### SAVE-03 · Saved on the device · *New*
 
-Progress and records are files on the device. A file that is missing or cannot be read is treated as no progress, with a reason in the log, and never stops the game.
+Progress and records are files on the device. A file that is missing or cannot be read is treated as no progress, and never stops the game. One that cannot be read leaves a reason in the log, and is set aside under another name before a new one takes its place.
 
 ### 2.8 · Sound
 
@@ -407,7 +409,9 @@ const FINISHED: StringName = &"finished"
 const LEFT: StringName = &"left"            # the player left the level (FLOW-06)
 const COURSE: StringName = &"course"              # start data: the course; without it, the same one again
 const COURSE_LEVEL: StringName = &"course_level"  # start data: the id to start at; without it, the first
+const LEVEL_PROGRESS: StringName = &"level_progress"  # start data: how far that course level was played
 signal level_ended(course_level: CourseLevel, result: LevelResult)  # before the next one starts
+signal level_progressed(course_level: CourseLevel, progress: LevelProgress)  # the ball lies ready for the next shot
 ```
 
 Before it is played it shows the level it stands at, without the focus: that is the level behind the menu (ARC-30). The player then plays that same one.
@@ -456,7 +460,31 @@ The paper is drawn in a 3D world of its own, over the level: a transparent `SubV
 
 #### ARC-32 · Progress stores · *New*
 
-`JourneyProgress` and `Records` are data with a store each, in `user://`, on the storage library.
+Two kinds of data, each with a store on the storage library and one file per course or level, because they live differently: a new run clears the progress of its course, and the records stay.
+
+```
+user://progress/
+├── courses/journey.json        CourseProgress: how a run of the course goes
+└── levels/tower_stair.json     LevelRecord: what is kept of the level for good
+```
+
+```gdscript
+class_name CourseProgress extends RefCounted
+var levels: Array[LevelProgress]      # in the order played; the last is where the player is
+
+class_name LevelProgress extends RefCounted
+var course_level: StringName
+var state: State                      # PLAYING, COMPLETED or FAILED
+var shots: int
+var seconds: float
+var ball_position: Vector3            # with a fingerprint of the hole it is a place in
+
+class_name LevelRecord extends RefCounted
+var best: Array[LevelResult]          # the three best (SAVE-02)
+var is_unlocked: bool                 # completed in the Journey (MODE-04)
+```
+
+`Progress` reads and saves both. `Game` holds it and tells it what the course loop says; the loops know nothing about saving. When a level ends, the course says what follows. If nothing does, the run is finished. If a level does, the run stands there, also when that level cannot be read, so a broken file never counts as a finished Journey.
 
 #### ARC-33 · A hole is called a hole · *Changed*
 
