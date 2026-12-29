@@ -5,13 +5,18 @@
 [ext_resource type="Material" path="res://resources/core/ui/ui_glass.tres" id="glass"]
 [ext_resource type="PackedScene" path="res://lib/ui/components/ui_browser_panel.tscn" id="browser"]
 [ext_resource type="Script" path="res://scenes/core/editor/level_editor_hud/hole_preview/level_editor_hole_preview.gd" id="preview"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_button.tscn" id="button"]
 
 [node name="LevelEditorLevelsWindow" instance=ExtResource("window")]
 script = ExtResource("script")
 title = "editor.level_name.levels"
 card_material = ExtResource("glass")
 
-[node name="Browser" parent="Card/Content/Body" instance=ExtResource("browser")]
+[node name="Rows" type="VBoxContainer" parent="Card/Content/Body"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Browser" parent="Card/Content/Body/Rows" instance=ExtResource("browser")]
 unique_name_in_owner = true
 layout_mode = 2
 has_details = false
@@ -24,6 +29,47 @@ search_hint = "editor.levels.search"
 empty_note = "editor.levels.empty"
 count_words = "editor.levels.count"
 found_words = "editor.levels.found"
+
+[node name="Problem" type="Label" parent="Card/Content/Body/Rows"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+visible = false
+layout_mode = 2
+theme_type_variation = &"Caption"
+
+[node name="DeleteQuestion" parent="." instance=ExtResource("window")]
+unique_name_in_owner = true
+layout_mode = 1
+title = "editor.levels.delete_question"
+card_material = ExtResource("glass")
+
+[node name="Asked" type="VBoxContainer" parent="DeleteQuestion/Card/Content/Body"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="DeleteWords" type="Label" parent="DeleteQuestion/Card/Content/Body/Asked"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+autowrap_mode = 3
+theme_type_variation = &"Body"
+
+[node name="Answers" type="HBoxContainer" parent="DeleteQuestion/Card/Content/Body/Asked"]
+layout_mode = 2
+alignment = 2
+theme_override_constants/separation = 8
+
+[node name="DeleteNo" parent="DeleteQuestion/Card/Content/Body/Asked/Answers" instance=ExtResource("button")]
+unique_name_in_owner = true
+layout_mode = 2
+text = "editor.tabs.cancel"
+
+[node name="DeleteYes" parent="DeleteQuestion/Card/Content/Body/Asked/Answers" instance=ExtResource("button")]
+unique_name_in_owner = true
+layout_mode = 2
+kind = 3
+text = "editor.details.delete"
 
 [node name="Preview" type="SubViewport" parent="."]
 unique_name_in_owner = true

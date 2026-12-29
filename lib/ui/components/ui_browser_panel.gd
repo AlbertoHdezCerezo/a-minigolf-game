@@ -202,7 +202,7 @@ var _keys: Array[UiKeyHint] = []
 @onready var _star_icon: UiIcon = %StarIcon
 @onready var _starred: UiGridList = %StarredItems
 @onready var _none_starred: UiPressable = %NoneStarred
-@onready var _scroll: Control = %Scroll
+@onready var _scroll: UiScrollArea = %Scroll
 @onready var _grid: UiGridList = %Items
 @onready var _details_area: Control = %DetailsArea
 @onready var _nothing_picked: UiBlankSlate = %NothingPicked
@@ -278,6 +278,11 @@ func get_starred_cell(index: int) -> UiThumbnail:
 ## Returns the key of the shortcut at [param index] of the shortcuts.
 func get_key(index: int) -> UiKeyHint:
 	return _keys[index]
+
+
+## Shows the list from its first item.
+func scroll_to_start() -> void:
+	_scroll.scroll_vertical = 0
 
 
 func _show_words() -> void:

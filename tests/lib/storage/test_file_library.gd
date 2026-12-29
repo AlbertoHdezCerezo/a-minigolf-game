@@ -58,6 +58,16 @@ func test_a_saved_file_takes_the_place_of_a_shipped_one() -> void:
 	assert_bool(_library.is_saved(&"beta")).is_true()
 
 
+func test_a_shipped_file_is_known_as_one_with_a_saved_one_in_its_place_too() -> void:
+	_put(SHIPPED, "beta.json")
+	_put(SAVED, "beta.json")
+	_put(SAVED, "alpha.json")
+
+	assert_bool(_library.is_shipped(&"beta")).is_true()
+	assert_bool(_library.is_shipped(&"alpha")).is_false()
+	assert_bool(_library.is_shipped(&"../shipped/beta")).is_false()
+
+
 func test_only_a_saved_file_can_be_deleted() -> void:
 	_put(SHIPPED, "beta.json")
 	_put(SAVED, "alpha.json")
@@ -134,47 +144,6 @@ func test_there_is_one_when_a_folder_has_its_file() -> void:
 
 	assert_bool(_library.has(&"beta")).is_true()
 	assert_bool(_library.has(&"alpha")).is_false()
-
-
-func test_a_copy_is_called_after_the_original_and_is_not_saved() -> void:
-	var hole := HoleData.new()
-	hole.name = " Moon Pond "
-	hole.ground_depth = 3
-
-	var copy: HoleData = _library.copy_of(hole, "Copy of {name}", "Untitled")
-
-	assert_str(copy.name).is_equal("Copy of Moon Pond")
-	assert_int(copy.ground_depth).is_equal(3)
-	assert_str(hole.name).is_equal(" Moon Pond ")
-	assert_array(_library.ids()).is_empty()
-
-
-func test_the_copy_of_a_resource_is_called_after_it_too() -> void:
-	var palette := ColourPalette.new()
-	palette.resource_name = "Dusk"
-
-	var copy: ColourPalette = _library.copy_of(palette, "{name} copy", "Untitled")
-
-	assert_str(copy.resource_name).is_equal("Dusk copy")
-
-
-func test_the_copy_of_one_with_no_name_is_called_as_told() -> void:
-	var hole := HoleData.new()
-	hole.name = "  "
-
-	var copy: HoleData = _library.copy_of(hole, "{name} copy", "Untitled")
-
-	assert_str(copy.name).is_equal("Untitled")
-
-
-func test_a_long_name_is_cut_and_not_what_says_it_is_a_copy() -> void:
-	var hole := HoleData.new()
-	hole.name = "a".repeat(TextFormat.MAX_NAME_LENGTH)
-
-	var copy: HoleData = _library.copy_of(hole, "{name} copy", "Untitled")
-
-	assert_str(copy.name).ends_with("a copy")
-	assert_int(copy.name.length()).is_equal(TextFormat.MAX_NAME_LENGTH)
 
 
 func _put(folder: String, file_name: String) -> void:

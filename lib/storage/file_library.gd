@@ -60,6 +60,17 @@ func is_saved(id: StringName) -> bool:
 	return FileAccess.file_exists(_path_in(_saved_directory(), id))
 
 
+## Whether [param id] is in a folder it never deletes from, so it is there without what is
+## saved on this device.
+func is_shipped(id: StringName) -> bool:
+	if not StorageId.is_valid(id):
+		return false
+	for directory: String in _directories.slice(0, -1):
+		if FileAccess.file_exists(_path_in(directory, id)):
+			return true
+	return false
+
+
 ## When [param id] was last saved on this device, in seconds since 1970, or 0 when it is not
 ## saved here.
 func saved_at(id: StringName) -> int:
@@ -85,19 +96,28 @@ func delete(id: StringName) -> Error:
 	return DirAccess.remove_absolute(_path_in(_saved_directory(), id))
 
 
+## Saves a copy of [param id] under an id of its own, called as [method copy_of] says. The copy
+## is of what is kept; one that cannot be read is not copied: ERR_FILE_CANT_READ.
+func duplicate(id: StringName, words: String, untitled: String) -> Error:
+	var parsed: Parsed = read(id)
+	if parsed.value == null:
+		return ERR_FILE_CANT_READ
+	var original: Object = parsed.value
+	var copy: Object = copy_of(original, words, untitled)
+	return save(free_id(_name_of(copy)), copy)
+
+
 ## Returns a copy of [param value] to work on, not saved, called after it: [param words] with
 ## its name in the {name} gap. A long name is cut, and not the words around it. The copy of one
 ## with no name is called [param untitled].
 func copy_of(value: Object, words: String, untitled: String) -> Object:
-	var name_attribute: StringName = &"resource_name" if value is Resource else &"name"
-	var name: String = value.get(name_attribute)
-	name = name.strip_edges()
+	var name: String = _name_of(value).strip_edges()
 	var copy_name: String = untitled
 	if not name.is_empty():
 		var room: int = TextFormat.MAX_NAME_LENGTH - words.format({name = ""}).length()
 		copy_name = words.format({name = name.left(room).strip_edges()})
 	return Duplicator.duplicate_of(
-		value, {name_attribute: func(_original: Object) -> String: return copy_name}
+		value, {_name_attribute(value): func(_original: Object) -> String: return copy_name}
 	)
 
 
@@ -133,6 +153,14 @@ func free_id(name: String, taken: Array[StringName] = [], own: StringName = &"")
 			return id
 		number += 1
 	return &""
+
+
+func _name_of(value: Object) -> String:
+	return value.get(_name_attribute(value))
+
+
+func _name_attribute(value: Object) -> StringName:
+	return &"resource_name" if value is Resource else &"name"
 
 
 ## Puts [param found] in alphabetical order.

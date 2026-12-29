@@ -76,6 +76,22 @@ func test_open_its_card_is_in_the_middle() -> void:
 	assert_float(_card().get_global_rect().get_center().y).is_equal_approx(middle.y, 1.0)
 
 
+func test_its_card_is_as_small_as_its_content_once_some_of_it_goes() -> void:
+	await _open()
+	var before: float = _card().size.y
+	var more := Control.new()
+	more.custom_minimum_size.y = 200.0
+	_window.get_body().add_child(more)
+	await get_tree().process_frame
+	assert_float(_card().size.y).is_greater(before)
+
+	more.hide()
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	assert_float(_card().size.y).is_equal(before)
+
+
 func test_open_what_it_covers_is_not_pressed() -> void:
 	await _open()
 

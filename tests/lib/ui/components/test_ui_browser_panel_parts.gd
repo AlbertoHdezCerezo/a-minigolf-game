@@ -170,3 +170,21 @@ func test_with_words_for_it_it_says_how_many_items_it_has_and_how_many_match() -
 
 	_panel.status.search_input = "floor"
 	assert_str(count.text).is_equal("1 of 2 items")
+
+
+func test_told_to_it_shows_its_list_from_the_start_again() -> void:
+	var items: Array[UiBrowserItem] = []
+	for index: int in 40:
+		var item := UiBrowserItem.new()
+		item.id = StringName("floor_%d" % index)
+		items.append(item)
+	_panel.items = items
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var scroll: UiScrollArea = _panel.get_node("%Scroll")
+	scroll.scroll_vertical = 100
+	assert_int(scroll.scroll_vertical).is_equal(100)
+
+	_panel.scroll_to_start()
+
+	assert_int(scroll.scroll_vertical).is_equal(0)

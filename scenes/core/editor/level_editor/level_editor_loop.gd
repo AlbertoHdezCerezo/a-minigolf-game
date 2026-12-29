@@ -55,6 +55,7 @@ func _ready() -> void:
 	_levels.library = library
 	_levels.level_requested.connect(open_hole)
 	_levels.new_requested.connect(open_new)
+	_levels.level_deleted.connect(_on_level_deleted)
 	var layers: LevelEditorLayerStack = _hud.get_layers()
 	layers.layer_picked.connect(_on_layer_picked)
 	layers.layer_add_requested.connect(_on_layer_add_requested)
@@ -98,9 +99,14 @@ func open_new() -> void:
 	_hud.get_level_name().start_renaming()
 
 
+func _open_levels() -> void:
+	_list_levels()
+	_levels.open()
+
+
 ## Lists every level in the window of the levels. What is under way ends first: a drag, and
 ## a name being typed.
-func _open_levels() -> void:
+func _list_levels() -> void:
 	_tool.release()
 	get_viewport().gui_release_focus()
 	var changed: Array[StringName] = []
@@ -108,7 +114,6 @@ func _open_levels() -> void:
 		if not tab.is_saved:
 			changed.append(tab.file_name.get_basename())
 	_levels.list_levels(_tabs.get_shown().file_name.get_basename(), changed)
-	_levels.open()
 
 
 func _open(tab: LevelEditorTabData) -> void:
@@ -296,6 +301,15 @@ func _on_hud_biome_used(id: StringName) -> void:
 
 func _on_level_name_typed(text: String) -> void:
 	_run(LevelCommandLibrary.rename_level(text))
+
+
+## The tab of a level that is deleted goes with it.
+func _on_level_deleted(id: StringName) -> void:
+	for tab: LevelEditorTabData in _tabs.get_open_tabs():
+		if tab.file_name.get_basename() == id:
+			_tabs.close(tab)
+			_list_levels()
+			return
 
 
 func _on_layer_picked(index: int) -> void:
