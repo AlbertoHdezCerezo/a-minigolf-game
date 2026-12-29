@@ -32,10 +32,6 @@ const _HOLE_KEYS: Array[String] = ["version", "name", "biome", "ground_depth", "
 const _LAYER_KEYS: Array[String] = ["tiles"]
 const _TILE_KEYS: Array[String] = ["x", "y", "tile", "rot", "walls"]
 const _GROUND_KEYS: Array[String] = ["rect", "mode"]
-## What _whole returns for a value that is not a whole number: further out than any limit.
-const _NOT_WHOLE: int = -(1 << 30)
-## Numbers further from 0 than this are not read as whole numbers.
-const _LARGEST_WHOLE: float = 1000000.0
 
 
 ## Returns a hole as the text of its file: tiles sorted by row then column, one per
@@ -263,26 +259,5 @@ func _read_ground(data: Variant, hole: HoleData) -> String:
 	return ""
 
 
-## Returns [param value] as a whole number, or [constant _NOT_WHOLE]. JSON has one kind of
-## number: a whole one arrives as a float.
-func _whole(value: Variant) -> int:
-	if value is int:
-		var whole: int = value
-		return whole
-	if value is float:
-		var number: float = value
-		# A number far out is refused before it is rounded: it would not fit a whole one.
-		if absf(number) <= _LARGEST_WHOLE and number == roundf(number):
-			return roundi(number)
-	return _NOT_WHOLE
-
-
 func _is_on_the_grid(coordinate: int) -> bool:
 	return coordinate >= -MAX_COORDINATE and coordinate <= MAX_COORDINATE
-
-
-func _has_unknown_key(source: Dictionary, known: Array[String]) -> bool:
-	for key: Variant in source:
-		if key is not String or not known.has(key):
-			return true
-	return false

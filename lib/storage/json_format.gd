@@ -2,7 +2,12 @@ class_name JsonFormat
 extends TextFormat
 ## A format whose text is one JSON object. It refuses a text that is not JSON, or not an
 ## object, and hands the object to [method _read], which a kind of data overrides to check
-## every field.
+## every field with the help of [method _whole] and [method _has_unknown_key].
+
+## What _whole returns for a value that is not a whole number: further out than any limit.
+const _NOT_WHOLE: int = -(1 << 30)
+## Numbers further from 0 than this are not read as whole numbers.
+const _LARGEST_WHOLE: float = 1000000.0
 
 
 func _parse(text: String) -> Parsed:
@@ -20,3 +25,25 @@ func _parse(text: String) -> Parsed:
 
 func _read(_source: Dictionary) -> Parsed:
 	return Parsed.refused("This format reads nothing.")
+
+
+## Returns [param value] as a whole number, or [constant _NOT_WHOLE]. JSON has one kind of
+## number: a whole one arrives as a float.
+func _whole(value: Variant) -> int:
+	if value is int:
+		var whole: int = value
+		return whole
+	if value is float:
+		var number: float = value
+		# A number far out is refused before it is rounded: it would not fit a whole one.
+		if absf(number) <= _LARGEST_WHOLE and number == roundf(number):
+			return roundi(number)
+	return _NOT_WHOLE
+
+
+## Whether [param source] has a key that is not one of [param known].
+func _has_unknown_key(source: Dictionary, known: Array[String]) -> bool:
+	for key: Variant in source:
+		if key is not String or not known.has(key):
+			return true
+	return false
