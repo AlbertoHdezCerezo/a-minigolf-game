@@ -1,11 +1,11 @@
 extends GdUnitTestSuite
-## The Tower Stair built from tiles: its file is a level with a tee and a cup, every tile is
+## The Tower Stair built from tiles: its file is a hole with a tee and a cup, every tile is
 ## one the tile library knows, and the hole can be finished, shot by shot, from the tee down
 ## the stair, up the climb and over the gap onto the island green. LVL-01, LVL-04.
 
 const PATH: String = "res://resources/core/levels/tower_stair.json"
 const TILES: CourseTileLibrary = preload("res://resources/core/tile_libraries/course_tiles.tres")
-const LEVEL_SCENE: PackedScene = preload("res://scenes/core/level/level.tscn")
+const HOLE_SCENE: PackedScene = preload("res://scenes/core/hole/hole.tscn")
 ## How much faster than real time the shots run; the steps per second go up with it, so a
 ## step stays 1/60 s.
 const TIME_SCALE: int = 20
@@ -47,7 +47,7 @@ func after_test() -> void:
 	Engine.physics_ticks_per_second = STEPS_PER_SECOND
 
 
-func test_the_file_is_a_level_of_tiles_the_library_knows_with_a_tee_and_a_cup() -> void:
+func test_the_file_is_a_hole_of_tiles_the_library_knows_with_a_tee_and_a_cup() -> void:
 	var parsed: Parsed = HoleData.store.load_from(PATH)
 
 	assert_str(parsed.error).is_empty()
@@ -64,17 +64,17 @@ func test_the_file_is_a_level_of_tiles_the_library_knows_with_a_tee_and_a_cup() 
 
 
 func test_a_ball_that_falls_short_of_the_island_lands_in_the_water() -> void:
-	var level: Level = auto_free(LEVEL_SCENE.instantiate())
-	add_child(level)
-	level.open_file(PATH)
-	level.ball_fell_out.connect(level.reset)
-	var water: Water = level.course.waters[0]
+	var hole: Hole = auto_free(HOLE_SCENE.instantiate())
+	add_child(hole)
+	hole.open_file(PATH)
+	hole.ball_fell_out.connect(hole.reset)
+	var water: Water = hole.build.waters[0]
 	var falls: Array[bool] = []
 	water.ball_fell_in.connect(func(_ball: Ball) -> void: falls.append(true))
 	var over_the_gap := Vector3(2 * TILE, water.height() + FALL, TILE)
 
-	level.ball.place_at(level.course.to_global(over_the_gap))
-	level.ball.shoot(Vector3.LEFT * NUDGE)
+	hole.ball.place_at(hole.build.to_global(over_the_gap))
+	hole.ball.shoot(Vector3.LEFT * NUDGE)
 	for step: int in FALL_STEPS:
 		await get_tree().physics_frame
 
@@ -84,26 +84,26 @@ func test_a_ball_that_falls_short_of_the_island_lands_in_the_water() -> void:
 func test_the_hole_can_be_finished() -> void:
 	Engine.time_scale = TIME_SCALE
 	Engine.physics_ticks_per_second = STEPS_PER_SECOND * TIME_SCALE
-	var level: Level = auto_free(LEVEL_SCENE.instantiate())
-	add_child(level)
-	level.open_file(PATH)
+	var hole: Hole = auto_free(HOLE_SCENE.instantiate())
+	add_child(hole)
+	hole.open_file(PATH)
 	var holed: Array[bool] = []
-	level.course.cup.ball_entered.connect(func(_ball: Ball) -> void: holed.append(true))
-	level.ball_fell_out.connect(level.reset)
+	hole.build.cup.ball_entered.connect(func(_ball: Ball) -> void: holed.append(true))
+	hole.ball_fell_out.connect(hole.reset)
 	await get_tree().physics_frame
 
 	var shots: int = 0
 	while holed.is_empty() and shots < MAX_SHOTS:
 		shots += 1
-		level.ball.shoot(_shot_from(level.ball.global_position))
-		await _until_rest(level.ball)
+		hole.ball.shoot(_shot_from(hole.ball.global_position))
+		await _until_rest(hole.ball)
 
 	(
 		assert_bool(holed.is_empty())
 		. override_failure_message(
 			(
 				"The ball was not holed in %d shots; it rests at %s."
-				% [shots, level.ball.global_position]
+				% [shots, hole.ball.global_position]
 			)
 		)
 		. is_false()

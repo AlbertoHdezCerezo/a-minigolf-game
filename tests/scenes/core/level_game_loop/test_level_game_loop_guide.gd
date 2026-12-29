@@ -28,8 +28,8 @@ func before_test() -> void:
 	hud.settings.reduces_motion = true
 	_card = guide.get_node("%Card")
 	_on_the_button = (guide.get_node("%Help") as Control).get_global_rect().get_center()
-	var level: Level = _loop.get_node("%Level")
-	var shot: ShotController = level.find_children("*", "ShotController", true, false)[0]
+	var hole: Hole = _loop.get_node("%Hole")
+	var shot: ShotController = hole.find_children("*", "ShotController", true, false)[0]
 	_aims = []
 	shot.aim_started.connect(func(_aim: AimData) -> void: _aims.append(true))
 	_screen = FakeTouchScreen.new(get_viewport())

@@ -1,33 +1,33 @@
-class_name Level
+class_name Hole
 extends Node3D
-## One hole in play: places the course, its biome, its sun and wind, the ball, the camera,
-## the shot and its HUD, and wires them. A wide sensor below the course says when the ball has
-## fallen out. The hole is a level of tiles, baked when it is opened; another level can take
+## One hole in play: places its model, its biome, its sun and wind, the ball, the camera,
+## the shot and its HUD, and wires them. A wide sensor below the model says when the ball has
+## fallen out. The model is baked from tiles when the hole is opened; another hole can take
 ## its place. No rules of its own: what the hole's status is and what happens
 ## next belong to LevelGameLoop. A ball in the cup gets no occlusion cutout. LVL-01, FLOW-01,
 ## FLOW-03, FLOW-04, SCN-05, SCN-07, SCN-08, ARC-10, FLOW-08.
 
-## The ball dropped below the course's out-of-bounds height, or fell into its water (FLOW-04).
+## The ball dropped below the model's out-of-bounds height, or fell into its water (FLOW-04).
 signal ball_fell_out
-## The hole changed: another course is in place, with another tee and cup.
-signal course_changed
+## The hole changed: another model is in place, with another tee and cup.
+signal build_changed
 
-## The tiles a level file is built from.
+## The tiles a hole file is built from.
 const _TILES: CourseTileLibrary = preload("res://resources/core/tile_libraries/course_tiles.tres")
 
 ## The hole's sun and wind, the same under any biome.
 @export var environment: LevelEnvironmentConfig
 
-## The place around the hole: the biome of the level in play, or the one last applied.
+## The place around the hole: the biome of the hole in play, or the one last applied.
 var biome: BiomeConfig
-## The level in play: the one last opened, or null before the first one.
+## The tiles of the hole in play: the one last opened, or null before the first one.
 var data: HoleData:
 	get:
 		return _data
-## The hole in play, baked from [member data], or null before the first one.
-var course: HoleBuild:
+## The model of the hole in play, baked from [member data], or null before the first one.
+var build: HoleBuild:
 	get:
-		return _course
+		return _build
 ## The ball in play.
 var ball: Ball:
 	get:
@@ -39,7 +39,7 @@ var camera_rig: CameraRig:
 		return _camera_rig
 
 var _data: HoleData
-var _course: HoleBuild
+var _build: HoleBuild
 
 @onready var _biome: Biome = %Biome
 @onready var _environment: LevelEnvironment = %LevelEnvironment
@@ -59,23 +59,23 @@ func _ready() -> void:
 	apply_environment(environment)
 
 
-## Plays the level file at `path` (see HoleStore). A file that is not a level is refused
+## Plays the hole file at `path` (see HoleStore). A file that is not a hole is refused
 ## with an error, and the hole in play stays.
 func open_file(path: String) -> void:
 	var parsed: Parsed = HoleData.store.load_from(path)
 	if parsed.value == null:
-		push_error("Level: %s is not a level. %s" % [path, parsed.error])
+		push_error("Hole: %s is not a hole. %s" % [path, parsed.error])
 		return
-	var level: HoleData = parsed.value
-	open_level(level)
+	var hole: HoleData = parsed.value
+	open_hole(hole)
 
 
-## Plays `level`: its tiles are baked into a course that takes the place of the hole in play,
-## in the biome the level names, with the ball on its tee.
-func open_level(level: HoleData) -> void:
-	_data = level
-	show_biome(level.biome)
-	_open(TileHoleBuilder.new(_TILES).bake(level))
+## Plays `hole`: its tiles are baked into a model that takes the place of the hole in play,
+## in the biome the hole names, with the ball on its tee.
+func open_hole(hole: HoleData) -> void:
+	_data = hole
+	show_biome(hole.biome)
+	_open(TileHoleBuilder.new(_TILES).bake(hole))
 
 
 ## Puts the ball back on the tee, at rest, drops any shot being aimed and eases the view back
@@ -83,8 +83,8 @@ func open_level(level: HoleData) -> void:
 func reset() -> void:
 	_shot_controller.cancel()
 	_camera_rig.reset_zoom()
-	if _course != null and _course.tee != null:
-		_ball.place_at(_course.tee.ball_position(_ball.config.radius))
+	if _build != null and _build.tee != null:
+		_ball.place_at(_build.tee.ball_position(_ball.config.radius))
 
 
 ## Lets the player shoot, or not: off, no pull-back aims or shoots, and the shot being aimed
@@ -126,9 +126,7 @@ func show_biome(id: StringName) -> void:
 	var path: String = library.path_of(id)
 	if path.is_empty():
 		if not id.is_empty():
-			push_warning(
-				"Level: there is no biome '%s'; showing '%s'." % [id, BiomeLibrary.DEFAULT]
-			)
+			push_warning("Hole: there is no biome '%s'; showing '%s'." % [id, BiomeLibrary.DEFAULT])
 		path = library.path_of(BiomeLibrary.DEFAULT)
 	_biome_watcher.watch(path)
 	var shipped := BiomeLibrary.new([BiomeLibrary.SHIPPED_DIRECTORY])
@@ -138,39 +136,39 @@ func show_biome(id: StringName) -> void:
 			_biome_watcher.watch(other_path)
 
 
-## Puts `another` course in place of the hole in play, frames it and sets the ball on its
-## tee. A course without a tee or a cup can be shown, not played.
+## Puts `another` model in place of the hole in play, frames it and sets the ball on its
+## tee. A model without a tee or a cup can be shown, not played.
 func _open(another: HoleBuild) -> void:
-	if _course != null:
-		remove_child(_course)
-		_course.queue_free()
-	_course = another
-	add_child(_course)
-	_camera_rig.frame(_course.playing_bounds)
+	if _build != null:
+		remove_child(_build)
+		_build.queue_free()
+	_build = another
+	add_child(_build)
+	_camera_rig.frame(_build.playing_bounds)
 	_place_out_of_bounds()
 	_ball.set_cutout_enabled(true)
-	if _course.cup != null:
-		_course.cup.ball_entered.connect(_on_cup_ball_entered.unbind(1))
-		_course.cup.ball_left.connect(_on_cup_ball_left.unbind(1))
-	for water: Water in _course.waters:
+	if _build.cup != null:
+		_build.cup.ball_entered.connect(_on_cup_ball_entered.unbind(1))
+		_build.cup.ball_left.connect(_on_cup_ball_left.unbind(1))
+	for water: Water in _build.waters:
 		water.ball_fell_in.connect(_on_water_ball_fell_in.unbind(1))
 		water.reflect(_ball.shown)
 	reset()
-	course_changed.emit()
+	build_changed.emit()
 
 
-## Lays the sensor under the hole, its top at the course's out-of-bounds height. Its box is far
+## Lays the sensor under the hole, its top at the model's out-of-bounds height. Its box is far
 ## wider than any hole and deep enough that the fastest fall never crosses it in one step.
 func _place_out_of_bounds() -> void:
 	var box: BoxShape3D = _out_of_bounds_shape.shape
-	var center: Vector3 = _course.to_global(_course.playing_bounds.get_center())
-	center.y = _course.global_position.y + _course.out_of_bounds_height - box.size.y * 0.5
+	var center: Vector3 = _build.to_global(_build.playing_bounds.get_center())
+	center.y = _build.global_position.y + _build.out_of_bounds_height - box.size.y * 0.5
 	_out_of_bounds.global_position = center
 
 
 ## The last good biome stays; the reason goes to the log for whoever is editing the file.
 func _on_biome_watcher_biome_refused(reason: String) -> void:
-	push_warning("Level: the biome file %s was refused. %s" % [_biome_watcher.path, reason])
+	push_warning("Hole: the biome file %s was refused. %s" % [_biome_watcher.path, reason])
 
 
 func _on_out_of_bounds_body_entered(body: Node3D) -> void:

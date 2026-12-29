@@ -7,14 +7,14 @@ extends GdUnitTestSuite
 
 const RouterFixture := preload("res://tests/lib/drag_input/test_drag_input_router_fixture.gd")
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
-const LEVEL_SCENE: PackedScene = preload("res://scenes/core/level/level.tscn")
+const HOLE_SCENE: PackedScene = preload("res://scenes/core/hole/hole.tscn")
 const PHONE: Vector2i = Vector2i(402, 874)
 const TOLERANCE: float = 0.0001
 const FINGER: int = 0
 const DIVE_TIME: float = 0.1
 const PULL: float = 0.2
 
-var _level: Level
+var _hole: Hole
 var _hud: ShotHud
 var _controller: ShotController
 var _touch: FakeTouchScreen
@@ -26,23 +26,23 @@ func before_test() -> void:
 	_screen = auto_free(SubViewport.new())
 	_screen.size = PHONE
 	add_child(_screen)
-	_level = auto_free(LEVEL_SCENE.instantiate())
-	_controller = _level.get_node(^"ShotController")
+	_hole = auto_free(HOLE_SCENE.instantiate())
+	_controller = _hole.get_node(^"ShotController")
 	_controller.config = ShotConfig.new()
 	_controller.config.dive_time = DIVE_TIME
-	_hud = _level.get_node(^"ShotHud")
+	_hud = _hole.get_node(^"ShotHud")
 	_hud.config = ShotHudConfig.new()
 	_hud.config.fade_in_time = 0.0
 	_hud.config.fade_out_time = 0.0
 	_hud.config.arm_blend_time = 0.0
 	_hud.config.arrow_pop_time = 0.0
 	_hud.config.wave_time = 0.0
-	_screen.add_child(_level)
-	_level.open_file("res://resources/core/levels/tower_stair.json")
+	_screen.add_child(_hole)
+	_hole.open_file("res://resources/core/levels/tower_stair.json")
 	_router = auto_free(RouterFixture.new())
 	_router.config = InputConfig.new()
 	_screen.add_child(_router)
-	Draggable.connect_all_in(_level, _router)
+	Draggable.connect_all_in(_hole, _router)
 	_touch = FakeTouchScreen.new(_screen)
 
 
@@ -80,7 +80,7 @@ func test_the_dot_and_its_line_hide_when_the_ball_is_shot() -> void:
 
 	_controller._physics_process(DIVE_TIME)
 
-	assert_bool(_level.ball.is_at_rest).is_false()
+	assert_bool(_hole.ball.is_at_rest).is_false()
 	assert_float(_read(_part(^"DragDot"), &"opacity")).is_equal(0.0)
 	assert_float(_read(_part(^"DragLine"), &"opacity")).is_equal(0.0)
 
@@ -123,7 +123,7 @@ func test_a_reset_during_the_dive_hides_the_hud_without_a_pop() -> void:
 	_pull_back(Vector3.RIGHT * PULL)
 	_touch.release(FINGER)
 
-	_level.reset()
+	_hole.reset()
 	_controller._physics_process(DIVE_TIME)
 
 	assert_bool(_hud.visible).is_false()
@@ -135,7 +135,7 @@ func test_a_new_aim_after_a_shot_shows_the_dot_again() -> void:
 	_pull_back(Vector3.RIGHT * PULL)
 	_touch.release(FINGER)
 	_controller._physics_process(DIVE_TIME)
-	_level.reset()
+	_hole.reset()
 	_router.time += 1.0  # not a double press: that would turn the view
 
 	_pull_back(Vector3.RIGHT * PULL)
@@ -147,7 +147,7 @@ func test_a_new_aim_after_a_shot_shows_the_dot_again() -> void:
 
 func test_a_shot_whose_aim_was_never_drawn_pops_on_its_ball() -> void:
 	_hud.config.show_distance = 1.0
-	var taken_at: Vector3 = _level.ball.global_position
+	var taken_at: Vector3 = _hole.ball.global_position
 	_hud.global_position = Vector3.ONE
 	_pull_back(Vector3.RIGHT * PULL)
 	_touch.release(FINGER)
@@ -162,8 +162,8 @@ func test_a_shot_whose_aim_was_never_drawn_pops_on_its_ball() -> void:
 
 ## Presses on the ball and drags to `pull` metres from its centre, on its horizontal plane.
 func _pull_back(pull: Vector3) -> void:
-	_touch.press(FINGER, _on_screen(_level.ball.global_position))
-	_touch.drag(FINGER, _on_screen(_level.ball.global_position + pull))
+	_touch.press(FINGER, _on_screen(_hole.ball.global_position))
+	_touch.drag(FINGER, _on_screen(_hole.ball.global_position + pull))
 
 
 func _on_screen(point: Vector3) -> Vector2:

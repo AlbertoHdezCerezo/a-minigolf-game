@@ -38,7 +38,7 @@ const PULL_TO: Vector2 = Vector2(200.0, 700.0)
 const DIVE_STEPS: int = 60
 
 var _loop: LevelGameLoop
-var _level: Level
+var _hole: Hole
 var _ball: Ball
 var _cup: Cup
 var _changes: Array[LevelGameState.Status] = []
@@ -59,9 +59,9 @@ func before_test() -> void:
 	# The focus, as the GameLoop gives it to the loop being played.
 	_loop.controller.enabled = true
 	_loop.start()
-	_level = _loop.get_node("%Level")
-	_ball = _level.ball
-	_cup = _level.course.cup
+	_hole = _loop.get_node("%Hole")
+	_ball = _hole.ball
+	_cup = _hole.build.cup
 	_changes = []
 	_entries = []
 	_falls = []
@@ -74,7 +74,7 @@ func before_test() -> void:
 		func(status: LevelGameState.Status) -> void: _changes.append(status)
 	)
 	_cup.ball_entered.connect(func(ball: Ball) -> void: _entries.append(ball))
-	_level.ball_fell_out.connect(func() -> void: _falls.append(true))
+	_hole.ball_fell_out.connect(func() -> void: _falls.append(true))
 	_ball.shot_taken.connect(func(_velocity: Vector3) -> void: _shots += 1)
 	_loop.ended.connect(func(outcome: StringName, _data: Dictionary) -> void: _ends.append(outcome))
 	# Shapes added to the tree answer queries after a physics frame (#21).
@@ -211,7 +211,7 @@ func test_r_mid_roll_puts_the_ball_on_the_tee_ready() -> void:
 
 func test_the_levels_draggables_take_their_drags_from_the_loops_controller() -> void:
 	var router: DragInputRouter = (_loop.controller as LevelGameController).drag_input_router
-	var draggables: Array[Node] = _level.find_children("*", "Draggable", true, false)
+	var draggables: Array[Node] = _hole.find_children("*", "Draggable", true, false)
 
 	assert_array(draggables).is_not_empty()
 	for node: Node in draggables:
@@ -312,9 +312,9 @@ func _play_an_open_green() -> void:
 	green.set_tile(0, Vector2i(1, 0), HoleTile.new(&"floor", 0, lane))
 	green.set_tile(0, Vector2i(2, 0), HoleTile.new(&"cup", 0, lane))
 	green.set_tile(0, Vector2i(3, 0), HoleTile.new(&"floor", 0, lane | GridSide.EAST))
-	_loop.start({LevelGameLoop.LEVEL: green})
+	_loop.start({LevelGameLoop.HOLE: green})
 	await get_tree().physics_frame
-	_cup = _level.course.cup
+	_cup = _hole.build.cup
 	_cup.ball_entered.connect(func(ball: Ball) -> void: _entries.append(ball))
 	_changes = []
 
@@ -324,7 +324,7 @@ func _ready_pulse() -> BallReadyPulseFeedbackChannel:
 
 
 func _on_the_tee() -> Vector3:
-	return _level.course.tee.ball_position(_ball.config.radius)
+	return _hole.build.tee.ball_position(_ball.config.radius)
 
 
 ## On the green, on the cup's open side: a shot to the left from here crosses the cup.

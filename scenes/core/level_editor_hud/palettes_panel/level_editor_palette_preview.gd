@@ -1,7 +1,7 @@
 class_name LevelEditorPalettePreview
 extends SubViewport
 ## Draws the pictures of the palettes panel: one small hole, baked as the game bakes a
-## level, under a biome of its own, seen from the editor's angle. It is drawn once for each
+## hole, under a biome of its own, seen from the editor's angle. It is drawn once for each
 ## palette, in a biome that has the palette's colours, so a palette looks in the panel as
 ## it will on a level: its colours side by side, under its sky, with the painted light.
 ## Its walls go down past the bottom of the picture, so they show how the biome darkens
@@ -15,7 +15,7 @@ extends SubViewport
 ## EDIT-13, ARC-21.
 
 ## The hole the pictures show, and the tiles it is made of.
-const LEVEL: String = "res://resources/core/levels/palette_preview.json"
+const HOLE: String = "res://resources/core/levels/palette_preview.json"
 const TILES: CourseTileLibrary = preload("res://resources/core/tile_libraries/course_tiles.tres")
 const BIOME: PackedScene = preload("res://scenes/core/biome/biome.tscn")
 ## The size of a picture, in pixels: wider than tall, as the card it is shown on, and
@@ -59,7 +59,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	var parsed: Parsed = HoleData.store.load_from(LEVEL)
+	var parsed: Parsed = HoleData.store.load_from(HOLE)
 	if parsed.value == null:
 		push_error("The hole of the palettes' pictures is not read: %s" % parsed.error)
 		return

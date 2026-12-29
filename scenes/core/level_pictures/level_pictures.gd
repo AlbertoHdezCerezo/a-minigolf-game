@@ -1,6 +1,6 @@
 class_name LevelPictures
 extends Node
-## Takes pictures of a level from the level itself: the whole hole as it is first seen, in any
+## Takes pictures of a level from the hole itself: the whole hole as it is first seen, in any
 ## biome. The sun and the colours of a biome are the same for everything on screen, so only the
 ## hole in place can be taken: it is dressed, taken and dressed back within one frame, before
 ## anything of it shows. FRONT-07, ARC-34.
@@ -17,21 +17,19 @@ const _NO_SCREEN: String = "headless"
 var _screen: SubViewport
 
 
-## Returns a square picture of [param level] in each of [param biomes], by their ids. It leaves the
+## Returns a square picture of [param hole] in each of [param biomes], by their ids. It leaves the
 ## level in its place and out of the menu's fog.
-func take(level: Level, biomes: Array[StringName]) -> Array[Texture2D]:
-	_bring_out(level)
+func take(hole: Hole, biomes: Array[StringName]) -> Array[Texture2D]:
+	_bring_out(hole)
 	var viewport: SubViewport = _open_viewport(Vector2i.ONE * side)
-	var camera: Camera3D = _add_camera(viewport, level)
+	var camera: Camera3D = _add_camera(viewport, hole)
 	var screen := DeviceScreen.new(viewport.size, Rect2(Vector2.ZERO, viewport.size))
 	(
 		CameraFrameSettings
-		. to_fit_bounds(
-			level.course.playing_bounds, level.camera_rig.get_elevation(), screen, margin
-		)
+		. to_fit_bounds(hole.build.playing_bounds, hole.camera_rig.get_elevation(), screen, margin)
 		. apply_to(camera)
 	)
-	var was: BiomeConfig = level.biome
+	var was: BiomeConfig = hole.biome
 	var library := BiomeLibrary.new()
 	var pictures: Array[Texture2D] = []
 	for biome: StringName in biomes:
@@ -40,21 +38,21 @@ func take(level: Level, biomes: Array[StringName]) -> Array[Texture2D]:
 			push_warning("LevelPictures: no biome '%s'. %s" % [biome, parsed.error])
 		else:
 			var dressed: BiomeConfig = parsed.value
-			level.apply_biome(dressed)
-			_bring_out(level)
+			hole.apply_biome(dressed)
+			_bring_out(hole)
 		pictures.append(_draw(viewport))
-	level.apply_biome(was)
+	hole.apply_biome(was)
 	viewport.queue_free()
 	return pictures
 
 
-## Returns a picture of the screen of [param level] as it is now, without what lies over it. It
+## Returns a picture of the screen of [param hole] as it is now, without what lies over it. It
 ## never leaves the graphics card, so it costs one more drawing of the level, and it lasts until
 ## [method let_go_of_screen].
-func hold_screen(level: Level) -> Texture2D:
+func hold_screen(hole: Hole) -> Texture2D:
 	let_go_of_screen()
 	_screen = _open_viewport(get_tree().root.size)
-	_add_camera(_screen, level)
+	_add_camera(_screen, hole)
 	RenderingServer.force_draw(false)
 	_screen.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	return _screen.get_texture()
@@ -67,8 +65,8 @@ func let_go_of_screen() -> void:
 		_screen = null
 
 
-func _bring_out(level: Level) -> void:
-	level.show_behind_menu(0.0, Vector2.ZERO, 0.0, 0.0)
+func _bring_out(hole: Hole) -> void:
+	hole.show_behind_menu(0.0, Vector2.ZERO, 0.0, 0.0)
 
 
 func _open_viewport(size: Vector2i) -> SubViewport:
@@ -81,12 +79,12 @@ func _open_viewport(size: Vector2i) -> SubViewport:
 	return viewport
 
 
-## Adds a camera to [param viewport] that sees what the one of [param level] does.
-func _add_camera(viewport: SubViewport, level: Level) -> Camera3D:
+## Adds a camera to [param viewport] that sees what the one of [param hole] does.
+func _add_camera(viewport: SubViewport, hole: Hole) -> Camera3D:
 	var camera := Camera3D.new()
 	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	viewport.add_child(camera)
-	level.camera_rig.copy_view_to(camera)
+	hole.camera_rig.copy_view_to(camera)
 	camera.force_update_transform()
 	return camera
 

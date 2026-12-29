@@ -61,7 +61,7 @@ func go_to_level() -> void:
 
 ## Takes the level back behind the menu, turned as it is first seen.
 func go_to_menu() -> void:
-	level_loop.level.camera_rig.turn_back(not is_motion_reduced)
+	level_loop.hole.camera_rig.turn_back(not is_motion_reduced)
 	_go(_slide, 1.0, config.slide_out)
 	_go(_far, 1.0, config.shrink_out)
 	_go(_fog, 1.0, config.fog_out)
@@ -71,7 +71,7 @@ func go_to_menu() -> void:
 
 ## Shows the biome of [param id] around the level: the one before fades out over it.
 func change_biome(id: StringName) -> void:
-	before.texture = pictures.hold_screen(level_loop.level)
+	before.texture = pictures.hold_screen(level_loop.hole)
 	level_loop.show_biome(id)
 	if _dressing:
 		_dressing.kill()
@@ -109,7 +109,7 @@ func _set_off() -> void:
 
 
 func _show() -> void:
-	level_loop.level.show_behind_menu(
+	level_loop.hole.show_behind_menu(
 		-_slide.value * config.raised,
 		config.fog_heights,
 		_fog.value,

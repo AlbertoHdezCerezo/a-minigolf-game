@@ -48,7 +48,7 @@ func after_test() -> void:
 
 func test_the_game_opens_on_the_landing_page_with_the_ball_on_the_tee() -> void:
 	assert_str(_stack.page).is_equal(NotebookStack.LANDING)
-	assert_str(_level_loop.level.data.name).is_equal("Tower Stair")
+	assert_str(_level_loop.hole.data.name).is_equal("Tower Stair")
 	_assert_ready_on_the_tee()
 
 
@@ -58,7 +58,7 @@ func test_only_the_menu_takes_input_on_the_landing_page() -> void:
 
 
 func test_the_first_pull_on_the_level_is_already_the_first_shot() -> void:
-	var ball: Ball = _level_loop.level.ball
+	var ball: Ball = _level_loop.hole.ball
 	var shots: Array[Vector3] = []
 	ball.shot_taken.connect(func(velocity: Vector3) -> void: shots.append(velocity))
 	await get_tree().physics_frame
@@ -79,7 +79,7 @@ func test_the_first_pull_on_the_level_is_already_the_first_shot() -> void:
 
 func test_a_flick_that_only_shows_as_the_finger_lifts_is_the_first_shot_too() -> void:
 	var fired: Array[AimData] = []
-	var shot: ShotController = _level_loop.level.get_node(^"%ShotController")
+	var shot: ShotController = _level_loop.hole.get_node(^"%ShotController")
 	shot.shot_released.connect(func(aim: AimData) -> void: fired.append(aim))
 	await get_tree().physics_frame
 	_touch.press(0, ON_THE_LEVEL)
@@ -106,7 +106,7 @@ func test_holing_out_leads_back_to_the_landing_page_ready_to_play_again() -> voi
 	_touch.cancel(0)
 	await get_tree().physics_frame
 
-	var course: HoleBuild = _level_loop.level.course
+	var build: HoleBuild = _level_loop.hole.build
 
 	await _hole_out()
 	await await_signal_on(_level_loop, "ended", [LevelGameLoop.HOLED, {}], END_TIMEOUT)
@@ -114,41 +114,41 @@ func test_holing_out_leads_back_to_the_landing_page_ready_to_play_again() -> voi
 	assert_str(_stack.page).is_equal(NotebookStack.LANDING)
 	assert_bool(_menu_loop.controller.enabled).is_true()
 	assert_bool(_level_loop.controller.enabled).is_false()
-	assert_object(_level_loop.level.course).is_same(course)
+	assert_object(_level_loop.hole.build).is_same(build)
 	_assert_ready_on_the_tee()
 
 
 func test_a_level_picked_in_single_hole_is_played_in_its_biome_and_leads_back_to_the_list() -> void:
 	_menu_loop.is_motion_reduced = true
-	var biome_before: String = _level_loop.level.biome.resource_name
+	var biome_before: String = _level_loop.hole.biome.resource_name
 	_menu_loop.show_page(NotebookStack.SINGLE_HOLE)
 
 	(_stack.get_page(NotebookStack.SINGLE_HOLE) as SingleHolePage).play_requested.emit(1)
 
 	assert_str(_stack.page).is_equal(NotebookStack.AWAY)
 	assert_bool(_level_loop.controller.enabled).is_true()
-	assert_str(_level_loop.level.biome.resource_name).is_not_equal(biome_before)
+	assert_str(_level_loop.hole.biome.resource_name).is_not_equal(biome_before)
 
 	await _hole_out()
 	await await_signal_on(_level_loop, "ended", [LevelGameLoop.HOLED, {}], END_TIMEOUT)
 	assert_str(_stack.page).is_equal(NotebookStack.SINGLE_HOLE)
 
 	_menu_loop.show_page(NotebookStack.LANDING)
-	assert_str(_level_loop.level.biome.resource_name).is_equal(biome_before)
+	assert_str(_level_loop.hole.biome.resource_name).is_equal(biome_before)
 
 
 func _assert_ready_on_the_tee() -> void:
-	var level: Level = _level_loop.level
-	var tee: Vector3 = level.course.tee.ball_position(level.ball.config.radius)
+	var hole: Hole = _level_loop.hole
+	var tee: Vector3 = hole.build.tee.ball_position(hole.ball.config.radius)
 	assert_bool(_level_loop.is_running).is_true()
 	assert_int(_level_loop.get_status()).is_equal(LevelGameState.Status.READY)
-	assert_vector(level.ball.global_position).is_equal_approx(tee, Vector3.ONE * TOLERANCE)
+	assert_vector(hole.ball.global_position).is_equal_approx(tee, Vector3.ONE * TOLERANCE)
 
 
 ## A slow shot from beside the cup, followed until the ball rests in it.
 func _hole_out() -> void:
-	var ball: Ball = _level_loop.level.ball
-	var cup: Cup = _level_loop.level.course.cup
+	var ball: Ball = _level_loop.hole.ball
+	var cup: Cup = _level_loop.hole.build.cup
 	ball.place_at(cup.global_position + Vector3(RUN_UP, ball.config.radius, 0.0))
 	ball.shoot(Vector3.LEFT * SLOW)
 	for i: int in MAX_STEPS:

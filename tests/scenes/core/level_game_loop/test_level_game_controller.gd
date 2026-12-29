@@ -117,9 +117,9 @@ func test_a_two_finger_tap_zooms_nothing() -> void:
 
 
 func test_a_pinch_that_starts_as_a_pull_back_shoots_nothing() -> void:
-	var level: Level = _loop.get_node("%Level")
+	var hole: Hole = _loop.get_node("%Hole")
 	var shots: Array[bool] = []
-	level.ball.shot_taken.connect(func(_velocity: Vector3) -> void: shots.append(true))
+	hole.ball.shot_taken.connect(func(_velocity: Vector3) -> void: shots.append(true))
 	_loop.start()
 	await get_tree().physics_frame
 	var screen := FakeTouchScreen.new(get_viewport())
@@ -138,9 +138,9 @@ func test_a_pinch_that_starts_as_a_pull_back_shoots_nothing() -> void:
 
 
 func test_a_pinch_finger_put_down_again_aims_no_shot() -> void:
-	var level: Level = _loop.get_node("%Level")
+	var hole: Hole = _loop.get_node("%Hole")
 	var shots: Array[bool] = []
-	level.ball.shot_taken.connect(func(_velocity: Vector3) -> void: shots.append(true))
+	hole.ball.shot_taken.connect(func(_velocity: Vector3) -> void: shots.append(true))
 	_loop.start()
 	await get_tree().physics_frame
 	var screen := FakeTouchScreen.new(get_viewport())
