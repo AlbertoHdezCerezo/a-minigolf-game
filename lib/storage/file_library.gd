@@ -53,6 +53,12 @@ func is_saved(id: StringName) -> bool:
 	return FileAccess.file_exists(_path_in(_saved_directory(), id))
 
 
+## When [param id] was last saved on this device, in seconds since 1970, or 0 when it is not
+## saved here.
+func saved_at(id: StringName) -> int:
+	return FileAccess.get_modified_time(_path_in(_saved_directory(), id)) if is_saved(id) else 0
+
+
 ## Reads [param id].
 func read(id: StringName) -> Parsed:
 	return _store.load_from(path_of(id))
