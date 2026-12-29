@@ -184,6 +184,39 @@ func test_with_reduced_motion_the_note_fades_in_its_place() -> void:
 	assert_float(_note.shown).is_equal_approx(1.0, 0.01)
 
 
+func test_it_tells_the_photo_that_passes_and_when_the_strip_rests() -> void:
+	_open()
+	var told: Array[String] = _listen()
+
+	_pull_to_next()
+	_run(SETTLED)
+
+	assert_array(told).is_equal(["passed", "settled"])
+
+
+func test_photos_that_pass_too_soon_after_each_other_are_not_told() -> void:
+	_open()
+	var told: Array[String] = _listen()
+
+	# A photo each frame, from the first to the last and back.
+	_screen.press(0, _on(PHOTO))
+	for photo: int in [1, 2, 1, 0]:
+		_screen.drag(0, _on(PHOTO + Vector2(0.0, 148.0 * photo)))
+		_page.step(FRAME)
+
+	assert_array(told).is_equal(["passed"])
+
+
+func test_opened_and_closed_again_the_strip_tells_nothing() -> void:
+	var told: Array[String] = _listen()
+
+	_open()
+	_stack.show_page(NotebookStack.LANDING)
+	_run(SETTLED)
+
+	assert_array(told).is_empty()
+
+
 func test_with_no_levels_the_page_is_bare() -> void:
 	var none: Array[LevelListing] = []
 	_page.show_levels(none)
@@ -207,6 +240,14 @@ func _pull_to_next() -> void:
 	_page.step(FRAME)
 	OS.delay_msec(120)
 	_screen.release(0)
+
+
+## Returns what the page says of its strip, as it says it.
+func _listen() -> Array[String]:
+	var told: Array[String] = []
+	_page.photo_passed.connect(func(_speed: float) -> void: told.append("passed"))
+	_page.strip_settled.connect(func() -> void: told.append("settled"))
+	return told
 
 
 func _run(seconds: float) -> void:

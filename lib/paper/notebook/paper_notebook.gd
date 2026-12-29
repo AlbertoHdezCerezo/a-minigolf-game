@@ -37,6 +37,8 @@ var is_open: bool = false:
 		is_open = value
 		_apply_lean()
 
+## Whether it slides into view, and is heard to.
+var is_coming_in: bool = false
 ## Where the finger is that it leans to: -1 to 1 across it, and up the screen.
 var _finger := Vector2.ZERO
 var _has_finger: bool = false

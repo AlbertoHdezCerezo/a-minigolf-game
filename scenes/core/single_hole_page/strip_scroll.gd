@@ -6,6 +6,9 @@ extends RefCounted
 
 ## How fast the speed it tells follows its real one, per second.
 const _SPEED_RATE: float = 14.0
+## Slower than this, in photos per second, and nearer than this to its photo, it looks at rest.
+const _STILL: float = 0.25
+const _NEAR: float = 0.04
 
 ## How many photos there are.
 var count: int = 0
@@ -74,6 +77,11 @@ func jump_to(index: int) -> void:
 	_spring.jump_to(clampf(index, 0.0, _get_last()))
 	_last = value
 	speed = 0.0
+
+
+## Whether it is as good as at rest on a photo, with no finger on it.
+func is_settled() -> bool:
+	return not _is_held and speed < _STILL and absf(_spring.target - value) < _NEAR
 
 
 ## Moves it by [param delta] seconds.

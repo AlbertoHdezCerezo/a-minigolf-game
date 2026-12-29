@@ -7,6 +7,10 @@ extends NotebookPage
 
 ## The player wants to play the level at [param index].
 signal play_requested(index: int)
+## A photo passes the middle at [param speed] photos per second. Not every one of a fast flick.
+signal photo_passed(speed: float)
+## The strip comes to rest after it rolled.
+signal strip_settled
 
 ## The strip is this far on its way in before it takes a finger, and before its note comes.
 const _TOUCHABLE: float = 0.25
@@ -38,6 +42,10 @@ var _note_x: Spring
 var _note_y: Spring
 var _note_turn: Spring
 var _springs: Array[Spring] = []
+## The photo last in the middle, how long ago one was heard to pass, and whether the strip rolls.
+var _passed: int = 0
+var _since_passed: float = INF
+var _is_rolling: bool = false
 var _drags: Array[PaperDrag] = []
 
 @onready var _strip: PhotoStrip = %PhotoStrip
@@ -90,6 +98,8 @@ func come(later: float, is_from_level: bool) -> void:
 	# Caught on its way out, it stays where it stands.
 	if not is_from_level and _is_out_of_sight():
 		_scroll.jump_to(0)
+		_passed = 0
+		_is_rolling = false
 		_slid = 0.0
 	_is_leaving_to_play = false
 	_send(0.0, config.come + Vector2(later, 0.0))
@@ -120,6 +130,7 @@ func step(delta: float) -> void:
 		visible = false
 		return
 	_scroll.step(delta)
+	_tell_roll(delta)
 	_step_note(delta)
 	_step_lean(delta)
 	_show()
@@ -128,6 +139,25 @@ func step(delta: float) -> void:
 func _send(to: float, move: Vector2) -> void:
 	_aside.clear()
 	_aside.send(to, move.x, move.y)
+
+
+## Says when a photo passes the middle, and when the strip comes to rest. One on its way in or out
+## says nothing.
+func _tell_roll(delta: float) -> void:
+	var middle: int = roundi(_scroll.value)
+	var is_heard: bool = _aside.value < _TOUCHABLE
+	_since_passed += delta
+	if middle != _passed:
+		_passed = middle
+		if is_heard and _since_passed >= config.photo_gap:
+			_since_passed = 0.0
+			photo_passed.emit(_scroll.speed)
+	if _scroll.speed > config.hurried:
+		_is_rolling = true
+	elif _is_rolling and _scroll.is_settled():
+		_is_rolling = false
+		if is_heard:
+			strip_settled.emit()
 
 
 ## The note comes out when the strip has slowed down, once the one before is back in. It is only

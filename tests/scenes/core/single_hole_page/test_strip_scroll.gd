@@ -78,6 +78,20 @@ func test_it_tells_how_fast_it_goes() -> void:
 	assert_float(_scroll.speed).is_less(_config.calm)
 
 
+func test_it_is_settled_only_once_it_rests_on_a_photo_with_no_finger_on_it() -> void:
+	_scroll.hold()
+	_scroll.pull(1.0)
+	_run(0.5)
+	var held: bool = _scroll.is_settled()
+	_scroll.go_to(3)
+	_run(0.2)
+	var rolling: bool = _scroll.is_settled()
+	_run(SETTLED)
+
+	assert_bool(held or rolling).is_false()
+	assert_bool(_scroll.is_settled()).is_true()
+
+
 func test_with_no_photos_it_stays_where_it_is() -> void:
 	_scroll.count = 0
 

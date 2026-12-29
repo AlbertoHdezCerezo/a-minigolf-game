@@ -7,6 +7,10 @@ extends Node3D
 
 ## It was pressed: the finger lifted on it.
 signal pressed
+## Its corner is pressed down flat.
+signal stuck_down
+## Its corner begins to peel again after it was.
+signal peeled
 
 const LOOK: PaperLookConfig = preload("res://lib/paper/paper_look.tres")
 ## With less than this share of its peel left, its corner counts as stuck down.
@@ -55,6 +59,8 @@ var _peel := Spring.new(1.0, LOOK.peel_rate, LOOK.peel_damping)
 var _is_hovered: bool = false
 ## Pressed, its corner goes all the way down before it peels again, however short the tap.
 var _is_sticking: bool = false
+## Whether its corner was pressed down and has not begun to peel again.
+var _is_stuck: bool = false
 
 ## What a press shrinks. The sticker itself keeps its size, and so does the area it is pressed on.
 @onready var _body: Node3D = %Body
@@ -175,11 +181,17 @@ func _aim_peel() -> void:
 		_peel.target = 0.0
 	else:
 		_peel.target = LOOK.hovered_peel if _is_hovered else 1.0
+		if _is_stuck:
+			_is_stuck = false
+			peeled.emit()
 	set_process(true)
 
 
 func _sink(is_down: bool) -> void:
 	_press.target = 1.0 if is_down else 0.0
+	if is_down and not _is_stuck:
+		_is_stuck = true
+		stuck_down.emit()
 	_aim_peel()
 
 
