@@ -403,12 +403,16 @@ class_name CourseLoop extends Loop
 ## Plays a course level by level. Started with a course, and the course level to start at.
 const FINISHED: StringName = &"finished"
 const LEFT: StringName = &"left"            # the player left the level (FLOW-06)
-signal level_ended(course_level: CourseLevel, result: LevelResult)
+const COURSE: StringName = &"course"              # start data: the course; without it, the same one again
+const COURSE_LEVEL: StringName = &"course_level"  # start data: the id to start at; without it, the first
+signal level_ended(course_level: CourseLevel, result: LevelResult)  # before the next one starts
 ```
 
 Before it is played it shows the level it stands at, without the focus: that is the level behind the menu (ARC-30). The player then plays that same one.
 
 Inside, a `GameLoop` plays the level loop (ARC-25). When a level ends, the course loop asks the course what follows and starts it. The scorecard and the result between two levels fit in the same place later.
+
+A course that cannot go on ends, and the reason goes to the log. One with no first level, or that comes to a level whose file is refused, is finished there: no level is skipped, because the course could not know what result to go on with. Started at a course level it does not have, it starts at the first. The Journey is the level behind the menu, so the game needs its first level to open: the tests check that every course that ships can be played.
 
 #### ARC-30 · Game modes and the main loop · *New*
 
