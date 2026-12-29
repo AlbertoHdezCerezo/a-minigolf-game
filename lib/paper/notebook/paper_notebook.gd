@@ -29,6 +29,8 @@ const _PAGE_CURL := Vector3(0.42, 0.58, 0.84)
 var height := PlannedMove.new(0.0)
 ## How far its cover has turned: 0 closed, 1 behind the pages.
 var cover := PlannedMove.new(0.0)
+## How much further down it still is, before it first comes in.
+var drop := Spring.new(0.0, CONFIG.lean_rate)
 ## Whether it lies and leans as an open one.
 var is_open: bool = false:
 	set(value):
@@ -124,6 +126,8 @@ func has_point(screen_position: Vector2) -> bool:
 ## Moves it by [param delta] seconds.
 func step(delta: float) -> void:
 	height.step(delta)
+	drop.step(delta)
+	var speed: float = height.velocity + drop.velocity
 	cover.step(delta)
 	_lean_x.step(delta)
 	_lean_y.step(delta)
@@ -131,18 +135,20 @@ func step(delta: float) -> void:
 	_rise.step(delta)
 	_swing.target = (
 		_turn_at_rest()
-		+ clampf(height.velocity * CONFIG.swing_per_speed, -CONFIG.swing_most, CONFIG.swing_most)
+		+ clampf(speed * CONFIG.swing_per_speed, -CONFIG.swing_most, CONFIG.swing_most)
 	)
 	_swing.step(delta)
 	var lean := Vector2(_lean_x.value, _lean_y.value)
-	_pen.follow(delta, _swing.value + _twist.value, lean, _swing.velocity, height.velocity)
+	_pen.follow(delta, _swing.value + _twist.value, lean, _swing.velocity, speed)
 	_show_turn()
 
 
 ## Puts it on [param stage], whose screen is [param screen] design pixels. Heights count from the
 ## top of a screen as high as [param designed_height], and keep their distance to the foot.
 func place_on(stage: PaperStage, screen: Vector2, designed_height: float) -> void:
-	var at := Vector2(data.shift, designed_height - height.value - screen.y / 2.0 + _rise.value)
+	var at := Vector2(
+		data.shift, designed_height - height.value - drop.value - screen.y / 2.0 + _rise.value
+	)
 	var nearer: float = layer / stage.camera_distance
 	var lean := Vector3(_lean_x.value, _lean_y.value, _swing.value + _twist.value)
 	# It leans about its middle when it is open, and about its wire when it is closed.
@@ -223,7 +229,7 @@ func _shape_pages() -> void:
 	page.size = size
 	page.position = Vector3(0.0, middle, _PAGE_GAP)
 	page.color = CONFIG.page_color
-	page.grain = CONFIG.board_grain
+	page.grain = CONFIG.page_grain
 	page.printed = page_print
 	page.curl = PaperCurl.new()
 	page.curl.direction = Vector2(_PAGE_CURL.x, _PAGE_CURL.y)
@@ -271,6 +277,7 @@ func _set_up_shaders() -> void:
 			CONFIG.ring_inset - CONFIG.rim, step_between, CONFIG.hole_depth - CONFIG.top_rim, 0.35
 		)
 	)
+	_page.set_parameter(&"page_tint", _tone(CONFIG.page_tint))
 	_page.set_parameter(&"cover_length", CONFIG.size.y)
 	var corner := Vector2(-CONFIG.size.x / 2.0, 0.0)
 	var middle: Vector2 = corner + (data.label_place + data.label_size / 2.0) * Vector2(1.0, -1.0)

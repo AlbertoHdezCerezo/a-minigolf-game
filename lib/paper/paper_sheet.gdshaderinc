@@ -80,6 +80,8 @@ uniform vec3 deep_tone = vec3(1.0);
 // How far the cover has turned, 0 to 1, and how long it is.
 uniform float turned = 0.0;
 uniform float cover_length = 1.0;
+// The tint of its corner away from the light: the paper gets there little by little.
+uniform vec3 page_tint = vec3(1.0);
 #endif
 
 varying vec3 facing;
@@ -134,15 +136,24 @@ float reflections(vec2 uv, vec3 normal) {
 	);
 }
 
+// How far `uv` is from the corner in the light, 0, to the deep corner, 1.
+float depth_at(vec2 uv) {
+	return clamp(uv.x * 0.42 + uv.y * 0.58, 0.0, 1.0);
+}
+
+// The sky's dither, against bands in a gradient.
+float dither(vec2 pixel) {
+	return (fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0;
+}
+
 #ifdef TONED
-// One smooth curve through the three tones, with the sky's dither against bands.
+// One smooth curve through the three tones.
 vec3 toned(vec2 uv, vec2 pixel) {
-	float deep = clamp(uv.x * 0.42 + uv.y * 0.58, 0.0, 1.0);
+	float deep = depth_at(uv);
 	float light = 1.0 - deep;
-	float dither = fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715)))) - 0.5;
 	return (
 		light_tone * light * light + middle_tone * 2.0 * light * deep + deep_tone * deep * deep
-		+ dither / 255.0
+		+ dither(pixel)
 	);
 }
 #endif
@@ -176,6 +187,9 @@ vec4 sheet_color(vec2 uv, vec2 pixel) {
 			paint = printed(paint, uv);
 		}
 	}
+#ifdef COVERED
+	paint.rgb = paint.rgb * mix(vec3(1.0), page_tint, depth_at(uv)) + dither(pixel);
+#endif
 	bool is_side = is_solid && own_normal.z < SIDE;
 	if (is_side) {
 		paint = vec4(side_color.rgb, 1.0);

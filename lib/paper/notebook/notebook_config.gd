@@ -5,7 +5,8 @@ extends EditableConfig
 ## pixels, angles degrees, times seconds. FRONT-02, FRONT-06, CODE-04.
 
 @export_group("Boards")
-@export var size: Vector2 = Vector2(374.0, 676.0)
+## As high for its width as a sheet of A5 or A6.
+@export var size: Vector2 = Vector2(374.0, 530.0)
 @export_range(0.0, 40.0, 0.5) var corner_radius: float = 10.0
 @export_range(0.0, 20.0, 0.5) var board_thickness: float = 5.0
 ## How much of the back shows at the right and at the foot.
@@ -28,6 +29,9 @@ extends EditableConfig
 @export var pages_color: Color = Color("f1ecdf")
 @export var pages_side_color: Color = Color("f3eee2")
 @export var page_color: Color = Color("fbfaf6")
+## The tint of the page's corner away from the light, and how much of the grain the page has.
+@export var page_tint: Color = Color("f8f3ee")
+@export_range(0.0, 1.0, 0.01) var page_grain: float = 0.18
 ## How high the corner of the open page stands.
 @export_range(0.0, 60.0, 0.5) var page_curl: float = 20.0
 

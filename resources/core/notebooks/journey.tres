@@ -6,63 +6,69 @@
 
 [sub_resource type="Resource" id="part_0"]
 script = ExtResource("3_part")
-from = Vector2(-78, 0)
-to = Vector2(-78, 5.4)
+from = Vector2(-92, 0)
+to = Vector2(-92, 5.4)
 color = Color(0.89804, 0.56078, 0.52549, 1)
 
 [sub_resource type="Resource" id="part_1"]
 script = ExtResource("3_part")
-from = Vector2(-78, 5.4)
-to = Vector2(-72, 5.4)
+from = Vector2(-92, 5.4)
+to = Vector2(-86, 5.4)
 color = Color(0.89804, 0.56078, 0.52549, 1)
 
 [sub_resource type="Resource" id="part_2"]
 script = ExtResource("3_part")
-from = Vector2(-72, 6.2)
-to = Vector2(-72, 5.2)
+from = Vector2(-86, 6.2)
+to = Vector2(-86, 5.2)
 color = Color(0.78824, 0.8, 0.82745, 1)
 
 [sub_resource type="Resource" id="part_3"]
 script = ExtResource("3_part")
-from = Vector2(-72, 6.2)
-to = Vector2(-63, 6.2)
+from = Vector2(-86, 6.2)
+to = Vector2(-77, 6.2)
 color = Color(0.83529, 0.84706, 0.87059, 1)
 
 [sub_resource type="Resource" id="part_4"]
 script = ExtResource("3_part")
-from = Vector2(-63, 6.6)
-to = Vector2(-63, 6.2)
+from = Vector2(-77, 6.6)
+to = Vector2(-77, 6.2)
 color = Color(0.9451, 0.76078, 0.19608, 1)
 
 [sub_resource type="Resource" id="part_5"]
 script = ExtResource("3_part")
-from = Vector2(-63, 6.6)
-to = Vector2(46, 6.6)
+from = Vector2(-77, 6.6)
+to = Vector2(60, 6.6)
 color = Color(0.16863, 0.15294, 0.2, 1)
 other_color = Color(0.9451, 0.76078, 0.19608, 1)
 
 [sub_resource type="Resource" id="part_6"]
 script = ExtResource("3_part")
-from = Vector2(46, 6.6)
-to = Vector2(71, 1.9)
+from = Vector2(60, 6.6)
+to = Vector2(79, 2.9)
 color = Color(0.92157, 0.81569, 0.65098, 1)
 
 [sub_resource type="Resource" id="part_7"]
 script = ExtResource("3_part")
-from = Vector2(71, 1.9)
-to = Vector2(78, 0)
+from = Vector2(79, 2.9)
+to = Vector2(85.5, 1.5)
+color = Color(0.14902, 0.13725, 0.18039, 1)
+
+[sub_resource type="Resource" id="part_8"]
+script = ExtResource("3_part")
+from = Vector2(85.5, 1.5)
+to = Vector2(86.5, 0)
 color = Color(0.14902, 0.13725, 0.18039, 1)
 
 [sub_resource type="Resource" id="pen"]
 script = ExtResource("2_pen")
-place = -76.0
-parts = Array[ExtResource("3_part")]([SubResource("part_0"), SubResource("part_1"), SubResource("part_2"), SubResource("part_3"), SubResource("part_4"), SubResource("part_5"), SubResource("part_6"), SubResource("part_7")])
+place = -62.0
+parts = Array[ExtResource("3_part")]([SubResource("part_0"), SubResource("part_1"), SubResource("part_2"), SubResource("part_3"), SubResource("part_4"), SubResource("part_5"), SubResource("part_6"), SubResource("part_7"), SubResource("part_8")])
 
 [resource]
 script = ExtResource("1_data")
-light_tone = Color(0.97647, 0.70588, 0.65098, 1)
+light_tone = Color(0.9527, 0.6218, 0.5927, 1)
 middle_tone = Color(0.93333, 0.55294, 0.5451, 1)
-deep_tone = Color(0.75294, 0.40784, 0.54902, 1)
+deep_tone = Color(0.8522, 0.4876, 0.5469, 1)
 edge_color = Color(0.78824, 0.43922, 0.56078, 1)
 label_size = Vector2(134, 40)
 label_place = Vector2(22, 25)
