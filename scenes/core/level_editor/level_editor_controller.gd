@@ -1,14 +1,52 @@
 class_name LevelEditorController
 extends LoopController
-## The keyboard of the level editor: it says what the person asks for, and its loop decides
-## what to do. A text being typed has its own undo first. EDIT-06, ARC-24.
+## The mouse and the keyboard of the level editor: it says what the person asks for, and its
+## loop decides what to do. A press on the HUD, or a key typed in a text, is not for the
+## level and never gets here. EDIT-06, ARC-24.
 
 signal undo_requested
 signal redo_requested
+## The left button went down over the level, [param at] in the pixels of the viewport.
+## [param is_erasing] says Shift is held: the tool does its opposite.
+signal pointer_pressed(at: Vector2, is_erasing: bool)
+## The pointer moved over the level, with the button down or not.
+signal pointer_moved(at: Vector2, is_erasing: bool)
+## The left button went up.
+signal pointer_released
+## The tiles are asked for, or are to be put away.
+signal tiles_requested
+## What is being done is called off.
+signal cancel_requested
+## The key of [param action] went down or up.
+signal action_held(action: StringName, is_held: bool)
 
 ## The actions Godot has for the keys every program undoes and redoes with.
 const UNDO_ACTION: StringName = &"ui_undo"
 const REDO_ACTION: StringName = &"ui_redo"
+## The actions of the tools that are held or pressed.
+const ERASE: StringName = &"erase"
+const TURN: StringName = &"turn"
+const HELD_KEYS: Dictionary[Key, StringName] = {KEY_SHIFT: ERASE, KEY_R: TURN}
+const TILES_KEY: Key = KEY_T
+const CANCEL_KEY: Key = KEY_ESCAPE
+
+var _is_pressed: bool = false
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var button := event as InputEventMouseButton
+	if button != null and button.button_index == MOUSE_BUTTON_LEFT:
+		if button.pressed:
+			_is_pressed = true
+			pointer_pressed.emit(button.position, button.shift_pressed)
+		else:
+			_release()
+	var motion := event as InputEventMouseMotion
+	if motion != null:
+		if not motion.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			# Let go where the window could not see it.
+			_release()
+		pointer_moved.emit(motion.position, motion.shift_pressed)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -19,3 +57,25 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(REDO_ACTION, true, true):
 		redo_requested.emit()
 		get_viewport().set_input_as_handled()
+	else:
+		_read_key(event as InputEventKey)
+
+
+func _release() -> void:
+	if _is_pressed:
+		_is_pressed = false
+		pointer_released.emit()
+
+
+func _read_key(key: InputEventKey) -> void:
+	if key.echo:
+		return
+	# A key let go is always said, so none stays held. Shift can be held with any of them.
+	if key.pressed and key.is_command_or_control_pressed():
+		return
+	if key.keycode in HELD_KEYS:
+		action_held.emit(HELD_KEYS[key.keycode], key.pressed)
+	elif key.pressed and key.keycode == TILES_KEY:
+		tiles_requested.emit()
+	elif key.pressed and key.keycode == CANCEL_KEY:
+		cancel_requested.emit()

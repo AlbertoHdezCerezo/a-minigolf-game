@@ -56,6 +56,12 @@ func commit() -> void:
 	changed.emit()
 
 
+## Calls off the step still open: the level is as it was before it, and nothing is kept.
+func cancel() -> void:
+	if _is_step_open():
+		_go_to(_current)
+
+
 ## Takes the last step back. A step still open is closed first, so it is the one undone.
 func undo() -> void:
 	commit()

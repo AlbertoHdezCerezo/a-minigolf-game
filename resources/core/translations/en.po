@@ -273,6 +273,18 @@ msgstr "No tiles match"
 msgid "editor.tiles.pick"
 msgstr "Pick a tile"
 
+msgid "editor.tiles.draw"
+msgstr "Draw tile"
+
+msgid "editor.tiles.erase"
+msgstr "Erase"
+
+msgid "editor.tiles.erase_key"
+msgstr "Shift"
+
+msgid "editor.tiles.turn_tile"
+msgstr "Turn"
+
 msgid "editor.tiles.none_starred"
 msgstr "Star a tile to keep it here"
 

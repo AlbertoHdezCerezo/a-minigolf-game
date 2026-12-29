@@ -72,6 +72,11 @@ func get_key(index: int) -> UiKeyHint:
 	return _keys[index]
 
 
+## Draws its picture again, in the colours of another biome.
+func redraw() -> void:
+	_preview.redraw()
+
+
 func _show_tile() -> void:
 	if not is_node_ready():
 		return

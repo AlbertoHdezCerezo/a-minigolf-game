@@ -47,6 +47,18 @@ func show_biome(biome: BiomeConfig) -> void:
 	_biome.apply(biome)
 
 
+## Returns the cell of the layer being edited at [param at], in the pixels of the viewport.
+func cell_at(at: Vector2) -> Vector2i:
+	return _grid.cell_at_screen(get_viewport().get_camera_3d(), at)
+
+
+## Marks [param cell] as the one under the pointer. [param tile] is the one that stands there,
+## or null: the mark lies on top of it, in another colour.
+func mark(cell: Vector2i, tile: CourseTile) -> void:
+	var height: float = tile.rise * TILES.grid.height_step if tile != null else 0.0
+	_grid.highlight(cell, tile != null, height)
+
+
 ## Returns the level as it shows.
 func get_course() -> Course:
 	return _course

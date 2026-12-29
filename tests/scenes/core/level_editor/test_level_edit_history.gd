@@ -82,6 +82,18 @@ func test_redo_in_the_middle_of_a_gesture_has_nothing_to_do_again() -> void:
 	assert_array(_placed()).is_equal([2])
 
 
+func test_a_gesture_called_off_leaves_nothing_to_undo_or_do_again() -> void:
+	_edit(1)
+	_history.run(_place(2))
+
+	_history.cancel()
+
+	assert_array(_placed()).is_equal([1])
+	assert_object(_history.command_to_redo()).is_null()
+	_history.undo()
+	assert_array(_placed()).is_empty()
+
+
 func test_a_new_edit_drops_the_steps_that_were_taken_back() -> void:
 	_edit(1)
 	_edit(2)

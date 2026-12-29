@@ -71,6 +71,13 @@ func get_preview(index: int) -> LevelEditorTilePreview:
 	return _items[index].preview
 
 
+## Draws the pictures of the tiles again, in the colours of another biome.
+func redraw() -> void:
+	for item: LevelEditorTileBrowserItem in _items:
+		item.preview.redraw()
+	_picked.redraw()
+
+
 ## Gives the browser an item for each tile, and puts the preview of each in the tree,
 ## where it draws. An item is kept for as long as its tile is at its place, so tiles given
 ## again keep their pictures.
