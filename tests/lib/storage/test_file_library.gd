@@ -68,6 +68,16 @@ func test_only_a_saved_file_can_be_deleted() -> void:
 	assert_array(_library.ids()).is_equal([&"beta"])
 
 
+func test_only_a_saved_file_has_the_time_it_was_saved_at() -> void:
+	_put(SHIPPED, "beta.json")
+	var before: int = floori(Time.get_unix_time_from_system())
+	_put(SAVED, "alpha.json")
+
+	assert_int(_library.saved_at(&"alpha")).is_between(before - 1, before + 60)
+	assert_int(_library.saved_at(&"beta")).is_equal(0)
+	assert_int(_library.saved_at(&"nothing")).is_equal(0)
+
+
 func test_a_new_file_gets_an_id_made_from_its_name_that_no_file_has() -> void:
 	_put(SHIPPED, "custom.json")
 	_put(SAVED, "custom_2.json")
