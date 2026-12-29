@@ -63,7 +63,7 @@ If the ball goes out of bounds, the game resets exactly as in FLOW-03: the ball 
 The game counts the shots of the hole and its time, and shows them on the level game HUD (HUD-01).
 
 - **Shots.** A shot counts when the ball is shot. A cancelled pull is no shot.
-- **Time.** The time starts with the first shot. It runs while the ball rolls and while it rests, and stops when the ball is holed. It is the game's time, the one the ball moves in: time the game spends in the background does not count.
+- **Time.** The time starts with the first shot. It runs while the ball rolls and while it rests, and stops when the ball is holed. It is the game's time, the one the ball moves in: time the game spends in the background does not count, and neither does time the player cannot play, as when the level lies behind the menu.
 - **Reset.** A reset, asked for by the player (FLOW-03) or after a fall (FLOW-04), puts the shots and the time back to zero, and the time waits for a first shot again.
 
 ### 2.2 · Level design
@@ -1115,7 +1115,7 @@ LevelGameLoop (Loop)
 - **Reset.** The loop's controller, `LevelGameController`, asks for a reset on the `reset` input action (R) or a two-finger tap. The loop puts the ball back on the tee, and the state back to `READY`.
 - **Holed.** After a short pause for the drop sound, the loop ends with `HOLED`. What comes next is the main loop's word (ARC-17). A reset during the pause calls the end off.
 - **No shot once holed.** Shooting follows the status: the loop turns it off in the level (`Hole.set_shooting_enabled`) whenever the status is `HOLED`, so a pull-back during the pause cannot shoot the ball out of the cup, and on for every other status, so a reset turns it back on. The reset input and the turn of the view stay.
-- **Shots and time.** The state counts them (FLOW-05): a shot on `ball_shot`, and the time in `tick`, which the loop calls on every physics step, so the time runs as the ball does. The state says `shots_changed` on each shot and `seconds_changed` on each new whole second, and the loop connects both to its HUD, so the HUD does no work between two changes.
+- **Shots and time.** The state counts them (FLOW-05): a shot on `ball_shot`, and the time in `tick`, which the loop calls on every physics step while its controller is on, so the time runs as the ball does and waits while the player cannot play. The state says `shots_changed` on each shot and `seconds_changed` on each new whole second, and the loop connects both to its HUD, so the HUD does no work between two changes.
 - **No autoloads.** Prototype I needs none: parents wire their children.
 
 #### ARC-15 · Debug tools
