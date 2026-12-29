@@ -17,11 +17,13 @@ extends Node
 ## Whether nothing moves by itself. The device says so until someone else does.
 var is_motion_reduced: bool = DeviceMotion.is_reduced()
 
-## How much of the slide and of the menu's fog there is, and how much of the HUD shows: 0 to 1.
+## How much of the slide, of the way back and of the menu's fog there is, and how much of the HUD
+## shows: 0 to 1.
 var _slide := PlannedMove.new(1.0)
+var _far := PlannedMove.new(1.0)
 var _fog := PlannedMove.new(1.0)
 var _hud := PlannedMove.new(0.0)
-var _moves: Array[PlannedMove] = [_slide, _fog, _hud]
+var _moves: Array[PlannedMove] = [_slide, _far, _fog, _hud]
 var _sunk: float = 0.0
 var _dressing: Tween
 
@@ -42,6 +44,7 @@ func _process(delta: float) -> void:
 ## Puts the level behind the menu at once.
 func hold_menu() -> void:
 	_slide.hold(1.0)
+	_far.hold(1.0)
 	_fog.hold(1.0)
 	_hud.hold(0.0)
 	_show()
@@ -50,6 +53,7 @@ func hold_menu() -> void:
 ## Brings the level to its place.
 func go_to_level() -> void:
 	_go(_slide, 0.0, config.slide_in)
+	_go(_far, 0.0, config.grow_in)
 	_go(_fog, 0.0, config.fog_in)
 	_go(_hud, 1.0, config.hud_in)
 	_set_off()
@@ -59,6 +63,7 @@ func go_to_level() -> void:
 func go_to_menu() -> void:
 	level_loop.level.camera_rig.turn_back(not is_motion_reduced)
 	_go(_slide, 1.0, config.slide_out)
+	_go(_far, 1.0, config.shrink_out)
 	_go(_fog, 1.0, config.fog_out)
 	_go(_hud, 0.0, config.hud_out)
 	_set_off()
@@ -97,6 +102,7 @@ func _go(move: PlannedMove, to: float, plan: Vector2) -> void:
 func _set_off() -> void:
 	if is_motion_reduced:
 		_slide.hold(_slide.target)
+		_far.hold(_far.target)
 		_fog.hold(_fog.target)
 		_go(_hud, _hud.target, Vector2(0.0, config.fade_time))
 	set_process(true)
@@ -104,6 +110,10 @@ func _set_off() -> void:
 
 func _show() -> void:
 	level_loop.level.show_behind_menu(
-		-_slide.value * config.raised, config.fog_heights, _fog.value, _sunk
+		-_slide.value * config.raised,
+		config.fog_heights,
+		_fog.value,
+		_sunk,
+		lerpf(1.0, config.size, _far.value)
 	)
 	level_loop.show_hud(clampf(_hud.value, 0.0, 1.0))

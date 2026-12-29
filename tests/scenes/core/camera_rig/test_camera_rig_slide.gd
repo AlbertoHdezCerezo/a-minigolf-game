@@ -39,5 +39,16 @@ func test_slid_by_metres_a_point_shows_where_one_that_much_lower_did() -> void:
 	assert_vector(_on_screen(POINT)).is_equal_approx(lower, Vector2.ONE * PIXEL)
 
 
+func test_the_picture_shows_smaller_about_the_middle_of_the_screen() -> void:
+	var middle := Vector2(PHONE) / 2.0
+	var before: Vector2 = _on_screen(POINT)
+
+	_rig.slide_picture(0.0, 0.0, 0.5)
+
+	assert_vector(_on_screen(POINT)).is_equal_approx(
+		middle + (before - middle) * 0.5, Vector2.ONE * PIXEL
+	)
+
+
 func _on_screen(point: Vector3) -> Vector2:
 	return _rig.get_viewport().get_camera_3d().unproject_position(point)

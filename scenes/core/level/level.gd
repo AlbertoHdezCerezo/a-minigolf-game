@@ -107,10 +107,12 @@ func apply_environment(config: LevelEnvironmentConfig) -> void:
 
 ## Shows the hole as it lies behind the menu, without moving it: its picture slid down by
 ## [param pixels], up if negative, and the fog [param share] of the way to [param fog_heights],
-## a top and a bottom. It looks [param sunk] metres lower in that fog. A shot being aimed stays
-## under the finger (FLOW-08, FRONT-01).
-func show_behind_menu(pixels: float, fog_heights: Vector2, share: float, sunk: float) -> void:
-	_camera_rig.slide_picture(pixels, sunk)
+## a top and a bottom. It looks [param sunk] metres lower in that fog, and [param size] as large
+## as in its place. A shot being aimed stays under the finger (FLOW-08, FRONT-01).
+func show_behind_menu(
+	pixels: float, fog_heights: Vector2, share: float, sunk: float, size: float = 1.0
+) -> void:
+	_camera_rig.slide_picture(pixels, sunk, size)
 	_biome.shift_fog(fog_heights, share, sunk)
 	_shot_controller.measure_again()
 

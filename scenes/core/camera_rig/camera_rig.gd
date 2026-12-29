@@ -30,6 +30,8 @@ var _told_zoom: float = 1.0
 ## How far down its picture is slid: in the viewport's pixels, and in metres of height.
 var _slid_pixels: float = 0.0
 var _slid_metres: float = 0.0
+## How large its picture is, as a share of its own size.
+var _picture_size: float = 1.0
 
 @onready var _pivot: CameraPivot = %CameraPivot
 @onready var _camera: Camera3D = %Camera3D
@@ -115,10 +117,12 @@ func copy_view_to(camera: Camera3D) -> void:
 
 
 ## Slides the picture down the screen by [param pixels], up if negative, and down by as much as
-## a hole [param metres] lower would show. Nothing in the world moves (FLOW-08).
-func slide_picture(pixels: float, metres: float) -> void:
+## a hole [param metres] lower would show, and shows it [param share] as large, as from further
+## away. Nothing in the world moves (FLOW-08).
+func slide_picture(pixels: float, metres: float, share: float = 1.0) -> void:
 	_slid_pixels = pixels
 	_slid_metres = metres
+	_picture_size = share
 	if _fit:
 		_apply_zoom(0.0)
 
@@ -161,7 +165,7 @@ func _tell_zoom() -> void:
 ## covers [param weight] of the way there, from 0 to 1: eased, the view glides after a
 ## subject that rolls, or one put back on the tee, and never jumps.
 func _apply_zoom(weight: float = 1.0) -> void:
-	var shown: float = 1.0 / _zoom.zoom
+	var shown: float = 1.0 / (_zoom.zoom * _picture_size)
 	_camera.size = _fit.size * shown
 	_camera.h_offset = _fit.offset.x * shown
 	_camera.v_offset = _fit.offset.y * shown + _slide()

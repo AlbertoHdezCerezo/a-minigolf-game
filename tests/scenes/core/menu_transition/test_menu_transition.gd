@@ -39,7 +39,7 @@ func before_test() -> void:
 
 
 func test_behind_the_menu_the_level_lies_higher_in_its_own_fog_with_no_hud() -> void:
-	assert_float(_tee_on_screen()).is_equal_approx(_in_place - CONFIG.raised, PIXEL)
+	assert_float(_tee_on_screen()).is_equal_approx(_behind_the_menu(), PIXEL)
 	assert_float(_fog_top()).is_equal_approx(CONFIG.fog_heights.x, 0.001)
 	assert_bool(_hud.visible).is_false()
 
@@ -51,6 +51,18 @@ func test_the_level_goes_to_its_place_and_takes_its_fog_and_hud() -> void:
 	assert_float(_tee_on_screen()).is_equal_approx(_in_place, PIXEL)
 	assert_float(_fog_top()).is_equal_approx(_loop.level.biome.fog.top, 0.001)
 	assert_bool(_hud.visible).is_true()
+
+
+func test_the_level_has_its_size_well_before_it_has_its_place() -> void:
+	var camera: Camera3D = _loop.get_viewport().get_camera_3d()
+	var far: float = camera.size
+	_transition.go_to_level()
+	_run(0.5)
+	var early: float = camera.size
+	_run(SETTLED)
+
+	assert_float(early).is_equal_approx(camera.size, 0.001)
+	assert_float(far).is_equal_approx(camera.size / CONFIG.size, 0.001)
 
 
 func test_the_hud_waits_for_the_notebooks_to_leave() -> void:
@@ -74,7 +86,7 @@ func test_turned_round_half_way_the_level_does_not_jump() -> void:
 		assert_float(absf(_tee_on_screen() - last)).is_less(NO_JUMP)
 		last = _tee_on_screen()
 
-	assert_float(last).is_equal_approx(_in_place - CONFIG.raised, PIXEL)
+	assert_float(last).is_equal_approx(_behind_the_menu(), PIXEL)
 	assert_bool(_hud.visible).is_false()
 
 
@@ -105,6 +117,13 @@ func test_with_reduced_motion_the_level_is_in_its_place_at_once() -> void:
 	_run(FRAME)
 
 	assert_float(_tee_on_screen()).is_equal_approx(_in_place, PIXEL)
+
+
+## Where the tee shows behind the menu: nearer the middle of the screen, as the level is smaller,
+## and higher.
+func _behind_the_menu() -> float:
+	var middle: float = PHONE.y / 2.0
+	return middle + (_in_place - middle) * CONFIG.size - CONFIG.raised
 
 
 func _run(seconds: float) -> void:
