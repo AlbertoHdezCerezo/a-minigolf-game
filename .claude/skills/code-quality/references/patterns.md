@@ -56,11 +56,11 @@ const PICKED: StringName = &"picked"
 
 
 func _start(_data: Dictionary) -> void:
-	_show_levels()
+	_show_holes()
 
 
-func _on_level_pressed(level: LevelData) -> void:
-	end(PICKED, {"level": level})
+func _on_hole_pressed(hole: HoleData) -> void:
+	end(PICKED, {"hole": hole})
 ```
 
 ```gdscript
@@ -165,7 +165,7 @@ func velocity(config: ShotConfig) -> Vector3:
 
 **Idea:** describe kinds of things in data, not code: one script, many data files.
 
-**Here:** `BallConfig`, `ShotConfig`, `BiomeConfig` (ARC-03) and the tiles of the `CourseTileLibrary` as Resources; a hole is a level file. A new biome is a new `.tres`, not a new script.
+**Here:** `BallConfig`, `ShotConfig`, `BiomeConfig` (ARC-03) and the tiles of the `CourseTileLibrary` as Resources; a hole is a JSON file in `resources/core/holes/`. A new biome is a new `.tres`, not a new script.
 
 **Smell it fixes:** one script per hole or biome; tuning numbers scattered through scripts; a designer change needing a code change.
 
@@ -209,7 +209,7 @@ func velocity(config: ShotConfig) -> Vector3:
 
 **Idea:** a part receives what it needs instead of finding it.
 
-**Here:** `Level` gives the referee its ball and course, and each part its config. Prototype I has no autoloads (CODE-03); from later prototypes on, game-wide services (`Settings`, `Save`, `Audio`, `Events`) are the only ones.
+**Here:** `Hole` gives the referee its ball and cup, and each part its config. Prototype I has no autoloads (CODE-03); from later prototypes on, game-wide services (`Settings`, `Save`, `Audio`, `Events`) are the only ones.
 
 **Godot shape:** the parent connects to the child's signal, or assigns a typed `@export` reference when the child must read or call the other node (CODE-03); a `Callable` when neither fits. Services stay few, own their data, and hold no gameplay state.
 

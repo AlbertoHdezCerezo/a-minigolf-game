@@ -60,7 +60,7 @@ Set a node's properties before `add_child()` when you can: some setters do expen
 
 ## Materials and shaders
 
-- Materials, meshes and shaders are resources, not built in code. The exceptions are geometry the GDD builds in code: the trail's ribbon, laid in chunks at runtime (ARC-09), and the course `TileCourseBaker` bakes from a level when it is opened (ARC-05).
+- Materials, meshes and shaders are resources, not built in code. The exceptions are geometry the GDD builds in code: the trail's ribbon, laid in chunks at runtime (ARC-09), and the model `TileHoleBuilder` bakes from a hole when it is opened (ARC-05).
 - Colours are never written in code. The biome colours the world, through global shader parameters the shaders read (ARC-04, ARC-16); the ball and the HUD carry their own colours in their configs (ART-01).
 - One material per look, shared. Per-object differences go through instance uniforms (`instance uniform vec4 tint;` set with `set_instance_shader_parameter()`), so objects still share one material and batch together.
 - `StandardMaterial3D`s with the same features share a shader, whatever their values.
@@ -94,7 +94,7 @@ const SAVE_VERSION: int = 1
 What the game reads from and writes to its own files (levels, biomes; progress and settings from later prototypes on) is built one way, with `lib/storage/`. Three small classes per kind of data:
 
 ```gdscript
-class_name LevelFormat          # what the text says: parse it, write it, check every field
+class_name HoleFormat           # what the text says: parse it, write it, check every field
 extends JsonFormat
 
 func _read(source: Dictionary) -> Parsed: ...
@@ -102,27 +102,27 @@ func _to_text(value: Variant) -> String: ...
 ```
 
 ```gdscript
-class_name LevelStore           # the disk: which format, and the largest file read
+class_name HoleStore            # the disk: which format, and the largest file read
 extends FileStore
 
 const MAX_FILE_BYTES: int = 1 << 20
 
 func _init() -> void:
-	super(LevelFormat.new(), MAX_FILE_BYTES)
+	super(HoleFormat.new(), MAX_FILE_BYTES)
 ```
 
 ```gdscript
-class_name LevelData            # the data names its store
-static var store := LevelStore.new()
+class_name HoleData             # the data names its store
+static var store := HoleStore.new()
 ```
 
 ```gdscript
-var parsed: Parsed = LevelData.store.load_from(path)
+var parsed: Parsed = HoleData.store.load_from(path)
 if parsed.value == null:
 	push_warning(parsed.error)
 	return
-var level: LevelData = parsed.value
-LevelData.store.save_to(level, path)
+var hole: HoleData = parsed.value
+HoleData.store.save_to(hole, path)
 ```
 
 - The **format** knows nothing of the disk. It refuses a text whole, with a reason a person can act on, and never guesses. `JsonFormat` already refuses what is not JSON or not an object; `_to_text` returns an empty text for a value of another kind.

@@ -596,7 +596,7 @@ tests/                  mirrors scenes/, utils/, lib/ and resources/
 tools/  docs/           scripts and documents, hidden from Godot with .gdignore
 ```
 
-- **Scenes.** A scene, its root node and its script share one name, and every script of the game lives in the folder of the scene that owns it. A feature without nodes of its own becomes a small scene. Baked course scenes are the one exception: they are data made by the baker (ARC-05), named after their level, and all use `course.gd`.
+- **Scenes.** A scene, its root node and its script share one name, and every script of the game lives in the folder of the scene that owns it. A feature without nodes of its own becomes a small scene. Baked course scenes are the one exception: they are data made by the baker (ARC-05), named after their level, and all use `hole_build.gd`.
 - **Configs.** The script of a config goes with the scene it configures (`BallConfig` in `ball/`). Generic configs go in `utils/resources/`. The `.tres` files go in `resources/core/`.
 - **Utils.** Files are sorted by what they extend, with no folder per item; a shared prefix keeps a feature together (`occlusion_cutout_*`).
 - **Libraries.** A library is a pattern the game is built on, with a folder of its own under `lib/`. It knows nothing about minigolf, like `utils/`, but it shapes how the game's code is written instead of being a part to place in a scene. A library with parts that stand apart keeps each in a folder of its own, as `lib/feedback/` does with its kinds of answer. A library may build on another, as the feedback's sound channels do on `lib/contact_sound/`.
@@ -701,7 +701,7 @@ prototype_level_csg.tscn (source, left out of exports)
     └── Walls (CSGCombiner3D)        walls and 45° bank corners
 
 prototype_level.tscn (baked)
-└── PrototypeLevel (Course)          course.gd
+└── PrototypeLevel (HoleBuild)       hole_build.gd
     ├── Floor (MeshInstance3D)       + StaticBody3D on the "ground" layer
     ├── Walls (MeshInstance3D)       + StaticBody3D on the "walls" layer
     ├── Tee (tee.tscn)
@@ -712,7 +712,7 @@ prototype_level.tscn (baked)
 ```
 
 ```gdscript
-class_name Course
+class_name HoleBuild
 extends Node3D
 ## A baked hole: floor and walls, the tee, the cup, the area the camera must frame and the
 ## height below which the ball is lost. Made by CourseBaker today, by a tile compiler later.
@@ -726,7 +726,7 @@ extends Node3D
 
 - **The baker.** `CourseBaker` reads a `LevelLayoutData` resource with the tee and cup positions. It cuts the cup hole, bakes one mesh and one collision shape per surface type, places a `Tee` and a `Cup`, measures the playing bounds and the out-of-bounds height, and saves the scene. One shape per surface type means no seams for the ball to catch on inside a surface: a step of a fraction of a millimetre between two shapes is enough to make a fast ball hop (ARC-08).
 - **Walls bounce more.** The walls are a body of their own, with a physics material that gives them more bounce and less grip than the floor (BALL-03).
-- **A fixed interface.** The rest of the game only uses `Course`, never the nodes inside it. A later tile system can build the same scene from tiles, merging them into as few shapes as possible, without changing anything else.
+- **A fixed interface.** The rest of the game only uses `HoleBuild`, never the nodes inside it. A later tile system can build the same scene from tiles, merging them into as few shapes as possible, without changing anything else.
 - **The cup is real geometry.** A slow ball loses its support over the hole and falls in; a fast one crosses it and catches the far rim (BALL-05). `Cup.holds(point)` says whether a point is inside the cup. A sensor in the lower half of the pocket sees the ball: the cup sends `ball_entered` and `ball_left`. A ball that only dips over the rim never reaches the sensor.
 - **The cup sounds like a cup.** A thin liner lines the lower half of the pocket, where the sensor is, on a physics layer of its own, `cup`, and carries the cup's sound material. A ball that has fallen in touches the liner, not the floor, so its landing is the drop, and its knocks and its roll down there sound hollow (BALL-06, ARC-09). A ball that lips out only reaches the upper half, so it never meets the liner: it bounces and sounds as on the floor.
 - **The flag shows the wind.** Its shader reads the global parameters `wind_direction` and `wind_strength`, which the level's wind writes (ARC-10): the cloth points the way the wind blows, hangs down the pole in still air, lifts as the wind picks up until a steady breeze holds it level, and waves more the harder it blows. The flag is how the player reads the wind.
@@ -764,7 +764,7 @@ static func nearest_rest_yaw(yaw: float, first: float) -> float:
 - **Two jobs, two nodes.** The rig stands at the hole's centre and frames it; the pivot holds both angles, the turn around the vertical axis and the tilt. The pivot turns first and tilts second, so turning never disturbs the tilt.
 - **Same zoom at every angle.** `CameraFrameSettings` (in `utils/scripts/`) finds the orthographic size and offset that fit the hole's bounds over a full turn, so the ball and the HUD keep the same size on screen in every view. On phones, the hole is fitted inside the safe area, which `DeviceScreen` (in `utils/scripts/`) reports.
 - **Turning.** The view follows the pointer directly while dragging; the drag direction "grabs the hole". On release it eases to the nearest of the four views; a flick goes one view further, never more (SCN-04).
-- **Zoom.** `CameraRig.zoom_by(factor)` zooms in or out; `settle_zoom()` brings a zoom that passed an end back to it; `reset_zoom()` eases back to the whole hole, and `zoom_changed(zoom)` says the zoom the view is heading for (SCN-08). Zooming in divides the camera's size, and the pivot leaves the middle of the hole for the rig's `subject`, the ball, which `Level` gives it. Zoomed in, the pivot glides to the ball on every screen frame, with the easing of the zoom, so the view follows a ball that rolls, never jumps when the ball is put back on the tee, and a turn goes around it. The camera slides back along its own axis by as much as the pivot moved along it, so it sees the same depth of the hole at every zoom.
+- **Zoom.** `CameraRig.zoom_by(factor)` zooms in or out; `settle_zoom()` brings a zoom that passed an end back to it; `reset_zoom()` eases back to the whole hole, and `zoom_changed(zoom)` says the zoom the view is heading for (SCN-08). Zooming in divides the camera's size, and the pivot leaves the middle of the hole for the rig's `subject`, the ball, which `Hole` gives it. Zoomed in, the pivot glides to the ball on every screen frame, with the easing of the zoom, so the view follows a ball that rolls, never jumps when the ball is put back on the tee, and a turn goes around it. The camera slides back along its own axis by as much as the pivot moved along it, so it sees the same depth of the hole at every zoom.
 - **The zoom's maths is plain code.** `CameraZoom` holds the zoom and its target and eases one to the other: `zoom_by`, `settle`, `reset`, `step(delta)`. It eases how many metres the screen shows rather than the zoom itself, so the hole grows at an even pace, and the easing is exponential, the same at any frame rate. Its `centring` says how much the view has left the middle of the hole: nothing at 100%, all of it from `CameraConfig.zoom_centred_at` on, smooth in between; `ease_weight(delta)` is the share of the way an easing covers in a frame, which the rig uses for the pivot too. The closest zoom, the easing time and how far a pinch may pass an end are in `CameraConfig` too.
 - **A tight depth.** The camera sees only `CameraConfig.view_depth` metres, centred on the hole: the sun's shadows band when it sees much deeper.
 - **Not interpolated.** The rig turns on screen frames, so physics interpolation is off for it: an interpolated camera would project screen points from where it was a tick ago.
@@ -903,16 +903,16 @@ func shoot(velocity: Vector3) -> void:
 
 #### ARC-10 · Level
 
-One hole in play: a course, a biome and an environment, with the ball, the camera, the shot and the HUD (LVL-01, FLOW-04, SCN-05). `Level` only places and wires its children. It has no rules: what the hole's status is and what happens next belong to the level game loop (ARC-14).
+One hole in play: its model, a biome and an environment, with the ball, the camera, the shot and the HUD (LVL-01, FLOW-04, SCN-05). `Hole` only places and wires its children. It has no rules: what the hole's status is and what happens next belong to the level game loop (ARC-14).
 
 ```
-Level (Node3D)                        level.gd: course_scene, biome and environment as exports
+Hole (Node3D)                         hole.gd: build_scene, biome and environment as exports
 ├── Biome
 ├── LevelEnvironment                  the level's sun and wind
 │   ├── Sun (LevelSun)                where the sun stands, and its shadows
 │   │   └── ShadowCaster (DirectionalLight3D)
 │   └── Wind (LevelWind)              where the wind blows, and how hard
-├── (Course)                          made from course_scene at start
+├── (HoleBuild)                       made from build_scene at start
 ├── Ball
 ├── CameraRig
 ├── OutOfBounds (Area3D)              a wide sensor below the course
@@ -921,18 +921,18 @@ Level (Node3D)                        level.gd: course_scene, biome and environm
 ```
 
 ```gdscript
-class_name Level
+class_name Hole
 extends Node3D
-## One hole in play: places the course, its biome, the ball, the camera, the shot and the HUD.
+## One hole in play: places its model, its biome, the ball, the camera, the shot and the HUD.
 
-## The ball dropped below the course's out-of-bounds height (FLOW-04).
+## The ball dropped below the model's out-of-bounds height (FLOW-04).
 signal ball_fell_out
 
-@export var course_scene: PackedScene
+@export var build_scene: PackedScene
 @export var biome: BiomeConfig
 @export var environment: LevelEnvironmentConfig
 
-var course: Course
+var build: HoleBuild
 var ball: Ball
 
 
@@ -941,10 +941,10 @@ func reset() -> void
 func set_shooting_enabled(is_enabled: bool) -> void   # off: no pull-back aims or shoots
 ```
 
-- **Out of bounds.** A wide sensor lies below the course, its top at the course's out-of-bounds height. A ball that falls off the sides of the kicker, or short of the island green, drops into it, and `Level` sends `ball_fell_out`. Nothing is checked every frame.
-- **No cutout in the cup.** The cup hides a ball inside it, but nobody has to follow that ball. `Level` switches the ball's occlusion cutout off when the cup says the ball entered, and on again when it says the ball left: by lipping out or by a reset, which moves the ball out of the cup's sensor (SCN-07, ARC-07).
+- **Out of bounds.** A wide sensor lies below the course, its top at the course's out-of-bounds height. A ball that falls off the sides of the kicker, or short of the island green, drops into it, and `Hole` sends `ball_fell_out`. Nothing is checked every frame.
+- **No cutout in the cup.** The cup hides a ball inside it, but nobody has to follow that ball. `Hole` switches the ball's occlusion cutout off when the cup says the ball entered, and on again when it says the ball left: by lipping out or by a reset, which moves the ball out of the cup's sensor (SCN-07, ARC-07).
 - **Sensors see the ball.** The ball is on a physics layer of its own, `ball`, which only sensors look at: the cup's (ARC-05) and the level's.
-- **Any hole.** `Level` gets its course as a scene and its biome and environment as configs, so the same scene plays any hole, and the Biome Lab uses it too.
+- **Any hole.** `Hole` gets its model as a scene and its biome and environment as configs, so the same scene plays any hole, and the Biome Lab uses it too.
 - **The level's environment.** The sun and the wind belong to the level, whatever biome it is shown in (ART-01). `LevelEnvironmentConfig` is made of one small config per feature, `SunConfig` and `WindConfig`, and `LevelEnvironment` has one child part for each, built like the biome's (ARC-04): a part applies its config, applies it again when it changes, and is left out when the environment has none. A level without a sun has no cast shadows, and one without a wind has still air. One environment is in the tree at a time, because what it gives the shaders is global; a part that leaves the tree takes what it wrote with it.
 - **The sun.** `LevelSun` gives the world shaders `sun_direction`, which the painted light uses to pick the lit walls, and `sun_shadow_strength`, how much of the biome's shadow tone the shadows show (ARC-16). The shadows come from the one `DirectionalLight3D` under it, the shadow caster, turned to the sun's direction and height and as soft as the sun says. The caster adds no light: the shaders reduce it to "in the open or not" (ARC-04). Any mesh that casts shadows throws one, the ball and the flag included. Without a sun the strength is 0, so no floor waits for a light that never comes.
 - **The wind.** `LevelWind` gives the shaders `wind_direction` and `wind_strength`, which the flag shows (ARC-05, ARC-16).
@@ -1024,7 +1024,7 @@ static func power_at(pull_distance: float, shot_config: ShotConfig) -> float:
 - **Signals.** `aim_started`, `aim_changed`, `aim_cancelled`, `shot_released` and `shot_fired`. The HUD listens to them.
 - **The dive.** A release past the cancel distance emits `shot_released`; the ball is shot, and `shot_fired` emitted, `ShotConfig.dive_time` later, counted in physics steps (SHOT-08). The delay changes when the ball leaves, so the controller owns it and the HUD only draws it. Until then a new drag is ignored, and `cancel()` or a ball that left rest drops the shot with `aim_cancelled`. With a dive time of zero the ball is shot on the release.
 - **Only at rest.** A drag that starts while the ball moves is ignored (SHOT-03).
-- **Switched off.** `ShotController.enabled` off, no pull-back aims or shoots, and the shot being aimed or on its way is dropped. The level passes it on as `Level.set_shooting_enabled`, for the level game loop to use while the ball is holed (ARC-14).
+- **Switched off.** `ShotController.enabled` off, no pull-back aims or shoots, and the shot being aimed or on its way is dropped. The level passes it on as `Hole.set_shooting_enabled`, for the level game loop to use while the ball is holed (ARC-14).
 - **No predictor.** The path of a shot cannot be computed ahead (ARC-08), so the trajectory preview waits (DBG-03). The keyboard aim gives the controller exact shots instead (DBG-04).
 
 #### ARC-13 · Shot HUD
@@ -1043,7 +1043,7 @@ The aiming HUD (SHOT-04 to SHOT-07, SHOT-09): cancel circle, drag dot and dashed
 
 #### ARC-14 · Level game loop
 
-The game's flow while a level is played (FLOW-01 to FLOW-05): a loop (ARC-17), and the one the game starts with. `LevelGameLoop` holds the `Level`, tells a `LevelGameState` what the ball and the cup report, and acts when the status changes.
+The game's flow while a level is played (FLOW-01 to FLOW-05): a loop (ARC-17), and the one the game starts with. `LevelGameLoop` holds the `Hole`, tells a `LevelGameState` what the ball and the cup report, and acts when the status changes.
 
 ```gdscript
 class_name LevelGameState
@@ -1078,18 +1078,18 @@ extends Loop
 ## How the loop ends: the ball was holed.
 const HOLED: StringName = &"holed"
 
-@onready var level: Level = %Level
+@onready var hole: Hole = %Hole
 
 
 func _ready() -> void:
-	level.ball.shot_taken.connect(_state.ball_shot.unbind(1))
-	level.ball.came_to_rest.connect(_on_ball_came_to_rest)
-	level.course.cup.ball_entered.connect(_state.ball_entered_cup.unbind(1))
-	level.course.cup.ball_left.connect(_state.ball_left_cup.unbind(1))
-	level.ball_fell_out.connect(_state.ball_fell_out)
+	hole.ball.shot_taken.connect(_state.ball_shot.unbind(1))
+	hole.ball.came_to_rest.connect(_on_ball_came_to_rest)
+	hole.build.cup.ball_entered.connect(_state.ball_entered_cup.unbind(1))
+	hole.build.cup.ball_left.connect(_state.ball_left_cup.unbind(1))
+	hole.ball_fell_out.connect(_state.ball_fell_out)
 	_state.changed.connect(_on_state_changed)
 	level_controller.reset_requested.connect(reset)
-	Draggable.connect_all_in(level, level_controller.drag_input_router)
+	Draggable.connect_all_in(hole, level_controller.drag_input_router)
 
 
 func _start(_data: Dictionary) -> void:
@@ -1102,7 +1102,7 @@ LevelGameLoop (Loop)
 │   ├── DragInputRouter                    feeds the shot and the turn of the view
 │   ├── TapDetector
 │   └── PinchDetector
-├── Level
+├── Hole
 └── HudLayer (CanvasLayer)
     └── LevelGameHud                       the shots and the time (ARC-19)
 ```
@@ -1111,10 +1111,10 @@ LevelGameLoop (Loop)
 - **Ready.** When the ball comes to rest and the status is `READY`, the loop tells the ball to show its ready pulse (BALL-09). A holed or lost ball gets none, and neither does a reset, which is no rest.
 - **Holed out.** The ball comes to rest while it is in the cup. A ball that dips in and lips out leaves the cup again, and never rests there (BALL-05).
 - **Lost.** The level reports that the ball fell out (ARC-10). The loop resets the hole at once (FLOW-04).
-- **Zoom.** The loop gives the pinches of its controller's `PinchDetector` to the level's camera rig (`Level.camera_rig`), settles the zoom when a pinch ends, and gives the rig's zoom to the HUD. A reset eases the view back to the whole hole (SCN-08, HUD-02).
+- **Zoom.** The loop gives the pinches of its controller's `PinchDetector` to the level's camera rig (`Hole.camera_rig`), settles the zoom when a pinch ends, and gives the rig's zoom to the HUD. A reset eases the view back to the whole hole (SCN-08, HUD-02).
 - **Reset.** The loop's controller, `LevelGameController`, asks for a reset on the `reset` input action (R) or a two-finger tap. The loop puts the ball back on the tee, and the state back to `READY`.
 - **Holed.** After a short pause for the drop sound, the loop ends with `HOLED`. What comes next is the main loop's word (ARC-17). A reset during the pause calls the end off.
-- **No shot once holed.** Shooting follows the status: the loop turns it off in the level (`Level.set_shooting_enabled`) whenever the status is `HOLED`, so a pull-back during the pause cannot shoot the ball out of the cup, and on for every other status, so a reset turns it back on. The reset input and the turn of the view stay.
+- **No shot once holed.** Shooting follows the status: the loop turns it off in the level (`Hole.set_shooting_enabled`) whenever the status is `HOLED`, so a pull-back during the pause cannot shoot the ball out of the cup, and on for every other status, so a reset turns it back on. The reset input and the turn of the view stay.
 - **Shots and time.** The state counts them (FLOW-05): a shot on `ball_shot`, and the time in `tick`, which the loop calls on every physics step, so the time runs as the ball does. The state says `shots_changed` on each shot and `seconds_changed` on each new whole second, and the loop connects both to its HUD, so the HUD does no work between two changes.
 - **No autoloads.** Prototype I needs none: parents wire their children.
 
@@ -1131,7 +1131,7 @@ DebugGame (Node)                      debug_game.gd: wires the tools to the game
 ```
 
 - **Config panel.** Opened with F1 or a three-finger tap. A picker lists every config by name; nested configs show as sections. Fields are built in code from each config's exported values. Reset, Save and Copy.
-- **Biome Lab.** Its own scene: the real `Level` with the config panel and a bar to switch, branch, save and compare biomes (DBG-02).
+- **Biome Lab.** Its own scene: the real `Hole` with the config panel and a bar to switch, branch, save and compare biomes (DBG-02).
 - **Keyboard aim.** Left and right turn the aim, up and down set the power, space shoots. It shows the angle and the power as numbers, so a shot can be repeated exactly.
 - **Trajectory preview.** Not built yet: it waits for a way to compute the path (DBG-03).
 

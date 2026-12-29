@@ -47,17 +47,17 @@ DebugGame (Node)             # debug builds only: wraps the game and adds the to
         ├── LevelGameController  # the loop's input: on only while the loop has the focus
         │   ├── DragInputRouter
         │   └── TapDetector
-        └── Level (Node3D)       # composition root: places its children, wires their signals
+        └── Hole (Node3D)        # composition root: places its children, wires their signals
             ├── Biome
-            ├── (Course)         # baked from the level when it is opened
+            ├── (HoleBuild)      # baked from the hole when it is opened
             ├── Ball
             ├── CameraRig
-            ├── OutOfBounds      # a sensor below the course: the ball fell out
+            ├── OutOfBounds      # a sensor below the hole: the ball fell out
             ├── ShotController
             └── ShotHud
 ```
 
-`Level` holds no gameplay rules of its own: `LevelGameLoop` tells a `LevelGameState` what the ball, the cup and the level report, and decides what happens next when the status changes. It gets its course as a scene and its biome as a config, so the same scene plays any hole.
+`Hole` holds no gameplay rules of its own: `LevelGameLoop` tells a `LevelGameState` what the ball, the cup and the hole report, and decides what happens next when the status changes. It gets its tiles as data and its biome as a config, so the same scene plays any hole.
 
 ## Not everything is a node
 
@@ -115,7 +115,7 @@ Names are lowercase `snake_case`: Windows and macOS ignore case, but Linux and e
 - A child doesn't know its parent: it announces what happened with a signal (`came_to_rest`), and whoever cares connects.
 - Siblings don't know each other: their common parent connects one's signal to the other's method.
 
-Never climb the tree: no `get_parent().get_parent()`, no `$"../../Level"`, no `get_node("/root/LevelGameLoop/Level")`.
+Never climb the tree: no `get_parent().get_parent()`, no `$"../../Hole"`, no `get_node("/root/LevelGameLoop/Hole")`.
 
 ### Reaching nodes
 
