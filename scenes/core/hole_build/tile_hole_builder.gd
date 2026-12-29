@@ -12,12 +12,14 @@ extends RefCounted
 ##
 ## The ground is not part of a tile: every covered cell gets a block from its floor down to
 ## the hole's ground depth, or a slab one step thick where the hole leaves the ground out,
-## and nothing is drawn between two blocks that touch. Walls are built the same way, from
-## pieces that never overlap: a strip along each walled edge, a square in each corner a
-## walled edge reaches, a post in each corner where the walls of two neighbours would meet
-## only at a point, and the tile's own blocks cut clear of them all. So a wall that turns a
-## corner has no gap, whichever tiles carry it. A tile the library does not know is left out:
-## the hole's checks report it. ARC-05, LVL-04, SCN-03, FLOW-01, BALL-05.
+## and nothing is drawn between two blocks that touch. Blocks and walls have an underside,
+## and a tile inside the block of a higher one is left out, so a cutout that opens a block
+## shows only its filling (SCN-07). Walls are built the same way, from pieces that never
+## overlap: a strip along each walled edge, a square in each corner a walled edge reaches, a
+## post in each corner where the walls of two neighbours would meet only at a point, and the
+## tile's own blocks cut clear of them all. So a wall that turns a corner has no gap,
+## whichever tiles carry it. A tile the library does not know is left out: the hole's checks
+## report it. ARC-05, LVL-04, SCN-03, FLOW-01, BALL-05.
 ##
 ## A water tile has no floor: its cell gets the ground alone, up to the height of the water,
 ## and TileWaterBaker makes the water of each layer from its cells.
@@ -37,6 +39,9 @@ const CUP_SCENE: PackedScene = preload("res://scenes/core/cup/cup.tscn")
 const _CUP_SEGMENTS: int = Cup.LINER_SEGMENTS
 @warning_ignore("integer_division")
 const _CUP_SEGMENTS_PER_SIDE: int = _CUP_SEGMENTS / GridSide.TURNS
+## The undersides of the blocks and the walls: drawn only where a cutout opens one, and never
+## touched.
+const _UNDERSIDE: StringName = &"underside"
 const _FLOOR: StringName = &"floor"
 const _GROUND: StringName = &"ground"
 const _CUP: StringName = &"cup"
@@ -72,7 +77,8 @@ func bake(hole: HoleData) -> HoleBuild:
 	var build := HoleBuild.new()
 	build.name = &"HoleBuild"
 	for placement: _Placement in _placements():
-		_add_tile(build, placement)
+		if not _is_buried(placement):
+			_add_tile(build, placement)
 	var floors: PackedVector3Array = _ground.triangles(_FLOOR)
 	var walls: PackedVector3Array = _walls.triangles(_WALLS)
 	var ground: MeshInstance3D = _add_surface(
@@ -86,6 +92,16 @@ func bake(hole: HoleData) -> HoleBuild:
 	var border: MeshInstance3D = _add_surface(
 		build, &"Walls", [walls], [WALLS_MATERIAL], HoleBuild.WALLS_LAYER, WALLS_PHYSICS
 	)
+	var undersides: ArrayMesh = _mesh(
+		[_ground.triangles(_UNDERSIDE), _walls.triangles(_UNDERSIDE)],
+		[GROUND_MATERIAL, WALLS_MATERIAL]
+	)
+	if undersides.get_surface_count() > 0:
+		var underside := MeshInstance3D.new()
+		underside.name = &"Underside"
+		underside.mesh = undersides
+		underside.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		build.add_child(underside)
 	var reflected: Array[Mesh] = []
 	if ground != null:
 		reflected.append(ground.mesh)
@@ -184,7 +200,7 @@ func _add_water(placement: _Placement) -> void:
 	)
 	var tops := PackedFloat64Array([top, top, top, top])
 	var bottoms := PackedFloat64Array([bottom, bottom, bottom, bottom])
-	_ground.add_prism(outline, tops, bottoms, _WATER, _GROUND)
+	_ground.add_prism(outline, tops, bottoms, _WATER, _GROUND, _UNDERSIDE)
 	_waters.add(placement.layer, placement.cell, bottom)
 
 
@@ -207,7 +223,20 @@ func _add_ground(placement: _Placement, tile_cell: Vector2i, has_floor: bool) ->
 	for top: float in tops:
 		bottoms.append(_bottom if _hole.has_ground(cell) else top - _grid.height_step)
 	_ground.add_prism(
-		placement.outline(corners), tops, bottoms, _FLOOR if has_floor else &"", _GROUND
+		placement.outline(corners), tops, bottoms, _FLOOR if has_floor else &"", _GROUND, _UNDERSIDE
+	)
+
+
+## Whether solid ground under higher tiles fills the whole of `placement`: it is inside their
+## blocks, where only a cutout would show it.
+func _is_buried(placement: _Placement) -> bool:
+	var top: int = placement.layer + placement.tile.rise
+	return placement.cells.all(
+		func(cell: Vector2i) -> bool:
+			return (
+				_hole.has_ground(cell)
+				and _covering[cell].any(func(other: _Placement) -> bool: return other.layer > top)
+			)
 	)
 
 
@@ -254,7 +283,7 @@ func _add_walls(placement: _Placement) -> void:
 		var tops := PackedFloat64Array()
 		for height: float in floors:
 			tops.append(height + _grid.wall_height)
-		_walls.add_prism(placement.outline(piece), tops, floors, _WALLS, _WALLS)
+		_walls.add_prism(placement.outline(piece), tops, floors, _WALLS, _WALLS, _UNDERSIDE)
 
 
 ## What is left of [param parts] outside [param cover]. A hole is dropped (the clipper lists
@@ -314,23 +343,14 @@ func _add_surface(
 	layer: int,
 	physics: PhysicsMaterial,
 ) -> MeshInstance3D:
-	var mesh := ArrayMesh.new()
 	var faces := PackedVector3Array()
-	for index: int in surfaces.size():
-		if surfaces[index].is_empty():
-			continue
-		var arrays: Array = []
-		arrays.resize(Mesh.ARRAY_MAX)
-		arrays[Mesh.ARRAY_VERTEX] = surfaces[index]
-		arrays[Mesh.ARRAY_NORMAL] = PrismMesher.normals(surfaces[index])
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		mesh.surface_set_material(mesh.get_surface_count() - 1, materials[index])
-		faces.append_array(surfaces[index])
+	for surface: PackedVector3Array in surfaces:
+		faces.append_array(surface)
 	if faces.is_empty():
 		return null
 	var mesh_instance := MeshInstance3D.new()
 	mesh_instance.name = surface_name
-	mesh_instance.mesh = mesh
+	mesh_instance.mesh = _mesh(surfaces, materials)
 	build.add_child(mesh_instance)
 	var body := StaticBody3D.new()
 	body.name = &"Body"
@@ -347,6 +367,21 @@ func _add_surface(
 	collision.shape = shape
 	body.add_child(collision)
 	return mesh_instance
+
+
+## One mesh of the surfaces that hold something, each with its material.
+func _mesh(surfaces: Array[PackedVector3Array], materials: Array[Material]) -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	for index: int in surfaces.size():
+		if surfaces[index].is_empty():
+			continue
+		var arrays: Array = []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = surfaces[index]
+		arrays[Mesh.ARRAY_NORMAL] = PrismMesher.normals(surfaces[index])
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		mesh.surface_set_material(mesh.get_surface_count() - 1, materials[index])
+	return mesh
 
 
 ## The box round the floors, the water and the walls: the playing surfaces, without the

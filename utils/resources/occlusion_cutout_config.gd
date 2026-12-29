@@ -7,6 +7,12 @@ extends EditableConfig
 ## front is cut where it hides the ground this close to the target.
 @export_range(0.0, 1.0, 0.005, "suffix:m") var radius: float = 0.35
 
+@export_group("Shade")
+## Tone laid over what shows through the opening, so it reads apart from what was cut.
+@export var shade_color: Color = Color(0.08, 0.1, 0.22)
+## How much of the tone is laid over it.
+@export_range(0.0, 1.0, 0.01) var shade_opacity: float = 0.16
+
 @export_group("Fade")
 ## Time the circle takes to grow fully open and to shrink fully closed.
 @export_range(0.0, 1.0, 0.01, "suffix:s") var fade_time: float = 0.25
