@@ -99,9 +99,9 @@ func _on_menu_loop_level_requested(index: int) -> void:
 	_menu_loop.show_page(NotebookStack.AWAY)
 
 
-## The level behind the other pages is the one of the landing page (ARC-34).
+## The level behind every page but Single Hole is the one of the landing page (ARC-34).
 func _on_menu_loop_page_changed(page: StringName) -> void:
-	if page == NotebookStack.LANDING or page == NotebookStack.JOURNEY:
+	if page != NotebookStack.SINGLE_HOLE and page != NotebookStack.AWAY:
 		_show_biome(_level_loop.level.data.biome)
 
 

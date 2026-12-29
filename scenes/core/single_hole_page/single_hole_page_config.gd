@@ -40,10 +40,9 @@ extends EditableConfig
 @export_range(0.05, 3.0, 0.05) var note_in_time: float = 0.3
 
 @export_group("Coming and going")
-## How far to the side the strip waits, and how it comes from the landing page and from the Journey.
+## How far to the side the strip waits, and how it comes.
 @export_range(0.0, 600.0, 5.0) var aside: float = 260.0
 @export var come: Vector2 = Vector2(2.0, 1.0)
-@export var come_from_journey: Vector2 = Vector2(2.8, 1.0)
 ## How it leaves, and how it leaves for a level.
 @export var leave: Vector2 = Vector2(0.0, 0.5)
 @export var leave_to_play: Vector2 = Vector2(0.0, 0.8)

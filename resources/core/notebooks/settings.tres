@@ -1,0 +1,92 @@
+[gd_resource type="Resource" script_class="NotebookData" format=3]
+
+[ext_resource type="Script" path="res://lib/paper/notebook/notebook_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://lib/paper/notebook/pen_data.gd" id="2_pen"]
+[ext_resource type="Script" path="res://lib/paper/notebook/pen_part.gd" id="3_part"]
+
+[sub_resource type="Resource" id="part_0"]
+script = ExtResource("3_part")
+from = Vector2(-46, 0)
+to = Vector2(-46, 6.4)
+color = Color(0.81176, 0.83922, 0.87059, 1)
+sides = 10
+
+[sub_resource type="Resource" id="part_1"]
+script = ExtResource("3_part")
+from = Vector2(-46, 6.4)
+to = Vector2(-40, 6.8)
+color = Color(0.91373, 0.92941, 0.9451, 1)
+sides = 10
+
+[sub_resource type="Resource" id="part_2"]
+script = ExtResource("3_part")
+from = Vector2(-40, 6.8)
+to = Vector2(4, 6.8)
+color = Color(0.34118, 0.7098, 0.60784, 1)
+other_color = Color(0.2902, 0.63922, 0.54902, 1)
+sides = 10
+
+[sub_resource type="Resource" id="part_3"]
+script = ExtResource("3_part")
+from = Vector2(4, 7.4)
+to = Vector2(4, 6.8)
+color = Color(0.91373, 0.92941, 0.9451, 1)
+sides = 10
+
+[sub_resource type="Resource" id="part_4"]
+script = ExtResource("3_part")
+from = Vector2(4, 7.4)
+to = Vector2(9, 7.4)
+color = Color(0.91373, 0.92941, 0.9451, 1)
+sides = 10
+
+[sub_resource type="Resource" id="part_5"]
+script = ExtResource("3_part")
+from = Vector2(9, 6.4)
+to = Vector2(30, 5.6)
+color = Color(0.34118, 0.7098, 0.60784, 1)
+other_color = Color(0.2902, 0.63922, 0.54902, 1)
+sides = 10
+
+[sub_resource type="Resource" id="part_6"]
+script = ExtResource("3_part")
+from = Vector2(30, 4.4)
+to = Vector2(38, 2.6)
+color = Color(0.91373, 0.92941, 0.9451, 1)
+sides = 10
+
+[sub_resource type="Resource" id="part_7"]
+script = ExtResource("3_part")
+from = Vector2(38, 2.2)
+to = Vector2(45, 1.2)
+color = Color(0.18431, 0.29412, 0.32941, 1)
+sides = 10
+
+[sub_resource type="Resource" id="part_8"]
+script = ExtResource("3_part")
+from = Vector2(45, 1.2)
+to = Vector2(46, 0)
+color = Color(0.18431, 0.29412, 0.32941, 1)
+sides = 10
+
+[sub_resource type="Resource" id="pen"]
+script = ExtResource("2_pen")
+place = -88.0
+parts = Array[ExtResource("3_part")]([SubResource("part_0"), SubResource("part_1"), SubResource("part_2"), SubResource("part_3"), SubResource("part_4"), SubResource("part_5"), SubResource("part_6"), SubResource("part_7"), SubResource("part_8")])
+
+[resource]
+script = ExtResource("1_data")
+light_tone = Color(0.985, 0.865, 0.6, 1)
+middle_tone = Color(0.961, 0.808, 0.498, 1)
+deep_tone = Color(0.9, 0.7, 0.42, 1)
+edge_color = Color(0.82, 0.6, 0.36, 1)
+label_size = Vector2(134, 37)
+label_place = Vector2(212, 24)
+label_turn = 2.1
+label_corner = 2
+label_reach_share = 0.85
+label_height_share = 0.75
+pen = SubResource("pen")
+shift = -3.0
+closed_turn = 0.7
+open_turn = -0.35

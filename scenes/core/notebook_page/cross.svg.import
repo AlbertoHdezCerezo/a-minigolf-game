@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cav7rsxkngmty"
-path="res://.godot/imported/cross.svg-4c4bee051cc3b33a7732de40dfa0b1cd.ctex"
+path="res://.godot/imported/cross.svg-19acd55e69eab50b06921878a16babaf.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://scenes/core/notebook_stack/cross.svg"
-dest_files=["res://.godot/imported/cross.svg-4c4bee051cc3b33a7732de40dfa0b1cd.ctex"]
+source_file="res://scenes/core/notebook_page/cross.svg"
+dest_files=["res://.godot/imported/cross.svg-19acd55e69eab50b06921878a16babaf.ctex"]
 
 [params]
 

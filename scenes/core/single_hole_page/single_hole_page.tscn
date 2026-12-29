@@ -9,6 +9,7 @@
 [node name="SingleHolePage" type="Node3D"]
 script = ExtResource("1_page")
 config = ExtResource("2_config")
+head = 128.0
 
 [node name="LevelNote" parent="." instance=ExtResource("3_note")]
 unique_name_in_owner = true

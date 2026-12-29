@@ -22,7 +22,7 @@ const END_TIMEOUT: int = 2000
 const ON_THE_LEVEL: Vector2 = Vector2(200.0, 400.0)
 const PULLED: Vector2 = Vector2(200.0, 520.0)
 ## How far over the foot of the screen a finger lands on the Journey.
-const JOURNEY_OVER_FOOT: float = 104.0
+const JOURNEY_OVER_FOOT: float = 184.0
 
 var _level_loop: LevelGameLoop
 var _menu_loop: MenuLoop
@@ -123,7 +123,7 @@ func test_a_level_picked_in_single_hole_is_played_in_its_biome_and_leads_back_to
 	var biome_before: String = _level_loop.level.biome.resource_name
 	_menu_loop.show_page(NotebookStack.SINGLE_HOLE)
 
-	_stack.single_hole_page.play_requested.emit(1)
+	(_stack.get_page(NotebookStack.SINGLE_HOLE) as SingleHolePage).play_requested.emit(1)
 
 	assert_str(_stack.page).is_equal(NotebookStack.AWAY)
 	assert_bool(_level_loop.controller.enabled).is_true()

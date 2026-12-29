@@ -40,7 +40,7 @@ The look comes first: the landing page is built with its final look over the gam
 - **Courses.** Levels in a tree, with the conditions to move from one to the next.
 - **The course loop.** The loop that plays a course, level by level, beside the menu.
 - **Game modes.** Journey and Single Hole.
-- **Front UI.** The landing page, and the notebooks of Journey and Single Hole, with their final look.
+- **Front UI.** The landing page, and the notebooks of Journey and Single Hole, with their final look. The notebook of the settings is there, still empty.
 - **Progress.** Where a journey stands, which holes were played, and their scores.
 
 ### 1.3 · Later
@@ -48,7 +48,7 @@ The look comes first: the landing page is built with its final look over the gam
 - **Tournament.** Built in the next prototype. Until it exists the front UI does not show it.
 - **The scorecard of a course and the result between two levels** (CRS-05, FRONT-05). For now levels are played one after another.
 - **The level and course editor**, and the simpler tournament builder that writes the same course files.
-- **Playing a tournament across devices**, settings and about pages.
+- **Playing a tournament across devices**, what the settings hold, and an about page.
 - **Weather per level**, once weather is in the game.
 - **How hard a level is** (LVL-09). Nothing else here waits for it.
 
@@ -195,19 +195,19 @@ The look and the movement of every page here are those of the [prototype of the 
 
 #### FRONT-01 · Landing page · *New*
 
-The title of the game, the level the player will play, a hint that a swipe starts it, and the tops of the two notebooks, Journey and Single Hole, at the foot of the screen.
+The title of the game, the level the player will play, a hint that a swipe starts it, and the tops of the notebooks, Journey, Single Hole and Settings, at the foot of the screen.
 
 - **The level.** The real one, in its biome: the one the journey stands at, or the Journey's first when none is in progress.
 - **The first swipe is the first shot.** The player pulls back on the level as in the game (SHOT-01), and the page gives way while they aim (FLOW-08). There is no button to press first.
-- **The notebooks.** A tap on one, or pulling it up, opens its page.
+- **The notebooks.** A tap on one, or pulling it up, opens its page. The hole lies further away than in the game and the hint above the stack, so all of it fits on the screen.
 - **The opening.** When the game starts, the level rises slowly out of the fog, the title shows as it settles, a thin line draws itself, the hints come out of it and the notebooks slide in. A tap hurries it, and the player never has to wait for it to play.
 - **Readable everywhere.** Title and hints are black or white, whichever reads better over the sky behind them.
 
 #### FRONT-02 · Mode pages share a layout · *New*
 
-Each game mode is a notebook. Opened, it slides up, its cover turns over the wire, and the page shows its title, a short description, then the mode's own content. The other notebook stays in sight at the edge of the screen, and a tap on it goes straight there.
+Each game mode is a notebook, and so are the settings. Opened, it slides up, its cover turns over the wire, and the page shows its title, a short description, then the mode's own content. The other notebooks stay in sight at the edges of the screen, the ones before it over it and the ones after it under it, and a tap on one goes straight there.
 
-Every page has a way back to the landing page: a tap on the level outside the notebook, or pulling the notebook down. The Journey page also has an X. Single Hole has none, and a tap on the notebook's top closes it.
+Every page has a way back to the landing page: a tap on the level outside the notebook, or pulling the notebook down. The pages of Journey and Settings also have an X. Single Hole has none, and a tap on the notebook's top closes it.
 
 #### FRONT-03 · Journey page · *New*
 
@@ -247,7 +247,7 @@ Progress and records are files on the device. A file that is missing or cannot b
 
 ## 3 · Art direction
 
-The front UI is two spiral notebooks lying in front of the level. The [prototype](https://claude.ai/artifact/EDmHycGEfdsxH99KosZLhq) is the reference for shapes, colours, sizes and times, and the [reveal of the hint](https://claude.ai/artifact/KeG8BRRsAzVZt6Dg6AnPVE) shows the landing page's line on its own.
+The front UI is a stack of spiral notebooks lying in front of the level. The [prototype](https://claude.ai/artifact/EDmHycGEfdsxH99KosZLhq) is the reference for shapes, colours, sizes and times, and the [reveal of the hint](https://claude.ai/artifact/KeG8BRRsAzVZt6Dg6AnPVE) shows the landing page's line on its own.
 
 - **Real things, drawn simply.** Hardcover notebooks with a pen in the wire, stickers, instant photos, torn notes. Flat colours and soft gradients close to the game's own, solid shadows as in the levels, and little texture: none on the stickers.
 - **Printed or stuck.** Titles are printed on the covers. What can be pressed is a notebook, a sticker, a photo or a note.
@@ -401,7 +401,7 @@ signal level_focused(level: StringName)      # the page is now about this level:
 func show_page(page: StringName) -> void     # the landing page, or a mode's
 ```
 
-`GameModePage` is the scene the mode pages share, with a place for the mode's own content.
+`NotebookStack` holds the notebooks. Where each one lies and when it moves follows from its place in the stack, so one more notebook needs no moves of its own. `NotebookPage` is what the pages share: how a page comes, leaves and leads back. Each mode's page extends it with its own content.
 
 The paper is drawn in a 3D world of its own, over the level: a transparent `SubViewport` with its camera and its pieces, so neither its light nor its camera touches the hole. The pieces are generic and live in `lib/paper`. The title and the hint of the landing page lie between the level and the paper. How the page opens and how it leaves are animations of the scene, made in the editor, and it comes back the way it left.
 

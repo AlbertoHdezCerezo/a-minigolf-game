@@ -56,6 +56,7 @@ var _page: StringName = NotebookStack.LANDING
 @onready var _swipe_hint: SwipeHint = %SwipeHint
 @onready var _stage: PaperStage = %PaperStage
 @onready var _stack: NotebookStack = %NotebookStack
+@onready var _single_hole_page: SingleHolePage = _stack.get_page(NotebookStack.SINGLE_HOLE)
 @onready var _paper_layer: CanvasLayer = %PaperLayer
 @onready var _opening: AnimationPlayer = %Opening
 @onready var _leaving: AnimationPlayer = %Leaving
@@ -68,7 +69,7 @@ func _ready() -> void:
 	_level_pull.pulled.connect(_on_level_pull_pulled)
 	_level_pull.tapped.connect(_on_level_pull_tapped)
 	_stack.page_changed.connect(_on_stack_page_changed)
-	_stack.single_hole_page.play_requested.connect(level_requested.emit)
+	_single_hole_page.play_requested.connect(level_requested.emit)
 	_pass_on_motion()
 	set_process(false)
 
@@ -89,7 +90,7 @@ func show_page(page: StringName) -> void:
 
 ## Offers [param levels] in Single Hole, each with its picture.
 func show_levels(levels: Array[LevelListing], pictures: Array[Texture2D]) -> void:
-	_stack.single_hole_page.show_levels(levels, pictures)
+	_single_hole_page.show_levels(levels, pictures)
 
 
 ## Writes the title and the hint in the ink that reads over [param sky], which lies behind them.
@@ -109,6 +110,7 @@ func _start(_data: Dictionary) -> void:
 	_leaving.play(_LEAVE)
 	_leaving.stop()
 	_opening.speed_scale = 1.0
+	_stack.come_in_pace = 1.0
 	_opening.play(_OPEN)
 	_opening.advance(_opening.current_animation_length if is_motion_reduced else 0.0)
 
@@ -116,6 +118,7 @@ func _start(_data: Dictionary) -> void:
 ## The player need not wait for the page to open.
 func _hurry() -> void:
 	_opening.speed_scale = hurry
+	_stack.come_in_pace = hurry
 
 
 ## Leaves, from wherever its way back has got.

@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://lib/paper/paper_print.gd" id="1_print"]
-[ext_resource type="Texture2D" path="res://scenes/core/notebook_stack/cross.svg" id="2_cross"]
+[ext_resource type="Texture2D" path="res://scenes/core/notebook_page/cross.svg" id="2_cross"]
 
 [sub_resource type="StyleBoxFlat" id="box_dark"]
 bg_color = Color(0.149, 0.1373, 0.1804, 1)

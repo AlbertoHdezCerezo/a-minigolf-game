@@ -9,6 +9,9 @@ const FRAME: float = 1.0 / 60.0
 ## Longer than any change takes.
 const SETTLED: float = 6.0
 const TOLERANCE: float = 0.01
+const IN_ORDER: Array[StringName] = [
+	NotebookStack.JOURNEY, NotebookStack.SINGLE_HOLE, NotebookStack.SETTINGS
+]
 
 var _stack: NotebookStack
 var _journey: PaperNotebook
@@ -36,24 +39,24 @@ func before_test() -> void:
 
 
 func test_a_tap_on_a_notebook_opens_it() -> void:
-	_screen.tap(0, _on(400.0 + 374.0))
+	_screen.tap(0, _on(690.0))
 
 	assert_str(_stack.page).is_equal(NotebookStack.JOURNEY)
 
 
 func test_a_tap_where_both_are_goes_to_the_one_on_top() -> void:
-	_screen.tap(0, _on(840.0))
+	_screen.tap(0, _on(775.0))
 
 	assert_str(_stack.page).is_equal(NotebookStack.SINGLE_HOLE)
 
 
 func test_pulled_up_a_notebook_follows_the_finger_and_opens() -> void:
-	_screen.press(0, _on(760.0))
-	_screen.drag(0, _on(700.0))
+	_screen.press(0, _on(690.0))
+	_screen.drag(0, _on(630.0))
 	var pulled: float = _journey.height.value
 	_screen.release(0)
 
-	assert_float(pulled).is_equal_approx(_places(NotebookStack.JOURNEY).stacked - 60.0, 0.5)
+	assert_float(pulled).is_equal_approx(_closed(NotebookStack.JOURNEY) - 60.0, 0.5)
 	assert_str(_stack.page).is_equal(NotebookStack.JOURNEY)
 
 
@@ -81,23 +84,23 @@ func test_a_tap_on_the_top_closes_a_notebook_that_has_a_head() -> void:
 	_stack.show_page(NotebookStack.SINGLE_HOLE)
 	_run(SETTLED)
 
-	_screen.tap(0, _on(_places(NotebookStack.SINGLE_HOLE).open + 60.0))
+	_screen.tap(0, _on(_open(NotebookStack.SINGLE_HOLE) + 60.0))
 
 	assert_str(_stack.page).is_equal(NotebookStack.LANDING)
 
 
 func test_a_pull_that_is_cancelled_puts_the_notebook_back() -> void:
-	_screen.press(0, _on(760.0))
-	_screen.drag(0, _on(700.0))
+	_screen.press(0, _on(690.0))
+	_screen.drag(0, _on(630.0))
 	_screen.cancel(0)
 	_run(SETTLED)
 
 	assert_str(_stack.page).is_equal(NotebookStack.LANDING)
-	assert_float(_journey.height.value).is_equal(_places(NotebookStack.JOURNEY).stacked)
+	assert_float(_journey.height.value).is_equal(_closed(NotebookStack.JOURNEY))
 
 
 func test_a_notebook_leans_while_a_finger_is_on_it() -> void:
-	_screen.press(0, _on(760.0) + Vector2(120.0, 0.0))
+	_screen.press(0, _on(690.0) + Vector2(120.0, 0.0))
 	_run(1.0)
 	var leaning: float = _journey.rotation.y
 	_screen.cancel(0)
@@ -108,7 +111,7 @@ func test_a_notebook_leans_while_a_finger_is_on_it() -> void:
 
 
 func test_only_the_notebook_under_the_mouse_leans() -> void:
-	_stack.hover(_on(840.0) + Vector2(120.0, 0.0))
+	_stack.hover(_on(775.0) + Vector2(120.0, 0.0))
 	_run(1.0)
 
 	assert_float(_single_hole.rotation.y).is_less(-0.02)
@@ -116,7 +119,7 @@ func test_only_the_notebook_under_the_mouse_leans() -> void:
 
 
 func test_a_notebook_stands_back_as_the_mouse_leaves() -> void:
-	_stack.hover(_on(760.0) + Vector2(120.0, 0.0))
+	_stack.hover(_on(690.0) + Vector2(120.0, 0.0))
 	_run(1.0)
 	_stack.hover(Vector2.INF)
 	_run(SETTLED)
@@ -151,8 +154,8 @@ func test_pulled_down_on_its_way_up_a_notebook_turns_back_without_a_jump() -> vo
 
 
 func test_a_page_asked_for_while_a_finger_holds_a_notebook_stays() -> void:
-	_screen.press(0, _on(760.0))
-	_screen.drag(0, _on(700.0))
+	_screen.press(0, _on(690.0))
+	_screen.drag(0, _on(630.0))
 
 	_stack.show_page(NotebookStack.AWAY)
 	_screen.cancel(0)
@@ -172,5 +175,9 @@ func _on(down: float) -> Vector2:
 	return Vector2(screen.x / 2.0, screen.y - _stack.config.designed_height + down)
 
 
-func _places(notebook: StringName) -> NotebookPlaces:
-	return _stack.config.get_places(notebook)
+func _closed(notebook: StringName) -> float:
+	return _stack.config.get_closed_height(IN_ORDER.find(notebook), IN_ORDER.size())
+
+
+func _open(notebook: StringName) -> float:
+	return _stack.config.get_open_height(IN_ORDER.find(notebook))
