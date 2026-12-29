@@ -19,8 +19,19 @@ func test_the_game_keeps_its_kinds_of_data_in_files() -> void:
 		kinds.append(kind.get_global_name())
 	kinds.sort()
 
-	assert_array(kinds).is_equal(
-		["BiomeConfig", "ColourPalette", "Course", "HoleData", "SkyShapeConfig", "Soundscape"]
+	(
+		assert_array(kinds)
+		. is_equal(
+			[
+				"BiomeConfig",
+				"ColourPalette",
+				"Course",
+				"HoleData",
+				"Level",
+				"SkyShapeConfig",
+				"Soundscape",
+			]
+		)
 	)
 
 
@@ -81,8 +92,12 @@ func _stored_kinds() -> Array[GDScript]:
 
 
 ## A new one of [param kind]. A kind that is abstract is made as the first of the classes
-## that extend it, by name.
+## that extend it, by name. A level is not saved without the hole it plays.
 func _new_of(kind: GDScript) -> Object:
+	if kind == Level:
+		var level := Level.new()
+		level.hole = &"tower_stair"
+		return level
 	if not kind.is_abstract():
 		return kind.new()
 	var subclasses: Array[String] = []
