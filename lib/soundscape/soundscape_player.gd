@@ -18,7 +18,9 @@ var _voices: Array[Voice] = []
 
 
 func _process(delta: float) -> void:
-	var step: float = delta / fade_seconds if fade_seconds > 0.0 else 1.0
+	# The engine's first frames can have a negative delta, which would fade past silence: a
+	# loudness below 0 has no volume in decibels (NaN).
+	var step: float = maxf(delta, 0.0) / fade_seconds if fade_seconds > 0.0 else 1.0
 	for index: int in range(_voices.size() - 1, -1, -1):
 		_voices[index].fade(step, has_music)
 		if _voices[index].is_over():
