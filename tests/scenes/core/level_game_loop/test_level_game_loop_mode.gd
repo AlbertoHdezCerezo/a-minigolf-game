@@ -35,6 +35,8 @@ func before_test() -> void:
 	_loop = LEVEL_GAME_LOOP.instantiate()
 	add_child(_loop)
 	auto_free(_loop)
+	# The focus, as the GameLoop gives it to the loop being played: without it the time waits.
+	_loop.controller.enabled = true
 	_ball = (_loop.get_node("%Hole") as Hole).ball
 	_lane = HoleData.new()
 	_lane.set_tile(0, Vector2i(0, 0), HoleTile.new(&"tee"))

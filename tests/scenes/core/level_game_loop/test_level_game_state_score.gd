@@ -94,6 +94,15 @@ func test_the_time_waits_for_a_shot_again_after_a_reset() -> void:
 	assert_float(_state.elapsed).is_equal_approx(0.0, TOLERANCE)
 
 
+func test_a_hole_that_goes_on_has_its_shots_and_its_time_at_once() -> void:
+	_state.resume(3, 12.5)
+
+	assert_array(_shot_counts).is_equal([3])
+	assert_array(_seconds).is_equal([12])
+	_state.ball_shot()
+	assert_int(_state.shots).is_equal(4)
+
+
 func test_a_reset_of_a_fresh_hole_reports_nothing() -> void:
 	_state.reset()
 

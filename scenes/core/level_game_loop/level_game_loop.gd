@@ -8,11 +8,16 @@ extends Loop
 ## and the level report, and acts when the status changes. A ball that comes to rest ready for
 ## a shot shows its ready pulse. It feeds the state the time that goes by, and its HUD shows
 ## the state's shots and time. Started with a Level, it plays the level's hole in the biome, the
-## environment and the mode the level says. FLOW-01, FLOW-02, FLOW-03, FLOW-04, FLOW-05, HUD-01,
-## HUD-02, HUD-03, SCN-08, BALL-09, LVL-06, LVL-08, RULE-05, RULE-06, ARC-14, ARC-26, ARC-27.
+## environment and the mode the level says. It says how the level stands each time the ball lies
+## ready for another shot, and started with that it goes on from there. FLOW-01, FLOW-02, FLOW-03,
+## FLOW-04, FLOW-05, HUD-01, HUD-02, HUD-03, SCN-08, BALL-09, LVL-06, LVL-08, RULE-05, RULE-06,
+## SAVE-01, ARC-14, ARC-26, ARC-27.
 
 ## The hole's status became `status`: each change is sent once.
 signal status_changed(status: LevelGameState.Status)
+## The ball lies ready for the next shot, where a shot left it or back on the tee: the level now
+## stands as [param progress] says, which names no course level (SAVE-01).
+signal progressed(progress: LevelProgress)
 
 ## Where the level stands between its start and its end (RULE-05).
 enum CompletionState {
@@ -41,6 +46,9 @@ const HOLE: StringName = &"hole"
 ## without one is played to hole out; started with neither, the loop keeps the mode in place
 ## (RULE-06).
 const MODE: StringName = &"mode"
+## The key of the LevelProgress to go on from in the data the loop starts with. Without one, or
+## when the hole has changed since, the ball starts on the tee (SAVE-01).
+const PROGRESS: StringName = &"progress"
 
 ## The hole file the loop plays when it is started with none.
 @export_file("*.json") var hole_path: String
@@ -75,7 +83,7 @@ func _ready() -> void:
 	_state.changed.connect(_on_state_changed)
 	_state.shots_changed.connect(_hud.show_shots)
 	_state.seconds_changed.connect(_hud.show_time)
-	_controller.reset_requested.connect(reset)
+	_controller.reset_requested.connect(_start_again)
 	Draggable.connect_all_in(_hole, _controller.drag_input_router)
 	_controller.enabled_changed.connect(_on_controller_enabled_changed)
 	_on_controller_enabled_changed(_controller.enabled)
@@ -85,30 +93,38 @@ func _ready() -> void:
 
 
 ## The time of the hole runs in physics steps, like the ball: a long frame adds no time the
-## ball did not move through (FLOW-05).
+## ball did not move through (FLOW-05). It waits while the player cannot play: a level left
+## half-way may lie behind the menu.
 func _physics_process(delta: float) -> void:
 	if _completion_state != CompletionState.PLAYING:
 		return
-	_state.tick(delta)
+	if _controller.enabled:
+		_state.tick(delta)
 	if is_running:
 		_update_completion_state()
 
 
-## Starts the level under [constant LEVEL] in `data`. Without one it starts a hole: the one under
-## [constant HOLE], the one in place, or the one at [member hole_path], played under the mode
-## under [constant MODE]. A hole given has the game's usual environment.
 func _start(data: Dictionary) -> void:
+	_put_in_place(data)
+	reset()
+	if data.has(PROGRESS):
+		var progress: LevelProgress = data[PROGRESS]
+		_resume(progress)
+
+
+## Puts the level under [constant LEVEL] in `data` in place. Without one it is a hole: the one
+## under [constant HOLE], the one in place, or the one at [member hole_path], played under the mode
+## under [constant MODE]. A hole given has the game's usual environment.
+func _put_in_place(data: Dictionary) -> void:
 	if data.has(LEVEL):
 		var level: Level = data[LEVEL]
 		_open_level(level)
-		reset()
 		return
 	if data.has(MODE):
 		_mode = data[MODE]
 	elif data.has(HOLE):
 		_mode = LevelGameMode.new()
 	if not data.has(HOLE) and _hole.build != null:
-		reset()
 		return
 	_hole.apply_environment(_usual_environment)
 	var given: Variant = data.get(HOLE, hole_path)
@@ -120,7 +136,6 @@ func _start(data: Dictionary) -> void:
 		_hole.open_file(path)
 	else:
 		push_error("LevelGameLoop: '%s' is neither a hole nor the path of one." % given)
-	reset()
 
 
 ## Starts the hole again: the ball back on the tee, at rest (FLOW-03, FLOW-04).
@@ -179,6 +194,35 @@ func _open_level(level: Level) -> void:
 		environment = level.environment.completed_with(_usual_environment)
 	_hole.apply_environment(environment)
 	_hole.open_hole(hole_data)
+
+
+## Goes on from [param progress], unless the hole is not the one the ball lay in: its place could
+## now be inside a wall. A level whose limits it breaks already, because they changed, starts from
+## the tee too: it would fail before the player does anything.
+func _resume(progress: LevelProgress) -> void:
+	if _hole.data == null or progress.hole_fingerprint != _hole.data.fingerprint():
+		return
+	_hole.ball.place_at(progress.ball_position)
+	_state.resume(progress.shots, progress.seconds)
+	if _is_game_failed():
+		reset()
+
+
+## Starts a level under way again from the tee, and says so when anything had been played.
+func _start_again() -> void:
+	var was_played: bool = _state.shots > 0
+	reset()
+	if was_played:
+		progressed.emit(_progress())
+
+
+func _progress() -> LevelProgress:
+	var progress := LevelProgress.new()
+	progress.shots = _state.shots
+	progress.seconds = _state.elapsed
+	progress.ball_position = _hole.ball.global_position
+	progress.hole_fingerprint = _hole.data.fingerprint()
+	return progress
 
 
 ## Nothing is shot or timed yet, the limits start again, and the player can shoot (RULE-04).
@@ -248,6 +292,8 @@ func _on_ball_came_to_rest() -> void:
 	_state.ball_stopped()
 	if _state.status == LevelGameState.Status.READY and not _is_game_failed():
 		_hole.ball.show_ready()
+		if _state.shots > 0:
+			progressed.emit(_progress())
 
 
 func _on_state_changed(status: LevelGameState.Status) -> void:
@@ -256,7 +302,7 @@ func _on_state_changed(status: LevelGameState.Status) -> void:
 	_hud.show_holed(status == LevelGameState.Status.HOLED)
 	# A failed level is over: what comes next is its owner's word, also when its ball is lost.
 	if status == LevelGameState.Status.LOST and _completion_state != CompletionState.FAILED:
-		reset()
+		_start_again()
 
 
 ## Ends the loop once the drop has sounded. A reset in the meantime calls the end off.

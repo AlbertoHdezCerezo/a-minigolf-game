@@ -3,8 +3,9 @@ extends GdUnitTestSuite
 ## ends after the last; it takes the branch a result opens, plays a failed level again when none
 ## does, and starts at any course level; it says how each level ended before the next one starts;
 ## the focus stays with the level being played, and nobody has it on the way to the next; a course
-## that cannot go on is finished, and one started again on that way starts at once. CRS-02, CRS-03,
-## FLOW-02, FLOW-07, ARC-25, ARC-29, ARC-34.
+## that cannot go on is finished, and one started again on that way starts at once; and it goes on
+## from how far its level was played, and says how far that is. CRS-02, CRS-03, FLOW-02, FLOW-07,
+## SAVE-01, ARC-25, ARC-29, ARC-34.
 
 const COURSE_LOOP: PackedScene = preload("res://scenes/core/course_loop/course_loop.tscn")
 const STAIR: StringName = &"tower_stair"
@@ -140,6 +141,41 @@ func test_started_with_nothing_it_plays_the_same_course_from_its_first_level() -
 	assert_array(_ids_ended()).is_equal([&"second", &"first"])
 
 
+func test_a_course_goes_on_from_the_progress_of_the_level_it_starts_at() -> void:
+	var said: Array[Array] = []
+	_loop.level_progressed.connect(
+		func(course_level: CourseLevel, progress: LevelProgress) -> void:
+			said.append([course_level.id, progress.shots])
+	)
+	var course: Course = _course_with_a_branch()
+	_loop.start({CourseLoop.COURSE: course, CourseLoop.COURSE_LEVEL: &"second"})
+	var progress: LevelProgress = _progress_beside_the_tee(&"second")
+	var data: Dictionary = {
+		CourseLoop.COURSE: course,
+		CourseLoop.COURSE_LEVEL: &"second",
+		CourseLoop.LEVEL_PROGRESS: progress,
+	}
+	_loop.start(data)
+	var ball: Ball = _loop.level_loop.hole.ball
+
+	assert_vector(ball.global_position).is_equal_approx(progress.ball_position, Vector3.ONE * 0.001)
+
+	var controller: LevelGameController = _loop.level_loop.controller
+	controller.reset_requested.emit()
+
+	assert_array(said).is_equal([[&"second", 0]])
+
+
+func test_the_progress_of_another_level_is_left_out() -> void:
+	var course: Course = _course_with_a_branch()
+	_loop.start({CourseLoop.COURSE: course})
+	var on_the_tee: Vector3 = _loop.level_loop.hole.ball.global_position
+	var progress: LevelProgress = _progress_beside_the_tee(&"second")
+	_loop.start({CourseLoop.COURSE: course, CourseLoop.LEVEL_PROGRESS: progress})
+
+	assert_vector(_loop.level_loop.hole.ball.global_position).is_equal(on_the_tee)
+
+
 func test_without_the_focus_the_level_waits() -> void:
 	_loop.has_focus = false
 	_loop.start({CourseLoop.COURSE: _course_with_a_branch()})
@@ -188,6 +224,17 @@ func _course_with_a_branch() -> Course:
 		),
 	]
 	return course
+
+
+## Two shots into the level in place, with the ball a little beside its tee.
+func _progress_beside_the_tee(id: StringName) -> LevelProgress:
+	var hole: Hole = _loop.level_loop.hole
+	var progress := LevelProgress.new(id)
+	progress.shots = 2
+	progress.seconds = 9.0
+	progress.ball_position = hole.ball.global_position + Vector3(0.02, 0.0, 0.0)
+	progress.hole_fingerprint = hole.data.fingerprint()
+	return progress
 
 
 ## Ends the level being played as it would end itself, and waits for the next one to be in place.
