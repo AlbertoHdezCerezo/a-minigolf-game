@@ -1,0 +1,85 @@
+class_name MenuTransition
+extends Node
+## Takes the level from behind the menu to its place, and back: its picture slides, the fog goes
+## to the biome's own, and the HUD comes in. The menu moves by itself meanwhile. Everything goes
+## on from where it is, so it can turn round half-way, and nothing in the world moves, so the
+## player can already aim. With reduced motion the level is in its place at once.
+## FLOW-08, ARC-34.
+
+@export var config: MenuTransitionConfig
+## The level it moves. Set by the Game.
+@export var level_loop: LevelGameLoop
+
+## Whether nothing moves by itself. The device says so until someone else does.
+var is_motion_reduced: bool = DeviceMotion.is_reduced()
+
+## How much of the slide and of the menu's fog there is, and how much of the HUD shows: 0 to 1.
+var _slide := PlannedMove.new(1.0)
+var _fog := PlannedMove.new(1.0)
+var _hud := PlannedMove.new(0.0)
+var _moves: Array[PlannedMove] = [_slide, _fog, _hud]
+var _sunk: float = 0.0
+
+
+func _ready() -> void:
+	set_process(false)
+
+
+func _process(delta: float) -> void:
+	var is_moving: bool = false
+	for move: PlannedMove in _moves:
+		move.step(delta)
+		is_moving = is_moving or move.is_moving()
+	set_process(is_moving)
+	_show()
+
+
+## Puts the level behind the menu at once.
+func hold_menu() -> void:
+	_slide.hold(1.0)
+	_fog.hold(1.0)
+	_hud.hold(0.0)
+	_show()
+
+
+## Brings the level to its place.
+func go_to_level() -> void:
+	_go(_slide, 0.0, config.slide_in)
+	_go(_fog, 0.0, config.fog_in)
+	_go(_hud, 1.0, config.hud_in)
+	_set_off()
+
+
+## Takes the level back behind the menu, turned as it is first seen.
+func go_to_menu() -> void:
+	level_loop.level.camera_rig.turn_back(not is_motion_reduced)
+	_go(_slide, 1.0, config.slide_out)
+	_go(_fog, 1.0, config.fog_out)
+	_go(_hud, 0.0, config.hud_out)
+	_set_off()
+
+
+## Shows the level [param metres] down in the fog: it rises out of it as the game opens.
+func sink_level(metres: float) -> void:
+	_sunk = metres
+	_show()
+
+
+func _go(move: PlannedMove, to: float, plan: Vector2) -> void:
+	move.clear()
+	move.send(to, plan.x, plan.y)
+
+
+func _set_off() -> void:
+	if is_motion_reduced:
+		_slide.hold(_slide.target)
+		_fog.hold(_fog.target)
+		_go(_hud, _hud.target, Vector2(0.0, config.fade_time))
+	set_process(true)
+
+
+func _show() -> void:
+	level_loop.level.show_behind_menu(
+		-_slide.value * config.raised, config.fog_heights, _fog.value, _sunk
+	)
+	level_loop.show_hud(clampf(_hud.value, 0.0, 1.0))
