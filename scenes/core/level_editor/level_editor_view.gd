@@ -1,0 +1,71 @@
+class_name LevelEditorView
+extends Node3D
+## The level being edited, as the game shows it: baked as the game bakes it, under the same
+## sun, in its biome, seen by the game's camera, with the grid on the layer being edited. It
+## bakes again after a change, once a frame however many there are. The view frames a level
+## when it opens and stays there while it is edited. EDIT-01, EDIT-02, ARC-24.
+
+const TILES: CourseTileLibrary = preload("res://resources/core/tile_libraries/course_tiles.tres")
+
+## The layer the grid lies on, 0 being the lowest.
+var active_layer: int = 0:
+	set(value):
+		active_layer = value
+		_grid.layer = value
+
+var _level: LevelData
+var _course: Course
+var _is_stale: bool = false
+
+@onready var _biome: Biome = %Biome
+@onready var _camera_rig: CameraRig = %CameraRig
+@onready var _grid: LevelEditorGrid = %Grid
+
+
+func _ready() -> void:
+	_grid.grid = TILES.grid
+
+
+## Shows [param level] in place of the one before, and frames it. One with no tiles is framed
+## by the area of the grid.
+func open(level: LevelData) -> void:
+	_level = level
+	_bake()
+	var bounds: AABB = _course.playing_bounds
+	_camera_rig.frame(bounds if bounds.has_surface() else _grid_bounds())
+
+
+## Shows the level again after it changed.
+func refresh() -> void:
+	if not _is_stale:
+		_is_stale = true
+		_bake.call_deferred()
+
+
+## Shows [param biome] as the place around the level.
+func show_biome(biome: BiomeConfig) -> void:
+	_biome.apply(biome)
+
+
+## Returns the level as it shows.
+func get_course() -> Course:
+	return _course
+
+
+func _bake() -> void:
+	_is_stale = false
+	if _course != null:
+		# It goes at the end of the frame, before it is drawn, and stays in the tree until then:
+		# its water follows the size of the window.
+		_course.queue_free()
+	_course = TileCourseBaker.new(TILES).bake(_level)
+	add_child(_course)
+
+
+func _grid_bounds() -> AABB:
+	var tile_size: float = TILES.grid.tile_size
+	var area: Rect2 = Rect2(_grid.area)
+	return AABB(
+		Vector3(area.position.x, 0.0, area.position.y) * tile_size,
+		Vector3(area.size.x, 0.0, area.size.y) * tile_size
+	)

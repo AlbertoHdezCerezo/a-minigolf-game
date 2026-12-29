@@ -4,9 +4,8 @@ extends Control
 ## so they are added, named, picked, moved and removed as the HUD asks, and they are the
 ## same under every tab, as is the biome, whose sky it shows as the HUD says it. It opens
 ## and closes the levels as the tabs ask, and saves none before closing it; a level that
-## is named or saved shows so on its tab; nothing else listens to it. The game stretches
-## its picture to the window, which blurs fine lines: while it is shown, this scene draws
-## the window at the screen's own scale, a whole number, as the editor will. Debug only.
+## is named or saved shows so on its tab; nothing else listens to it. The window is drawn
+## as the editor's is. Debug only.
 
 const ICONS: String = "res://scenes/core/level_editor_hud/icons/"
 const OPTIONS: String = "res://scenes/core/level_editor_hud/tool_options/"
@@ -41,10 +40,6 @@ var _picked: int = 1
 ## The options of each tool, of which the picked tool's show.
 var _options: Array[Control] = []
 
-## How the window stretched its picture before the scene, to put back after it.
-var _mode_before: Window.ContentScaleMode
-var _factor_before: float = 1.0
-
 ## What the tiles panel shows: the scene holds it, as the editor's HUD will.
 var _tiles_status: LevelEditorTilesPanelStatus = LevelEditorTilesPanelStatus.new()
 ## The tiles panel, the options of the draw tile tool.
@@ -53,20 +48,6 @@ var _tiles: LevelEditorTilesPanel
 @onready var _tabs: LevelEditorTabs = %Tabs
 @onready var _hud: LevelEditorHud = _tabs.get_hud()
 @onready var _biome: Biome = %Biome
-
-
-func _enter_tree() -> void:
-	var window: Window = get_window()
-	_mode_before = window.content_scale_mode
-	_factor_before = window.content_scale_factor
-	window.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
-	window.content_scale_factor = maxf(roundf(DisplayServer.screen_get_scale()), 1.0)
-
-
-func _exit_tree() -> void:
-	var window: Window = get_window()
-	window.content_scale_mode = _mode_before
-	window.content_scale_factor = _factor_before
 
 
 ## Lights the tiles panel's keys as they are held, turns the picked tile, and opens and
