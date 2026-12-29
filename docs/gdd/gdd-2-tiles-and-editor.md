@@ -73,9 +73,9 @@ Built last, once the rest works:
 | Curved, hill and pipe tiles | To build |
 | Cutout decided by grid cells | Written, waiting for review; the game still uses rays |
 | Flexible ramp | Data and bake written, waiting for review; its tool is to be brought over |
-| Editor: panels, layers, tools column, tabs, grid | Built as pieces, seen together in a preview scene |
-| Editor: commands that change a level, with undo and redo | Built as code; no screen uses them yet |
-| Editor: its own screen, tools, checks, save, play-test, levels window | To build |
+| Editor: its screen, tabs, layers, name, biomes and palettes, undo and redo | Built. It opens a level and changes it; its scene is run by hand |
+| Editor: drawing tiles | Written, waiting for review |
+| Editor: the other tools, checks, open and save, play-test, levels window | To build |
 | Text commands for agents | To build |
 
 ## 2 · Game requirements
@@ -540,13 +540,15 @@ The ball counts as stopped only when it has stayed still for a short moment, not
 
 The editor is where holes are made. It runs inside the game, on a computer, and shows the level in the same 3D view the player gets. A person uses it with mouse and keyboard; a code agent uses the same actions as text (2.7). Its screens started from the [editor mockups](https://claude.ai/artifact/8Ja1y4HgbWrJLHcZdwC3Cx); where this section differs, it wins.
 
-**How far it is.** What the person sees is built first, piece by piece, and can be tried in a preview scene with made-up levels. The commands that change a level, with their undo and redo, are built too, but no screen uses them yet: the editor's own screen comes next, then drawing, saving and playing.
+**How far it is.** The editor opens on the Tower Stair (ART-02), shown as the game shows it. Its name, its biome and its layers can be changed, with undo and redo, and several levels can be open at once. The tool that draws tiles is written and waits for review; opening and saving files, the other tools and playing come after it.
 
 #### EDIT-01 · Inside the game, on desktop
 
-*New, to build.*
+*New, in part.*
 
 The editor is part of the game, not a separate program and not a Godot editor plugin. It works with mouse and keyboard and is left out of phone builds. It shows one 3D view of the level, with the game's camera, light and biome.
+
+**As built.** The level shows as in the game, but the view does not turn yet (EDIT-04). The game does not open the editor yet: its scene is run on its own.
 
 #### EDIT-02 · The screen
 
@@ -580,7 +582,7 @@ Each change to a level is one command that can be done and undone: placing tiles
 | Layers | add, remove, move |
 | Level | rename, change the biome, move the whole level |
 
-**As built.** These commands exist, and nothing on the screen runs them yet. The commands for areas and flexible ramps come with their tools. A command that cannot be done, such as removing the last layer, does nothing and does not say why.
+**As built.** These commands exist, and the screen runs those of the layers, the name and the biome. The tools will run the others. The commands for areas and flexible ramps come with their tools. A command that cannot be done, such as removing the last layer, does nothing and does not say why.
 
 #### EDIT-04 · View: zoom, turn, grid and phone frame
 
@@ -590,7 +592,7 @@ Each change to a level is one command that can be done and undone: placing tiles
 - **Grid.** The grid of the active layer can be shown or hidden. It draws the lines between cells, a frame round the area, and a mark on the cell under the pointer: in another colour when the cell is taken, and on top of what stands there.
 - **Phone frame.** A frame with the shape of the reference phone (PLAT-07) can be shown over the view. What is inside is what the player will see (LVL-03).
 
-**As built.** The grid and the three controls exist; the phone frame and the view they act on do not yet.
+**As built.** The view frames a level when it opens, and the grid lies on the active layer. The three controls are on the screen and do nothing yet, the view does not turn, and there is no phone frame.
 
 #### EDIT-05 · Layers
 
@@ -603,7 +605,7 @@ A level is a stack of layers, one height step apart (TILE-02), the highest at th
 - Every tool acts on the active layer only.
 - Removing a layer removes its tiles at once, without asking; undo brings them back.
 
-**As built.** The stack is built. The level file has no place for a layer's name yet (ARC-22), so names would be lost on saving.
+**As built.** Layers can be added, removed, moved and picked. The one being edited stays the same one when others change around it, and through undo. Every layer still shows solid, and the eye and the name do nothing yet. The level file has no place for a layer's name yet (ARC-22), so names would be lost on saving.
 
 #### EDIT-06 · Tools and shortcuts
 
@@ -630,7 +632,7 @@ Five tools, one active at a time. Holding Shift turns each into its opposite.
 | Ctrl/Cmd + Enter | Play-test |
 | Esc | Calls off what is being done, closes what is open, or leaves the play-test |
 
-**As built.** The column and the options of the five tools show; no tool edits yet, and the keys only answer in the preview scene.
+**As built.** The column and the options of the five tools are built and show in the preview scene. In the editor itself the column is still empty.
 
 #### EDIT-07 · Area tool
 
@@ -690,7 +692,7 @@ Drag over cells to leave their ground out, or to put it back: **No ground** or *
 
 A button at the top left names the level's biome and opens the biomes panel. Each biome is listed with a picture: a small hole under its sky, in its light and its fog, drawn as the game draws it. Beside the list, the picked biome shows larger, in the shape of a phone. **Use in this level** gives it to the level.
 
-**As built.** The panel is built; the level that takes the biome is the preview's.
+**As built.** The panel works, and giving a biome to the level can be undone.
 
 #### EDIT-13 · Editing biomes and palettes
 
@@ -773,7 +775,7 @@ Undo and redo cover every change to the level: tiles, walls, ramps, layers, grou
 - A gesture that changed nothing leaves no step.
 - The history knows what the next undo and redo would act on, so their buttons can say it: "Undo: Place tiles".
 
-**As built.** The history works and is tested; the buttons and keys are not connected to it yet. Ramps join it with their tool (EDIT-09).
+**As built.** It works, from the buttons and from the keys, which a text being typed keeps for itself. The buttons do not say yet what they would undo. Ramps join it with their tool (EDIT-09).
 
 #### EDIT-20 · Several levels open
 
@@ -786,7 +788,7 @@ Each open level has a tab along the top, with its name and a cross. One is shown
 - Opening a level that is already open shows its tab.
 - The editor is never without a level: closing the last one opens a new one.
 
-**As built.** The tabs and the question are built; opening, saving and closing files are not.
+**As built.** Tabs, new levels and the question work, and each level has its own undo and its own active layer. Nothing can be saved yet, so a level that Save is chosen for stays open.
 
 ### 2.7 · Agents
 
@@ -1184,9 +1186,11 @@ The player can make the UI's text larger or smaller, from 80% to 160% of its des
 
 #### PLAT-12 · The editor is for desktop
 
-*New, to build.*
+*New, in part.*
 
 The level editor (2.6) needs a mouse and a keyboard and a landscape window. It runs in desktop builds only, and phone and web builds leave it out. What it makes is played in portrait, like the rest of the game.
+
+**As built.** The editor has its wide window. Nothing in the game opens it yet, and no export leaves it out.
 
 ### 4.2 · Architecture
 
@@ -2274,7 +2278,19 @@ It avoids the problems tiles cause when each is its own model:
 
 *New, in part.*
 
-**What is built** is what the person sees, and the commands that change a level. The two are not connected yet: each piece of the screen shows what it is told and says what the person asks for.
+**What is built** is the editor's loop, its view, its screen and the commands that change a level.
+
+```
+LevelEditorLoop (Loop)                   turns what the person asks for into commands
+├── LevelEditorController                the keys: undo and redo
+├── LevelEditorView (Node3D)             the level, baked, in its biome, with the game's camera
+│   └── LevelEditorGrid                  the grid of the active layer; finds the cell under a point
+├── HudLayer (CanvasLayer)
+│   └── LevelEditorTabs                  the screen, below
+└── LevelEditorWindow                    the editor's window, and the game's back after it
+```
+
+The screen, where each piece shows what it is told and says what the person asks for:
 
 ```
 LevelEditorTabs                          the open levels, over the HUD (EDIT-20)
@@ -2286,12 +2302,14 @@ LevelEditorTabs                          the open levels, over the HUD (EDIT-20)
     ├── LevelEditorTools                 the tools column and the picked tool's options (EDIT-06)
     │   └── LevelEditorTilesPanel        the tiles, and the picked tile alone (EDIT-08)
     └── LevelEditorViewControls          grid, phone frame, zoom (EDIT-04)
-LevelEditorGrid (Node3D)                 the grid of the active layer; finds the cell under a point
 ```
 
+- **The loop decides.** It connects the screen, the keys and the view. When something is asked for, it runs a command on the history of the level shown; when the history says `changed`, it shows the level again.
+- **The view is the bake.** The level is baked again after a change, at most once a frame, so what is seen is what will be played. The Tower Stair takes about 9 ms.
+- **An open level** is a `LevelEditorTabData`: the level, its history, its file and the layer being edited. A layer keeps its identity in every copy of the level, so the layer being edited stays the same one through undo.
 - **A panel has a status.** What a browser panel shows, its pick, search, filter and drafts, is an object of its own (`LevelEditorBiomesPanelStatus`), held by the panel's owner. So a panel can be closed and opened again as it was.
 - **Pictures are the real thing.** A tile's picture is a level of that one tile, baked as the game bakes it. Biome colours are global (ARC-16), so the pictures of biomes and palettes are drawn one at a time, out of sight between two frames, and the game's own biome is put back.
-- **Sharp on any screen.** The game stretches its picture to the window, which blurs fine lines. While the editor shows, the window is drawn at the screen's own scale.
+- **Sharp on any screen.** The game's window has the shape of a phone and stretches its picture, which blurs fine lines. `LevelEditorWindow` makes it wide and draws it at the screen's own scale while the editor shows.
 
 **Changing a level** (EDIT-03, EDIT-19). A tool, a key or a line of text never writes to the `LevelData` itself. It takes a command from the library and gives it to the level's history:
 
@@ -2307,9 +2325,8 @@ history.undo()
 
 **What is to build.** An earlier version of the whole editor exists outside the game and is the base for it; the names below are a proposal.
 
-- **A loop.** The editor is a loop like the level being played (ARC-17), with a controller for its keys and its mouse. A desktop build opens it from a key; phone and web builds leave it out (PLAT-12).
+- **The way in.** The main loop opens the editor from a key in a desktop build; phone and web builds leave it out (PLAT-12). Until then its scene starts itself when it is run alone.
 - **Tools.** One script per tool. It shows its edit live while the pointer is down, keeps it on release, and takes it back when it is called off.
-- **The view is the bake.** The level is shown by baking it again after each change, so what is seen is what will be played.
 - **Checks.** Plain code that takes a level and returns its issues, each with its cells (EDIT-16). Reaching the cup is a walk over the tiles, through open edges and ramps, with drops down from open edges.
 - **Play-test.** The level loop is started with the level being edited, inside the phone frame, and gives the editor back when it ends (EDIT-17).
 - **Commands as text** (CMD-02 to CMD-04). A line of text makes the same edit a tool would, on the same history, or says what is wrong. A script runs a file of commands without a window, prints each result, and ends with an error when a line failed.
