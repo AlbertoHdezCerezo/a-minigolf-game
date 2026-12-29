@@ -485,11 +485,11 @@ class_name Soundscape extends EditableConfig
 static var store := SoundscapeStore.new()    # a FileStore, as BiomeConfig's
 var id: StringName                           # the name of its file
 @export var volume: float                    # from 0 to 1, over all its layers
-@export var layers: Array[SoundscapeLayer]
+var layers: Array[SoundscapeLayer]           # not a setting: the file lists them by kind
 
 @abstract class_name SoundscapeLayer extends EditableConfig
 @export var volume: float                    # from 0 to 1
-@abstract func new_player() -> Node          # plays this layer for as long as it is in the tree
+@abstract func new_player() -> SoundscapeLayerPlayer    # a node that plays this layer
 # RecordingLayer: a recording, and how long its end fades into its start
 # MusicLayer: an instrument, its chords, how it plays them and how slowly
 
@@ -514,7 +514,7 @@ A soundscape is a readable file in `resources/core/soundscapes/`. Its layers are
 
 - **Layers are open.** Each layer makes the node that plays it, so a new kind is one class and one kind in the file. The player and the soundscapes that exist do not change.
 - **One way to read settings.** `ConfigValues`, which reads and checks a biome's settings, moves to `lib/storage/`, so both formats use it.
-- **Notes are recordings.** An instrument is a few short notes and chord tones, made for the game by a script, with their echo already in them. The music layer picks which to play and when, and the engine only plays files. On the web Godot plays files as samples, which can be neither made nor filtered while the game runs, so no generated or polyphonic streams and no effects on a bus.
+- **Notes are recordings.** An instrument is a few short notes and long chord tones, made for the game by a script, with their echo already in them. A pitch in between is the nearest file, played a little faster or slower, so a file can ask for any chord. The music layer picks which to play and when, and the engine only plays files. On the web Godot plays files as samples, which can be neither made nor filtered while the game runs, so no generated or polyphonic streams and no effects on a bus.
 - **Recordings overlap.** A recording is not looped by the engine: on the web that clicks where the loop closes. It is started again before it ends, on a second player, and its end fades out while its start fades in.
 - **Channels.** Nature, music and the sounds of the game each have an audio bus, and the sounds the game already has move to theirs. The switches come later (SND-05).
 
