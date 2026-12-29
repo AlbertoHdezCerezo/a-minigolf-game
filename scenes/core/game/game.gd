@@ -7,12 +7,15 @@ extends Node
 ## level is already its first shot, and from there one level follows another; the end of the Journey
 ## leads back to the landing page. A level picked in Single Hole is played alone, in its own biome,
 ## and leads back to the list. Its GameCursor draws the game's own mouse pointer. It plays what the
-## place in sight sounds like, for as long as the player can hear it.
-## MODE-02, MODE-03, FLOW-01, FLOW-02, FLOW-08, SND-02, SND-03, SND-04, ARC-17, ARC-29, ARC-30,
-## ARC-35, ARC-37.
+## place in sight sounds like, for as long as the player can hear it. It keeps how the Journey goes,
+## and what it opens, in its Progress.
+## MODE-02, MODE-03, MODE-04, FLOW-01, FLOW-02, FLOW-08, SAVE-01, SAVE-02, SND-02, SND-03, SND-04,
+## ARC-17, ARC-29, ARC-30, ARC-32, ARC-35, ARC-37.
 
 ## The course file of the Journey.
 const JOURNEY: String = "res://resources/core/courses/journey.json"
+## What the progress of the Journey is known by.
+const JOURNEY_ID: StringName = &"journey"
 ## Where the soundscapes that biomes name are.
 const SOUNDSCAPES: String = "res://resources/core/soundscapes"
 
@@ -21,6 +24,9 @@ const SOUNDSCAPES: String = "res://resources/core/soundscapes"
 const _SAMPLES: LevelList = preload("res://resources/core/menu/sample_levels.tres")
 ## The only course level of the course a sample is played in.
 const _SAMPLE: StringName = &"sample"
+
+## What the game remembers: the player's own, unless it is given another before it is ready.
+var progress: Progress
 
 var _journey: Course
 ## The page the course being played leads back to.
@@ -39,6 +45,10 @@ var _soundscapes := FileLibrary.new(Soundscape.store, PackedStringArray([SOUNDSC
 
 
 func _ready() -> void:
+	if progress == null:
+		progress = Progress.new()
+	_course_loop.level_progressed.connect(_on_course_loop_level_progressed)
+	_course_loop.level_ended.connect(_on_course_loop_level_ended)
 	_start_the_journey()
 	_menu_loop.play_requested.connect(_on_menu_loop_play_requested)
 	_menu_loop.level_requested.connect(_on_menu_loop_level_requested)
@@ -169,6 +179,26 @@ func _on_menu_loop_level_requested(index: int) -> void:
 func _on_menu_loop_page_changed(page: StringName) -> void:
 	if page != NotebookStack.SINGLE_HOLE and page != NotebookStack.AWAY:
 		_show_biome(_level_loop.hole.data.biome)
+
+
+func _on_course_loop_level_progressed(played: CourseLevel, level_progress: LevelProgress) -> void:
+	if _is_of_the_journey(played):
+		progress.course_level_progressed(JOURNEY_ID, played, level_progress)
+
+
+## A level completed in the Journey is open for good (MODE-04).
+func _on_course_loop_level_ended(played: CourseLevel, result: LevelResult) -> void:
+	if not _is_of_the_journey(played):
+		return
+	# Unlocked first: once the Journey has gone on, it does not come back to this level.
+	if result.is_completed:
+		progress.unlock(played.level)
+	progress.course_level_ended(JOURNEY_ID, _journey, played, result)
+
+
+## The samples of Single Hole are made up, so nothing is kept of them.
+func _is_of_the_journey(played: CourseLevel) -> bool:
+	return played in _journey.levels
 
 
 ## The Journey waits at its first level again, behind the page the course leads back to (FLOW-08).

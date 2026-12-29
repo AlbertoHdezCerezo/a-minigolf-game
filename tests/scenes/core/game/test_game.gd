@@ -5,10 +5,11 @@ extends GdUnitTestSuite
 ## its first level ready to play again. A level picked in Single Hole is played alone in its own
 ## biome and leads back to the list. A failed level starts again, still under its limits, without
 ## going back to the menu. The place in sight is heard, and it is held while the game is in the
-## background.
-## MODE-02, MODE-03, FLOW-01, FLOW-02, FLOW-08, FRONT-01, SND-02, SND-03, SND-04, ARC-17, ARC-29,
-## ARC-30, ARC-37.
+## background. What is played of the Journey is saved, and its completed levels are open for good;
+## of a sample nothing is. MODE-02, MODE-03, MODE-04, FLOW-01, FLOW-02, FLOW-08, FRONT-01, SAVE-01,
+## SAVE-02, SND-02, SND-03, SND-04, ARC-17, ARC-29, ARC-30, ARC-32, ARC-37.
 
+const SavedFolder := preload("res://tests/utils/scripts/saved_folder.gd")
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
 const MAIN_SCENE: PackedScene = preload("res://scenes/core/game/game.tscn")
 ## How much faster than real time the shots run; the steps per second go up with it, so a
@@ -21,6 +22,8 @@ const TOLERANCE: float = 0.0001
 ## How far from the cup the shot at it starts, on the island green's open side.
 const RUN_UP: float = 0.1
 const SLOW: float = 0.6
+## Stops beside the tee.
+const SHORT: float = 0.1
 const ON_THE_LEVEL: Vector2 = Vector2(200.0, 400.0)
 const PULLED: Vector2 = Vector2(200.0, 520.0)
 ## How far over the foot of the screen a finger lands on the Journey.
@@ -29,8 +32,10 @@ const JOURNEY_OVER_FOOT: float = 184.0
 ## the place behind the landing page does.
 const SILENT_LEVEL: int = 1
 const GARDEN_LEVEL: int = 4
+const PROGRESS: String = "user://test_game"
 
 var _course_loop: CourseLoop
+var _game: Game
 var _level_loop: LevelGameLoop
 var _menu_loop: MenuLoop
 var _stack: NotebookStack
@@ -43,7 +48,9 @@ var _pictures: LevelPictures
 func before_test() -> void:
 	Engine.time_scale = TIME_SCALE
 	Engine.physics_ticks_per_second = STEPS_PER_SECOND * TIME_SCALE
-	var game: Game = auto_free(MAIN_SCENE.instantiate())
+	_game = auto_free(MAIN_SCENE.instantiate())
+	var game: Game = _game
+	game.progress = Progress.new(PROGRESS)
 	add_child(game)
 	_course_loop = game.get_node(^"%CourseLoop")
 	_course_loop.is_motion_reduced = false
@@ -59,6 +66,7 @@ func before_test() -> void:
 func after_test() -> void:
 	Engine.time_scale = 1.0
 	Engine.physics_ticks_per_second = STEPS_PER_SECOND
+	SavedFolder.remove(PROGRESS)
 
 
 func test_the_game_opens_on_the_landing_page_with_the_ball_on_the_tee() -> void:
@@ -136,6 +144,51 @@ func test_the_journey_is_played_level_by_level_and_leads_back_to_the_landing_pag
 	assert_bool(_menu_loop.controller.enabled).is_true()
 	assert_bool(_level_loop.controller.enabled).is_false()
 	_assert_ready_on_the_tee()
+
+
+func test_the_journey_is_kept_level_by_level_and_its_levels_open_for_good() -> void:
+	_end_the_level()
+
+	var saved := Progress.new(PROGRESS)
+	assert_str(saved.of_course(Game.JOURNEY_ID).current().course_level).is_equal("stair_at_dusk")
+	assert_int(saved.of_level(&"tower_stair").best.size()).is_equal(1)
+	assert_bool(saved.of_level(&"tower_stair").is_unlocked).is_true()
+
+	await _course_loop.transition.arrived
+	_end_the_level()
+
+	saved = Progress.new(PROGRESS)
+	assert_object(saved.of_course(Game.JOURNEY_ID).current()).is_null()
+	assert_bool(saved.of_level(&"stair_at_dusk").is_unlocked).is_true()
+
+
+func test_a_shot_of_the_journey_is_kept_once_the_ball_rests() -> void:
+	await get_tree().physics_frame
+	_level_loop.controller.enabled = true
+	_level_loop.hole.ball.shoot(Vector3.FORWARD * SHORT)
+	for i: int in MAX_STEPS:
+		await get_tree().physics_frame
+		if _level_loop.hole.ball.is_at_rest:
+			break
+
+	var reached: LevelProgress = Progress.new(PROGRESS).of_course(Game.JOURNEY_ID).current()
+	assert_str(reached.course_level).is_equal("tower_stair")
+	assert_int(reached.shots).is_equal(1)
+
+
+func test_a_failed_level_of_the_journey_opens_nothing() -> void:
+	_level_loop.end(LevelGameLoop.FAILED, {LevelGameLoop.RESULT: LevelResult.new(9, 9.0, false)})
+
+	var record: LevelRecord = Progress.new(PROGRESS).of_level(&"tower_stair")
+	assert_bool(record.is_unlocked).is_false()
+	assert_array(record.best).is_empty()
+
+
+func test_a_sample_of_single_hole_keeps_nothing() -> void:
+	_pick_level(SILENT_LEVEL)
+	_end_the_level()
+
+	assert_bool(DirAccess.dir_exists_absolute(PROGRESS)).is_false()
 
 
 func test_a_level_picked_in_single_hole_is_played_in_its_biome_and_leads_back_to_the_list() -> void:
