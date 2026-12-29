@@ -1,0 +1,114 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/debug/soundscape_preview/soundscape_preview.gd" id="script"]
+[ext_resource type="Resource" path="res://resources/core/ui/editor/ui_editor_theme.tres" id="theme"]
+[ext_resource type="Resource" path="res://resources/core/sound/sounds/ball_knock.tres" id="knock"]
+[ext_resource type="Script" path="res://lib/ui/ui_root.gd" id="root"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_choice.tscn" id="choice"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_button.tscn" id="button"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_slider.tscn" id="slider"]
+[ext_resource type="Script" path="res://lib/soundscape/soundscape_player.gd" id="player"]
+[ext_resource type="Script" path="res://lib/contact_sound/contact_sound_player.gd" id="knock_player"]
+
+[node name="SoundscapePreview" type="Control"]
+mouse_filter = 2
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("script")
+knock = ExtResource("knock")
+
+[node name="Sky" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.164706, 0.184314, 0.290196, 1)
+
+[node name="Root" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("root")
+ui_theme = ExtResource("theme")
+background = Color(0.164706, 0.184314, 0.290196, 1)
+
+[node name="Column" type="VBoxContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = 24.0
+offset_right = -24.0
+offset_bottom = -24.0
+theme_override_constants/separation = 24
+
+[node name="Choice" parent="Root/Column" instance=ExtResource("choice")]
+unique_name_in_owner = true
+layout_mode = 2
+is_vertical = true
+
+[node name="Status" type="Label" parent="Root/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="Volumes" type="GridContainer" parent="Root/Column"]
+layout_mode = 2
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 12
+columns = 2
+
+[node name="NatureLabel" type="Label" parent="Root/Column/Volumes"]
+layout_mode = 2
+text = "Nature"
+
+[node name="Nature" parent="Root/Column/Volumes" instance=ExtResource("slider")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+value = 1.0
+
+[node name="MusicLabel" type="Label" parent="Root/Column/Volumes"]
+layout_mode = 2
+text = "Music"
+
+[node name="Music" parent="Root/Column/Volumes" instance=ExtResource("slider")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+value = 1.0
+
+[node name="EffectsLabel" type="Label" parent="Root/Column/Volumes"]
+layout_mode = 2
+text = "Sounds of the game"
+
+[node name="Effects" parent="Root/Column/Volumes" instance=ExtResource("slider")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+value = 1.0
+
+[node name="Knock" parent="Root/Column" instance=ExtResource("button")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+text = "Knock"
+
+[node name="SoundscapePlayer" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("player")
+
+[node name="KnockPlayer" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("knock_player")
+
+[node name="FileCheck" type="Timer" parent="."]
+unique_name_in_owner = true
+wait_time = 0.5
+autostart = true
