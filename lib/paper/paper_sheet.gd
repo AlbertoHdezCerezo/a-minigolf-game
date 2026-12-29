@@ -32,8 +32,15 @@ const _SHEET_MATERIAL: ShaderMaterial = preload("res://lib/paper/paper_sheet.tre
 @export var side_color: Color = Color("f1ece2")
 ## What is printed on it. Without one it is plain.
 @export var printed: PaperPrint
-## A picture made elsewhere, as a photo, in place of a print.
-@export var picture: Texture2D
+## A picture made elsewhere, as a photo, in place of a print. It fills the sheet, and what does
+## not fit is left out. The sheet is plain while the picture is empty, and shows it once it is made.
+@export var picture: Texture2D:
+	set(value):
+		if picture:
+			picture.changed.disconnect(_show_picture)
+		picture = value
+		if picture:
+			picture.changed.connect(_show_picture)
 ## How much of the grain it has, 0 to 1.
 @export_range(0.0, 1.0, 0.01) var grain: float = 0.0
 ## Whether what is printed on it is ink, which wears.
@@ -90,9 +97,7 @@ func refresh() -> void:
 	_material.set_shader_parameter(&"is_solid", thickness > 0.0)
 	_material.set_shader_parameter(&"color", color)
 	_material.set_shader_parameter(&"side_color", side_color)
-	var shown: Texture2D = printed.get_texture() if printed else picture
-	_material.set_shader_parameter(&"has_picture", shown != null)
-	_material.set_shader_parameter(&"picture", shown)
+	_show_picture()
 	_apply_crease()
 	_material.set_shader_parameter(&"bend_shading", bend_shading)
 	_material.set_shader_parameter(&"sheen", sheen)
@@ -154,3 +159,18 @@ func _make_mesh() -> ArrayMesh:
 ## A light can be brighter than white, which a colour uniform would not take.
 func _tint(tint: Color) -> Vector3:
 	return Vector3(tint.r, tint.g, tint.b)
+
+
+func _show_picture() -> void:
+	if _material == null:
+		return
+	var shown: Texture2D = printed.get_texture() if printed else null
+	var part := Rect2(Vector2.ZERO, Vector2.ONE)
+	if shown == null and picture and picture.get_width() > 0:
+		shown = picture
+		part = PictureFit.filling_part(picture.get_size(), size)
+	_material.set_shader_parameter(&"has_picture", shown != null)
+	_material.set_shader_parameter(&"picture", shown)
+	_material.set_shader_parameter(
+		&"picture_part", Vector4(part.position.x, part.position.y, part.size.x, part.size.y)
+	)
