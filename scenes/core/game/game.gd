@@ -95,12 +95,14 @@ func _play_soundscape() -> void:
 	_soundscape_player.play(soundscape)
 
 
-## Only one loop answers the player (ARC-17).
+## Only one loop answers the player (ARC-17). The music belongs to the level: behind the menu only
+## nature is heard (SND-03).
 func _give_focus_to(loop: Loop) -> void:
 	for other: Loop in [_level_loop, _menu_loop]:
 		if other != loop:
 			other.has_focus = false
 	loop.has_focus = true
+	_soundscape_player.has_music = loop == _level_loop
 
 
 ## The level gets the focus first, with the drag under way, so the finger never stops aiming

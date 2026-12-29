@@ -47,6 +47,7 @@ script = ExtResource("7_cursor")
 [node name="SoundscapePlayer" type="Node" parent="."]
 unique_name_in_owner = true
 script = ExtResource("8_soundscape")
+has_music = false
 
 [node name="Audibility" type="Node" parent="."]
 unique_name_in_owner = true

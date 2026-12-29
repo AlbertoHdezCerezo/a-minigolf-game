@@ -169,10 +169,21 @@ func test_a_failed_level_starts_again_without_going_back_to_the_menu() -> void:
 	assert_array(ends).is_equal([LevelGameLoop.FAILED, LevelGameLoop.FAILED])
 
 
-func test_the_landing_page_sounds_like_the_place_behind_it() -> void:
+func test_the_landing_page_has_the_nature_of_the_place_behind_it_and_no_music() -> void:
 	await _let_fade()
 
+	assert_array(_sounding()).has_size(1)
+	assert_object(_sounding()[0]).is_instanceof(RecordingLayerPlayer)
+
+
+func test_the_music_comes_in_with_the_level_and_leaves_with_it() -> void:
+	_pick_level(GARDEN_LEVEL)
+	await _let_fade()
 	assert_array(_sounding()).has_size(2)
+
+	_level_loop.ended.emit(LevelGameLoop.COMPLETED, {})
+	await _let_fade()
+	assert_array(_sounding()).has_size(1)
 
 
 func test_a_level_in_a_place_with_the_same_soundscape_goes_on_with_it() -> void:
@@ -182,7 +193,7 @@ func test_a_level_in_a_place_with_the_same_soundscape_goes_on_with_it() -> void:
 	_pick_level(GARDEN_LEVEL)
 	await _let_fade()
 
-	assert_array(_sounding()).is_equal(sounding)
+	assert_array(_sounding()).contains(sounding)
 
 
 func test_a_silent_place_fades_the_sound_out_and_the_landing_page_brings_it_back() -> void:
@@ -192,9 +203,10 @@ func test_a_silent_place_fades_the_sound_out_and_the_landing_page_brings_it_back
 	await _let_fade()
 	assert_array(_sounding()).is_empty()
 
+	_level_loop.ended.emit(LevelGameLoop.COMPLETED, {})
 	_menu_loop.show_page(NotebookStack.LANDING)
 	await _let_fade()
-	assert_array(_sounding()).has_size(2)
+	assert_array(_sounding()).has_size(1)
 
 
 func test_the_sound_is_held_in_the_background_and_goes_on_after_it() -> void:
