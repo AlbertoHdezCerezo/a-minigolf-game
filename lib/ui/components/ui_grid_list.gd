@@ -9,6 +9,8 @@ extends Container
 
 ## The player picked the cell at [param index], counted among its children.
 signal picked(index: int)
+## The player pressed the cell at [param index], which is the one picked already.
+signal pressed_again(index: int)
 ## The player pressed the button it shows while no cell shows.
 signal empty_action_pressed
 
@@ -161,6 +163,7 @@ func _on_child_exiting_tree(child: Node) -> void:
 func _on_cell_pressed(cell: UiPressable) -> void:
 	var index: int = get_cells().find(cell)
 	if index == picked_index:
+		pressed_again.emit(index)
 		return
 	picked_index = index
 	picked.emit(index)

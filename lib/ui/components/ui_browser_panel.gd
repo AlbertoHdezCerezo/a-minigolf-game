@@ -13,6 +13,8 @@ extends VBoxContainer
 
 ## The person picked the item called [param id].
 signal item_picked(id: StringName)
+## The person pressed, in the list, the item called [param id], which is picked already.
+signal item_pressed_again(id: StringName)
 ## The person pressed the button it shows while no item is picked.
 signal nothing_picked_action_pressed
 ## The player asked, in the list, for a copy of the item called [param id], or to delete
@@ -60,6 +62,11 @@ const DIVIDER_WIDTH: float = 1.0
 	set(value):
 		has_names = value
 		_show_items()
+## Whether it is on a card of its own. Without it whatever it is on is its card, as a window.
+@export var has_card: bool = true:
+	set(value):
+		has_card = value
+		_show_card()
 ## Whether the name of the picked item can be changed: it has a pencil, which puts a line
 ## to type in place of the name.
 @export var can_rename_picked: bool = false:
@@ -140,6 +147,17 @@ const DIVIDER_WIDTH: float = 1.0
 	set(value):
 		empty_action = value
 		_show_words()
+## What it says at its top right of how many items it has, with the number in the gap
+## called count, and of how many of them the search and the filter leave, with that number in
+## the gap called found. Each is a key with a plural. Without them it says neither.
+@export var count_words: String = "":
+	set(value):
+		count_words = value
+		_show_status()
+@export var found_words: String = "":
+	set(value):
+		found_words = value
+		_show_status()
 ## What it says, in a few words and in a quieter line, while no item is picked.
 @export var nothing_picked_title: String = "ui.browser.nothing_picked":
 	set(value):
@@ -178,6 +196,7 @@ var _keys: Array[UiKeyHint] = []
 @onready var _card: UiPanel = %Card
 @onready var _search: UiSearchField = %Search
 @onready var _filters: UiChoice = %Filters
+@onready var _count: Label = %Count
 @onready var _areas: HBoxContainer = %Areas
 @onready var _starred_area: Control = %Starred
 @onready var _star_icon: UiIcon = %StarIcon
@@ -215,6 +234,7 @@ func _ready() -> void:
 	_keep_name.pressed.connect(_picked_field.keep)
 	_give_up_name.pressed.connect(_picked_field.give_up)
 	_grid.picked.connect(_on_item_picked)
+	_grid.pressed_again.connect(_on_item_pressed_again)
 	_grid.empty_action_pressed.connect(_on_grid_empty_action_pressed)
 	_starred.picked.connect(_on_item_picked)
 	_nothing_picked.action_pressed.connect(nothing_picked_action_pressed.emit)
@@ -222,6 +242,7 @@ func _ready() -> void:
 	_areas.sort_children.connect(_areas.queue_redraw)
 	_show_words()
 	_show_sizes()
+	_show_card()
 	_show_details()
 	_show_starred()
 	_show_filters()
@@ -269,6 +290,13 @@ func _show_words() -> void:
 	_nothing_picked.note = nothing_picked_note
 	_nothing_picked.action_label = nothing_picked_action
 	_none_starred.hint = nothing_starred_hint
+
+
+func _show_card() -> void:
+	if not is_node_ready():
+		return
+	_card.opacity = 1.0 if has_card else 0.0
+	_card.has_padding = has_card
 
 
 func _show_details() -> void:
@@ -369,7 +397,19 @@ func _show_status() -> void:
 		_cells[index].is_marked = is_starred
 		_starred_cells[index].visible = is_starred
 	_none_starred.visible = not _starred_cells.any(_is_shown)
+	_show_count(listed)
 	_show_picked()
+
+
+## Says how many items there are, or how many of them are [param listed].
+func _show_count(listed: Array) -> void:
+	_count.visible = not count_words.is_empty()
+	if not _count.visible:
+		return
+	var total: int = items.filter(_is_counted).size()
+	var found: int = listed.filter(_is_counted).size()
+	var words: String = count_words if found == total else found_words
+	_count.text = tr_n(words, words, total).format({count = total, found = found})
 
 
 func _show_picked() -> void:
@@ -497,6 +537,10 @@ func _passes_filter(item: UiBrowserItem, tag: StringName) -> bool:
 	return tag == UiBrowserPanelStatus.NO_FILTER or tag in item.tags
 
 
+func _is_counted(item: UiBrowserItem) -> bool:
+	return item.is_counted
+
+
 func _is_shown(cell: UiThumbnail) -> bool:
 	return cell.visible
 
@@ -525,6 +569,10 @@ func _on_item_picked(index: int) -> void:
 	var id: StringName = items[index].id
 	status.picked_id = id
 	item_picked.emit(id)
+
+
+func _on_item_pressed_again(index: int) -> void:
+	item_pressed_again.emit(items[index].id)
 
 
 func _on_grid_empty_action_pressed() -> void:
