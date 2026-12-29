@@ -105,6 +105,19 @@ func test_a_full_level_takes_no_more_layers() -> void:
 	assert_int(level.layers.size()).is_equal(LevelFormat.MAX_LAYERS)
 
 
+func test_a_full_level_takes_no_more_tiles_but_changes_those_it_has() -> void:
+	var level := LevelData.new()
+	level.add_layer(1)
+	for index: int in LevelFormat.MAX_TILES:
+		level.set_tile(0, Vector2i(index % 100, index / 100), LevelTile.new(&"floor"))
+
+	level.set_tile(1, Vector2i.ZERO, LevelTile.new(&"floor"))
+	level.set_tile(0, Vector2i.ZERO, LevelTile.new(&"tee"))
+
+	assert_object(level.tile_at(1, Vector2i.ZERO)).is_null()
+	assert_str(level.tile_at(0, Vector2i.ZERO).tile).is_equal("tee")
+
+
 func test_a_layer_is_removed_with_its_tiles_and_the_last_one_stays() -> void:
 	var level: LevelData = _level_with_a_tee()
 	level.add_layer(1)

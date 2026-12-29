@@ -119,6 +119,7 @@ func show_changes() -> void:
 	_hud.get_level_name().level_name = "" if _shown == null else _shown.level.name
 	_hud.file_name = "" if _shown == null else _shown.file_name
 	_hud.is_saved = _shown == null or _shown.is_saved
+	_hud.problem = "" if _shown == null else _shown.problem
 
 
 func _show_tab(tab: LevelEditorTabData) -> void:

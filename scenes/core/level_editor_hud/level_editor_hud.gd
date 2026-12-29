@@ -59,6 +59,11 @@ const NO_BIOME: StringName = &"editor.hud.biome"
 	set(value):
 		file_name = value
 		_show()
+## Why the level could not be saved, said in place of its saved state.
+@export var problem: String = "":
+	set(value):
+		problem = value
+		_show()
 
 ## The id of the biome of the level.
 @export var biome_id: StringName = &"":
@@ -200,7 +205,9 @@ func _show() -> void:
 	_undo.is_disabled = not can_undo
 	_redo.is_disabled = not can_redo
 	var state: String = tr(SAVED if is_saved else NOT_SAVED)
-	_save_state.text = state if file_name.is_empty() else state + JOIN + file_name
+	if not file_name.is_empty():
+		state += JOIN + file_name
+	_save_state.text = state if problem.is_empty() else problem
 	_save_state.tone = UiChip.Tone.POSITIVE if is_saved else UiChip.Tone.DANGER
 	var biome: BiomeConfig = _biomes.get_level_biome()
 	var title: String = biome.resource_name if biome != null else ""

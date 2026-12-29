@@ -47,6 +47,17 @@ func test_a_press_replaces_the_tile_there() -> void:
 	assert_str(_tab.level.tile_at(1, Vector2i.ZERO).tile).is_equal(&"cup")
 
 
+func test_a_tile_a_full_level_does_not_take_leaves_what_it_would_cover() -> void:
+	for index: int in LevelFormat.MAX_TILES:
+		_tab.level.set_tile(1, Vector2i(1 + index % 100, index / 100), LevelTile.new(&"floor"))
+	_tool.status.picked_id = LONG
+
+	_click(Vector2i.ZERO)
+
+	assert_object(_tab.level.tile_at(1, Vector2i.ZERO)).is_null()
+	assert_object(_tab.level.tile_at(1, Vector2i(1, 0))).is_not_null()
+
+
 func test_a_fast_drag_leaves_no_gap() -> void:
 	_tool.press(_tab, Vector2i.ZERO, false)
 	_tool.drag(Vector2i(3, 0), false)

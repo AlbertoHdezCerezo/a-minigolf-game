@@ -8,7 +8,7 @@
 
 [node name="LevelEditorLoop" type="Node" node_paths=PackedStringArray("controller")]
 script = ExtResource("1_loop")
-level_path = "res://resources/core/levels/tower_stair.json"
+level_id = &"tower_stair"
 controller = NodePath("Controller")
 
 [node name="Controller" type="Node" parent="."]

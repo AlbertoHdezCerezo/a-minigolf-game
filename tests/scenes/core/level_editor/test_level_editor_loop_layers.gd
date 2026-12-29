@@ -13,6 +13,10 @@ var _view: LevelEditorView
 
 func before_test() -> void:
 	var loop: LevelEditorLoop = auto_free(LOOP.instantiate())
+	# The levels saved on this computer are not the test's.
+	loop.library = LevelLibrary.new(
+		PackedStringArray([LevelLibrary.SHIPPED_DIRECTORY, "user://test_level_editor_loop"])
+	)
 	add_child(loop)
 	loop.start()
 	_tabs = loop.get_node("%Tabs")
