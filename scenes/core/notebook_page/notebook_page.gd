@@ -18,8 +18,13 @@ signal let_go
 ## Whether nothing moves by itself.
 var is_motion_reduced: bool = false
 
+## Everything on it that can be pressed.
+var _stickers: Array[PaperSticker] = []
+
 
 func _ready() -> void:
+	for sticker: PaperSticker in find_children("*", "PaperSticker", true, false):
+		_stickers.append(sticker)
 	if close:
 		close.is_enabled = false
 		close.pressed.connect(close_requested.emit)
@@ -46,6 +51,12 @@ func leave(_is_to_level: bool) -> void:
 ## Is at once where it was going.
 func arrive() -> void:
 	pass
+
+
+## A mouse is at [param at], or nowhere on it: [constant Vector2.INF]. Its stickers answer.
+func hover(at: Vector2) -> void:
+	for sticker: PaperSticker in _stickers:
+		sticker.hover(at)
 
 
 ## Moves it by [param _delta] seconds.

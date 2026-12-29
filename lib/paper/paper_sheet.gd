@@ -54,6 +54,14 @@ const _SHEET_MATERIAL: ShaderMaterial = preload("res://lib/paper/paper_sheet.tre
 ## it likes.
 @export var ground: PaperSheet
 
+## How much of its curl it shows: 0 lies flat, 1 stands as high as [member curl] says.
+var curl_share: float = 1.0:
+	set(value):
+		curl_share = value
+		if _material:
+			_apply_crease()
+			apply_bend_to(_material)
+
 var _material: ShaderMaterial
 
 
@@ -85,7 +93,7 @@ func refresh() -> void:
 	var shown: Texture2D = printed.get_texture() if printed else picture
 	_material.set_shader_parameter(&"has_picture", shown != null)
 	_material.set_shader_parameter(&"picture", shown)
-	_material.set_shader_parameter(&"crease", crease)
+	_apply_crease()
 	_material.set_shader_parameter(&"bend_shading", bend_shading)
 	_material.set_shader_parameter(&"sheen", sheen)
 	apply_bend_to(_material)
@@ -103,11 +111,18 @@ func hide_past(plane: Plane) -> void:
 	set_parameter(&"hidden_past", Vector4(plane.normal.x, plane.normal.y, plane.normal.z, plane.d))
 
 
+## Returns its curl as it shows now, for the shaders. Only for a sheet with a curl.
+func get_shown_curl() -> Vector4:
+	var shown: Vector4 = curl.to_vector()
+	shown.w *= curl_share
+	return shown
+
+
 ## Gives [param material] the way this sheet bends, for the sheet and for its shadow.
 func apply_bend_to(material: ShaderMaterial) -> void:
 	material.set_shader_parameter(&"arch", arch)
 	if curl:
-		material.set_shader_parameter(&"curl", curl.to_vector())
+		material.set_shader_parameter(&"curl", get_shown_curl())
 
 
 ## Gives [param material], of [param thing], this sheet as what the thing lies on.
@@ -120,7 +135,12 @@ func apply_as_ground_to(material: ShaderMaterial, thing: Node3D) -> void:
 	material.set_shader_parameter(&"ground_size", size)
 	material.set_shader_parameter(&"ground_arch", arch)
 	if curl:
-		material.set_shader_parameter(&"ground_curl", curl.to_vector())
+		material.set_shader_parameter(&"ground_curl", get_shown_curl())
+
+
+## A corner that lies flat has no hollow under it.
+func _apply_crease() -> void:
+	_material.set_shader_parameter(&"crease", crease * curl_share)
 
 
 func _make_mesh() -> ArrayMesh:

@@ -65,6 +65,12 @@ func refresh() -> void:
 	_apply_strength()
 
 
+## Follows the bend of its sheet and of what hangs over it, after one of them moved.
+func follow_bend() -> void:
+	sheet.apply_bend_to(_material)
+	_apply_hanging()
+
+
 ## Sets a value only the shader of its [member base_material] has.
 func set_parameter(parameter: StringName, value: Variant) -> void:
 	_material.set_shader_parameter(parameter, value)
@@ -95,7 +101,7 @@ func _apply_hanging() -> void:
 	_material.set_shader_parameter(&"hanging_radius", hanging.corner_radius * hanging_scale)
 	_material.set_shader_parameter(&"hanging_lift", hanging.thickness * hanging_scale)
 	if hanging.curl:
-		var bend: Vector4 = hanging.curl.to_vector()
+		var bend: Vector4 = hanging.get_shown_curl()
 		bend.w *= hanging_scale
 		_material.set_shader_parameter(&"hanging_curl", bend)
 

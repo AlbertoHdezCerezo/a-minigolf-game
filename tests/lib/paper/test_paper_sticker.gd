@@ -1,11 +1,15 @@
 extends GdUnitTestSuite
 ## PaperSticker in a PaperStage, pressed with a simulated finger: it sinks while it is held,
 ## acts when the finger lifts on it, and does nothing when the finger lifts elsewhere, when it
-## is off or hidden. FRONT-06, ARC-11.
+## is off or hidden. Its peeled corner goes down a little under a mouse, and all the way when it
+## is pressed. FRONT-06, ARC-11.
 
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
 const STAGE: PackedScene = preload("res://lib/paper/paper_stage.tscn")
 const STICKER: PackedScene = preload("res://lib/paper/paper_sticker.tscn")
+const FRAME: float = 1.0 / 60.0
+## Longer than its corner takes.
+const SETTLED: float = 2.0
 const PLACE := Vector3(60.0, 100.0, 0.0)
 
 var _sticker: PaperSticker
@@ -105,3 +109,71 @@ func test_hidden_it_does_not_act() -> void:
 	_screen.release(0)
 
 	assert_array(_presses).is_empty()
+
+
+func test_at_rest_its_corner_peels() -> void:
+	assert_float(_sticker.get_peel()).is_equal(1.0)
+
+
+func test_under_a_mouse_its_corner_goes_down_but_not_all_the_way() -> void:
+	_sticker.hover(_on_it)
+	_run(SETTLED)
+
+	assert_float(_sticker.get_peel()).is_between(0.2, 0.8)
+
+
+func test_its_corner_peels_again_once_the_mouse_has_left() -> void:
+	_sticker.hover(_on_it)
+	_run(SETTLED)
+	_sticker.hover(Vector2.INF)
+	_run(SETTLED)
+
+	assert_float(_sticker.get_peel()).is_equal_approx(1.0, 0.001)
+
+
+func test_held_it_sticks_down_flat() -> void:
+	_screen.press(0, _on_it)
+	_run(SETTLED)
+
+	assert_float(_sticker.get_peel()).is_equal_approx(0.0, 0.001)
+
+
+func test_let_go_its_corner_peels_again() -> void:
+	_screen.press(0, _on_it)
+	_run(SETTLED)
+	_screen.release(0)
+	_run(SETTLED)
+
+	assert_float(_sticker.get_peel()).is_equal_approx(1.0, 0.001)
+
+
+func test_a_tap_too_short_to_see_still_sticks_it_down() -> void:
+	_screen.tap(0, _on_it)
+	var least: float = 1.0
+	for frame: int in 60:
+		_sticker._process(FRAME)
+		least = minf(least, _sticker.get_peel())
+
+	assert_float(least).is_less(0.06)
+
+
+func test_off_it_does_not_answer_a_mouse() -> void:
+	_sticker.is_enabled = false
+	_sticker.hover(_on_it)
+	_run(SETTLED)
+
+	assert_float(_sticker.get_peel()).is_equal(1.0)
+
+
+func test_turned_off_under_a_mouse_its_corner_peels_again() -> void:
+	_sticker.hover(_on_it)
+	_run(SETTLED)
+	_sticker.is_enabled = false
+	_run(SETTLED)
+
+	assert_float(_sticker.get_peel()).is_equal_approx(1.0, 0.001)
+
+
+func _run(seconds: float) -> void:
+	for frame: int in roundi(seconds / FRAME):
+		_sticker._process(FRAME)

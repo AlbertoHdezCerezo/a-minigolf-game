@@ -127,6 +127,23 @@ func test_a_notebook_stands_back_as_the_mouse_leaves() -> void:
 	assert_float(_journey.rotation.y).is_equal_approx(0.0, 0.001)
 
 
+func test_the_mouse_lets_down_the_corner_of_a_sticker_on_the_open_page() -> void:
+	_stack.show_page(NotebookStack.JOURNEY)
+	_run(SETTLED)
+	var close: PaperSticker = _stack.get_page(NotebookStack.JOURNEY).close
+
+	_stack.hover(_where_shows(close))
+	for frame: int in 60:
+		close._process(FRAME)
+	var hovered: float = close.get_peel()
+	_stack.hover(Vector2.INF)
+	for frame: int in 120:
+		close._process(FRAME)
+
+	assert_float(hovered).is_between(0.2, 0.8)
+	assert_float(close.get_peel()).is_equal_approx(1.0, 0.001)
+
+
 func test_a_notebook_closed_under_the_mouse_stands_back() -> void:
 	_stack.show_page(NotebookStack.JOURNEY)
 	_run(SETTLED)
@@ -181,3 +198,11 @@ func _closed(notebook: StringName) -> float:
 
 func _open(notebook: StringName) -> float:
 	return _stack.config.get_open_height(IN_ORDER.find(notebook))
+
+
+## Where the middle of [param piece] shows on the screen.
+func _where_shows(piece: Node3D) -> Vector2:
+	var eye: Vector3 = piece.get_viewport().get_camera_3d().global_position
+	var way: Vector3 = piece.global_position - eye
+	var at: Vector3 = eye - way * (eye.z / way.z)
+	return get_viewport().get_visible_rect().size / 2.0 + Vector2(at.x, -at.y)

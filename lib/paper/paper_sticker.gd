@@ -1,13 +1,16 @@
 class_name PaperSticker
 extends Node3D
 ## A sticker that works as a button: it sinks when a finger goes down on it, comes back when
-## the finger slides off it, and acts when the finger lifts on it. One of its corners peels.
+## the finger slides off it, and acts when the finger lifts on it. One of its corners peels: it
+## goes down a little under a mouse, sticks down flat when pressed, and peels again after.
 ## Its Draggable takes its drags from the router of whoever wires it. FRONT-06, ARC-11.
 
 ## It was pressed: the finger lifted on it.
 signal pressed
 
 const LOOK: PaperLookConfig = preload("res://lib/paper/paper_look.tres")
+## With less than this share of its peel left, its corner counts as stuck down.
+const _STUCK_BELOW: float = 0.05
 
 ## What is printed on it. Its size is the sticker's, but for a round one.
 @export var printed: PaperPrint
@@ -31,9 +34,13 @@ const LOOK: PaperLookConfig = preload("res://lib/paper/paper_look.tres")
 ## Off, it does not sink nor act.
 var is_enabled: bool = true:
 	set(value):
+		if value == is_enabled:
+			return
 		is_enabled = value
 		if is_node_ready():
 			_drag.enabled = value
+			if not value:
+				_set_hovered(false)
 
 ## How much of it shows, from 0 to 1.
 var shown: float = 1.0:
@@ -43,6 +50,11 @@ var shown: float = 1.0:
 		_show_shadow()
 
 var _press := Spring.new(0.0, LOOK.press_rate)
+## How much of its peel is left: 1 at rest, 0 stuck down.
+var _peel := Spring.new(1.0, LOOK.peel_rate, LOOK.peel_damping)
+var _is_hovered: bool = false
+## Pressed, its corner goes all the way down before it peels again, however short the tap.
+var _is_sticking: bool = false
 
 ## What a press shrinks. The sticker itself keeps its size, and so does the area it is pressed on.
 @onready var _body: Node3D = %Body
@@ -95,18 +107,35 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_press.step(delta)
-	if is_equal_approx(_press.value, _press.target) and is_zero_approx(_press.velocity):
-		_press.jump_to(_press.target)
+	_peel.step(delta)
+	if _is_sticking and _peel.value < _STUCK_BELOW:
+		_is_sticking = false
+		_aim_peel()
+	var is_pressed_home: bool = _settle(_press)
+	if _settle(_peel) and is_pressed_home:
 		set_process(false)
 	var sunk: float = _press.value
 	var pressed_size: float = lerpf(1.0, LOOK.pressed_scale, sunk)
 	_body.scale = Vector3(pressed_size, pressed_size, 1.0 - LOOK.pressed_flattening * sunk)
 	_show_shadow()
+	_show_peel()
 
 
 ## Returns whether it is held down.
 func is_held() -> bool:
 	return _press.target > 0.0
+
+
+## Returns how much of its peel is left: 1 at rest, 0 stuck down.
+func get_peel() -> float:
+	return maxf(_peel.value, 0.0)
+
+
+## Lets its corner down a little if a mouse at [param screen_position] is on it, and up again if
+## not. [constant Vector2.INF] is nowhere.
+func hover(screen_position: Vector2) -> void:
+	var can_be_on_it: bool = is_enabled and is_visible_in_tree() and screen_position.is_finite()
+	_set_hovered(can_be_on_it and _drag.has_point(screen_position))
 
 
 ## Hides what of it lies past [param plane] of the stage.
@@ -119,17 +148,53 @@ func _show_shadow() -> void:
 	_shadow.fade = shown * (1.0 - LOOK.pressed_shadow_loss * _press.value)
 
 
-func _sink(is_down: bool) -> void:
-	_press.target = 1.0 if is_down else 0.0
+func _show_peel() -> void:
+	_face.curl_share = get_peel()
+	_shadow.follow_bend()
+	if ground_shadow and ground_shadow.hanging == _face:
+		ground_shadow.follow_bend()
+
+
+## Puts [param spring] at rest once it is as good as there. Returns whether it is.
+func _settle(spring: Spring) -> bool:
+	if not (is_equal_approx(spring.value, spring.target) and is_zero_approx(spring.velocity)):
+		return false
+	spring.jump_to(spring.target)
+	return true
+
+
+func _set_hovered(is_hovered: bool) -> void:
+	if is_hovered == _is_hovered:
+		return
+	_is_hovered = is_hovered
+	_aim_peel()
+
+
+func _aim_peel() -> void:
+	if is_held() or _is_sticking:
+		_peel.target = 0.0
+	else:
+		_peel.target = LOOK.hovered_peel if _is_hovered else 1.0
 	set_process(true)
 
 
+func _sink(is_down: bool) -> void:
+	_press.target = 1.0 if is_down else 0.0
+	_aim_peel()
+
+
 func _on_paper_drag_drag_started(_started: DragData) -> void:
+	_is_sticking = true
 	_sink(true)
 
 
 func _on_paper_drag_drag_moved(drag: DragData) -> void:
-	_sink(_drag.has_point(drag.position))
+	var is_on_it: bool = _drag.has_point(drag.position)
+	if not is_on_it:
+		# Slid off, it peels at once, and no mouse is over it.
+		_is_sticking = false
+		_is_hovered = false
+	_sink(is_on_it)
 
 
 func _on_paper_drag_drag_ended(drag: DragData) -> void:
@@ -139,4 +204,5 @@ func _on_paper_drag_drag_ended(drag: DragData) -> void:
 
 
 func _on_paper_drag_drag_cancelled(_cancelled: DragData) -> void:
+	_is_sticking = false
 	_sink(false)

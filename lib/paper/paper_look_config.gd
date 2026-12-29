@@ -1,7 +1,7 @@
 class_name PaperLookConfig
 extends EditableConfig
 ## How everything made of paper looks: its light, its shadows, its grain and ink, and how
-## stickers peel and sink when pressed. Lengths are design pixels. The library keeps its own,
+## stickers peel, and stick down when pressed. Lengths are design pixels. The library keeps its own,
 ## `paper_look.tres`. FRONT-06, ART-01, CODE-04.
 
 @export_group("Light")
@@ -47,6 +47,12 @@ extends EditableConfig
 @export_range(0.0, 1.0, 0.01) var sheen: float = 0.13
 
 @export_group("Presses")
+## How much of its peel a sticker keeps under a mouse, as if about to be stuck down. Pressed, it
+## keeps none.
+@export_range(0.0, 1.0, 0.01) var hovered_peel: float = 0.5
+## How fast its corner goes down and comes back up, and how little it swings as it gets there.
+@export_range(1.0, 60.0, 0.5) var peel_rate: float = 24.0
+@export_range(0.1, 1.0, 0.01) var peel_damping: float = 0.7
 ## The size of a sticker pressed down, as a share of its own.
 @export_range(0.5, 1.0, 0.01) var pressed_scale: float = 0.95
 ## How much of its thickness and of its shadow it loses.

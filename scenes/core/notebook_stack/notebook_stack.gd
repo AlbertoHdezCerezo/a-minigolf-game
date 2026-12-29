@@ -129,7 +129,7 @@ func let_in() -> void:
 
 
 ## Leans the notebook under a mouse at [param at] towards it, as it does to a finger, and lets the
-## others stand back.
+## others stand back. The stickers on its page answer the mouse too.
 func hover(at: Vector2) -> void:
 	var over: StringName = &""
 	if page != AWAY and at.is_finite():
@@ -141,6 +141,8 @@ func hover(at: Vector2) -> void:
 			_lean(id, at)
 		else:
 			_notebooks[id].stand_back()
+	for id: StringName in _pages:
+		_pages[id].hover(at if id == over else Vector2.INF)
 
 
 ## Returns the notebook of [param id].
