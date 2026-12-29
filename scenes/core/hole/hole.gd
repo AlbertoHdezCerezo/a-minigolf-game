@@ -5,7 +5,7 @@ extends Node3D
 ## fallen out. The model is baked from tiles when the hole is opened; another hole can take
 ## its place. No rules of its own: what the hole's status is and what happens
 ## next belong to LevelGameLoop. A ball in the cup gets no occlusion cutout. LVL-01, FLOW-01,
-## FLOW-03, FLOW-04, SCN-05, SCN-07, SCN-08, ARC-10, FLOW-08.
+## FLOW-03, FLOW-04, SCN-05, SCN-07, SCN-08, ARC-10, FLOW-07, FLOW-08.
 
 ## The ball dropped below the model's out-of-bounds height, or fell into its water (FLOW-04).
 signal ball_fell_out
@@ -115,6 +115,12 @@ func show_behind_menu(
 	_camera_rig.slide_picture(pixels, sunk, size)
 	_biome.shift_fog(fog_heights, share, sunk)
 	_shot_controller.measure_again()
+
+
+## Shows the hole [param metres] down in the fog of its biome, without moving it: at 0 it is in its
+## place (FLOW-07).
+func show_sunk(metres: float) -> void:
+	show_behind_menu(0.0, Vector2.ZERO, 0.0, metres)
 
 
 ## Shows the biome file `id` as the place around the hole, and keeps showing it as the file

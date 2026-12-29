@@ -30,6 +30,7 @@ const JOURNEY_OVER_FOOT: float = 184.0
 const SILENT_LEVEL: int = 1
 const GARDEN_LEVEL: int = 4
 
+var _course_loop: CourseLoop
 var _level_loop: LevelGameLoop
 var _menu_loop: MenuLoop
 var _stack: NotebookStack
@@ -44,8 +45,9 @@ func before_test() -> void:
 	Engine.physics_ticks_per_second = STEPS_PER_SECOND * TIME_SCALE
 	var game: Game = auto_free(MAIN_SCENE.instantiate())
 	add_child(game)
-	var course_loop: CourseLoop = game.get_node(^"%CourseLoop")
-	_level_loop = course_loop.level_loop
+	_course_loop = game.get_node(^"%CourseLoop")
+	_course_loop.is_motion_reduced = false
+	_level_loop = _course_loop.level_loop
 	_menu_loop = game.get_node(^"%MenuLoop")
 	_stack = _menu_loop.get_node(^"%NotebookStack")
 	_touch = FakeTouchScreen.new(get_viewport())
@@ -254,6 +256,8 @@ func _end_the_level() -> void:
 func _complete_the_level() -> void:
 	await _hole_out()
 	await get_tree().create_timer(_level_loop.hole_out_delay * 2.0).timeout
+	if _course_loop.transition.is_under_way:
+		await _course_loop.transition.arrived
 
 
 func _let_fade() -> void:
