@@ -7,6 +7,8 @@ extends RefCounted
 ## kind of data extends this to name its store and its folders.
 
 const EXTENSION: String = "json"
+## What the name of a file set aside ends with, and a number from the second one on.
+const SET_ASIDE: String = ".broken"
 ## The id of something whose name has nothing an id can keep.
 const PLAIN_ID: String = "item"
 
@@ -76,6 +78,20 @@ func delete(id: StringName) -> Error:
 	if not is_saved(id):
 		return ERR_DOES_NOT_EXIST
 	return DirAccess.remove_absolute(_path_in(_saved_directory(), id))
+
+
+## Keeps the file saved as [param id] under another name, where nothing reads it, so the id is
+## free: for a file that cannot be read but may be worth keeping.
+func set_aside(id: StringName) -> Error:
+	if not is_saved(id):
+		return ERR_DOES_NOT_EXIST
+	var path: String = _path_in(_saved_directory(), id)
+	var aside: String = path + SET_ASIDE
+	var number: int = 1
+	while FileAccess.file_exists(aside):
+		number += 1
+		aside = path + SET_ASIDE + str(number)
+	return DirAccess.rename_absolute(path, aside)
 
 
 ## Returns an id nothing kept has, nor any of [param taken], made from [param name]. With

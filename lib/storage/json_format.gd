@@ -2,8 +2,8 @@ class_name JsonFormat
 extends TextFormat
 ## A format whose text is one JSON object. It refuses a text that is not JSON, or not an
 ## object, and hands the object to [method _read], which a kind of data overrides to check
-## every field with the help of [method _whole], [method _number], [method _id_in] and
-## [method _has_unknown_key].
+## every field with the help of [method _whole], [method _number], [method _is_number_within],
+## [method _id_in] and [method _has_unknown_key].
 
 ## What _whole returns for a value that is not a whole number: further out than any limit.
 const _NOT_WHOLE: int = -(1 << 30)
@@ -48,6 +48,14 @@ func _number(value: Variant) -> float:
 		var number: float = value
 		return number
 	return 0.0
+
+
+## Whether [param value] is a number from [param least] to [param most].
+func _is_number_within(value: Variant, least: float, most: float) -> bool:
+	if value is not int and value is not float:
+		return false
+	var number: float = value
+	return number >= least and number <= most
 
 
 ## Returns the [StorageId] under [param key], or an empty one when it is not an id.

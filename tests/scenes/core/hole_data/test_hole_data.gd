@@ -191,6 +191,21 @@ func test_a_hole_differs_by_any_thing_it_says(
 	assert_bool(hole.equals(other)).is_false()
 
 
+func test_the_fingerprint_changes_with_the_tiles_and_the_ground_but_not_with_the_look() -> void:
+	var hole: HoleData = _hole_with_a_tee()
+	var renamed: HoleData = hole.copy()
+	renamed.name = "Second"
+	renamed.biome = &"moon_harbour"
+	var walled: HoleData = hole.copy()
+	walled.set_walls(0, Vector2i.ZERO, GridSide.NORTH)
+	var open: HoleData = hole.copy()
+	open.set_ground(Vector2i.ZERO, false)
+
+	assert_str(renamed.fingerprint()).is_equal(hole.fingerprint())
+	assert_str(walled.fingerprint()).is_not_equal(hole.fingerprint())
+	assert_str(open.fingerprint()).is_not_equal(hole.fingerprint())
+
+
 func _hole_with_a_tee() -> HoleData:
 	var hole := HoleData.new()
 	hole.set_tile(0, Vector2i.ZERO, HoleTile.new(&"tee"))

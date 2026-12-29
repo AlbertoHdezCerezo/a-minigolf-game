@@ -114,6 +114,16 @@ func copy_from(other: HoleData) -> void:
 		layers.append(layer.copy())
 
 
+## Returns a short text that changes when the tiles or the ground of the hole do. Its name and
+## its biome do not count: a place in the hole stays the same place under another.
+## The shape of a tile and the size of the ball are not in it, so a change to those goes unseen.
+func fingerprint() -> String:
+	var plain: HoleData = copy()
+	plain.name = ""
+	plain.biome = &""
+	return store.format.to_text(plain).md5_text()
+
+
 ## Whether [param other] says the same as this hole.
 func equals(other: HoleData) -> bool:
 	return (
