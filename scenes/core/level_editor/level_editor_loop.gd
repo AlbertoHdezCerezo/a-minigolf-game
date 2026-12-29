@@ -1,0 +1,182 @@
+class_name LevelEditorLoop
+extends Loop
+## The level editor: a loop of the game, for the desktop, that shows the levels open in it,
+## each in a tab, and changes the one shown. Every change is a command run by the history of
+## its level, whoever asks for it. It shows the HUD and the view what they need after each
+## one. EDIT-01, EDIT-03, EDIT-05, EDIT-19, EDIT-20, ARC-24.
+
+## The level file the editor opens with.
+@export_file("*.json") var level_path: String
+
+@onready var _view: LevelEditorView = %View
+@onready var _tabs: LevelEditorTabs = %Tabs
+@onready var _hud: LevelEditorHud = _tabs.get_hud()
+@onready var _controller: LevelEditorController = %Controller
+
+
+func _ready() -> void:
+	_controller.undo_requested.connect(_undo)
+	_controller.redo_requested.connect(_redo)
+	_hud.undo_requested.connect(_undo)
+	_hud.redo_requested.connect(_redo)
+	_hud.biome_changed.connect(_on_hud_biome_changed)
+	_hud.biome_used.connect(_on_hud_biome_used)
+	_hud.get_level_name().name_typed.connect(_on_level_name_typed)
+	var layers: LevelEditorLayerStack = _hud.get_layers()
+	layers.layer_picked.connect(_on_layer_picked)
+	layers.layer_add_requested.connect(_on_layer_add_requested)
+	layers.layer_remove_requested.connect(_on_layer_remove_requested)
+	layers.layer_moved.connect(_on_layer_moved)
+	_tabs.shown_changed.connect(_on_tabs_shown_changed)
+	_tabs.new_requested.connect(open_new)
+	_tabs.close_requested.connect(_on_tabs_close_requested)
+	if get_tree().current_scene == self:
+		# Run on its own, with no GameLoop to start it.
+		start()
+		has_focus = true
+
+
+func _start(_data: Dictionary) -> void:
+	open_file(level_path)
+	if _tabs.get_shown() == null:
+		open_new()
+
+
+## Opens the level file at [param path] in a tab. A file that is not a level is refused with
+## an error.
+func open_file(path: String) -> void:
+	var parsed: Parsed = LevelData.store.load_from(path)
+	if parsed.value == null:
+		push_error("LevelEditorLoop: %s is not a level. %s" % [path, parsed.error])
+		return
+	var level: LevelData = parsed.value
+	var tab := LevelEditorTabData.new(level)
+	tab.file_name = path.get_file()
+	_open(tab)
+
+
+## Opens an empty level in a tab, with its name ready to type.
+func open_new() -> void:
+	var level := LevelData.new()
+	level.biome = BiomeLibrary.DEFAULT
+	var tab := LevelEditorTabData.new(level)
+	tab.is_saved = false
+	_open(tab)
+	_hud.get_level_name().start_renaming()
+
+
+func _open(tab: LevelEditorTabData) -> void:
+	tab.history.changed.connect(_on_history_changed)
+	_tabs.open(tab)
+
+
+## Makes the change of [param command] on the level shown, as one step.
+func _run(command: LevelCommand) -> void:
+	var history: LevelEditHistory = _tabs.get_shown().history
+	history.run(command)
+	history.commit()
+
+
+func _undo() -> void:
+	_tabs.get_shown().history.undo()
+
+
+func _redo() -> void:
+	_tabs.get_shown().history.redo()
+
+
+## Edits the layer at [param layer] of the level shown.
+func _edit_layer(layer: int) -> void:
+	_tabs.get_shown().active_layer = layer
+	_show_layers()
+
+
+## The stack lists the layers from the top, the level has them from the bottom.
+func _show_layers() -> void:
+	var tab: LevelEditorTabData = _tabs.get_shown()
+	_view.active_layer = tab.active_layer
+	var heights: Array = range(tab.level.layers.size() - 1, -1, -1)
+	_hud.get_layers().show_layers(PackedInt32Array(heights), _from_the_other_end(tab.active_layer))
+
+
+## Turns a place in the stack into a layer of the level shown, and back.
+func _from_the_other_end(index: int) -> int:
+	return _tabs.get_shown().level.layers.size() - 1 - index
+
+
+## Shows the HUD all it needs of the level shown.
+func _show_level() -> void:
+	var tab: LevelEditorTabData = _tabs.get_shown()
+	_tabs.show_changes()
+	_hud.can_undo = tab.history.command_to_undo() != null
+	_hud.can_redo = tab.history.command_to_redo() != null
+	# As in the game, a level with no biome, or one that is not there, shows the default one.
+	var biome: StringName = tab.level.biome
+	if _hud.get_biomes_panel().library.path_of(biome).is_empty():
+		biome = BiomeLibrary.DEFAULT
+	if _hud.biome_id != biome:
+		_hud.biome_id = biome
+	_show_layers()
+
+
+## Only the level shown is ever changed. A command can change nothing: then there is no step.
+func _on_history_changed() -> void:
+	var tab: LevelEditorTabData = _tabs.get_shown()
+	if tab.history.command_to_undo() != null or tab.history.command_to_redo() != null:
+		tab.is_saved = false
+	_view.refresh()
+	_show_level()
+
+
+## The editor is never left with no level: a new one takes the place of the last.
+func _on_tabs_shown_changed() -> void:
+	var tab: LevelEditorTabData = _tabs.get_shown()
+	if tab == null:
+		open_new()
+		return
+	_view.open(tab.level)
+	_show_level()
+
+
+## A level cannot be saved yet: one to be saved first stays open, so nothing is lost.
+func _on_tabs_close_requested(tab: LevelEditorTabData, is_saved_first: bool) -> void:
+	if not is_saved_first:
+		_tabs.close(tab)
+
+
+## The tabs and the HUD are told the sky behind them, so their inks read over it.
+func _on_hud_biome_changed(biome: BiomeConfig) -> void:
+	_view.show_biome(biome)
+	if biome != null and biome.sky != null:
+		_tabs.background = biome.sky.center_color
+
+
+func _on_hud_biome_used(id: StringName) -> void:
+	_run(LevelCommandLibrary.set_biome(id))
+
+
+func _on_level_name_typed(text: String) -> void:
+	_run(LevelCommandLibrary.rename_level(text))
+
+
+func _on_layer_picked(index: int) -> void:
+	_edit_layer(_from_the_other_end(index))
+
+
+## A layer that is added is the one to edit. A full level takes no more.
+func _on_layer_add_requested(is_above: bool) -> void:
+	var level: LevelData = _tabs.get_shown().level
+	var count: int = level.layers.size()
+	var layer: int = count if is_above else 0
+	_run(LevelCommandLibrary.add_layer(layer))
+	if level.layers.size() > count:
+		_edit_layer(layer)
+
+
+func _on_layer_remove_requested(index: int) -> void:
+	_run(LevelCommandLibrary.remove_layer(_from_the_other_end(index)))
+
+
+func _on_layer_moved(index: int, by: int) -> void:
+	var to: int = _from_the_other_end(index + by)
+	_run(LevelCommandLibrary.move_layer(_from_the_other_end(index), to))

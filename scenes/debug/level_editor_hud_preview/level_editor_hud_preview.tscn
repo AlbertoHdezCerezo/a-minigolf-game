@@ -4,6 +4,8 @@
 [ext_resource type="PackedScene" path="res://scenes/core/biome/biome.tscn" id="biome"]
 
 [ext_resource type="Script" path="res://scenes/debug/level_editor_hud_preview/level_editor_hud_preview.gd" id="script"]
+[ext_resource type="Script" path="res://scenes/core/level_editor/level_editor_window.gd" id="window"]
+
 [node name="LevelEditorHudPreview" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -21,3 +23,6 @@ projection = 1
 unique_name_in_owner = true
 layout_mode = 1
 background = Color(0.11, 0.13, 0.22, 1)
+
+[node name="Window" type="Node" parent="."]
+script = ExtResource("window")

@@ -5,12 +5,16 @@ extends RefCounted
 
 ## The tiles of the layer, by cell.
 var tiles: Dictionary[Vector2i, LevelTile] = {}
+## What tells the layer from the others while its level is open, wherever it goes: its copies
+## share it, and it is not saved.
+var identity: RefCounted = RefCounted.new()
 
 
-## Returns a layer of its own with the same tiles.
+## Returns a layer of its own with the same tiles, known as the same layer.
 func copy() -> LevelLayer:
 	var other := LevelLayer.new()
 	other.tiles = tiles.duplicate()
+	other.identity = identity
 	return other
 
 
