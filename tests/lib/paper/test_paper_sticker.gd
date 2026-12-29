@@ -65,6 +65,26 @@ func test_two_quick_taps_are_two_presses() -> void:
 	assert_int(_presses.size()).is_equal(2)
 
 
+func test_a_short_tap_sticks_it_down_and_it_peels_only_once_it_is_flat() -> void:
+	var told: Array[String] = _listen()
+	_screen.tap(0, _on_it)
+	var at_once: Array[String] = told.duplicate()
+	for frame: int in roundi(SETTLED / FRAME):
+		_sticker._process(FRAME)
+
+	assert_array(at_once).is_equal(["stuck_down"])
+	assert_array(told).is_equal(["stuck_down", "peeled"])
+
+
+func test_slid_off_and_back_on_it_peels_and_sticks_again() -> void:
+	var told: Array[String] = _listen()
+	_screen.press(0, _on_it)
+	_screen.drag(0, _on_it + Vector2(0.0, 150.0))
+	_screen.drag(0, _on_it)
+
+	assert_array(told).is_equal(["stuck_down", "peeled", "stuck_down"])
+
+
 func test_held_at_its_very_edge_until_it_has_sunk_it_still_acts() -> void:
 	# Half as wide as it is, less a pixel, along its own turned side.
 	var to_edge: Vector2 = Vector2(83.0, 0.0).rotated(deg_to_rad(-20.0))
@@ -177,3 +197,11 @@ func test_turned_off_under_a_mouse_its_corner_peels_again() -> void:
 func _run(seconds: float) -> void:
 	for frame: int in roundi(seconds / FRAME):
 		_sticker._process(FRAME)
+
+
+## Returns what it says about its corner, as it says it.
+func _listen() -> Array[String]:
+	var told: Array[String] = []
+	_sticker.stuck_down.connect(func() -> void: told.append("stuck_down"))
+	_sticker.peeled.connect(func() -> void: told.append("peeled"))
+	return told

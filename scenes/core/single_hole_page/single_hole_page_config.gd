@@ -56,3 +56,8 @@ extends EditableConfig
 @export var note_lean: Vector2 = Vector2(0.4, 0.45)
 @export_range(0.1, 30.0, 0.1) var note_rate: float = 6.5
 @export_range(0.05, 1.0, 0.01) var note_damping: float = 0.5
+
+@export_group("Sound")
+## Photos that pass sooner than this after the last one heard are not heard: a flick is no rattle,
+## and none cuts the one before.
+@export_range(0.0, 1.0, 0.01) var photo_gap: float = 0.2

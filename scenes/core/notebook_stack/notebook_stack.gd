@@ -6,7 +6,7 @@ extends Node3D
 ## their pages, the later over the earlier. One more is one more child, with a layer over the one
 ## before and its NotebookPage inside. With reduced motion, a page gives way to the next with a
 ## short fade.
-## FRONT-01, FRONT-02.
+## FRONT-01, FRONT-02, FRONT-08.
 
 ## The menu goes to [param page]: its notebooks have begun to move.
 signal page_changed(page: StringName)
@@ -43,6 +43,8 @@ var _pulled_from: float = 0.0
 var _is_following: bool = false
 var _fade: Tween
 
+@onready var _feedback: MenuFeedback = %MenuFeedback
+
 
 func _ready() -> void:
 	if get_viewport() is not PaperStage or picture == null:
@@ -65,6 +67,9 @@ func _ready() -> void:
 			own.close_requested.connect(show_page.bind(LANDING))
 			own.touched.connect(_on_page_touched.bind(id))
 			own.let_go.connect(notebook.stand_back)
+	for sticker: PaperSticker in find_children("*", "PaperSticker", true, false):
+		sticker.stuck_down.connect(_feedback.stick)
+		sticker.peeled.connect(_feedback.peel)
 	put_on(LANDING)
 
 
@@ -86,6 +91,8 @@ func show_page(to: StringName) -> void:
 		return
 	if is_motion_reduced:
 		_fade_over()
+		if to != AWAY:
+			_feedback.rustle()
 	page_changed.emit(to)
 
 
@@ -125,6 +132,8 @@ func wait_below() -> void:
 func let_in() -> void:
 	if page != AWAY:
 		_coming_in = 0.0
+		for id: StringName in _notebooks:
+			_notebooks[id].is_coming_in = true
 		_come_in(0.0)
 
 
@@ -174,6 +183,7 @@ func _send(to: StringName) -> bool:
 		notebook.height.clear()
 		notebook.cover.clear()
 		notebook.is_open = index == opening
+		notebook.is_coming_in = from == AWAY and (to == LANDING or index == opening)
 		# The mouse may lie still over one that leaves.
 		notebook.stand_back()
 		if to == AWAY:
@@ -313,6 +323,7 @@ func _on_page_touched(at: Vector2, id: StringName) -> void:
 
 func _on_notebook_drag_started(drag: DragData, id: StringName) -> void:
 	_pulled_from = _notebooks[id].height.target
+	_notebooks[id].is_coming_in = false
 	_is_following = not _notebooks[id].height.is_moving()
 	_lean(id, drag.position)
 
