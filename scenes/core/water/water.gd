@@ -1,7 +1,7 @@
 class_name Water
 extends Node3D
 ## The water of one height of a hole: every water tile of one layer, as one surface. The
-## surface is solid and lit as the floors of the hole are. A sensor under it says when the
+## surface is solid, and the shadows of the sun fall on it. A sensor under it says when the
 ## ball falls in, and the water's feedback answers: a splash, the ball seen sinking, a
 ## sound.
 ##

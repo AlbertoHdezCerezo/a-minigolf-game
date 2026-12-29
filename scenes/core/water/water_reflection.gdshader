@@ -9,10 +9,6 @@ render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
 
 // The height of the water, in the hole.
 instance uniform float water_height = 0.0;
-// The reflection fades into the water between these depths, by this much.
-uniform float fade_start = 0.2;
-uniform float fade_end = 0.75;
-uniform float fade_strength = 0.6;
 
 // Where a thing that moves over the hole is, for the reflection of one: its mesh is drawn
 // from here, not from where the hole starts.
@@ -31,6 +27,5 @@ void fragment() {
 	if (depth < 0.0) {
 		discard;
 	}
-	float fade = smoothstep(fade_start, fade_end, depth) * fade_strength;
-	ALBEDO = vec3(1.0 - fade, 0.0, 0.0);
+	ALBEDO = vec3(1.0, 0.0, 0.0);
 }

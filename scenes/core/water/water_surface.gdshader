@@ -1,7 +1,12 @@
-// The surface of the water: a solid surface of the hole, lit as its floors are, so the
-// sun's shadows fall on it and the fog takes it. It shows the hole reflected in it and
-// what sank under it, both from the picture of the water's mirror (see Water), bent, and
-// adds the band along the shore, which laps, and the rings of a splash.
+// The surface of the water: a solid surface of the hole, so the sun's shadows fall on it
+// and the fog takes it. It shows the hole reflected in it and what sank under it, both from
+// the picture of the water's mirror (see Water), bent, and adds the band along the shore,
+// which laps, and the rings of a splash.
+//
+// The reflections and the sun's shadows are one flat colour, the palette's colour of the
+// reflections with a little of the water's in it: the same all over, and where the two lie
+// over each other. Under a sun of less than full strength its shadows are fainter than the
+// reflections. The foam and the rings are as bright on the dark water as on the rest.
 //
 // A splash also lifts the surface itself: a swell that bobs where the thing fell in and a
 // low wave under each ring, lit on the side that faces the sun. Both die away
@@ -32,7 +37,7 @@ global uniform vec4 water_reflection_color : source_color;
 // reflected and green where something sank, each as strong as it shows.
 uniform sampler2D mirror : source_color, repeat_disable, filter_linear;
 
-// How much of the water's own colour covers what it reflects and what sank in it.
+// How much of the water's own colour covers its shadows, what it reflects and what sank in it.
 uniform float cover : hint_range(0.0, 1.0) = 0.285;
 // The width of the band along the shore, in tiles.
 uniform float band_width = 0.09;
@@ -218,6 +223,23 @@ float swell(vec2 from_splash, float to_shore) {
 	return height * splash.w;
 }
 
+// What lies on the water at a place: the band of foam, how lit a wave is there (under 0 on
+// its dark side) and the rings.
+struct Wash {
+	float band;
+	float lit;
+	float rings;
+};
+
+// The water with what lies on it.
+vec3 washed_over(vec3 water, Wash wash) {
+	vec3 foam = water_foam_color.rgb;
+	water = mix(water, foam, wash.band);
+	water = mix(water, foam, clamp(wash.lit, 0.0, 1.0));
+	water = mix(water, water_deep_color.rgb, clamp(-wash.lit, 0.0, 1.0));
+	return mix(water, foam, wash.rings);
+}
+
 void vertex() {
 	cell = UV;
 	shores = UV2.x;
@@ -274,36 +296,43 @@ void fragment() {
 	float slide = 0.6 * sin(slice * 1.7 + time * 1.9) + 0.4 * sin(slice * 0.53 - time * 1.2);
 	shift.x += slide * slide_distance * calm;
 	vec4 seen = texture(mirror, SCREEN_UV + shift);
-	vec3 behind = mix(water_color.rgb, water_reflection_color.rgb, seen.r);
-	// What sank shows in the colour of the reflections, fainter as it goes down.
-	behind = mix(behind, water_reflection_color.rgb, seen.g);
 
 	float deep = smoothstep(deep_start, deep_end, far_shore) * deep_strength;
-	vec3 color = mix(water_color.rgb, water_deep_color.rgb, deep);
+	vec3 open_water = mix(water_color.rgb, water_deep_color.rgb, deep * cover);
+	// The reflections and the sun's shadow are one flat tone, the same wherever they lie and
+	// where they lie over each other.
+	vec3 dark_water = mix(water_reflection_color.rgb, water_color.rgb, cover);
+	vec3 in_sun = mix(open_water, dark_water, seen.r);
+	// What sank shows in the dark tone, and darker than it where the water is dark already,
+	// fainter as it goes down.
+	vec3 sunk_in_dark = dark_water * ambient_shadow_tint.rgb;
+	in_sun = mix(in_sun, mix(dark_water, sunk_in_dark, seen.r), seen.g);
+	vec3 in_shadow = mix(dark_water, sunk_in_dark, seen.g);
 	// The band breathes along the shore, and a wave that reaches it washes further in.
 	float here = swell(from_splash, far_shore);
 	float lap = sin(TIME * lap_speed + (place.x + place.y) / tile_size * TAU / lap_length);
-	float washed = sqrt(clamp(here / wave_height, 0.0, 4.0)) * band_surge * ripples;
-	float width = band_width * (1.0 + lap * lap_strength * ripples) + washed;
+	float surge = sqrt(clamp(here / wave_height, 0.0, 4.0)) * band_surge * ripples;
+	float width = band_width * (1.0 + lap * lap_strength * ripples) + surge;
 	float edge = fwidth(shore);
 	float solid = width * (1.0 - band_fade);
 	float band = (1.0 - smoothstep(solid - edge, width + edge, shore)) * foam_opacity;
-	color = mix(color, water_foam_color.rgb, band);
-	vec3 result = mix(behind, color, max(cover, band));
 	// A wave is lit where it climbs away from the sun, and dark on its other side. Under a
 	// sun straight overhead it has no lit side.
 	float sun_length = length(sun_direction.xz);
 	vec2 to_sun = sun_length < 0.001 ? vec2(0.0) : sun_direction.xz / sun_length;
 	float towards_light = swell(from_splash + to_sun * SLOPE_STEP, far_shore);
 	float lit = (here - towards_light) / SLOPE_STEP * calm * wave_shade;
-	result = mix(result, water_foam_color.rgb, clamp(lit, 0.0, 1.0));
-	result = mix(result, water_deep_color.rgb, clamp(-lit, 0.0, 1.0));
 	float shown_rings = rings * smoothstep(ring_shore_start, ring_shore_end, shore);
-	result = mix(result, water_foam_color.rgb, shown_rings * foam_opacity);
-	// The sun's shadow and the fog, as on a floor of the hole.
+	// The band counts twice, so its foam thins out softly towards the open water.
+	Wash wash = Wash(band * max(cover, band), lit, shown_rings * foam_opacity);
+	in_sun = washed_over(in_sun, wash);
+	in_shadow = washed_over(in_shadow, wash);
+	// The sun's shadow swaps one water for the other, so it never darkens a reflection twice.
+	// The fog lies over both, as on a floor of the hole.
 	float fog = fog_amount(world.y);
-	ALBEDO = out_of_fog(lit_by_sun(result, sun_shadow_strength), fog);
-	EMISSION = into_fog(kept_in_shadow(result, sun_shadow_strength), fog, SCREEN_UV, VIEWPORT_SIZE);
+	vec3 taken = max(in_sun - in_shadow, vec3(0.0)) * sun_shadow_strength;
+	ALBEDO = out_of_fog(taken, fog);
+	EMISSION = into_fog(in_sun - taken, fog, SCREEN_UV, VIEWPORT_SIZE);
 }
 
 void light() {
