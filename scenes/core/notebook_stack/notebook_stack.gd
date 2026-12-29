@@ -1,9 +1,11 @@
 class_name NotebookStack
 extends Node3D
-## The notebooks of the menu, on a PaperStage, one for each game mode: which one is open, and
-## who moves first when that changes. A tap or a pull opens and closes them, and they lean to
-## the finger or the mouse. Its children are the notebooks, named after their pages, the later
-## over the earlier. With reduced motion, a page gives way to the next with a short fade.
+## The notebooks of the menu, on a PaperStage, one for each game mode and one for the settings:
+## which one is open, and who moves first when that changes. A tap or a pull opens and closes
+## them, and they lean to the finger or the mouse. Its children are the notebooks, named after
+## their pages, the later over the earlier. One more is one more child, with a layer over the one
+## before and its NotebookPage inside. With reduced motion, a page gives way to the next with a
+## short fade.
 ## FRONT-01, FRONT-02.
 
 ## The menu goes to [param page]: its notebooks have begun to move.
@@ -13,6 +15,7 @@ signal page_changed(page: StringName)
 const LANDING: StringName = &"landing"
 const JOURNEY: StringName = &"journey"
 const SINGLE_HOLE: StringName = &"single_hole"
+const SETTINGS: StringName = &"settings"
 const AWAY: StringName = &"away"
 ## The picture is premultiplied: to fade, its colours go with its alpha.
 const _FADED := Color(0.0, 0.0, 0.0, 0.0)
@@ -20,17 +23,19 @@ const _FADED := Color(0.0, 0.0, 0.0, 0.0)
 @export var config: NotebookMovesConfig
 ## What shows the stage, faded with reduced motion.
 @export var picture: CanvasItem
-## The sticker on the Journey page that leads back.
-@export var close: PaperSticker
-## What lies on the page of Single Hole.
-@export var single_hole_page: SingleHolePage
 
 ## The page the menu is on, or on its way to.
 var page: StringName = AWAY
+## How many times faster than usual they come in one after another.
+var come_in_pace: float = 1.0
 ## Whether nothing moves by itself. The device says so until someone else does.
 var is_motion_reduced: bool = DeviceMotion.is_reduced()
 
+## The notebooks by their pages, in their order, and what lies on the page of each.
 var _notebooks: Dictionary[StringName, PaperNotebook] = {}
+var _pages: Dictionary[StringName, NotebookPage] = {}
+## Seconds since they began to come in, one after another. Below zero when they do not.
+var _coming_in: float = -1.0
 ## Where a notebook was going when a finger took it.
 var _pulled_from: float = 0.0
 ## Whether the notebook a finger took follows it. One on its way somewhere does not: it would
@@ -54,23 +59,24 @@ func _ready() -> void:
 		notebook.drag.drag_moved.connect(_on_notebook_drag_moved.bind(id))
 		notebook.drag.drag_ended.connect(_on_notebook_drag_ended.bind(id))
 		notebook.drag.drag_cancelled.connect(_on_notebook_drag_cancelled.bind(id))
-	if close:
-		close.pressed.connect(show_page.bind(LANDING))
-	if single_hole_page:
-		single_hole_page.fit_to(config.get_places(SINGLE_HOLE))
-		single_hole_page.touched.connect(func(at: Vector2) -> void: _lean(SINGLE_HOLE, at))
-		single_hole_page.let_go.connect(_notebooks[SINGLE_HOLE].stand_back)
+		for own: NotebookPage in notebook.find_children("*", "NotebookPage", true, false):
+			_pages[id] = own
+			own.fit_to(config.get_open_height(_notebooks.size() - 1))
+			own.close_requested.connect(show_page.bind(LANDING))
+			own.touched.connect(_on_page_touched.bind(id))
+			own.let_go.connect(notebook.stand_back)
 	put_on(LANDING)
 
 
 func _process(delta: float) -> void:
+	_come_in(delta)
 	for id: StringName in _notebooks:
 		_notebooks[id].step(delta)
 		if page == AWAY and not _notebooks[id].height.is_moving():
 			# Out of sight, it is closed, for when the menu comes back.
 			_notebooks[id].cover.hold(0.0)
-	if single_hole_page:
-		single_hole_page.step(delta)
+	for id: StringName in _pages:
+		_pages[id].step(delta)
 	_place()
 
 
@@ -97,28 +103,29 @@ func is_moving() -> bool:
 	for id: StringName in _notebooks:
 		if _notebooks[id].height.is_moving() or _notebooks[id].cover.is_moving():
 			return true
-	return single_hole_page != null and single_hole_page.is_moving()
+	for id: StringName in _pages:
+		if _pages[id].is_moving():
+			return true
+	return false
 
 
-## Puts every notebook under its place, until it is let in. With reduced motion they are in.
+## Puts every notebook under its place, until they are let in. With reduced motion they are in.
 func wait_below() -> void:
+	_coming_in = -1.0
+	var below: float = config.get_wait_below(_notebooks.size())
 	for id: StringName in _notebooks:
 		_notebooks[id].drop.rate = config.come_in_rate
 		_notebooks[id].drop.damping = config.come_in_damping
-		_notebooks[id].drop.jump_to(0.0 if is_motion_reduced else config.wait_below)
+		_notebooks[id].drop.jump_to(0.0 if is_motion_reduced else below)
 	_place()
 
 
-## Lets the first [param count] notebooks come up to their places. While all of them leave, the
+## Lets the notebooks come up to their places, one after another. While all of them leave, the
 ## ones still to come in stay out of sight.
-func let_in(count: int) -> void:
-	if page == AWAY:
-		return
-	for id: StringName in _notebooks:
-		if count <= 0:
-			return
-		_notebooks[id].drop.target = 0.0
-		count -= 1
+func let_in() -> void:
+	if page != AWAY:
+		_coming_in = 0.0
+		_come_in(0.0)
 
 
 ## Leans the notebook under a mouse at [param at] towards it, as it does to a finger, and lets the
@@ -141,58 +148,124 @@ func get_notebook(id: StringName) -> PaperNotebook:
 	return _notebooks[id]
 
 
-## Plans every move to [param to]. False when there is no way there.
+## Returns what lies on the page of [param id].
+func get_page(id: StringName) -> NotebookPage:
+	return _pages[id]
+
+
+## Plans every move to [param to]. False when there is no such page.
 func _send(to: StringName) -> bool:
-	var change: NotebookChange = config.get_change(page, to, LANDING)
-	if change == null:
+	if to != LANDING and to != AWAY and not _notebooks.has(to):
 		push_error("NotebookStack: no way to the page %s." % to)
 		return false
-	_send_single_hole_page(page, to)
+	var from: StringName = page
+	var ids: Array[StringName] = _notebooks.keys()
+	var opening: int = ids.find(to)
+	var closing: Array[int] = _find_open(opening)
+	var clear: float = 0.0 if closing.is_empty() or closing.max() == 0 else config.after_the_upper
+	var later: float = 0.0 if closing.is_empty() else clear + config.after_closing
 	page = to
 	_is_following = false
-	if close:
-		close.is_enabled = to == JOURNEY
-	for id: StringName in _notebooks:
-		_notebooks[id].height.clear()
-		_notebooks[id].cover.clear()
-		_notebooks[id].is_open = id == to
+	_send_pages(from, later)
+	for index: int in ids.size():
+		var notebook: PaperNotebook = _notebooks[ids[index]]
+		notebook.height.clear()
+		notebook.cover.clear()
+		notebook.is_open = index == opening
 		# The mouse may lie still over one that leaves.
-		_notebooks[id].stand_back()
-	for move: NotebookMove in change.moves:
-		var notebook: PaperNotebook = _notebooks[move.notebook]
-		if move.part == NotebookMove.Part.COVER:
-			notebook.cover.send(1.0 if move.is_turned else 0.0, move.wait, move.time)
+		notebook.stand_back()
+		if to == AWAY:
+			_plan(notebook.height, config.off_screen, config.go_away, clear)
+		elif to == LANDING:
+			_send_to_its_place(index, index in closing, clear, from == AWAY)
 		else:
-			var height: float = config.get_places(move.notebook).get_height(move.place)
-			notebook.height.send(height, move.wait, move.time)
+			_send_to_open(index, opening, index in closing, later)
+	_coming_in = -1.0
 	if to != AWAY:
-		_close_all_but(to)
-		let_in(_notebooks.size())
+		for id: StringName in _notebooks:
+			_notebooks[id].drop.target = 0.0
 	return true
 
 
-func _send_single_hole_page(from: StringName, to: StringName) -> void:
-	if single_hole_page == null:
+## Returns the notebooks whose cover is not closed, but for the one at [param opening]. A change
+## asked for early finds one that was still on its way.
+func _find_open(opening: int) -> Array[int]:
+	var open: Array[int] = []
+	for index: int in _notebooks.size():
+		var notebook: PaperNotebook = _notebooks.values()[index]
+		if index != opening and notebook.cover.value > 0.0:
+			open.append(index)
+	return open
+
+
+## Back to the landing page: one that was open closes and sinks, out of the way of the others.
+func _send_to_its_place(index: int, is_closing: bool, clear: float, is_from_away: bool) -> void:
+	var notebook: PaperNotebook = _notebooks.values()[index]
+	var height: float = config.get_closed_height(index, _notebooks.size())
+	if is_closing:
+		_plan(notebook.cover, 0.0, config.turn_closed, clear)
+		_plan(notebook.height, height, config.sink, clear)
+	elif is_from_away:
+		_plan(notebook.height, height, config.come_back, index * config.stagger)
+	else:
+		_plan(notebook.height, config.off_screen, config.step_aside)
+		_plan(notebook.height, height, config.gather, clear + index * config.stagger)
+
+
+## To the notebook at [param opening], [param later] than usual when another has to close first:
+## that one closes and makes way for it, and the others come back once its cover has turned.
+func _send_to_open(index: int, opening: int, is_closing: bool, later: float) -> void:
+	var notebook: PaperNotebook = _notebooks.values()[index]
+	if index == opening:
+		if later > 0.0:
+			# Where it peeps out it would be in the way of the cover that closes.
+			_plan(notebook.height, config.off_screen, config.step_aside)
+		_plan(notebook.height, config.get_open_height(index), config.rise, later)
+		_plan(notebook.cover, 1.0, config.turn_open, later)
 		return
-	single_hole_page.is_motion_reduced = is_motion_reduced
-	if to == SINGLE_HOLE:
-		single_hole_page.come(from == JOURNEY, from == AWAY)
-	elif from == SINGLE_HOLE:
-		single_hole_page.leave(to == AWAY)
+	if is_closing:
+		var clear: float = later - config.after_closing
+		_plan(notebook.cover, 0.0, config.turn_closed, clear)
+		_plan(notebook.height, config.off_screen, config.make_way, clear)
+	else:
+		_plan(notebook.height, config.off_screen, config.step_aside)
+	var height: float = config.get_peep_height(index, opening, _notebooks.size())
+	_plan(notebook.height, height, config.peep_out, later + index * config.stagger)
 
 
-## Closes what the table takes for closed: a change asked for early leaves a cover open.
-func _close_all_but(id: StringName) -> void:
-	for other: StringName in _notebooks:
-		if other != id and _notebooks[other].cover.target > 0.0:
-			_notebooks[other].cover.send(0.0, 0.0, config.return_time)
+func _plan(move: PlannedMove, to: float, plan: Vector2, later: float = 0.0) -> void:
+	move.send(to, plan.x + later, plan.y)
+
+
+## The page that was open leaves, and the one that opens comes, later when another closes first.
+func _send_pages(from: StringName, later: float) -> void:
+	for id: StringName in _pages:
+		_pages[id].is_motion_reduced = is_motion_reduced
+	if _pages.has(from):
+		_pages[from].leave(page == AWAY)
+	if _pages.has(page):
+		_pages[page].come(later, from == AWAY)
+
+
+## Lets in the ones whose turn it is, while they come in.
+func _come_in(delta: float) -> void:
+	if _coming_in < 0.0:
+		return
+	_coming_in += delta * come_in_pace
+	var let_in_so_far: int = 0
+	for id: StringName in _notebooks:
+		if _coming_in >= let_in_so_far * config.come_in_step:
+			_notebooks[id].drop.target = 0.0
+			let_in_so_far += 1
+	if let_in_so_far == _notebooks.size():
+		_coming_in = -1.0
 
 
 func _arrive() -> void:
 	for id: StringName in _notebooks:
 		_notebooks[id].arrive()
-	if single_hole_page:
-		single_hole_page.arrive()
+	for id: StringName in _pages:
+		_pages[id].arrive()
 	_place()
 
 
@@ -229,7 +302,11 @@ func _lean(id: StringName, at: Vector2) -> void:
 ## Whether a tap at [param at] on the open notebook closes it.
 func _is_on_head(id: StringName, at: Vector2) -> bool:
 	var point: Vector2 = PaperStage.point_on(_notebooks[id], at)
-	return point.y > -config.get_places(id).head
+	return _pages.has(id) and point.y > -_pages[id].head
+
+
+func _on_page_touched(at: Vector2, id: StringName) -> void:
+	_lean(id, at)
 
 
 func _on_notebook_drag_started(drag: DragData, id: StringName) -> void:

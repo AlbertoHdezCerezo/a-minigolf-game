@@ -12,7 +12,7 @@ const FRAME: float = 1.0 / 60.0
 ## Longer than the opening and any change take.
 const SETTLED: float = 7.0
 const ON_THE_LEVEL: Vector2 = Vector2(200.0, 400.0)
-const ON_THE_JOURNEY: Vector2 = Vector2(200.0, 770.0)
+const ON_THE_JOURNEY: Vector2 = Vector2(200.0, 690.0)
 ## Over an open notebook.
 const OUTSIDE: Vector2 = Vector2(200.0, 15.0)
 const ON_THE_X: Vector2 = Vector2(363.0, 143.0)

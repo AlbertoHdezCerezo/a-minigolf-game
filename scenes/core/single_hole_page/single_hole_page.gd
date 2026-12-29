@@ -1,5 +1,5 @@
 class_name SingleHolePage
-extends Node3D
+extends NotebookPage
 ## What lies on the page of Single Hole: a strip of photos that slides under the finger, and the
 ## note of the level in the middle, which slides out from behind it once the strip has slowed down.
 ## A tap on a photo brings it to the middle, and there it plays it. The two only lie on the page, so
@@ -7,9 +7,6 @@ extends Node3D
 
 ## The player wants to play the level at [param index].
 signal play_requested(index: int)
-## A finger is at [param at] on it, or has left it.
-signal touched(at: Vector2)
-signal let_go
 
 ## The strip is this far on its way in before it takes a finger, and before its note comes.
 const _TOUCHABLE: float = 0.25
@@ -22,9 +19,6 @@ const _SHADOW_SLIDE: float = 1.5
 @export var config: SingleHolePageConfig
 ## The notebook it lies in.
 @export var notebook: PaperNotebook
-
-## Whether nothing moves by itself: the note fades in its place.
-var is_motion_reduced: bool = false
 
 ## How far down the screen the notebook is when it is open.
 var _open_height: float = 0.0
@@ -53,6 +47,7 @@ var _drags: Array[PaperDrag] = []
 
 
 func _ready() -> void:
+	super()
 	_scroll = StripScroll.new(config)
 	_strip_x = Spring.new(0.0, config.strip_rate, config.strip_damping)
 	_strip_y = Spring.new(0.0, config.strip_rate, config.strip_damping)
@@ -82,26 +77,27 @@ func show_levels(levels: Array[LevelListing], pictures: Array[Texture2D] = []) -
 	_show()
 
 
-## Fits it to [param places], where its notebook can be. The head of the page is left to the
-## notebook: a finger closes it there (FRONT-02).
-func fit_to(places: NotebookPlaces) -> void:
+## The head of the page is left to the notebook: a finger closes it there (FRONT-02).
+func fit_to(open_height: float) -> void:
 	var size: Vector2 = PaperNotebook.CONFIG.size
-	_open_height = places.open
-	_page_drag.area = Rect2(-size.x / 2.0, -size.y, size.x, size.y - places.head)
+	_open_height = open_height
+	_page_drag.area = Rect2(-size.x / 2.0, -size.y, size.x, size.y - head)
 
 
-## Comes in from the side. Back from a level, it stands where it was left.
-func come(is_from_journey: bool, is_from_level: bool) -> void:
+## The strip comes in from the side. Back from a level, it stands where it was left.
+func come(later: float, is_from_level: bool) -> void:
+	super(later, is_from_level)
 	# Caught on its way out, it stays where it stands.
 	if not is_from_level and _is_out_of_sight():
 		_scroll.jump_to(0)
 		_slid = 0.0
 	_is_leaving_to_play = false
-	_send(0.0, config.come_from_journey if is_from_journey else config.come)
+	_send(0.0, config.come + Vector2(later, 0.0))
 
 
-## Leaves to the side.
+## The strip leaves to the side.
 func leave(is_to_level: bool) -> void:
+	super(is_to_level)
 	_is_leaving_to_play = is_to_level
 	_send(1.0, config.leave_to_play if is_to_level else config.leave)
 

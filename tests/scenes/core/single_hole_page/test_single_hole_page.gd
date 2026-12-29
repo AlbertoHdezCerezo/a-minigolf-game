@@ -39,7 +39,7 @@ func before_test() -> void:
 	Draggable.connect_all_in(stage, router)
 	# The tests move the time themselves.
 	_stack.set_process(false)
-	_page = _stack.single_hole_page
+	_page = _stack.get_page(NotebookStack.SINGLE_HOLE)
 	_note = _page.get_node(^"%LevelNote")
 	_page.play_requested.connect(func(index: int) -> void: _played.append(index))
 	_page.show_levels(_make_levels())
