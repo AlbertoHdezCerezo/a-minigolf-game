@@ -1,0 +1,10 @@
+{
+	"version": 1,
+	"name": "Journey",
+	"levels": [
+		{ "id": "tower_stair", "level": "tower_stair" },
+		{ "id": "stair_at_dusk", "level": "stair_at_dusk", "from": [
+			{ "id": "tower_stair" }
+		] }
+	]
+}

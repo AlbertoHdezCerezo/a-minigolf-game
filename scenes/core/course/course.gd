@@ -28,6 +28,14 @@ func first() -> CourseLevel:
 	return null
 
 
+## Returns the course level with the id [param id], or null.
+func find(id: StringName) -> CourseLevel:
+	for course_level: CourseLevel in levels:
+		if course_level.id == id:
+			return course_level
+	return null
+
+
 ## Returns the course levels with a way to [param course_level], in the course's order.
 func levels_before(course_level: CourseLevel) -> Array[CourseLevel]:
 	return levels.filter(

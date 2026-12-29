@@ -51,6 +51,14 @@ func test_a_course_of_no_levels_has_no_first() -> void:
 	assert_object(Course.new().first()).is_null()
 
 
+func test_a_course_level_is_found_by_its_id() -> void:
+	assert_object(_course.find(&"dusk")).is_same(_course.levels[2])
+
+
+func test_an_id_the_course_does_not_have_finds_nothing() -> void:
+	assert_object(_course.find(&"nowhere")).is_null()
+
+
 func test_the_first_way_that_is_open_is_taken(
 	played: StringName,
 	shots: int,
