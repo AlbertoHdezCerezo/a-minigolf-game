@@ -9,8 +9,9 @@ const float BALL_RADIUS = 3.0;
 // Where the finger ends its pull, and how far back along it the finger starts.
 const vec2 PULLED = vec2(25.0, 25.0);
 const vec2 PULL = vec2(5.5, 5.5);
-// How far the aim swings to each side, in radians.
-const float SWING = 0.349;
+
+// How far the aim swings to each side, in radians: 0 only pulls back.
+uniform float swing = 0.349;
 
 void fragment() {
 	float pixel = ICON_PIXEL;
@@ -18,8 +19,8 @@ void fragment() {
 	float pressed = span(phase, 0.06, 0.13) - span(phase, 0.86, 0.93);
 	float pulled = span(phase, 0.18, 0.38) - span(phase, 0.93, 1.0);
 	float armed = mix(FAINT, 1.0, span(phase, 0.18, 0.38) - span(phase, 0.86, 0.93));
-	float swing = span(phase, 0.42, 0.54) - 2.0 * span(phase, 0.54, 0.70) + span(phase, 0.70, 0.80);
-	vec2 aimed = BALL + turned(at - BALL, -SWING * swing);
+	float side = span(phase, 0.42, 0.54) - 2.0 * span(phase, 0.54, 0.70) + span(phase, 0.70, 0.80);
+	vec2 aimed = BALL + turned(at - BALL, -swing * side);
 
 	float shape = disc(at, BALL, BALL_RADIUS, pixel);
 	shape = max(shape, touch(at, PULLED - PULL, phase, 0.10, 0.13, 0.24, TOUCH_END, pixel));
