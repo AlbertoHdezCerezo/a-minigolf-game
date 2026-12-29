@@ -1,6 +1,6 @@
 class_name Cup
 extends Node3D
-## The cup the ball drops into, with its flag. The course cuts a pocket of this radius and depth
+## The cup the ball drops into, with its flag. The hole cuts a pocket of this radius and depth
 ## into the green under it, so a slow ball loses its support and falls in while a fast one
 ## crosses and catches the far rim. A sensor in the lower half of the pocket says when the ball
 ## falls in and when it leaves. A liner lines that same lower half: it is made of the cup's own
@@ -22,7 +22,7 @@ const LINER_INSET: float = 0.003
 ## The sides of the liner's round wall.
 const LINER_SEGMENTS: int = 32
 
-## The cup's radius; the baker cuts the pocket to match.
+## The cup's radius; the hole builder cuts the pocket to match.
 @export_range(0.01, 0.2, 0.001, "suffix:m") var radius: float = 0.036
 ## How deep the pocket goes below the green.
 @export_range(0.01, 0.3, 0.001, "suffix:m") var depth: float = 0.06
@@ -44,8 +44,8 @@ func _ready() -> void:
 
 
 ## Whether `point` is inside the cup: within its rim, below the green and above its bottom.
-## This is the pocket's shape, for the baker and its checks. Whether the ball has fallen in is
-## the sensor's word: `ball_entered` and `ball_left`.
+## This is the pocket's shape, for the hole builder and its checks. Whether the ball has fallen
+## in is the sensor's word: `ball_entered` and `ball_left`.
 func holds(point: Vector3) -> bool:
 	var local: Vector3 = to_local(point)
 	var is_inside_rim: bool = Vector2(local.x, local.z).length() < radius

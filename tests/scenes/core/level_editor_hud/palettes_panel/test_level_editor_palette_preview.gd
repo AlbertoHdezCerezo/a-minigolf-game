@@ -27,20 +27,20 @@ func _sky_top() -> Color:
 
 
 func test_it_shows_a_hole_with_a_tee_and_a_cup() -> void:
-	var courses: Array[Node] = _preview.find_children("*", "Course", true, false)
+	var builds: Array[Node] = _preview.find_children("*", "HoleBuild", true, false)
 
-	assert_int(courses.size()).is_equal(1)
-	var course: Course = courses[0]
-	assert_object(course.tee).is_not_null()
-	assert_object(course.cup).is_not_null()
+	assert_int(builds.size()).is_equal(1)
+	var build: HoleBuild = builds[0]
+	assert_object(build.tee).is_not_null()
+	assert_object(build.cup).is_not_null()
 
 
 func test_the_hole_has_water_which_draws_its_mirror_only_with_a_picture() -> void:
-	var courses: Array[Node] = _preview.find_children("*", "Course", true, false)
-	var course: Course = courses[0]
+	var builds: Array[Node] = _preview.find_children("*", "HoleBuild", true, false)
+	var build: HoleBuild = builds[0]
 
-	assert_int(course.waters.size()).is_equal(1)
-	var water: Water = course.waters[0]
+	assert_int(build.waters.size()).is_equal(1)
+	var water: Water = build.waters[0]
 	var mirror: SubViewport = water.get_node("%Mirror")
 	assert_bool(water.is_processing()).is_false()
 	assert_int(mirror.render_target_update_mode).is_not_equal(SubViewport.UPDATE_ALWAYS)

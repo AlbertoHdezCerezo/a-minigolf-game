@@ -37,7 +37,7 @@ var grid: CourseGridData = CourseGridData.new():
 		redraw()
 
 var _camera: Camera3D = Camera3D.new()
-var _course: Course
+var _build: HoleBuild
 
 
 func _init() -> void:
@@ -69,9 +69,9 @@ func _ready() -> void:
 	redraw()
 
 
-## Returns the course it shows, or null for none.
-func get_course() -> Course:
-	return _course
+## Returns the build it shows, or null for none.
+func get_build() -> HoleBuild:
+	return _build
 
 
 ## Bakes the tile again and draws one frame of it. To be asked for when the biome changes:
@@ -79,10 +79,10 @@ func get_course() -> Course:
 func redraw() -> void:
 	if not is_inside_tree():
 		return
-	if _course != null:
-		remove_child(_course)
-		_course.queue_free()
-		_course = null
+	if _build != null:
+		remove_child(_build)
+		_build.queue_free()
+		_build = null
 	if tile != null:
 		_stage()
 	render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -90,8 +90,8 @@ func redraw() -> void:
 
 ## Puts the tile, baked, in front of the camera.
 func _stage() -> void:
-	# The baker builds a level, which names its tiles: a library of this one tile, and a
-	# level of it alone with no ground under it but a thin slab.
+	# The builder takes a hole, which names its tiles: a library of this one tile, and a
+	# hole of it alone with no ground under it but a thin slab.
 	var library := CourseTileLibrary.new()
 	library.grid = grid
 	library.tiles = [tile]
@@ -99,20 +99,20 @@ func _stage() -> void:
 	hole.set_tile(0, Vector2i.ZERO, HoleTile.new(tile.id, quarter_turns))
 	for cell: Vector2i in tile.cells_at(quarter_turns):
 		hole.set_ground(cell, false)
-	_course = TileCourseBaker.new(library).bake(hole)
-	# A picture needs no flag and nothing for a ball to touch. The course is not in the
+	_build = TileHoleBuilder.new(library).bake(hole)
+	# A picture needs no flag and nothing for a ball to touch. The build is not in the
 	# tree yet, so they can go at once.
-	if _course.cup != null:
-		_course.cup.free()
-	for body: Node in _course.find_children("*", "CollisionObject3D", true, false):
+	if _build.cup != null:
+		_build.cup.free()
+	for body: Node in _build.find_children("*", "CollisionObject3D", true, false):
 		body.free()
-	add_child(_course)
-	var box: AABB = _course.playing_bounds
+	add_child(_build)
+	var box: AABB = _build.playing_bounds
 	# The slab under the tile is one step thick.
 	box.position.y -= grid.height_step
 	box.size.y += grid.height_step
 	_frame(box)
-	for water: Water in _course.waters:
+	for water: Water in _build.waters:
 		water.draw_once()
 
 

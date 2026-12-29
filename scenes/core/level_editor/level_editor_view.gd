@@ -14,7 +14,7 @@ var active_layer: int = 0:
 		_grid.layer = value
 
 var _hole: HoleData
-var _course: Course
+var _build: HoleBuild
 var _is_stale: bool = false
 
 @onready var _biome: Biome = %Biome
@@ -31,7 +31,7 @@ func _ready() -> void:
 func open(hole: HoleData) -> void:
 	_hole = hole
 	_bake()
-	var bounds: AABB = _course.playing_bounds
+	var bounds: AABB = _build.playing_bounds
 	_camera_rig.frame(bounds if bounds.has_surface() else _grid_bounds())
 
 
@@ -60,18 +60,18 @@ func mark(cell: Vector2i, tile: CourseTile) -> void:
 
 
 ## Returns the level as it shows.
-func get_course() -> Course:
-	return _course
+func get_build() -> HoleBuild:
+	return _build
 
 
 func _bake() -> void:
 	_is_stale = false
-	if _course != null:
+	if _build != null:
 		# It goes at the end of the frame, before it is drawn, and stays in the tree until then:
 		# its water follows the size of the window.
-		_course.queue_free()
-	_course = TileCourseBaker.new(TILES).bake(_hole)
-	add_child(_course)
+		_build.queue_free()
+	_build = TileHoleBuilder.new(TILES).bake(_hole)
+	add_child(_build)
 
 
 func _grid_bounds() -> AABB:

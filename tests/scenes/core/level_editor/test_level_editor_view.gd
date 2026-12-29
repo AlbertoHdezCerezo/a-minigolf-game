@@ -22,22 +22,22 @@ func before_test() -> void:
 func test_a_level_opened_shows_at_once() -> void:
 	_view.open(_hole)
 
-	assert_bool(_view.get_course().playing_bounds.has_surface()).is_true()
+	assert_bool(_view.get_build().playing_bounds.has_surface()).is_true()
 
 
 func test_a_level_opened_takes_the_place_of_the_one_before() -> void:
 	_view.open(_hole)
-	var before: Course = _view.get_course()
+	var before: HoleBuild = _view.get_build()
 
 	_view.open(HoleData.new())
 
-	assert_object(_view.get_course()).is_not_same(before)
+	assert_object(_view.get_build()).is_not_same(before)
 	assert_bool(before.is_queued_for_deletion()).is_true()
 
 
 func test_many_changes_in_a_frame_are_baked_once_and_all_show() -> void:
 	_view.open(_hole)
-	var before: Course = _view.get_course()
+	var before: HoleBuild = _view.get_build()
 	var width: float = before.playing_bounds.size.x
 	var added: Array[Node] = []
 	_view.child_entered_tree.connect(func(child: Node) -> void: added.append(child))
@@ -45,11 +45,11 @@ func test_many_changes_in_a_frame_are_baked_once_and_all_show() -> void:
 	for x: int in range(1, 4):
 		_hole.set_tile(0, Vector2i(x, 0), HoleTile.new(FLOOR))
 		_view.refresh()
-	assert_object(_view.get_course()).is_same(before)
+	assert_object(_view.get_build()).is_same(before)
 	await get_tree().process_frame
 
 	assert_int(added.size()).is_equal(1)
-	assert_float(_view.get_course().playing_bounds.size.x).is_greater(width * 2.0)
+	assert_float(_view.get_build().playing_bounds.size.x).is_greater(width * 2.0)
 
 
 func test_the_view_stays_still_while_the_level_is_edited() -> void:

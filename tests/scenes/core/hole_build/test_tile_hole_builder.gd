@@ -1,12 +1,12 @@
 extends GdUnitTestSuite
-## TileCourseBaker: a hole of tiles becomes a course with its floors and ground on the
+## TileHoleBuilder: a hole of tiles becomes a build with its floors and ground on the
 ## ground layer and its walls on the walls layer, one shape each, nothing hidden between
 ## neighbours, walls that do not overlap and follow a ramp, a tile's own blocks cut clear of
 ## them, the cup's pocket cut and the tee and cup in place. The ball itself is rolled over
-## the result in test_hole_course_play.gd.
+## the result in test_tile_hole_builder_play.gd.
 
 const LIBRARY: CourseTileLibrary = preload("res://resources/core/tile_libraries/course_tiles.tres")
-const WALLS_PHYSICS: PhysicsMaterial = preload("res://scenes/core/course/walls_physics.tres")
+const WALLS_PHYSICS: PhysicsMaterial = preload("res://scenes/core/hole_build/walls_physics.tres")
 const TILE: float = 0.25
 const STEP: float = 0.0625
 const WALL: float = 0.034
@@ -18,10 +18,10 @@ const GROUND_SURFACE: int = 1
 
 
 func test_floors_and_ground_are_one_shape_on_the_ground_layer() -> void:
-	var course: Course = _bake(_row(3))
+	var build: HoleBuild = _bake(_row(3))
 
-	var body: StaticBody3D = course.get_node(^"Floor/Body")
-	assert_int(body.collision_layer).is_equal(Course.GROUND_LAYER)
+	var body: StaticBody3D = build.get_node(^"Floor/Body")
+	assert_int(body.collision_layer).is_equal(HoleBuild.GROUND_LAYER)
 	assert_int(body.get_child_count()).is_equal(1)
 
 
@@ -31,7 +31,7 @@ func test_walls_are_one_lively_shape_on_the_walls_layer() -> void:
 
 	var body: StaticBody3D = _bake(hole).get_node(^"Walls/Body")
 
-	assert_int(body.collision_layer).is_equal(Course.WALLS_LAYER)
+	assert_int(body.collision_layer).is_equal(HoleBuild.WALLS_LAYER)
 	assert_int(body.get_child_count()).is_equal(1)
 	assert_object(body.physics_material_override).is_same(WALLS_PHYSICS)
 
@@ -40,28 +40,28 @@ func test_only_the_walls_cast_a_shadow() -> void:
 	var hole: HoleData = _row(1)
 	hole.tile_at(0, Vector2i.ZERO).walls = GridSide.NORTH
 
-	var course: Course = _bake(hole)
+	var build: HoleBuild = _bake(hole)
 
-	var ground: MeshInstance3D = course.get_node(^"Floor")
-	var walls: MeshInstance3D = course.get_node(^"Walls")
+	var ground: MeshInstance3D = build.get_node(^"Floor")
+	var walls: MeshInstance3D = build.get_node(^"Walls")
 	assert_int(ground.cast_shadow).is_equal(GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	assert_int(walls.cast_shadow).is_equal(GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
 
 
 func test_the_floor_and_the_ground_have_a_material_each() -> void:
-	var course: Course = _bake(_row(1))
+	var build: HoleBuild = _bake(_row(1))
 
-	var ground: MeshInstance3D = course.get_node(^"Floor")
+	var ground: MeshInstance3D = build.get_node(^"Floor")
 	assert_object(ground.mesh.surface_get_material(FLOOR_SURFACE)).is_same(
-		TileCourseBaker.FLOOR_MATERIAL
+		TileHoleBuilder.FLOOR_MATERIAL
 	)
 	assert_object(ground.mesh.surface_get_material(GROUND_SURFACE)).is_same(
-		TileCourseBaker.GROUND_MATERIAL
+		TileHoleBuilder.GROUND_MATERIAL
 	)
 
 
 func test_nothing_is_built_where_the_hole_has_nothing() -> void:
-	var empty: Course = _bake(HoleData.new())
+	var empty: HoleBuild = _bake(HoleData.new())
 
 	assert_int(empty.get_child_count()).is_equal(0)
 	assert_object(empty.tee).is_null()
@@ -75,11 +75,11 @@ func test_a_tile_stands_on_its_cell_at_the_height_of_its_layer() -> void:
 	hole.layers.append(HoleLayer.new())
 	hole.set_tile(2, Vector2i(3, -1), HoleTile.new(&"floor"))
 
-	var course: Course = await _in_tree(_bake(hole))
+	var build: HoleBuild = await _in_tree(_bake(hole))
 
-	var top: Vector3 = _floor_below(course, Vector3(3 * TILE, 1.0, -TILE))
+	var top: Vector3 = _floor_below(build, Vector3(3 * TILE, 1.0, -TILE))
 	assert_float(top.y).is_equal_approx(2 * STEP, TOLERANCE)
-	assert_bool(_has_floor_below(course, Vector3(3 * TILE + TILE * 0.6, 1.0, -TILE))).is_false()
+	assert_bool(_has_floor_below(build, Vector3(3 * TILE + TILE * 0.6, 1.0, -TILE))).is_false()
 
 
 func test_the_tee_and_the_cup_stand_in_the_middle_of_their_tiles() -> void:
@@ -87,10 +87,10 @@ func test_the_tee_and_the_cup_stand_in_the_middle_of_their_tiles() -> void:
 	hole.set_tile(0, Vector2i(0, 0), HoleTile.new(&"tee"))
 	hole.set_tile(0, Vector2i(2, 0), HoleTile.new(&"cup"))
 
-	var course: Course = _bake(hole)
+	var build: HoleBuild = _bake(hole)
 
-	assert_vector(course.tee.position).is_equal_approx(Vector3.ZERO, Vector3.ONE * TOLERANCE)
-	assert_vector(course.cup.position).is_equal_approx(
+	assert_vector(build.tee.position).is_equal_approx(Vector3.ZERO, Vector3.ONE * TOLERANCE)
+	assert_vector(build.cup.position).is_equal_approx(
 		Vector3(2 * TILE, 0.0, 0.0), Vector3.ONE * TOLERANCE
 	)
 
@@ -100,25 +100,23 @@ func test_a_second_cup_tile_is_plain_floor() -> void:
 	hole.set_tile(0, Vector2i(1, 0), HoleTile.new(&"cup"))
 	hole.set_tile(0, Vector2i(2, 0), HoleTile.new(&"cup"))
 
-	var course: Course = await _in_tree(_bake(hole))
+	var build: HoleBuild = await _in_tree(_bake(hole))
 
-	assert_vector(course.cup.position).is_equal_approx(
+	assert_vector(build.cup.position).is_equal_approx(
 		Vector3(TILE, 0.0, 0.0), Vector3.ONE * TOLERANCE
 	)
-	assert_float(_floor_below(course, Vector3(2 * TILE, 1.0, 0.0)).y).is_equal_approx(
-		0.0, TOLERANCE
-	)
+	assert_float(_floor_below(build, Vector3(2 * TILE, 1.0, 0.0)).y).is_equal_approx(0.0, TOLERANCE)
 
 
 func test_the_cup_is_an_open_pocket_as_deep_as_the_cup() -> void:
 	var hole: HoleData = _row(1)
 	hole.set_tile(0, Vector2i.ZERO, HoleTile.new(&"cup"))
 
-	var course: Course = await _in_tree(_bake(hole))
+	var build: HoleBuild = await _in_tree(_bake(hole))
 
-	var bottom: Vector3 = _floor_below(course, Vector3(0.0, 1.0, 0.0))
-	assert_float(bottom.y).is_equal_approx(-course.cup.depth, TOLERANCE)
-	var beside: Vector3 = _floor_below(course, Vector3(course.cup.radius + 0.005, 1.0, 0.0))
+	var bottom: Vector3 = _floor_below(build, Vector3(0.0, 1.0, 0.0))
+	assert_float(bottom.y).is_equal_approx(-build.cup.depth, TOLERANCE)
+	var beside: Vector3 = _floor_below(build, Vector3(build.cup.radius + 0.005, 1.0, 0.0))
 	assert_float(beside.y).is_equal_approx(0.0, TOLERANCE)
 
 
@@ -126,13 +124,13 @@ func test_nothing_is_drawn_between_two_tiles_that_touch() -> void:
 	var hole: HoleData = _row(2)
 	hole.ground_depth = 4
 
-	var course: Course = _bake(hole)
+	var build: HoleBuild = _bake(hole)
 
 	# Six cell sides round the pair, a tile wide and four steps deep.
-	assert_float(_area(course, ^"Floor", GROUND_SURFACE)).is_equal_approx(
+	assert_float(_area(build, ^"Floor", GROUND_SURFACE)).is_equal_approx(
 		6 * TILE * 4 * STEP, TOLERANCE
 	)
-	assert_float(_area(course, ^"Floor", FLOOR_SURFACE)).is_equal_approx(2 * TILE * TILE, TOLERANCE)
+	assert_float(_area(build, ^"Floor", FLOOR_SURFACE)).is_equal_approx(2 * TILE * TILE, TOLERANCE)
 
 
 func test_the_ground_goes_down_to_its_depth_below_the_lowest_tile() -> void:
@@ -175,9 +173,9 @@ func test_a_ramp_climbs_along_the_way_it_is_turned(
 	var hole := HoleData.new()
 	hole.set_tile(0, Vector2i.ZERO, HoleTile.new(tile, turns))
 
-	var course: Course = await _in_tree(_bake(hole))
+	var build: HoleBuild = await _in_tree(_bake(hole))
 
-	var floor_point: Vector3 = _floor_below(course, Vector3(above.x, 1.0, above.y))
+	var floor_point: Vector3 = _floor_below(build, Vector3(above.x, 1.0, above.y))
 	assert_float(floor_point.y).is_equal_approx(height, TOLERANCE)
 
 
@@ -185,13 +183,13 @@ func test_a_walled_edge_stops_the_ball_and_an_open_one_does_not() -> void:
 	var hole: HoleData = _row(1)
 	hole.tile_at(0, Vector2i.ZERO).walls = GridSide.NORTH | GridSide.EAST
 
-	var course: Course = await _in_tree(_bake(hole))
+	var build: HoleBuild = await _in_tree(_bake(hole))
 
 	var start := Vector3(0.0, BALL_RADIUS, 0.0)
-	assert_bool(_hits_wall(course, start, Vector3.FORWARD * TILE)).is_true()
-	assert_bool(_hits_wall(course, start, Vector3.RIGHT * TILE)).is_true()
-	assert_bool(_hits_wall(course, start, Vector3.BACK * TILE)).is_false()
-	assert_bool(_hits_wall(course, start, Vector3.LEFT * TILE)).is_false()
+	assert_bool(_hits_wall(build, start, Vector3.FORWARD * TILE)).is_true()
+	assert_bool(_hits_wall(build, start, Vector3.RIGHT * TILE)).is_true()
+	assert_bool(_hits_wall(build, start, Vector3.BACK * TILE)).is_false()
+	assert_bool(_hits_wall(build, start, Vector3.LEFT * TILE)).is_false()
 	# An edge that cannot carry a wall has none: a ramp is open at its ends.
 	var ramp := HoleData.new()
 	ramp.set_tile(0, Vector2i.ZERO, HoleTile.new(&"ramp_1", 0, GridSide.EAST))
@@ -205,8 +203,8 @@ func test_walls_that_meet_keep_no_face_between_them() -> void:
 	run_hole.tile_at(0, Vector2i(0, 0)).walls = GridSide.NORTH
 	run_hole.tile_at(0, Vector2i(1, 0)).walls = GridSide.NORTH
 
-	var ring: Course = _bake(ring_hole)
-	var run: Course = _bake(run_hole)
+	var ring: HoleBuild = _bake(ring_hole)
+	var run: HoleBuild = _bake(run_hole)
 
 	# Round one tile: the tops, and the faces inside and outside the ring. Nothing between
 	# the pieces that meet in its corners.
@@ -264,7 +262,7 @@ func test_a_gate_keeps_its_posts_clear_of_its_walls_and_turns_with_its_tile() ->
 	var turned := HoleData.new()
 	turned.set_tile(0, Vector2i.ZERO, HoleTile.new(&"gate", 1))
 
-	var course: Course = await _in_tree(_bake(turned))
+	var build: HoleBuild = await _in_tree(_bake(turned))
 
 	# The tops only: two lane walls, and two posts from them to the opening.
 	var post: float = (TILE - OPENING) * 0.5 - WALL
@@ -273,34 +271,34 @@ func test_a_gate_keeps_its_posts_clear_of_its_walls_and_turns_with_its_tile() ->
 	)
 	# Turned, the fairway runs north to south and the posts stand east and west of it.
 	var side := Vector3(TILE * 0.4, BALL_RADIUS, -TILE * 0.4)
-	assert_bool(_hits_wall(course, side, Vector3.BACK * TILE * 0.8)).is_true()
+	assert_bool(_hits_wall(build, side, Vector3.BACK * TILE * 0.8)).is_true()
 	var middle := Vector3(0.0, BALL_RADIUS, -TILE * 0.4)
-	assert_bool(_hits_wall(course, middle, Vector3.BACK * TILE * 0.8)).is_false()
+	assert_bool(_hits_wall(build, middle, Vector3.BACK * TILE * 0.8)).is_false()
 
 
 func test_a_tile_the_library_does_not_know_is_left_out() -> void:
 	var hole: HoleData = _row(1)
 	hole.set_tile(0, Vector2i(1, 0), HoleTile.new(&"moat"))
 
-	var course: Course = _bake(hole)
+	var build: HoleBuild = _bake(hole)
 
-	assert_float(_area(course, ^"Floor", FLOOR_SURFACE)).is_equal_approx(TILE * TILE, TOLERANCE)
+	assert_float(_area(build, ^"Floor", FLOOR_SURFACE)).is_equal_approx(TILE * TILE, TOLERANCE)
 
 
 func test_the_bounds_hold_the_floors_and_the_walls_and_the_ball_is_lost_below_them() -> void:
 	var hole: HoleData = _row(3)
 	hole.tile_at(0, Vector2i.ZERO).walls = GridSide.WEST
 
-	var course: Course = _bake(hole)
-	var bounds: AABB = course.playing_bounds
+	var build: HoleBuild = _bake(hole)
+	var bounds: AABB = build.playing_bounds
 
 	assert_float(bounds.position.y).is_equal_approx(0.0, TOLERANCE)
 	assert_float(bounds.end.y).is_equal_approx(WALL, TOLERANCE)
 	assert_float(bounds.position.x).is_equal_approx(-TILE * 0.5, TOLERANCE)
 	assert_float(bounds.end.x).is_equal_approx(TILE * 2.5, TOLERANCE)
 	# The ball is lost a margin below the lowest floor.
-	assert_float(course.out_of_bounds_height).is_equal_approx(
-		-TileCourseBaker.OUT_OF_BOUNDS_MARGIN, TOLERANCE
+	assert_float(build.out_of_bounds_height).is_equal_approx(
+		-TileHoleBuilder.OUT_OF_BOUNDS_MARGIN, TOLERANCE
 	)
 
 
@@ -312,22 +310,22 @@ func _row(length: int) -> HoleData:
 	return hole
 
 
-func _bake(hole: HoleData) -> Course:
-	var course: Course = TileCourseBaker.new(LIBRARY).bake(hole)
-	auto_free(course)
-	return course
+func _bake(hole: HoleData) -> HoleBuild:
+	var build: HoleBuild = TileHoleBuilder.new(LIBRARY).bake(hole)
+	auto_free(build)
+	return build
 
 
 ## Shapes added to the tree answer queries after a physics frame.
-func _in_tree(course: Course) -> Course:
-	add_child(course)
+func _in_tree(build: HoleBuild) -> HoleBuild:
+	add_child(build)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	return course
+	return build
 
 
-func _area(course: Course, surface_path: NodePath, surface: int) -> float:
-	var mesh_instance: MeshInstance3D = course.get_node(surface_path)
+func _area(build: HoleBuild, surface_path: NodePath, surface: int) -> float:
+	var mesh_instance: MeshInstance3D = build.get_node(surface_path)
 	var corners: PackedVector3Array = mesh_instance.mesh.surface_get_arrays(surface)[
 		Mesh.ARRAY_VERTEX
 	]
@@ -338,8 +336,8 @@ func _area(course: Course, surface_path: NodePath, surface: int) -> float:
 
 
 ## The area of the walls' faces that look up: their tops.
-func _top_area(course: Course) -> float:
-	var mesh_instance: MeshInstance3D = course.get_node(^"Walls")
+func _top_area(build: HoleBuild) -> float:
+	var mesh_instance: MeshInstance3D = build.get_node(^"Walls")
 	var corners: PackedVector3Array = mesh_instance.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = mesh_instance.mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
 	var area: float = 0.0
@@ -354,22 +352,22 @@ func _triangle_area(corners: PackedVector3Array, index: int) -> float:
 	return (corners[index + 1] - first).cross(corners[index + 2] - first).length() * 0.5
 
 
-func _has_floor_below(course: Course, from: Vector3) -> bool:
-	return not _ray(course, from, Vector3.DOWN * 4.0, Course.GROUND_LAYER).is_empty()
+func _has_floor_below(build: HoleBuild, from: Vector3) -> bool:
+	return not _ray(build, from, Vector3.DOWN * 4.0, HoleBuild.GROUND_LAYER).is_empty()
 
 
-func _floor_below(course: Course, from: Vector3) -> Vector3:
-	var hit: Dictionary = _ray(course, from, Vector3.DOWN * 4.0, Course.GROUND_LAYER)
+func _floor_below(build: HoleBuild, from: Vector3) -> Vector3:
+	var hit: Dictionary = _ray(build, from, Vector3.DOWN * 4.0, HoleBuild.GROUND_LAYER)
 	if hit.is_empty():
 		return Vector3(from.x, -INF, from.z)
 	var position: Vector3 = hit["position"]
 	return position
 
 
-func _hits_wall(course: Course, start: Vector3, motion: Vector3) -> bool:
-	return not _ray(course, start, motion, Course.WALLS_LAYER).is_empty()
+func _hits_wall(build: HoleBuild, start: Vector3, motion: Vector3) -> bool:
+	return not _ray(build, start, motion, HoleBuild.WALLS_LAYER).is_empty()
 
 
-func _ray(course: Course, from: Vector3, motion: Vector3, mask: int) -> Dictionary:
+func _ray(build: HoleBuild, from: Vector3, motion: Vector3, mask: int) -> Dictionary:
 	var query := PhysicsRayQueryParameters3D.create(from, from + motion, mask)
-	return course.get_world_3d().direct_space_state.intersect_ray(query)
+	return build.get_world_3d().direct_space_state.intersect_ray(query)

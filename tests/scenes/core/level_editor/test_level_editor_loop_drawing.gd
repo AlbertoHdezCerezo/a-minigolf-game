@@ -135,12 +135,12 @@ func test_r_turns_the_tile_and_lights_its_key_while_it_is_held() -> void:
 func test_the_pictures_of_the_tiles_are_drawn_again_in_another_biome() -> void:
 	var picture: LevelEditorTilePreview = _tiles.get_preview(0)
 	var picked: LevelEditorTilePreview = _tiles.get_picked().get_node("%Preview")
-	var before: Array[Course] = [picture.get_course(), picked.get_course()]
+	var before: Array[HoleBuild] = [picture.get_build(), picked.get_build()]
 
 	_hud.biome_changed.emit(BiomeConfig.new())
 
-	assert_object(picture.get_course()).is_not_same(before[0])
-	assert_object(picked.get_course()).is_not_same(before[1])
+	assert_object(picture.get_build()).is_not_same(before[0])
+	assert_object(picked.get_build()).is_not_same(before[1])
 
 
 func test_t_opens_the_tiles_and_puts_them_away() -> void:

@@ -10,7 +10,7 @@ extends Node3D
 ## upside down under the water and the thing that sank. The surface paints the mirror's
 ## picture, bent by its waves. The mirror is drawn at a share of the screen's size.
 ##
-## The course builder gives it what it shows before it enters the tree: the mesh of its
+## The hole builder gives it what it shows before it enters the tree: the mesh of its
 ## cells, the boxes of its sensor and the meshes it reflects. A picture of the hole may
 ## take its sensor away before that: it then shows and reports nothing.
 

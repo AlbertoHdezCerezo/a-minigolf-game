@@ -46,7 +46,7 @@ func test_a_level_file_is_played_with_the_ball_on_its_tee_in_the_biome_it_names(
 
 
 func test_another_level_takes_the_place_of_the_hole_in_play() -> void:
-	var tower_stair: Course = _level.course
+	var tower_stair: HoleBuild = _level.course
 	var changes: Array[bool] = []
 	_level.course_changed.connect(func() -> void: changes.append(true))
 	var other := HoleData.new()
@@ -188,7 +188,7 @@ func test_the_cutout_is_on_again_after_a_reset_with_the_ball_in_the_cup() -> voi
 
 
 func test_a_file_that_is_not_a_level_is_refused_and_the_hole_stays() -> void:
-	var tower_stair: Course = _level.course
+	var tower_stair: HoleBuild = _level.course
 
 	await (
 		assert_error(func() -> void: _level.open_file(NOT_A_LEVEL))
@@ -225,7 +225,7 @@ func _in_the_cup() -> Vector3:
 
 
 ## A point under the middle of `course`, below its out-of-bounds height.
-func _below_the_hole(course: Course) -> Vector3:
+func _below_the_hole(course: HoleBuild) -> Vector3:
 	var point: Vector3 = course.playing_bounds.get_center()
 	point.y = course.out_of_bounds_height - 0.5
 	return point

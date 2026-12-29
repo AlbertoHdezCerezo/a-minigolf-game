@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## TileCourseBaker and water tiles: a water tile has no floor, its cell holds the ground
+## TileHoleBuilder and water tiles: a water tile has no floor, its cell holds the ground
 ## up to the water, its layer gets a water that reflects the hole, and the bounds hold it.
 ## What a water is made of is checked in test_tile_water_baker.gd.
 
@@ -15,12 +15,12 @@ func test_a_water_tile_has_no_floor_and_its_layer_gets_a_water() -> void:
 	var hole: HoleData = _row(2)
 	hole.set_tile(0, Vector2i(1, 0), HoleTile.new(&"water"))
 
-	var course: Course = _bake(hole)
+	var build: HoleBuild = _bake(hole)
 
-	assert_float(_floor_area(course)).is_equal_approx(TILE * TILE, TOLERANCE)
-	assert_array(course.waters).has_size(1)
-	assert_object(course.waters[0].get_parent()).is_same(course)
-	assert_float(course.waters[0].mesh.get_aabb().position.y).is_equal_approx(
+	assert_float(_floor_area(build)).is_equal_approx(TILE * TILE, TOLERANCE)
+	assert_array(build.waters).has_size(1)
+	assert_object(build.waters[0].get_parent()).is_same(build)
+	assert_float(build.waters[0].mesh.get_aabb().position.y).is_equal_approx(
 		-WATER_DEPTH, TOLERANCE
 	)
 
@@ -33,12 +33,12 @@ func test_the_ground_shows_between_a_floor_and_the_water_only_above_the_water() 
 	var hole: HoleData = _row(2)
 	hole.set_tile(0, Vector2i(1, 0), HoleTile.new(&"water"))
 
-	var course: Course = _bake(hole)
+	var build: HoleBuild = _bake(hole)
 
 	# The side the floor shows towards the water, on the line between the two cells.
 	var lowest: float = 0.0
 	var found: int = 0
-	var mesh: Mesh = (course.get_node(^"Floor") as MeshInstance3D).mesh
+	var mesh: Mesh = (build.get_node(^"Floor") as MeshInstance3D).mesh
 	var corners: PackedVector3Array = mesh.surface_get_arrays(GROUND_SURFACE)[Mesh.ARRAY_VERTEX]
 	for index: int in range(0, corners.size(), 3):
 		var is_between: bool = true
@@ -57,14 +57,14 @@ func test_the_water_reflects_the_floors_and_the_walls() -> void:
 	hole.tile_at(0, Vector2i.ZERO).walls = GridSide.WEST
 	hole.set_tile(0, Vector2i(1, 0), HoleTile.new(&"water"))
 
-	var course: Course = _bake(hole)
+	var build: HoleBuild = _bake(hole)
 
 	(
-		assert_array(course.waters[0].reflected)
+		assert_array(build.waters[0].reflected)
 		. contains_exactly(
 			[
-				(course.get_node(^"Floor") as MeshInstance3D).mesh,
-				(course.get_node(^"Walls") as MeshInstance3D).mesh,
+				(build.get_node(^"Floor") as MeshInstance3D).mesh,
+				(build.get_node(^"Walls") as MeshInstance3D).mesh,
 			]
 		)
 	)
@@ -113,15 +113,15 @@ func _row(length: int) -> HoleData:
 	return hole
 
 
-func _bake(hole: HoleData) -> Course:
-	var course: Course = TileCourseBaker.new(LIBRARY).bake(hole)
-	auto_free(course)
-	return course
+func _bake(hole: HoleData) -> HoleBuild:
+	var build: HoleBuild = TileHoleBuilder.new(LIBRARY).bake(hole)
+	auto_free(build)
+	return build
 
 
-## The area of the floors of [param course].
-func _floor_area(course: Course) -> float:
-	var mesh: Mesh = (course.get_node(^"Floor") as MeshInstance3D).mesh
+## The area of the floors of [param build].
+func _floor_area(build: HoleBuild) -> float:
+	var mesh: Mesh = (build.get_node(^"Floor") as MeshInstance3D).mesh
 	var corners: PackedVector3Array = mesh.surface_get_arrays(FLOOR_SURFACE)[Mesh.ARRAY_VERTEX]
 	var area: float = 0.0
 	for index: int in range(0, corners.size(), 3):
