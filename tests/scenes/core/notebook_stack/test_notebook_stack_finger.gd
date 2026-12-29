@@ -107,6 +107,35 @@ func test_a_notebook_leans_while_a_finger_is_on_it() -> void:
 	assert_float(_journey.rotation.y).is_equal_approx(0.0, 0.001)
 
 
+func test_only_the_notebook_under_the_mouse_leans() -> void:
+	_stack.hover(_on(840.0) + Vector2(120.0, 0.0))
+	_run(1.0)
+
+	assert_float(_single_hole.rotation.y).is_less(-0.02)
+	assert_float(_journey.rotation.y).is_equal_approx(0.0, 0.001)
+
+
+func test_a_notebook_stands_back_as_the_mouse_leaves() -> void:
+	_stack.hover(_on(760.0) + Vector2(120.0, 0.0))
+	_run(1.0)
+	_stack.hover(Vector2.INF)
+	_run(SETTLED)
+
+	assert_float(_journey.rotation.y).is_equal_approx(0.0, 0.001)
+
+
+func test_a_notebook_closed_under_the_mouse_stands_back() -> void:
+	_stack.show_page(NotebookStack.JOURNEY)
+	_run(SETTLED)
+	_stack.hover(_on(300.0) + Vector2(120.0, 0.0))
+	_run(1.0)
+
+	_stack.show_page(NotebookStack.LANDING)
+	_run(SETTLED)
+
+	assert_float(_journey.rotation.y).is_equal_approx(0.0, 0.001)
+
+
 func test_pulled_down_on_its_way_up_a_notebook_turns_back_without_a_jump() -> void:
 	_stack.show_page(NotebookStack.JOURNEY)
 	_run(0.9)

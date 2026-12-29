@@ -8,6 +8,14 @@ extends EditableConfig
 @export var places: Array[NotebookPlaces] = []
 @export var changes: Array[NotebookChange] = []
 
+@export_group("Coming in")
+## How far under their places the notebooks wait before they first come in, and how fast they are
+## pulled there.
+@export_range(0.0, 600.0, 1.0, "suffix:px") var wait_below: float = 230.0
+@export_range(0.5, 30.0, 0.01) var come_in_rate: float = 4.26
+## 1 brings them straight to their places; less, and they bounce a little past them first.
+@export_range(0.1, 1.0, 0.01) var come_in_damping: float = 0.68
+
 @export_group("Finger")
 ## A finger that moves less than this taps.
 @export_range(0.0, 40.0, 0.5) var tap_reach: float = 6.0

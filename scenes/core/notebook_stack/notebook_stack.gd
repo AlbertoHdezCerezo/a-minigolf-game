@@ -1,9 +1,10 @@
 class_name NotebookStack
 extends Node3D
-## The notebooks of the menu, on a PaperStage, one for each game mode: which one is open, and who
-## moves first when that changes. A tap or a pull opens and closes them, and they lean to the
-## finger. Its children are the notebooks, named after their pages, the later over the earlier.
-## With reduced motion, a page gives way to the next with a short fade. FRONT-01, FRONT-02.
+## The notebooks of the menu, on a PaperStage, one for each game mode: which one is open, and
+## who moves first when that changes. A tap or a pull opens and closes them, and they lean to
+## the finger or the mouse. Its children are the notebooks, named after their pages, the later
+## over the earlier. With reduced motion, a page gives way to the next with a short fade.
+## FRONT-01, FRONT-02.
 
 ## The menu goes to [param page]: its notebooks have begun to move.
 signal page_changed(page: StringName)
@@ -19,6 +20,8 @@ const _FADED := Color(0.0, 0.0, 0.0, 0.0)
 @export var config: NotebookMovesConfig
 ## What shows the stage, faded with reduced motion.
 @export var picture: CanvasItem
+## The sticker on the Journey page that leads back.
+@export var close: PaperSticker
 
 ## The page the menu is on, or on its way to.
 var page: StringName = AWAY
@@ -49,6 +52,8 @@ func _ready() -> void:
 		notebook.drag.drag_moved.connect(_on_notebook_drag_moved.bind(id))
 		notebook.drag.drag_ended.connect(_on_notebook_drag_ended.bind(id))
 		notebook.drag.drag_cancelled.connect(_on_notebook_drag_cancelled.bind(id))
+	if close:
+		close.pressed.connect(show_page.bind(LANDING))
 	put_on(LANDING)
 
 
@@ -77,6 +82,52 @@ func put_on(to: StringName) -> void:
 	_arrive()
 
 
+## Whether anything is on its way.
+func is_moving() -> bool:
+	if _fade and _fade.is_running():
+		return true
+	for id: StringName in _notebooks:
+		if _notebooks[id].height.is_moving() or _notebooks[id].cover.is_moving():
+			return true
+	return false
+
+
+## Puts every notebook under its place, until it is let in. With reduced motion they are in.
+func wait_below() -> void:
+	for id: StringName in _notebooks:
+		_notebooks[id].drop.rate = config.come_in_rate
+		_notebooks[id].drop.damping = config.come_in_damping
+		_notebooks[id].drop.jump_to(0.0 if is_motion_reduced else config.wait_below)
+	_place()
+
+
+## Lets the first [param count] notebooks come up to their places. While all of them leave, the
+## ones still to come in stay out of sight.
+func let_in(count: int) -> void:
+	if page == AWAY:
+		return
+	for id: StringName in _notebooks:
+		if count <= 0:
+			return
+		_notebooks[id].drop.target = 0.0
+		count -= 1
+
+
+## Leans the notebook under a mouse at [param at] towards it, as it does to a finger, and lets the
+## others stand back.
+func hover(at: Vector2) -> void:
+	var over: StringName = &""
+	if page != AWAY and at.is_finite():
+		for id: StringName in _notebooks:
+			if _notebooks[id].has_point(at):
+				over = id
+	for id: StringName in _notebooks:
+		if id == over:
+			_lean(id, at)
+		else:
+			_notebooks[id].stand_back()
+
+
 ## Returns the notebook of [param id].
 func get_notebook(id: StringName) -> PaperNotebook:
 	return _notebooks[id]
@@ -90,10 +141,14 @@ func _send(to: StringName) -> bool:
 		return false
 	page = to
 	_is_following = false
+	if close:
+		close.is_enabled = to == JOURNEY
 	for id: StringName in _notebooks:
 		_notebooks[id].height.clear()
 		_notebooks[id].cover.clear()
 		_notebooks[id].is_open = id == to
+		# The mouse may lie still over one that leaves.
+		_notebooks[id].stand_back()
 	for move: NotebookMove in change.moves:
 		var notebook: PaperNotebook = _notebooks[move.notebook]
 		if move.part == NotebookMove.Part.COVER:
@@ -103,6 +158,7 @@ func _send(to: StringName) -> bool:
 			notebook.height.send(height, move.wait, move.time)
 	if to != AWAY:
 		_close_all_but(to)
+		let_in(_notebooks.size())
 	return true
 
 

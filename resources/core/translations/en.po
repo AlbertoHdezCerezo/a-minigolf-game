@@ -21,6 +21,12 @@ msgid "hud.guide.zoom"
 msgstr "Pinch to zoom"
 
 # The menu: the game modes, each on its notebook.
+msgid "menu.landing.swipe"
+msgstr "Swipe to start playing"
+
+msgid "menu.landing.modes"
+msgstr "or select a game mode"
+
 msgid "menu.journey.title"
 msgstr "Journey"
 

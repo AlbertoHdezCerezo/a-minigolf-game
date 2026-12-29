@@ -1,0 +1,221 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/menu_loop/menu_loop.gd" id="1_loop"]
+[ext_resource type="Resource" path="res://resources/core/ui/ui_theme.tres" id="2_theme"]
+[ext_resource type="Script" path="res://scenes/core/menu_loop/menu_controller.gd" id="3_controller"]
+[ext_resource type="Script" path="res://lib/drag_input/drag_input_router.gd" id="4_router"]
+[ext_resource type="Resource" path="res://resources/core/input/input_config.tres" id="5_input"]
+[ext_resource type="PackedScene" path="res://scenes/core/menu_loop/landing_title/landing_title.tscn" id="6_title"]
+[ext_resource type="Script" path="res://scenes/core/menu_loop/level_pull.gd" id="7_pull"]
+[ext_resource type="PackedScene" path="res://lib/paper/paper_stage.tscn" id="8_stage"]
+[ext_resource type="PackedScene" path="res://scenes/core/notebook_stack/notebook_stack.tscn" id="9_stack"]
+[ext_resource type="PackedScene" path="res://lib/paper/paper_picture.tscn" id="10_picture"]
+[ext_resource type="PackedScene" path="res://scenes/core/menu_loop/swipe_hint/swipe_hint.tscn" id="11_hint"]
+
+[sub_resource type="Animation" id="Animation_open"]
+resource_name = "open"
+length = 5.07
+tracks/0/type = "bezier"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:level_sunk")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"handle_modes": PackedInt32Array(0, 0),
+"points": PackedFloat32Array(1.2, 0, 0, 0.32, -0.234, 0, -2.08, 0, 0, 0),
+"times": PackedFloat32Array(0.3, 3.5)
+}
+tracks/1/type = "bezier"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("TextLayer/Texts/LandingTitle:modulate:a")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"handle_modes": PackedInt32Array(0, 0),
+"points": PackedFloat32Array(0, 0, 0, 0.209, 0.195, 1, -1.3585, 0, 0, 0),
+"times": PackedFloat32Array(1.66, 3.75)
+}
+tracks/2/type = "bezier"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("TextLayer/Texts/LandingTitle:position:y")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"handle_modes": PackedInt32Array(0, 0),
+"points": PackedFloat32Array(108, 0, 0, 0.209, -1.95, 98, -1.3585, 0, 0, 0),
+"times": PackedFloat32Array(1.66, 3.75)
+}
+tracks/3/type = "bezier"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("TextLayer/Texts/SwipeHint:opening")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"handle_modes": PackedInt32Array(0, 0),
+"points": PackedFloat32Array(0, 0, 0, 0.4833, 0.3333, 1, -0.4833, -0.3333, 0, 0),
+"times": PackedFloat32Array(3.2, 4.65)
+}
+tracks/4/type = "method"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("TextLayer/Texts/SwipeHint")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(3.5),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [],
+"method": &"swipe"
+}]
+}
+tracks/5/type = "method"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("PaperStage/NotebookStack")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(4.43, 4.75),
+"transitions": PackedFloat32Array(1, 1),
+"values": [{
+"args": [1],
+"method": &"let_in"
+}, {
+"args": [2],
+"method": &"let_in"
+}]
+}
+
+[sub_resource type="Animation" id="Animation_leave"]
+resource_name = "leave"
+length = 1.45
+tracks/0/type = "bezier"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("TextLayer/Texts:modulate:a")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"handle_modes": PackedInt32Array(0, 0),
+"points": PackedFloat32Array(1, 0, 0, 0.2575, 0, 0, -0.1498, 0.422, 0, 0),
+"times": PackedFloat32Array(0, 0.3121)
+}
+tracks/1/type = "bezier"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("TextLayer/Texts/LandingTitle:offset_transform_position:y")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"handle_modes": PackedInt32Array(0, 0),
+"points": PackedFloat32Array(0, 0, 0, 0.275, 0, -70, -0.275, 0, 0, 0),
+"times": PackedFloat32Array(0, 0.55)
+}
+
+[sub_resource type="Animation" id="Animation_fade"]
+resource_name = "fade"
+length = 0.15
+tracks/0/type = "bezier"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("TextLayer/Texts:modulate:a")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"handle_modes": PackedInt32Array(0, 0),
+"points": PackedFloat32Array(1, 0, 0, 0.05, 0, 0, -0.05, 0, 0, 0),
+"times": PackedFloat32Array(0, 0.15)
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_opening"]
+_data = {
+&"open": SubResource("Animation_open")
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_leaving"]
+_data = {
+&"fade": SubResource("Animation_fade"),
+&"leave": SubResource("Animation_leave")
+}
+
+[node name="MenuLoop" type="Node" node_paths=PackedStringArray("controller")]
+script = ExtResource("1_loop")
+ui_theme = ExtResource("2_theme")
+controller = NodePath("MenuController")
+
+[node name="MenuController" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("3_controller")
+
+[node name="DragInputRouter" type="Node" parent="MenuController"]
+unique_name_in_owner = true
+script = ExtResource("4_router")
+config = ExtResource("5_input")
+
+[node name="LevelPull" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("7_pull")
+priority = -1
+
+[node name="TextLayer" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+layer = 2
+
+[node name="Texts" type="Control" parent="TextLayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="LandingTitle" parent="TextLayer/Texts" instance=ExtResource("6_title")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_right = 0.5
+offset_transform_enabled = true
+offset_left = -201.0
+offset_top = 98.0
+offset_right = 201.0
+offset_bottom = 138.0
+
+[node name="SwipeHint" parent="TextLayer/Texts" instance=ExtResource("11_hint")]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0.45)
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_top = -229.0
+offset_bottom = -229.0
+
+[node name="PaperStage" parent="." instance=ExtResource("8_stage")]
+unique_name_in_owner = true
+
+[node name="NotebookStack" parent="PaperStage" node_paths=PackedStringArray("picture") instance=ExtResource("9_stack")]
+unique_name_in_owner = true
+picture = NodePath("../../PaperLayer/PaperPicture")
+
+[node name="PaperLayer" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+layer = 3
+
+[node name="PaperPicture" parent="PaperLayer" node_paths=PackedStringArray("stage") instance=ExtResource("10_picture")]
+stage = NodePath("../../PaperStage")
+
+[node name="Opening" type="AnimationPlayer" parent="."]
+unique_name_in_owner = true
+libraries/ = SubResource("AnimationLibrary_opening")
+callback_mode_method = 1
+
+[node name="Leaving" type="AnimationPlayer" parent="."]
+unique_name_in_owner = true
+libraries/ = SubResource("AnimationLibrary_leaving")
