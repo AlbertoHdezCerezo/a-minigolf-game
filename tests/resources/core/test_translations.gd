@@ -34,9 +34,11 @@ const EXEMPT: Array[String] = [
 ## A key: a part of the game, then words with dots between them.
 const KEY: String = "(?:%s)(?:\\.[a-z0-9_]+)+"
 ## A property of a scene or a resource, with all of its value. Left out: the name of a key
-## of the keyboard, written as it is on the key; names nothing shows; and code.
+## of the keyboard, written as it is on the key; names nothing shows; the kind of an animation's
+## track; and code.
 const PROPERTY: String = (
-	"(?ms)^(?!(?:hint_key|resource_name|autoplay|wall_variants|code) )[a-z0-9_/]+ = "
+	"(?ms)^(?!(?:hint_key|resource_name|autoplay|wall_variants|code|tracks/[0-9]+/type) )"
+	+ "[a-z0-9_/]+ = "
 	+ "(.*?)(?=^[a-z0-9_/]+ = |^\\[|\\z)"
 )
 ## Where texts can be, in each kind of file.
@@ -54,6 +56,8 @@ const NOT_SHOWN: String = (
 	+ "|@export_(?:group|subgroup|category|enum|flags|tool_button))"
 	+ "(\\((?:[^()\"']|\"(?:[^\"\\\\]|\\\\.)*\"|'[^'\\n]*'|(?1))*\\))"
 )
+## The name of a value in a dictionary of a scene or a resource, such as an animation's keys.
+const NAME_OF_A_VALUE: String = '&?"\\w+":'
 const QUOTED: String = "(?s)[&^]?(?:\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*')"
 ## What makes a text words. A script also quotes names and paths, so there it is two words
 ## or more, or one with a capital that is not a StringName: a node is named &"Ball".
@@ -154,6 +158,8 @@ func _words_in(path: String) -> Array[String]:
 	var worded := RegEx.create_from_string(WORDS_IN_SCRIPT if kind == "gd" else WORDS)
 	var words: Array[String] = []
 	var shown: String = not_shown.sub(FileAccess.get_file_as_string(path), "", true)
+	if kind == "tscn" or kind == "tres":
+		shown = RegEx.create_from_string(NAME_OF_A_VALUE).sub(shown, "", true)
 	for part: RegExMatch in texts.search_all(shown):
 		for text: RegExMatch in quoted.search_all(part.get_string(1)):
 			var found: RegExMatch = worded.search(text.get_string())
