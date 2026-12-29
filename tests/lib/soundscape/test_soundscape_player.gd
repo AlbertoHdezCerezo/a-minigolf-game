@@ -48,6 +48,14 @@ func test_it_fades_in_to_the_volume_of_the_soundscape() -> void:
 	assert_float(_garden.player.loudness).is_equal_approx(0.5, 0.0001)
 
 
+func test_a_frame_that_goes_back_in_time_does_not_fade() -> void:
+	_player.play(_soundscape(&"garden", _garden))
+
+	_wait(-0.1)
+
+	assert_float(_garden.player.loudness).is_equal(0.0)
+
+
 func test_one_fades_into_another_and_is_gone() -> void:
 	_player.play(_soundscape(&"garden", _garden))
 	_wait(2.0)
