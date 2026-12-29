@@ -37,7 +37,7 @@ The look comes first: the landing page is built with its final look over the gam
 
 - **Game rules and constraints.** What completes a level, and the limits it is played under.
 - **Levels.** A hole wrapped with a name, a biome, an environment and a level game mode.
-- **Courses.** Levels in a tree, with the conditions to move from one to the next.
+- **Courses.** Levels, the ways from one to the next, and the conditions to take each way.
 - **The course loop.** The loop that plays a course, level by level, beside the menu.
 - **Game modes.** Journey and Single Hole.
 - **Front UI.** The landing page, and the notebooks of Journey and Single Hole, with their final look. The notebook of the settings is there, still empty.
@@ -142,21 +142,21 @@ A level says how hard it is, from 1 to 5. The Single Hole page shows it on the l
 
 ### 2.4 · Courses
 
-#### CRS-01 · A course is a tree of course levels · *New*
+#### CRS-01 · A course is made of course levels · *New*
 
-A course is a set of levels and the order they are played in. It is a tree: each course level names the level it plays, the course level it comes from, and the condition to move to it. The first course level comes from none.
+A course is a set of levels and the order they are played in. Each course level names the level it plays, the course levels it can come from, and the conditions for each of them. The first course level comes from none. Ways through a course can split and join again. They should never lead back to an earlier level, so that a course always ends.
 
 #### CRS-02 · Transition conditions · *New*
 
-A transition condition is asked about the result of the course level just played (RULE-05), and nothing else.
+Conditions belong to a way from one course level to another, so the same level can follow one level when it is completed and another when it is failed. A transition condition is asked about the result of the course level just played (RULE-05), and nothing else.
 
 - **The first conditions.** Failed; completed in at most so many shots; completed in at most so much time.
-- **Several at once.** A course level can have several conditions, and all of them must hold. One with none follows a completed level, never a failed one.
-- **Which one is next.** Of the course levels that come from the one just played, the first whose conditions hold is played next, in the order the course lists them. One with no conditions therefore goes after those that ask for a completed level.
+- **Several at once.** A way can have several conditions, and all of them must hold. One with none is open after a completed level, never after a failed one.
+- **Which one is next.** Several ways can be open at once. The first is taken, in the order the course lists the course levels they lead to. A way with no conditions therefore goes after those that ask for a completed level.
 
 #### CRS-03 · The end and the retry · *New*
 
-- **End.** When a level is completed and no course level follows, because none comes from it or because no conditions hold, the course is finished.
+- **End.** When a level is completed and no course level follows, because none comes from it or because no way is open, the course is finished.
 - **Retry.** When a level is failed and no course level takes the failure, the same level is played again.
 
 #### CRS-04 · A course is a file · *New*
@@ -336,10 +336,13 @@ var is_locked: bool                         # until completed in the Journey
 ```gdscript
 class_name CourseLevel extends RefCounted
 var id: StringName
-var level: StringName               # the id of the level it plays
-var comes_from: StringName          # empty for the first
+var level: StringName                       # the id of the level it plays
+var ways_in: Array[CourseTransition]        # none for the first
+
+class_name CourseTransition extends RefCounted            # one way into a course level
+var from: StringName                        # the course level before
 var conditions: Array[CourseLevelTransitionCondition]     # all must hold; none: completed
-func follows(result: LevelResult) -> bool
+func is_open_after(result: LevelResult) -> bool
 
 class_name CourseLevelTransitionCondition extends RefCounted
 func holds_for(result: LevelResult) -> bool
@@ -348,13 +351,14 @@ func holds_for(result: LevelResult) -> bool
 class_name Course extends RefCounted
 static var store := CourseStore.new()
 var name: String
+var levels: Array[CourseLevel]              # in the order the file lists them
 func first() -> CourseLevel
-func next_after(course_level: CourseLevel, result: LevelResult) -> CourseLevel   # itself: retry; null: the end
-func path_to(course_level: CourseLevel) -> Array[CourseLevel]
+func next_after(played: CourseLevel, result: LevelResult) -> CourseLevel   # itself: retry; null: the end
+func levels_before(course_level: CourseLevel) -> Array[CourseLevel]
 func levels_after(course_level: CourseLevel) -> Array[CourseLevel]
 ```
 
-A course file is refused whole when it is not one tree: no first level, more than one, or a level that comes from one the course does not have. It is also refused when a course level can never be reached, because one with no conditions is listed before it and takes every completed level. Conditions are written by kind and values, as rules are: `{ "kind": "shots_at_most", "shots": 3 }`.
+A course file is refused whole when a field is wrong: a course level listed twice, a way from one the course does not have, a kind of condition the game does not know. Whether its ways lead back to an earlier level, or leave a level out of reach, is not checked yet. The course does not know the way a player took, because ways join. Conditions are written by kind and values, as rules are: `{ "kind": "shots_at_most", "shots": 3 }`.
 
 #### ARC-29 · Course loop · *New*
 
@@ -457,8 +461,9 @@ Added to GDD 2's glossary, or changed in it.
 | **Game constraint** | One limit a level is played under, such as a shot limit (RULE-03). |
 | **Level game mode** | A title, a description, rules and constraints: what a level is played as (RULE-06). |
 | **Result** | How a level ended: shots, time, completed or failed (RULE-05). |
-| **Course** | Levels in a tree, with the conditions to move from one to the next (CRS-01). *Changed: it was "a set of holes played in order".* |
-| **Course level** | One place in a course: a level, where it comes from and on what conditions. |
+| **Course** | Levels, and the ways from one to the next, which can split and join (CRS-01). *Changed: it was "a set of holes played in order".* |
+| **Course level** | One place in a course: a level, and the ways that lead to it. |
+| **Way** | How one course level follows another, and on what conditions (CRS-02). In code, a `CourseTransition`. |
 | **Transition condition** | What the result of a course level must be for another one to follow it (CRS-02). |
 | **Course loop** | The loop that plays a course, level by level. |
 | **Scorecard** | The results of a course being played, by level and by player (CRS-05). |
