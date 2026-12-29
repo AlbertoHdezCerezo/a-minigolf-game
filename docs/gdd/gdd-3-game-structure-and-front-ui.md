@@ -233,6 +233,14 @@ The menu is made of its own paper pieces: notebooks, sheets, stickers, photos an
 
 Every level has a picture: the hole as the player first sees it, in the level's biome and light. The game draws it from the hole itself, so it is never out of date. Screens that offer a level show it, whole or in part.
 
+#### FRONT-08 · The paper is heard · *New*
+
+What is made of paper sounds like paper, quietly: the notebooks when they come in, open and close, the strip of photos as it rolls and as it settles, and a sticker when it is pressed and when it peels again.
+
+- **With the movement.** A notebook that comes in and a cover that opens are heard as the ball is when it rolls: as loud as they move fast. The ones that make way or leave are silent. So a sound is never cut and never outlasts its movement, also when it turns round halfway. A cover that closes is heard once, as it touches the page.
+- **Never a rattle.** The faster the strip rolls the softer each photo is heard, and never two at once.
+- **As calm as it looks.** With reduced motion nothing slides or turns, so only a rustle is heard when the page changes, and what the player's finger does.
+
 ### 2.7 · Progress
 
 #### SAVE-01 · Journey progress · *New*
@@ -435,6 +443,8 @@ func show_page(page: StringName) -> void     # the landing page, or a mode's
 ```
 
 `NotebookStack` holds the notebooks. Where each one lies and when it moves follows from its place in the stack, so one more notebook needs no moves of its own. `NotebookPage` is what the pages share: how a page comes, leaves and leads back. Each mode's page extends it with its own content.
+
+What the paper gives back is built as the ball's (ARC-18, FRONT-08). Each notebook has a `NotebookFeedback`, which follows how fast it slides and how fast its cover turns. `MenuFeedback` answers what happens once: a photo that passes, a sticker pressed.
 
 The paper is drawn in a 3D world of its own, over the level: a transparent `SubViewport` with its camera and its pieces, so neither its light nor its camera touches the hole. The pieces are generic and live in `lib/paper`. The title and the hint of the landing page lie between the level and the paper. How the page opens and how it leaves are animations of the scene, made in the editor, and it comes back the way it left.
 
