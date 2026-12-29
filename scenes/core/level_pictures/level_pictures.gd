@@ -32,8 +32,6 @@ var _entries: Dictionary[String, _Entry] = {}
 var _to_look_at: Array[_Entry] = []
 ## The hole the drawer has, by the mark of its file.
 var _baked: String = ""
-## What holds the picture of the screen, while there is one.
-var _screen: SubViewport
 
 
 func _ready() -> void:
@@ -59,25 +57,6 @@ func picture_of(level: Level) -> Texture2D:
 	if not _to_look_at.has(entry):
 		_to_look_at.append(entry)
 	return entry.picture
-
-
-## Returns a picture of the screen of [param of_hole] as it is now, without what lies over it. It
-## never leaves the graphics card, so it costs one more drawing of the level, and it lasts until
-## [method let_go_of_screen].
-func hold_screen(of_hole: Hole) -> Texture2D:
-	let_go_of_screen()
-	_screen = _open_viewport(get_tree().root.size)
-	_add_camera(_screen, of_hole)
-	RenderingServer.force_draw(false)
-	_screen.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	return _screen.get_texture()
-
-
-## Drops the picture of the screen.
-func let_go_of_screen() -> void:
-	if _screen:
-		_screen.queue_free()
-		_screen = null
 
 
 ## Returns what tells how [param level] looks: its hole, its biome, and its sun and wind.
@@ -145,26 +124,6 @@ func _draw(entry: _Entry) -> void:
 	# Without a screen nothing is drawn.
 	if image != null:
 		entry.picture.set_image(image)
-
-
-func _open_viewport(size: Vector2i) -> SubViewport:
-	var viewport := SubViewport.new()
-	viewport.size = size
-	viewport.world_3d = get_viewport().find_world_3d()
-	viewport.msaa_3d = Viewport.MSAA_4X
-	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	add_child(viewport)
-	return viewport
-
-
-## Adds a camera to [param viewport] that sees what the one of [param of_hole] does.
-func _add_camera(viewport: SubViewport, of_hole: Hole) -> Camera3D:
-	var camera := Camera3D.new()
-	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	viewport.add_child(camera)
-	of_hole.camera_rig.copy_view_to(camera)
-	camera.force_update_transform()
-	return camera
 
 
 ## A picture, what it shows, and how the files it was drawn from were.
