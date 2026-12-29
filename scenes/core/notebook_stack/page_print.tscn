@@ -7,7 +7,7 @@
 
 [sub_resource type="ShaderMaterial" id="material_dots"]
 shader = ExtResource("2_dots")
-shader_parameter/size = Vector2(370, 672)
+shader_parameter/size = Vector2(370, 526)
 shader_parameter/spacing = 16.0
 shader_parameter/first = Vector2(15, 14)
 shader_parameter/radius = 0.95
@@ -22,12 +22,12 @@ spacing_glyph = 5
 
 [node name="PagePrint" type="SubViewport"]
 script = ExtResource("1_print")
-design_size = Vector2i(370, 672)
+design_size = Vector2i(370, 526)
 
 [node name="Paper" type="ColorRect" parent="."]
 material = SubResource("material_dots")
 offset_right = 370.0
-offset_bottom = 672.0
+offset_bottom = 526.0
 color = Color(0.9843, 0.9804, 0.9647, 1)
 
 [node name="Title" type="Label" parent="."]
