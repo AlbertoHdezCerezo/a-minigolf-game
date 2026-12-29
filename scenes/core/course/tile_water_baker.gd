@@ -1,6 +1,6 @@
 class_name TileWaterBaker
 extends RefCounted
-## Bakes the water tiles of a level into its waters: one Water for each layer that holds
+## Bakes the water tiles of a hole into its waters: one Water for each layer that holds
 ## water, whatever the number of its tiles. For TileCourseBaker, which tells it where
 ## the water is and builds the ground under it.
 ##
@@ -68,7 +68,7 @@ func height(layer: int) -> float:
 	return layer * _grid.height_step - _grid.water_depth
 
 
-## The waters of the level, not yet in the tree, from the lowest up. Each reflects
+## The waters of the hole, not yet in the tree, from the lowest up. Each reflects
 ## [param reflected], the meshes of the hole.
 func bake(reflected: Array[Mesh]) -> Array[Water]:
 	var result: Array[Water] = []

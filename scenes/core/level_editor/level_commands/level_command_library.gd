@@ -4,16 +4,16 @@ extends RefCounted
 ## editor all take theirs from here, so each can do what the others do. EDIT-03, EDIT-19.
 ##
 ## [codeblock]
-## history.run(LevelCommandLibrary.place_tile(0, cell, LevelTile.new(&"floor")))
+## history.run(LevelCommandLibrary.place_tile(0, cell, HoleTile.new(&"floor")))
 ## [/codeblock]
 
 
 ## Places [param tile] on [param cell] of [param layer], in place of what was there.
-static func place_tile(layer: int, cell: Vector2i, tile: LevelTile) -> LevelCommand:
+static func place_tile(layer: int, cell: Vector2i, tile: HoleTile) -> LevelCommand:
 	return LevelCommand.new(
 		&"place_tile",
 		&"editor.commands.place_tile",
-		func(level: LevelData) -> void: level.set_tile(layer, cell, tile)
+		func(hole: HoleData) -> void: hole.set_tile(layer, cell, tile)
 	)
 
 
@@ -22,7 +22,7 @@ static func remove_tile(layer: int, cell: Vector2i) -> LevelCommand:
 	return LevelCommand.new(
 		&"remove_tile",
 		&"editor.commands.remove_tile",
-		func(level: LevelData) -> void: level.set_tile(layer, cell, null)
+		func(hole: HoleData) -> void: hole.set_tile(layer, cell, null)
 	)
 
 
@@ -32,7 +32,7 @@ static func set_walls(layer: int, cell: Vector2i, walls: int) -> LevelCommand:
 	return LevelCommand.new(
 		&"set_walls",
 		&"editor.commands.set_walls",
-		func(level: LevelData) -> void: level.set_walls(layer, cell, walls)
+		func(hole: HoleData) -> void: hole.set_walls(layer, cell, walls)
 	)
 
 
@@ -41,7 +41,7 @@ static func set_ground(cell: Vector2i, is_solid: bool) -> LevelCommand:
 	return LevelCommand.new(
 		&"set_ground",
 		&"editor.commands.set_ground",
-		func(level: LevelData) -> void: level.set_ground(cell, is_solid)
+		func(hole: HoleData) -> void: hole.set_ground(cell, is_solid)
 	)
 
 
@@ -50,14 +50,14 @@ static func set_ground_depth(steps: int) -> LevelCommand:
 	return LevelCommand.new(
 		&"set_ground_depth",
 		&"editor.commands.set_ground_depth",
-		func(level: LevelData) -> void: level.ground_depth = steps
+		func(hole: HoleData) -> void: hole.ground_depth = steps
 	)
 
 
 ## Slides the whole level [param by] cells.
 static func move_level(by: Vector2i) -> LevelCommand:
 	return LevelCommand.new(
-		&"move_level", &"editor.commands.move_level", func(level: LevelData) -> void: level.move(by)
+		&"move_level", &"editor.commands.move_level", func(hole: HoleData) -> void: hole.move(by)
 	)
 
 
@@ -66,7 +66,7 @@ static func add_layer(index: int) -> LevelCommand:
 	return LevelCommand.new(
 		&"add_layer",
 		&"editor.commands.add_layer",
-		func(level: LevelData) -> void: level.add_layer(index)
+		func(hole: HoleData) -> void: hole.add_layer(index)
 	)
 
 
@@ -75,7 +75,7 @@ static func remove_layer(index: int) -> LevelCommand:
 	return LevelCommand.new(
 		&"remove_layer",
 		&"editor.commands.remove_layer",
-		func(level: LevelData) -> void: level.remove_layer(index)
+		func(hole: HoleData) -> void: hole.remove_layer(index)
 	)
 
 
@@ -84,7 +84,7 @@ static func move_layer(from: int, to: int) -> LevelCommand:
 	return LevelCommand.new(
 		&"move_layer",
 		&"editor.commands.move_layer",
-		func(level: LevelData) -> void: level.move_layer(from, to)
+		func(hole: HoleData) -> void: hole.move_layer(from, to)
 	)
 
 
@@ -93,12 +93,12 @@ static func rename_level(text: String) -> LevelCommand:
 	return LevelCommand.new(
 		&"rename_level",
 		&"editor.commands.rename_level",
-		func(level: LevelData) -> void: level.name = text
+		func(hole: HoleData) -> void: hole.name = text
 	)
 
 
 ## Shows the level in the biome [param id].
 static func set_biome(id: StringName) -> LevelCommand:
 	return LevelCommand.new(
-		&"set_biome", &"editor.commands.set_biome", func(level: LevelData) -> void: level.biome = id
+		&"set_biome", &"editor.commands.set_biome", func(hole: HoleData) -> void: hole.biome = id
 	)

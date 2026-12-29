@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## TileWaterBaker: the water tiles of a level become one water for each layer that holds
+## TileWaterBaker: the water tiles of a hole become one water for each layer that holds
 ## some, at the height of the water, with a mesh whose cells know their shore and a sensor
 ## under the surface.
 
@@ -22,7 +22,7 @@ func before_test() -> void:
 	_baker = TileWaterBaker.new(CourseGridData.new())
 
 
-func test_a_level_without_water_has_no_waters() -> void:
+func test_a_hole_without_water_has_no_waters() -> void:
 	assert_array(_waters()).is_empty()
 
 

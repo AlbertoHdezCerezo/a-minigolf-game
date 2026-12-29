@@ -118,7 +118,7 @@ func _open_levels() -> void:
 	var first: LevelEditorTabData
 	for index: int in LEVELS.size():
 		var tab := LevelEditorTabData.new()
-		tab.level.name = LEVELS[index]
+		tab.hole.name = LEVELS[index]
 		tab.file_name = LEVELS[index].to_snake_case() + ".json"
 		tab.is_saved = index != NOT_SAVED_LEVEL
 		_tabs.open(tab)
@@ -228,7 +228,7 @@ func _on_tabs_shown_changed() -> void:
 
 
 func _on_level_name_typed(text: String) -> void:
-	_tabs.get_shown().level.name = text
+	_tabs.get_shown().hole.name = text
 	_tabs.get_shown().is_saved = false
 	_tabs.show_changes()
 

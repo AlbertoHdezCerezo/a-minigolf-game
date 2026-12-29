@@ -33,9 +33,9 @@ var _bounds: AABB
 
 
 func before_test() -> void:
-	var parsed: Parsed = LevelData.store.load_from(LEVEL)
-	var level: LevelData = parsed.value
-	var course: Course = auto_free(TileCourseBaker.new(TILES).bake(level))
+	var parsed: Parsed = HoleData.store.load_from(LEVEL)
+	var hole: HoleData = parsed.value
+	var course: Course = auto_free(TileCourseBaker.new(TILES).bake(hole))
 	_bounds = course.playing_bounds
 	_config = CameraConfig.new()
 	_config.settle_time = 0.0

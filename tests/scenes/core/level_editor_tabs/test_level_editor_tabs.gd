@@ -189,7 +189,7 @@ func test_closing_the_only_level_shows_none() -> void:
 
 
 func test_changes_to_a_level_show_when_it_is_told() -> void:
-	_second.level.name = "Tower stairs"
+	_second.hole.name = "Tower stairs"
 	_second.is_saved = true
 
 	_tabs.show_changes()
@@ -221,7 +221,7 @@ func _question() -> UiWindow:
 
 func _make(level_name: String, file_name: String) -> LevelEditorTabData:
 	var tab := LevelEditorTabData.new()
-	tab.level.name = level_name
+	tab.hole.name = level_name
 	tab.file_name = file_name
 	return tab
 

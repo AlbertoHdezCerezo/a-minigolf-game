@@ -9,13 +9,13 @@ var _tab: LevelEditorTabData
 
 
 func before_test() -> void:
-	var level := LevelData.new()
-	while level.layers.size() < LAYERS:
-		level.add_layer(0)
+	var hole := HoleData.new()
+	while hole.layers.size() < LAYERS:
+		hole.add_layer(0)
 	# One tile in each, on a cell of its own: moving two layers that are the same is no change.
 	for index: int in LAYERS:
-		level.set_tile(index, Vector2i(index, 0), LevelTile.new(&"floor"))
-	_tab = LevelEditorTabData.new(level)
+		hole.set_tile(index, Vector2i(index, 0), HoleTile.new(&"floor"))
+	_tab = LevelEditorTabData.new(hole)
 
 
 func test_the_layer_edited_is_the_lowest_first_and_one_the_level_has() -> void:

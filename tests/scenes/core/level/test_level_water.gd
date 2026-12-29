@@ -13,10 +13,10 @@ func test_a_ball_in_the_water_of_the_hole_has_fallen_out() -> void:
 	auto_free(level)
 	var falls: Array[bool] = []
 	level.ball_fell_out.connect(func() -> void: falls.append(true))
-	var pond := LevelData.new()
-	pond.set_tile(0, Vector2i(0, 0), LevelTile.new(&"tee"))
-	pond.set_tile(0, Vector2i(1, 0), LevelTile.new(&"water"))
-	pond.set_tile(0, Vector2i(2, 0), LevelTile.new(&"cup"))
+	var pond := HoleData.new()
+	pond.set_tile(0, Vector2i(0, 0), HoleTile.new(&"tee"))
+	pond.set_tile(0, Vector2i(1, 0), HoleTile.new(&"water"))
+	pond.set_tile(0, Vector2i(2, 0), HoleTile.new(&"cup"))
 	level.open_level(pond)
 	var water: Water = level.course.waters[0]
 
@@ -31,10 +31,10 @@ func test_the_water_of_the_hole_reflects_the_ball() -> void:
 	var level: Level = LEVEL_SCENE.instantiate()
 	add_child(level)
 	auto_free(level)
-	var pond := LevelData.new()
-	pond.set_tile(0, Vector2i(0, 0), LevelTile.new(&"tee"))
-	pond.set_tile(0, Vector2i(1, 0), LevelTile.new(&"water"))
-	pond.set_tile(0, Vector2i(2, 0), LevelTile.new(&"cup"))
+	var pond := HoleData.new()
+	pond.set_tile(0, Vector2i(0, 0), HoleTile.new(&"tee"))
+	pond.set_tile(0, Vector2i(1, 0), HoleTile.new(&"water"))
+	pond.set_tile(0, Vector2i(2, 0), HoleTile.new(&"cup"))
 
 	level.open_level(pond)
 

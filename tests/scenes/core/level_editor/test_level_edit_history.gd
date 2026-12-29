@@ -2,14 +2,14 @@ extends GdUnitTestSuite
 ## LevelEditHistory: every change is made at once, a gesture is one step, and undo and redo
 ## step through them exactly. EDIT-03, EDIT-19.
 
-var _level: LevelData
+var _hole: HoleData
 var _history: LevelEditHistory
 var _changes: int
 
 
 func before_test() -> void:
-	_level = LevelData.new()
-	_history = LevelEditHistory.new(_level)
+	_hole = HoleData.new()
+	_history = LevelEditHistory.new(_hole)
 	_changes = 0
 	_history.changed.connect(func() -> void: _changes += 1)
 
@@ -158,13 +158,13 @@ func _edit(x: int) -> void:
 
 
 func _place(x: int) -> LevelCommand:
-	return LevelCommandLibrary.place_tile(0, Vector2i(x, 0), LevelTile.new(&"floor"))
+	return LevelCommandLibrary.place_tile(0, Vector2i(x, 0), HoleTile.new(&"floor"))
 
 
 ## The cells of the first row that hold a tile, in order.
 func _placed() -> Array[int]:
 	var cells: Array[int] = []
-	for cell: Vector2i in _level.layers[0].tiles:
+	for cell: Vector2i in _hole.layers[0].tiles:
 		cells.append(cell.x)
 	cells.sort()
 	return cells

@@ -5,16 +5,16 @@ extends GdUnitTestSuite
 
 const LOOP: PackedScene = preload("res://scenes/core/level_editor/level_editor_loop.tscn")
 const SAVED: String = "user://test_level_editor_loop_saving"
-const SHIPPED_LEVEL: StringName = &"tower_stair"
+const SHIPPED_HOLE: StringName = &"tower_stair"
 
 var _loop: LevelEditorLoop
 var _tabs: LevelEditorTabs
 var _hud: LevelEditorHud
-var _library: LevelLibrary
+var _library: HoleLibrary
 
 
 func before_test() -> void:
-	_library = LevelLibrary.new(PackedStringArray([LevelLibrary.SHIPPED_DIRECTORY, SAVED]))
+	_library = HoleLibrary.new(PackedStringArray([HoleLibrary.SHIPPED_DIRECTORY, SAVED]))
 	_loop = auto_free(LOOP.instantiate())
 	_loop.library = _library
 	add_child(_loop)
@@ -38,8 +38,8 @@ func test_a_level_of_the_game_is_saved_as_a_copy_that_opens_in_its_place() -> vo
 
 	assert_bool(_hud.is_saved).is_true()
 	assert_str(_hud.file_name).is_equal("tower_stair.json")
-	assert_bool(_library.is_saved(SHIPPED_LEVEL)).is_true()
-	assert_str(_saved(SHIPPED_LEVEL).biome).is_equal("coral_cliff")
+	assert_bool(_library.is_saved(SHIPPED_HOLE)).is_true()
+	assert_str(_saved(SHIPPED_HOLE).biome).is_equal("coral_cliff")
 
 
 func test_the_keys_save_a_new_level_with_the_name_being_typed() -> void:
@@ -84,7 +84,7 @@ func test_a_new_name_takes_the_file_with_it() -> void:
 
 	assert_str(_hud.file_name).is_equal("lighthouse.json")
 	assert_bool(_library.is_saved(&"windmill")).is_false()
-	assert_str(_library.path_of(SHIPPED_LEVEL)).is_not_empty()
+	assert_str(_library.path_of(SHIPPED_HOLE)).is_not_empty()
 
 
 func test_a_change_after_saving_is_not_saved() -> void:
@@ -107,7 +107,7 @@ func test_a_level_saved_before_it_closes_is_closed() -> void:
 
 func test_a_level_that_cannot_be_saved_says_so_and_stays_open_until_it_can() -> void:
 	var first: LevelEditorTabData = _tabs.get_shown()
-	_hud.get_level_name().name_typed.emit("a".repeat(LevelFormat.MAX_NAME_LENGTH + 1))
+	_hud.get_level_name().name_typed.emit("a".repeat(HoleFormat.MAX_NAME_LENGTH + 1))
 
 	_tabs.close_requested.emit(first, true)
 
@@ -127,5 +127,5 @@ func _rename_and_save(level_name: String) -> void:
 	_hud.save_requested.emit()
 
 
-func _saved(id: StringName) -> LevelData:
+func _saved(id: StringName) -> HoleData:
 	return _library.read(id).value

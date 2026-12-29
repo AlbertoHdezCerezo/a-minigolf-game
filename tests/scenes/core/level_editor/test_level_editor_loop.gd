@@ -17,8 +17,8 @@ var _view: LevelEditorView
 func before_test() -> void:
 	_loop = auto_free(LOOP.instantiate())
 	# The levels saved on this computer are not the test's.
-	_loop.library = LevelLibrary.new(
-		PackedStringArray([LevelLibrary.SHIPPED_DIRECTORY, "user://test_level_editor_loop"])
+	_loop.library = HoleLibrary.new(
+		PackedStringArray([HoleLibrary.SHIPPED_DIRECTORY, "user://test_level_editor_loop"])
 	)
 	add_child(_loop)
 	_loop.start()
@@ -31,8 +31,8 @@ func before_test() -> void:
 
 func test_it_opens_with_its_level_saved_and_nothing_to_undo() -> void:
 	assert_str(_hud.file_name).is_equal("tower_stair.json")
-	assert_str(_hud.get_level_name().level_name).is_equal(_level().name)
-	assert_str(_hud.biome_id).is_equal(_level().biome)
+	assert_str(_hud.get_level_name().level_name).is_equal(_hole().name)
+	assert_str(_hud.biome_id).is_equal(_hole().biome)
 	assert_bool(_hud.is_saved).is_true()
 	assert_bool(_hud.can_undo or _hud.can_redo).is_false()
 	assert_bool(_view.get_course().playing_bounds.has_surface()).is_true()
@@ -52,21 +52,21 @@ func test_a_level_with_no_biome_shows_the_default_one() -> void:
 	_hud.biome_used.emit(&"")
 
 	assert_str(_hud.biome_id).is_equal(BiomeLibrary.DEFAULT)
-	assert_str(_level().biome).is_empty()
+	assert_str(_hole().biome).is_empty()
 
 
 func test_a_name_typed_renames_the_level_and_the_undo_button_takes_it_back() -> void:
-	var before: String = _level().name
+	var before: String = _hole().name
 	_hud.get_level_name().name_typed.emit("Windmill")
 
-	assert_str(_level().name).is_equal("Windmill")
+	assert_str(_hole().name).is_equal("Windmill")
 	assert_str(_hud.get_level_name().level_name).is_equal("Windmill")
 	assert_bool(_hud.is_saved).is_false()
 	assert_bool(_hud.can_undo).is_true()
 
 	_hud.undo_requested.emit()
 
-	assert_str(_level().name).is_equal(before)
+	assert_str(_hole().name).is_equal(before)
 	assert_bool(_hud.can_undo).is_false()
 	assert_bool(_hud.can_redo).is_true()
 
@@ -76,32 +76,32 @@ func test_a_name_typed_renames_the_level_and_the_undo_button_takes_it_back() -> 
 
 
 func test_the_keys_undo_and_redo_too() -> void:
-	var before: String = _level().name
+	var before: String = _hole().name
 	var controller: LevelEditorController = _loop.controller
 	_hud.get_level_name().name_typed.emit("Windmill")
 
 	controller.undo_requested.emit()
-	assert_str(_level().name).is_equal(before)
+	assert_str(_hole().name).is_equal(before)
 
 	controller.redo_requested.emit()
-	assert_str(_level().name).is_equal("Windmill")
+	assert_str(_hole().name).is_equal("Windmill")
 
 
 func test_a_biome_used_is_the_levels_and_undo_shows_the_one_before() -> void:
-	var before: StringName = _level().biome
+	var before: StringName = _hole().biome
 	var other: StringName = &"coral_cliff"
 
 	_hud.get_biomes_panel().biome_used.emit(other)
-	assert_str(_level().biome).is_equal(other)
+	assert_str(_hole().biome).is_equal(other)
 	assert_str(_hud.biome_id).is_equal(other)
 
 	_hud.undo_requested.emit()
-	assert_str(_level().biome).is_equal(before)
+	assert_str(_hole().biome).is_equal(before)
 	assert_str(_hud.biome_id).is_equal(before)
 
 
 func test_a_change_that_changes_nothing_leaves_the_level_saved() -> void:
-	_hud.get_level_name().name_typed.emit(_level().name)
+	_hud.get_level_name().name_typed.emit(_hole().name)
 
 	assert_bool(_hud.is_saved).is_true()
 	assert_bool(_hud.can_undo).is_false()
@@ -110,8 +110,8 @@ func test_a_change_that_changes_nothing_leaves_the_level_saved() -> void:
 func test_a_new_level_is_empty_not_saved_and_its_name_ready_to_type() -> void:
 	_tabs.new_requested.emit()
 
-	assert_bool(_level().layers[0].tiles.is_empty()).is_true()
-	assert_str(_level().biome).is_equal(BiomeLibrary.DEFAULT)
+	assert_bool(_hole().layers[0].tiles.is_empty()).is_true()
+	assert_str(_hole().biome).is_equal(BiomeLibrary.DEFAULT)
 	assert_bool(_hud.is_saved).is_false()
 	assert_bool(_hud.get_level_name().is_renaming()).is_true()
 
@@ -128,7 +128,7 @@ func test_each_level_has_its_own_history_and_layer_to_edit() -> void:
 	_tabs.open(first)
 
 	assert_bool(_hud.can_undo).is_true()
-	assert_int(_view.active_layer).is_equal(first.level.layers.size() - 1)
+	assert_int(_view.active_layer).is_equal(first.hole.layers.size() - 1)
 
 
 func test_closing_the_last_level_opens_a_new_one() -> void:
@@ -143,14 +143,14 @@ func test_closing_the_last_level_opens_a_new_one() -> void:
 func test_a_file_that_is_no_level_is_refused_with_an_error() -> void:
 	var first: LevelEditorTabData = _tabs.get_shown()
 
-	await (assert_error(func() -> void: _loop.open_level(&"nowhere")).is_push_error(any_string()))
+	await (assert_error(func() -> void: _loop.open_hole(&"nowhere")).is_push_error(any_string()))
 
 	assert_object(_tabs.get_shown()).is_same(first)
 
 
 func test_with_no_level_to_open_it_starts_a_new_one() -> void:
 	var loop: LevelEditorLoop = auto_free(LOOP.instantiate())
-	loop.level_id = &"nowhere"
+	loop.hole_id = &"nowhere"
 	add_child(loop)
 
 	await assert_error(loop.start).is_push_error(any_string())
@@ -168,5 +168,5 @@ func test_a_level_closed_is_forgotten() -> void:
 	assert_object(closed.get_ref()).is_null()
 
 
-func _level() -> LevelData:
-	return _tabs.get_shown().level
+func _hole() -> HoleData:
+	return _tabs.get_shown().hole

@@ -20,7 +20,7 @@ const DARK_BIOME: StringName = &"garden_at_dusk"
 
 var _loop: LevelGameLoop
 var _level: Level
-var _other: LevelData
+var _other: HoleData
 
 
 func before_test() -> void:
@@ -30,11 +30,11 @@ func before_test() -> void:
 	add_child(_loop)
 	auto_free(_loop)
 	_level = _loop.get_node("%Level")
-	_other = LevelData.new()
+	_other = HoleData.new()
 	_other.biome = DARK_BIOME
-	_other.set_tile(0, Vector2i(8, 0), LevelTile.new(&"tee"))
-	_other.set_tile(0, Vector2i(9, 0), LevelTile.new(&"floor"))
-	_other.set_tile(0, Vector2i(10, 0), LevelTile.new(&"cup", 0, GridSide.EAST))
+	_other.set_tile(0, Vector2i(8, 0), HoleTile.new(&"tee"))
+	_other.set_tile(0, Vector2i(9, 0), HoleTile.new(&"floor"))
+	_other.set_tile(0, Vector2i(10, 0), HoleTile.new(&"cup", 0, GridSide.EAST))
 	_loop.controller.enabled = true
 	_loop.start({LevelGameLoop.LEVEL: _other})
 	# Shapes added to the tree answer queries after a physics frame (#21).

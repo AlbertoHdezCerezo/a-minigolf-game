@@ -1,9 +1,9 @@
 extends GdUnitTestSuite
-## TileCourseBaker: a level of tiles becomes a course with its floors and ground on the
+## TileCourseBaker: a hole of tiles becomes a course with its floors and ground on the
 ## ground layer and its walls on the walls layer, one shape each, nothing hidden between
 ## neighbours, walls that do not overlap and follow a ramp, a tile's own blocks cut clear of
 ## them, the cup's pocket cut and the tee and cup in place. The ball itself is rolled over
-## the result in test_level_course_play.gd.
+## the result in test_hole_course_play.gd.
 
 const LIBRARY: CourseTileLibrary = preload("res://resources/core/tile_libraries/course_tiles.tres")
 const WALLS_PHYSICS: PhysicsMaterial = preload("res://scenes/core/course/walls_physics.tres")
@@ -26,10 +26,10 @@ func test_floors_and_ground_are_one_shape_on_the_ground_layer() -> void:
 
 
 func test_walls_are_one_lively_shape_on_the_walls_layer() -> void:
-	var level: LevelData = _row(3)
-	level.tile_at(0, Vector2i.ZERO).walls = GridSide.NORTH
+	var hole: HoleData = _row(3)
+	hole.tile_at(0, Vector2i.ZERO).walls = GridSide.NORTH
 
-	var body: StaticBody3D = _bake(level).get_node(^"Walls/Body")
+	var body: StaticBody3D = _bake(hole).get_node(^"Walls/Body")
 
 	assert_int(body.collision_layer).is_equal(Course.WALLS_LAYER)
 	assert_int(body.get_child_count()).is_equal(1)
@@ -37,10 +37,10 @@ func test_walls_are_one_lively_shape_on_the_walls_layer() -> void:
 
 
 func test_only_the_walls_cast_a_shadow() -> void:
-	var level: LevelData = _row(1)
-	level.tile_at(0, Vector2i.ZERO).walls = GridSide.NORTH
+	var hole: HoleData = _row(1)
+	hole.tile_at(0, Vector2i.ZERO).walls = GridSide.NORTH
 
-	var course: Course = _bake(level)
+	var course: Course = _bake(hole)
 
 	var ground: MeshInstance3D = course.get_node(^"Floor")
 	var walls: MeshInstance3D = course.get_node(^"Walls")
@@ -60,22 +60,22 @@ func test_the_floor_and_the_ground_have_a_material_each() -> void:
 	)
 
 
-func test_nothing_is_built_where_the_level_has_nothing() -> void:
-	var empty: Course = _bake(LevelData.new())
+func test_nothing_is_built_where_the_hole_has_nothing() -> void:
+	var empty: Course = _bake(HoleData.new())
 
 	assert_int(empty.get_child_count()).is_equal(0)
 	assert_object(empty.tee).is_null()
-	# A level without walls has no walls surface.
+	# A hole without walls has no walls surface.
 	assert_object(_bake(_row(2)).get_node_or_null(^"Walls")).is_null()
 
 
 func test_a_tile_stands_on_its_cell_at_the_height_of_its_layer() -> void:
-	var level := LevelData.new()
-	level.layers.append(LevelLayer.new())
-	level.layers.append(LevelLayer.new())
-	level.set_tile(2, Vector2i(3, -1), LevelTile.new(&"floor"))
+	var hole := HoleData.new()
+	hole.layers.append(HoleLayer.new())
+	hole.layers.append(HoleLayer.new())
+	hole.set_tile(2, Vector2i(3, -1), HoleTile.new(&"floor"))
 
-	var course: Course = await _in_tree(_bake(level))
+	var course: Course = await _in_tree(_bake(hole))
 
 	var top: Vector3 = _floor_below(course, Vector3(3 * TILE, 1.0, -TILE))
 	assert_float(top.y).is_equal_approx(2 * STEP, TOLERANCE)
@@ -83,11 +83,11 @@ func test_a_tile_stands_on_its_cell_at_the_height_of_its_layer() -> void:
 
 
 func test_the_tee_and_the_cup_stand_in_the_middle_of_their_tiles() -> void:
-	var level: LevelData = _row(3)
-	level.set_tile(0, Vector2i(0, 0), LevelTile.new(&"tee"))
-	level.set_tile(0, Vector2i(2, 0), LevelTile.new(&"cup"))
+	var hole: HoleData = _row(3)
+	hole.set_tile(0, Vector2i(0, 0), HoleTile.new(&"tee"))
+	hole.set_tile(0, Vector2i(2, 0), HoleTile.new(&"cup"))
 
-	var course: Course = _bake(level)
+	var course: Course = _bake(hole)
 
 	assert_vector(course.tee.position).is_equal_approx(Vector3.ZERO, Vector3.ONE * TOLERANCE)
 	assert_vector(course.cup.position).is_equal_approx(
@@ -96,11 +96,11 @@ func test_the_tee_and_the_cup_stand_in_the_middle_of_their_tiles() -> void:
 
 
 func test_a_second_cup_tile_is_plain_floor() -> void:
-	var level: LevelData = _row(1)
-	level.set_tile(0, Vector2i(1, 0), LevelTile.new(&"cup"))
-	level.set_tile(0, Vector2i(2, 0), LevelTile.new(&"cup"))
+	var hole: HoleData = _row(1)
+	hole.set_tile(0, Vector2i(1, 0), HoleTile.new(&"cup"))
+	hole.set_tile(0, Vector2i(2, 0), HoleTile.new(&"cup"))
 
-	var course: Course = await _in_tree(_bake(level))
+	var course: Course = await _in_tree(_bake(hole))
 
 	assert_vector(course.cup.position).is_equal_approx(
 		Vector3(TILE, 0.0, 0.0), Vector3.ONE * TOLERANCE
@@ -111,10 +111,10 @@ func test_a_second_cup_tile_is_plain_floor() -> void:
 
 
 func test_the_cup_is_an_open_pocket_as_deep_as_the_cup() -> void:
-	var level: LevelData = _row(1)
-	level.set_tile(0, Vector2i.ZERO, LevelTile.new(&"cup"))
+	var hole: HoleData = _row(1)
+	hole.set_tile(0, Vector2i.ZERO, HoleTile.new(&"cup"))
 
-	var course: Course = await _in_tree(_bake(level))
+	var course: Course = await _in_tree(_bake(hole))
 
 	var bottom: Vector3 = _floor_below(course, Vector3(0.0, 1.0, 0.0))
 	assert_float(bottom.y).is_equal_approx(-course.cup.depth, TOLERANCE)
@@ -123,10 +123,10 @@ func test_the_cup_is_an_open_pocket_as_deep_as_the_cup() -> void:
 
 
 func test_nothing_is_drawn_between_two_tiles_that_touch() -> void:
-	var level: LevelData = _row(2)
-	level.ground_depth = 4
+	var hole: HoleData = _row(2)
+	hole.ground_depth = 4
 
-	var course: Course = _bake(level)
+	var course: Course = _bake(hole)
 
 	# Six cell sides round the pair, a tile wide and four steps deep.
 	assert_float(_area(course, ^"Floor", GROUND_SURFACE)).is_equal_approx(
@@ -136,21 +136,21 @@ func test_nothing_is_drawn_between_two_tiles_that_touch() -> void:
 
 
 func test_the_ground_goes_down_to_its_depth_below_the_lowest_tile() -> void:
-	var level := LevelData.new()
-	level.layers.append(LevelLayer.new())
-	level.ground_depth = 4
-	level.set_tile(1, Vector2i.ZERO, LevelTile.new(&"floor"))
+	var hole := HoleData.new()
+	hole.layers.append(HoleLayer.new())
+	hole.ground_depth = 4
+	hole.set_tile(1, Vector2i.ZERO, HoleTile.new(&"floor"))
 
-	var mesh: MeshInstance3D = _bake(level).get_node(^"Floor")
+	var mesh: MeshInstance3D = _bake(hole).get_node(^"Floor")
 
 	assert_float(mesh.get_aabb().position.y).is_equal_approx((1 - 4) * STEP, TOLERANCE)
 
 
 func test_a_tile_without_ground_is_a_slab_one_step_thick() -> void:
-	var level: LevelData = _row(1)
-	level.set_ground(Vector2i.ZERO, false)
+	var hole: HoleData = _row(1)
+	hole.set_ground(Vector2i.ZERO, false)
 
-	var mesh: MeshInstance3D = _bake(level).get_node(^"Floor")
+	var mesh: MeshInstance3D = _bake(hole).get_node(^"Floor")
 
 	assert_float(mesh.get_aabb().position.y).is_equal_approx(-STEP, TOLERANCE)
 
@@ -172,20 +172,20 @@ func test_a_ramp_climbs_along_the_way_it_is_turned(
 		["ramp_long", 0, Vector2(TILE * 1.4, 0.0), STEP * 0.95],
 	]
 ) -> void:
-	var level := LevelData.new()
-	level.set_tile(0, Vector2i.ZERO, LevelTile.new(tile, turns))
+	var hole := HoleData.new()
+	hole.set_tile(0, Vector2i.ZERO, HoleTile.new(tile, turns))
 
-	var course: Course = await _in_tree(_bake(level))
+	var course: Course = await _in_tree(_bake(hole))
 
 	var floor_point: Vector3 = _floor_below(course, Vector3(above.x, 1.0, above.y))
 	assert_float(floor_point.y).is_equal_approx(height, TOLERANCE)
 
 
 func test_a_walled_edge_stops_the_ball_and_an_open_one_does_not() -> void:
-	var level: LevelData = _row(1)
-	level.tile_at(0, Vector2i.ZERO).walls = GridSide.NORTH | GridSide.EAST
+	var hole: HoleData = _row(1)
+	hole.tile_at(0, Vector2i.ZERO).walls = GridSide.NORTH | GridSide.EAST
 
-	var course: Course = await _in_tree(_bake(level))
+	var course: Course = await _in_tree(_bake(hole))
 
 	var start := Vector3(0.0, BALL_RADIUS, 0.0)
 	assert_bool(_hits_wall(course, start, Vector3.FORWARD * TILE)).is_true()
@@ -193,20 +193,20 @@ func test_a_walled_edge_stops_the_ball_and_an_open_one_does_not() -> void:
 	assert_bool(_hits_wall(course, start, Vector3.BACK * TILE)).is_false()
 	assert_bool(_hits_wall(course, start, Vector3.LEFT * TILE)).is_false()
 	# An edge that cannot carry a wall has none: a ramp is open at its ends.
-	var ramp := LevelData.new()
-	ramp.set_tile(0, Vector2i.ZERO, LevelTile.new(&"ramp_1", 0, GridSide.EAST))
+	var ramp := HoleData.new()
+	ramp.set_tile(0, Vector2i.ZERO, HoleTile.new(&"ramp_1", 0, GridSide.EAST))
 	assert_object(_bake(ramp).get_node_or_null(^"Walls")).is_null()
 
 
 func test_walls_that_meet_keep_no_face_between_them() -> void:
-	var ring_level: LevelData = _row(1)
-	ring_level.tile_at(0, Vector2i.ZERO).walls = GridSide.EVERY_SIDE
-	var run_level: LevelData = _row(2)
-	run_level.tile_at(0, Vector2i(0, 0)).walls = GridSide.NORTH
-	run_level.tile_at(0, Vector2i(1, 0)).walls = GridSide.NORTH
+	var ring_hole: HoleData = _row(1)
+	ring_hole.tile_at(0, Vector2i.ZERO).walls = GridSide.EVERY_SIDE
+	var run_hole: HoleData = _row(2)
+	run_hole.tile_at(0, Vector2i(0, 0)).walls = GridSide.NORTH
+	run_hole.tile_at(0, Vector2i(1, 0)).walls = GridSide.NORTH
 
-	var ring: Course = _bake(ring_level)
-	var run: Course = _bake(run_level)
+	var ring: Course = _bake(ring_hole)
+	var run: Course = _bake(run_hole)
 
 	# Round one tile: the tops, and the faces inside and outside the ring. Nothing between
 	# the pieces that meet in its corners.
@@ -225,20 +225,20 @@ func test_walls_that_meet_keep_no_face_between_them() -> void:
 func test_walls_that_turn_a_corner_join_without_a_gap() -> void:
 	# A lane that turns north: the wall along its first tile and the wall up its last tile
 	# touch only at a point, on a corner of the tile between them.
-	var turn: LevelData = _row(2)
+	var turn: HoleData = _row(2)
 	turn.tile_at(0, Vector2i(0, 0)).walls = GridSide.NORTH
-	turn.set_tile(0, Vector2i(1, -1), LevelTile.new(&"floor", 0, GridSide.WEST))
+	turn.set_tile(0, Vector2i(1, -1), HoleTile.new(&"floor", 0, GridSide.WEST))
 	# The same, with the last tile one step up: its wall does not come down to the other.
-	var stepped: LevelData = _row(2)
-	stepped.layers.append(LevelLayer.new())
+	var stepped: HoleData = _row(2)
+	stepped.layers.append(HoleLayer.new())
 	stepped.tile_at(0, Vector2i(0, 0)).walls = GridSide.NORTH
-	stepped.set_tile(1, Vector2i(1, -1), LevelTile.new(&"floor", 0, GridSide.WEST))
+	stepped.set_tile(1, Vector2i(1, -1), HoleTile.new(&"floor", 0, GridSide.WEST))
 	# A ramp that climbs north to a deck: its wall meets the wall along the deck's edge.
-	var deck := LevelData.new()
-	deck.layers.append(LevelLayer.new())
-	deck.set_tile(0, Vector2i(1, 1), LevelTile.new(&"ramp_1", 3, GridSide.WEST))
-	deck.set_tile(1, Vector2i(0, 0), LevelTile.new(&"floor", 0, GridSide.SOUTH))
-	deck.set_tile(1, Vector2i(1, 0), LevelTile.new(&"floor"))
+	var deck := HoleData.new()
+	deck.layers.append(HoleLayer.new())
+	deck.set_tile(0, Vector2i(1, 1), HoleTile.new(&"ramp_1", 3, GridSide.WEST))
+	deck.set_tile(1, Vector2i(0, 0), HoleTile.new(&"floor", 0, GridSide.SOUTH))
+	deck.set_tile(1, Vector2i(1, 0), HoleTile.new(&"floor"))
 
 	var strip: float = TILE * WALL
 	var post: float = WALL * WALL
@@ -249,20 +249,20 @@ func test_walls_that_turn_a_corner_join_without_a_gap() -> void:
 
 
 func test_the_walls_of_a_ramp_follow_its_slope() -> void:
-	var level := LevelData.new()
-	level.set_tile(0, Vector2i.ZERO, LevelTile.new(&"ramp_2", 0, GridSide.NORTH))
+	var hole := HoleData.new()
+	hole.set_tile(0, Vector2i.ZERO, HoleTile.new(&"ramp_2", 0, GridSide.NORTH))
 
-	var mesh: MeshInstance3D = _bake(level).get_node(^"Walls")
+	var mesh: MeshInstance3D = _bake(hole).get_node(^"Walls")
 
 	assert_float(mesh.get_aabb().position.y).is_equal_approx(0.0, TOLERANCE)
 	assert_float(mesh.get_aabb().end.y).is_equal_approx(2 * STEP + WALL, TOLERANCE)
 
 
 func test_a_gate_keeps_its_posts_clear_of_its_walls_and_turns_with_its_tile() -> void:
-	var walled := LevelData.new()
-	walled.set_tile(0, Vector2i.ZERO, LevelTile.new(&"gate", 0, GridSide.NORTH | GridSide.SOUTH))
-	var turned := LevelData.new()
-	turned.set_tile(0, Vector2i.ZERO, LevelTile.new(&"gate", 1))
+	var walled := HoleData.new()
+	walled.set_tile(0, Vector2i.ZERO, HoleTile.new(&"gate", 0, GridSide.NORTH | GridSide.SOUTH))
+	var turned := HoleData.new()
+	turned.set_tile(0, Vector2i.ZERO, HoleTile.new(&"gate", 1))
 
 	var course: Course = await _in_tree(_bake(turned))
 
@@ -279,19 +279,19 @@ func test_a_gate_keeps_its_posts_clear_of_its_walls_and_turns_with_its_tile() ->
 
 
 func test_a_tile_the_library_does_not_know_is_left_out() -> void:
-	var level: LevelData = _row(1)
-	level.set_tile(0, Vector2i(1, 0), LevelTile.new(&"moat"))
+	var hole: HoleData = _row(1)
+	hole.set_tile(0, Vector2i(1, 0), HoleTile.new(&"moat"))
 
-	var course: Course = _bake(level)
+	var course: Course = _bake(hole)
 
 	assert_float(_area(course, ^"Floor", FLOOR_SURFACE)).is_equal_approx(TILE * TILE, TOLERANCE)
 
 
 func test_the_bounds_hold_the_floors_and_the_walls_and_the_ball_is_lost_below_them() -> void:
-	var level: LevelData = _row(3)
-	level.tile_at(0, Vector2i.ZERO).walls = GridSide.WEST
+	var hole: HoleData = _row(3)
+	hole.tile_at(0, Vector2i.ZERO).walls = GridSide.WEST
 
-	var course: Course = _bake(level)
+	var course: Course = _bake(hole)
 	var bounds: AABB = course.playing_bounds
 
 	assert_float(bounds.position.y).is_equal_approx(0.0, TOLERANCE)
@@ -305,15 +305,15 @@ func test_the_bounds_hold_the_floors_and_the_walls_and_the_ball_is_lost_below_th
 
 
 ## A row of floor tiles on layer 0, from the origin towards the east.
-func _row(length: int) -> LevelData:
-	var level := LevelData.new()
+func _row(length: int) -> HoleData:
+	var hole := HoleData.new()
 	for x: int in length:
-		level.set_tile(0, Vector2i(x, 0), LevelTile.new(&"floor"))
-	return level
+		hole.set_tile(0, Vector2i(x, 0), HoleTile.new(&"floor"))
+	return hole
 
 
-func _bake(level: LevelData) -> Course:
-	var course: Course = TileCourseBaker.new(LIBRARY).bake(level)
+func _bake(hole: HoleData) -> Course:
+	var course: Course = TileCourseBaker.new(LIBRARY).bake(hole)
 	auto_free(course)
 	return course
 

@@ -21,7 +21,7 @@ const _TILES: CourseTileLibrary = preload("res://resources/core/tile_libraries/c
 ## The place around the hole: the biome of the level in play, or the one last applied.
 var biome: BiomeConfig
 ## The level in play: the one last opened, or null before the first one.
-var data: LevelData:
+var data: HoleData:
 	get:
 		return _data
 ## The hole in play, baked from [member data], or null before the first one.
@@ -38,7 +38,7 @@ var camera_rig: CameraRig:
 	get:
 		return _camera_rig
 
-var _data: LevelData
+var _data: HoleData
 var _course: Course
 
 @onready var _biome: Biome = %Biome
@@ -59,20 +59,20 @@ func _ready() -> void:
 	apply_environment(environment)
 
 
-## Plays the level file at `path` (see LevelStore). A file that is not a level is refused
+## Plays the level file at `path` (see HoleStore). A file that is not a level is refused
 ## with an error, and the hole in play stays.
 func open_file(path: String) -> void:
-	var parsed: Parsed = LevelData.store.load_from(path)
+	var parsed: Parsed = HoleData.store.load_from(path)
 	if parsed.value == null:
 		push_error("Level: %s is not a level. %s" % [path, parsed.error])
 		return
-	var level: LevelData = parsed.value
+	var level: HoleData = parsed.value
 	open_level(level)
 
 
 ## Plays `level`: its tiles are baked into a course that takes the place of the hole in play,
 ## in the biome the level names, with the ball on its tee.
-func open_level(level: LevelData) -> void:
+func open_level(level: HoleData) -> void:
 	_data = level
 	show_biome(level.biome)
 	_open(TileCourseBaker.new(_TILES).bake(level))

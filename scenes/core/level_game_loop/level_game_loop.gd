@@ -15,7 +15,7 @@ signal status_changed(status: LevelGameState.Status)
 
 ## How the loop ends: the ball was holed (FLOW-02).
 const HOLED: StringName = &"holed"
-## The key of the level to play in the data the loop starts with: a LevelData, or the path
+## The key of the level to play in the data the loop starts with: a HoleData, or the path
 ## of a level file. Without one the loop plays the hole in place again, or [member level_path]
 ## when there is none.
 const LEVEL: StringName = &"level"
@@ -70,8 +70,8 @@ func _start(data: Dictionary) -> void:
 		reset()
 		return
 	var given: Variant = data.get(LEVEL, level_path)
-	if given is LevelData:
-		var level_data: LevelData = given
+	if given is HoleData:
+		var level_data: HoleData = given
 		_level.open_level(level_data)
 	elif given is String:
 		var path: String = given

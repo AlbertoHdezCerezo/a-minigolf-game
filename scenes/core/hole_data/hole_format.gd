@@ -1,34 +1,34 @@
-class_name LevelFormat
+class_name HoleFormat
 extends JsonFormat
-## The format of a level file: one readable JSON text, one tile per line so changes stay
-## small. Reading checks every field and its limits, because a level file is written by
+## The format of a hole file: one readable JSON text, one tile per line so changes stay
+## small. Reading checks every field and its limits, because a hole file is written by
 ## people, by agents and by the editor at runtime: a text that does not pass is refused
-## whole, with a message. It knows nothing of the disk: [LevelStore] loads and saves.
+## whole, with a message. It knows nothing of the disk: [HoleStore] loads and saves.
 ##
 ## [codeblock]
-## var parsed: Parsed = LevelFormat.new().parse(text)
+## var parsed: Parsed = HoleFormat.new().parse(text)
 ## if parsed.value == null:
 ##     push_error(parsed.error)
 ## [/codeblock]
 
 ## The version of the format this code writes and reads.
 const VERSION: int = 1
-## The most layers a level may have.
+## The most layers a hole may have.
 const MAX_LAYERS: int = 32
-## The most tiles a level may have.
+## The most tiles a hole may have.
 const MAX_TILES: int = 4096
 ## The furthest a cell may be from the origin, in cells.
 const MAX_COORDINATE: int = 512
 ## The deepest the ground may go, in height steps.
 const MAX_GROUND_DEPTH: int = 64
-## The longest name of a level.
+## The longest name of a hole.
 const MAX_NAME_LENGTH: int = 64
-## The most cells a level may leave without ground.
+## The most cells a hole may leave without ground.
 const MAX_OPEN_CELLS: int = 4096
 
 ## The ground mode of a rectangle with no ground under its tiles.
 const _GROUND_NONE: String = "none"
-const _LEVEL_KEYS: Array[String] = ["version", "name", "biome", "ground_depth", "layers", "ground"]
+const _HOLE_KEYS: Array[String] = ["version", "name", "biome", "ground_depth", "layers", "ground"]
 const _LAYER_KEYS: Array[String] = ["tiles"]
 const _TILE_KEYS: Array[String] = ["x", "y", "tile", "rot", "walls"]
 const _GROUND_KEYS: Array[String] = ["rect", "mode"]
@@ -38,25 +38,25 @@ const _NOT_WHOLE: int = -(1 << 30)
 const _LARGEST_WHOLE: float = 1000000.0
 
 
-## Returns a level as the text of its file: tiles sorted by row then column, one per
+## Returns a hole as the text of its file: tiles sorted by row then column, one per
 ## line, and the cells without ground gathered into rectangles.
 func _to_text(value: Variant) -> String:
-	if value is not LevelData:
+	if value is not HoleData:
 		return ""
-	var level: LevelData = value
+	var hole: HoleData = value
 	var lines := PackedStringArray()
 	lines.append("{")
 	lines.append('\t"version": %d,' % VERSION)
-	lines.append('\t"name": %s,' % JSON.stringify(level.name))
-	lines.append('\t"biome": %s,' % JSON.stringify(String(level.biome)))
-	lines.append('\t"ground_depth": %d,' % level.ground_depth)
+	lines.append('\t"name": %s,' % JSON.stringify(hole.name))
+	lines.append('\t"biome": %s,' % JSON.stringify(String(hole.biome)))
+	lines.append('\t"ground_depth": %d,' % hole.ground_depth)
 	lines.append('\t"layers": [')
-	for index: int in level.layers.size():
-		var is_last: bool = index == level.layers.size() - 1
-		lines.append_array(_layer_lines(level.layers[index], is_last))
+	for index: int in hole.layers.size():
+		var is_last: bool = index == hole.layers.size() - 1
+		lines.append_array(_layer_lines(hole.layers[index], is_last))
 	lines.append("\t],")
 	lines.append('\t"ground": [')
-	var rects: Array[Rect2i] = _rectangles(level.open_ground.keys())
+	var rects: Array[Rect2i] = _rectangles(hole.open_ground.keys())
 	for index: int in rects.size():
 		var rect: Rect2i = rects[index]
 		var corners: Array[int] = [rect.position.x, rect.position.y, rect.end.x - 1, rect.end.y - 1]
@@ -67,7 +67,7 @@ func _to_text(value: Variant) -> String:
 	return "\n".join(lines) + "\n"
 
 
-static func _layer_lines(layer: LevelLayer, is_last: bool) -> PackedStringArray:
+static func _layer_lines(layer: HoleLayer, is_last: bool) -> PackedStringArray:
 	var lines := PackedStringArray()
 	var end: String = "] }" if is_last else "] },"
 	if layer.tiles.is_empty():
@@ -78,7 +78,7 @@ static func _layer_lines(layer: LevelLayer, is_last: bool) -> PackedStringArray:
 	cells.sort_custom(_is_before)
 	for index: int in cells.size():
 		var cell: Vector2i = cells[index]
-		var tile: LevelTile = layer.tiles[cell]
+		var tile: HoleTile = layer.tiles[cell]
 		var walls: String = ", ".join(Array(GridSide.names_of(tile.walls)).map(JSON.stringify))
 		var comma: String = "" if index == cells.size() - 1 else ","
 		lines.append(
@@ -125,25 +125,25 @@ static func _rectangles(cells: Array[Vector2i]) -> Array[Rect2i]:
 
 
 func _read(source: Dictionary) -> Parsed:
-	if _has_unknown_key(source, _LEVEL_KEYS):
-		return Parsed.refused("A level holds only %s." % ", ".join(_LEVEL_KEYS))
+	if _has_unknown_key(source, _HOLE_KEYS):
+		return Parsed.refused("A hole holds only %s." % ", ".join(_HOLE_KEYS))
 	if _whole(source.get("version")) != VERSION:
 		return Parsed.refused("Only version %d is understood." % VERSION)
-	var level := LevelData.new()
-	var reason: String = _read_settings(source, level)
+	var hole := HoleData.new()
+	var reason: String = _read_settings(source, hole)
 	if reason.is_empty():
-		reason = _read_layers(source.get("layers"), level)
+		reason = _read_layers(source.get("layers"), hole)
 	if reason.is_empty():
-		reason = _read_ground(source.get("ground", []), level)
-	return Parsed.of(level) if reason.is_empty() else Parsed.refused(reason)
+		reason = _read_ground(source.get("ground", []), hole)
+	return Parsed.of(hole) if reason.is_empty() else Parsed.refused(reason)
 
 
-func _read_settings(source: Dictionary, level: LevelData) -> String:
+func _read_settings(source: Dictionary, hole: HoleData) -> String:
 	var name: Variant = source.get("name", "")
 	if name is not String:
 		return "name is a text."
-	level.name = name
-	if level.name.length() > MAX_NAME_LENGTH:
+	hole.name = name
+	if hole.name.length() > MAX_NAME_LENGTH:
 		return "name has at most %d characters." % MAX_NAME_LENGTH
 	var biome: Variant = source.get("biome", "")
 	if biome is not String:
@@ -151,40 +151,40 @@ func _read_settings(source: Dictionary, level: LevelData) -> String:
 	var biome_id: String = biome
 	if not (biome_id.is_empty() or StorageId.is_valid(biome_id)):
 		return "biome is the id of a biome."
-	level.biome = StringName(biome_id)
-	var depth: int = _whole(source.get("ground_depth", level.ground_depth))
+	hole.biome = StringName(biome_id)
+	var depth: int = _whole(source.get("ground_depth", hole.ground_depth))
 	if depth < 0 or depth > MAX_GROUND_DEPTH:
 		return "ground_depth is a whole number from 0 to %d." % MAX_GROUND_DEPTH
-	level.ground_depth = depth
+	hole.ground_depth = depth
 	return ""
 
 
-func _read_layers(data: Variant, level: LevelData) -> String:
+func _read_layers(data: Variant, hole: HoleData) -> String:
 	if data is not Array:
 		return "layers is a list of 1 to %d layers." % MAX_LAYERS
 	var layers: Array = data
 	if layers.is_empty() or layers.size() > MAX_LAYERS:
 		return "layers is a list of 1 to %d layers." % MAX_LAYERS
-	level.layers.clear()
+	hole.layers.clear()
 	var tile_count: int = 0
 	for entry: Variant in layers:
 		var source: Dictionary = entry if entry is Dictionary else {}
 		if source.get("tiles") is not Array or _has_unknown_key(source, _LAYER_KEYS):
-			return "Layer %d: a layer is an object with a list of tiles." % level.layers.size()
-		var layer := LevelLayer.new()
-		level.layers.append(layer)
+			return "Layer %d: a layer is an object with a list of tiles." % hole.layers.size()
+		var layer := HoleLayer.new()
+		hole.layers.append(layer)
 		var tiles: Array = source["tiles"]
 		tile_count += tiles.size()
 		if tile_count > MAX_TILES:
-			return "A level has at most %d tiles." % MAX_TILES
+			return "A hole has at most %d tiles." % MAX_TILES
 		for tile: Variant in tiles:
 			var error_text: String = _read_tile(tile, layer)
 			if not error_text.is_empty():
-				return "Layer %d: %s" % [level.layers.size() - 1, error_text]
+				return "Layer %d: %s" % [hole.layers.size() - 1, error_text]
 	return ""
 
 
-func _read_tile(data: Variant, layer: LevelLayer) -> String:
+func _read_tile(data: Variant, layer: HoleLayer) -> String:
 	var source: Dictionary = data if data is Dictionary else {}
 	if _has_unknown_key(source, _TILE_KEYS):
 		return "a tile holds only %s." % ", ".join(_TILE_KEYS)
@@ -200,7 +200,7 @@ func _read_tile(data: Variant, layer: LevelLayer) -> String:
 	return _read_tile_at(cell, source, layer)
 
 
-func _read_tile_at(cell: Vector2i, source: Dictionary, layer: LevelLayer) -> String:
+func _read_tile_at(cell: Vector2i, source: Dictionary, layer: HoleLayer) -> String:
 	var id: Variant = source.get("tile")
 	var tile_id: String = id if id is String else ""
 	if not StorageId.is_valid(tile_id):
@@ -211,7 +211,7 @@ func _read_tile_at(cell: Vector2i, source: Dictionary, layer: LevelLayer) -> Str
 	var sides: int = _read_walls(source.get("walls", []))
 	if sides < 0:
 		return "walls at %s is a list of north, east, south or west." % cell
-	layer.tiles[cell] = LevelTile.new(StringName(tile_id), turns, sides)
+	layer.tiles[cell] = HoleTile.new(StringName(tile_id), turns, sides)
 	return ""
 
 
@@ -232,7 +232,7 @@ func _read_walls(data: Variant) -> int:
 	return sides
 
 
-func _read_ground(data: Variant, level: LevelData) -> String:
+func _read_ground(data: Variant, hole: HoleData) -> String:
 	if data is not Array:
 		return "ground is a list of rectangles."
 	var areas: Array = data
@@ -259,7 +259,7 @@ func _read_ground(data: Variant, level: LevelData) -> String:
 			return "ground leaves at most %d cells open." % MAX_OPEN_CELLS
 		for x: int in range(area.position.x, area.end.x + 1):
 			for y: int in range(area.position.y, area.end.y + 1):
-				level.set_ground(Vector2i(x, y), false)
+				hole.set_ground(Vector2i(x, y), false)
 	return ""
 
 

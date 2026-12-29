@@ -17,27 +17,27 @@ signal changed
 ## The most steps that can be undone: older ones are forgotten.
 const LIMIT: int = 200
 
-var _level: LevelData
+var _hole: HoleData
 ## The command each step is known by: the first that changed something in it.
 var _steps: Array[LevelCommand] = []
 ## A copy of the level before the first step and after each one.
-var _states: Array[LevelData] = []
+var _states: Array[HoleData] = []
 ## Which of the states the level is in: how many of the steps are done.
 var _current: int = 0
 ## The command the step still open is known by.
 var _open_step: LevelCommand
 
 
-func _init(level: LevelData) -> void:
-	_level = level
-	_states.append(level.copy())
+func _init(hole: HoleData) -> void:
+	_hole = hole
+	_states.append(hole.copy())
 
 
 ## Makes the change of [param command].
 func run(command: LevelCommand) -> void:
 	if not _is_step_open():
 		_open_step = command
-	command.run(_level)
+	command.run(_hole)
 	changed.emit()
 
 
@@ -48,7 +48,7 @@ func commit() -> void:
 	_steps.resize(_current)
 	_steps.append(_open_step)
 	_states.resize(_current + 1)
-	_states.append(_level.copy())
+	_states.append(_hole.copy())
 	if _steps.size() > LIMIT:
 		_steps.pop_front()
 		_states.pop_front()
@@ -94,10 +94,10 @@ func command_to_redo() -> LevelCommand:
 
 ## Whether the level changed since the last step was closed.
 func _is_step_open() -> bool:
-	return not _level.equals(_states[_current])
+	return not _hole.equals(_states[_current])
 
 
 func _go_to(state: int) -> void:
 	_current = state
-	_level.copy_from(_states[state])
+	_hole.copy_from(_states[state])
 	changed.emit()

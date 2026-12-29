@@ -13,7 +13,7 @@ var active_layer: int = 0:
 		active_layer = value
 		_grid.layer = value
 
-var _level: LevelData
+var _hole: HoleData
 var _course: Course
 var _is_stale: bool = false
 
@@ -26,10 +26,10 @@ func _ready() -> void:
 	_grid.grid = TILES.grid
 
 
-## Shows [param level] in place of the one before, and frames it. One with no tiles is framed
+## Shows [param hole] in place of the one before, and frames it. One with no tiles is framed
 ## by the area of the grid.
-func open(level: LevelData) -> void:
-	_level = level
+func open(hole: HoleData) -> void:
+	_hole = hole
 	_bake()
 	var bounds: AABB = _course.playing_bounds
 	_camera_rig.frame(bounds if bounds.has_surface() else _grid_bounds())
@@ -70,7 +70,7 @@ func _bake() -> void:
 		# It goes at the end of the frame, before it is drawn, and stays in the tree until then:
 		# its water follows the size of the window.
 		_course.queue_free()
-	_course = TileCourseBaker.new(TILES).bake(_level)
+	_course = TileCourseBaker.new(TILES).bake(_hole)
 	add_child(_course)
 
 

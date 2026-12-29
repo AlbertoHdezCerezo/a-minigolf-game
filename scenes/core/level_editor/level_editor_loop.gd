@@ -13,11 +13,11 @@ const TOOL_HINT: String = "editor.tiles.draw"
 ## What is said of a level that could not be saved, with the reason in the gap.
 const NOT_KEPT: StringName = &"editor.details.not_kept"
 
-## The level the editor opens with.
-@export var level_id: StringName
+## The hole the editor opens with, by its id.
+@export var hole_id: StringName
 
-## Where levels are read from and saved.
-var library := LevelLibrary.new()
+## Where holes are read from and saved.
+var library := HoleLibrary.new()
 
 var _tool := LevelEditorDrawTileTool.new(LevelEditorView.TILES)
 ## Where the pointer last was over the level, in the pixels of the viewport.
@@ -63,28 +63,28 @@ func _ready() -> void:
 
 
 func _start(_data: Dictionary) -> void:
-	open_level(level_id)
+	open_hole(hole_id)
 	if _tabs.get_shown() == null:
 		open_new()
 
 
-## Opens the level [param id] in a tab. A file that is not a level is refused with an error.
-func open_level(id: StringName) -> void:
+## Opens the hole [param id] in a tab. A file that is not a hole is refused with an error.
+func open_hole(id: StringName) -> void:
 	var parsed: Parsed = library.read(id)
 	if parsed.value == null:
-		push_error("LevelEditorLoop: %s is not a level. %s" % [id, parsed.error])
+		push_error("LevelEditorLoop: %s is not a hole. %s" % [id, parsed.error])
 		return
-	var level: LevelData = parsed.value
-	var tab := LevelEditorTabData.new(level)
+	var hole: HoleData = parsed.value
+	var tab := LevelEditorTabData.new(hole)
 	tab.file_name = library.path_of(id).get_file()
 	_open(tab)
 
 
 ## Opens an empty level in a tab, with its name ready to type.
 func open_new() -> void:
-	var level := LevelData.new()
-	level.biome = BiomeLibrary.DEFAULT
-	var tab := LevelEditorTabData.new(level)
+	var hole := HoleData.new()
+	hole.biome = BiomeLibrary.DEFAULT
+	var tab := LevelEditorTabData.new(hole)
 	tab.is_saved = false
 	_open(tab)
 	_hud.get_level_name().start_renaming()
@@ -106,8 +106,8 @@ func _run(command: LevelCommand) -> void:
 ## One whose name changed leaves its old file, unless that is one of the game's.
 func _save(tab: LevelEditorTabData) -> bool:
 	var before: StringName = tab.file_name.get_basename()
-	var id: StringName = library.id_for(tab.level.name, before)
-	var error: Error = library.save(id, tab.level)
+	var id: StringName = library.id_for(tab.hole.name, before)
+	var error: Error = library.save(id, tab.hole)
 	tab.is_saved = error == OK
 	tab.problem = "" if error == OK else tr(NOT_KEPT).format({reason = error_string(error)})
 	if error == OK:
@@ -139,14 +139,14 @@ func _edit_layer(layer: int) -> void:
 func _show_layers() -> void:
 	var tab: LevelEditorTabData = _tabs.get_shown()
 	_view.active_layer = tab.active_layer
-	var heights: Array = range(tab.level.layers.size() - 1, -1, -1)
+	var heights: Array = range(tab.hole.layers.size() - 1, -1, -1)
 	_hud.get_layers().show_layers(PackedInt32Array(heights), _from_the_other_end(tab.active_layer))
 	_show_mark()
 
 
 ## Turns a place in the stack into a layer of the level shown, and back.
 func _from_the_other_end(index: int) -> int:
-	return _tabs.get_shown().level.layers.size() - 1 - index
+	return _tabs.get_shown().hole.layers.size() - 1 - index
 
 
 ## Puts the tool and its tiles in the HUD.
@@ -185,7 +185,7 @@ func _show_level() -> void:
 	_hud.can_undo = tab.history.command_to_undo() != null
 	_hud.can_redo = tab.history.command_to_redo() != null
 	# As in the game, a level with no biome, or one that is not there, shows the default one.
-	var biome: StringName = tab.level.biome
+	var biome: StringName = tab.hole.biome
 	if _hud.get_biomes_panel().library.path_of(biome).is_empty():
 		biome = BiomeLibrary.DEFAULT
 	if _hud.biome_id != biome:
@@ -250,7 +250,7 @@ func _on_tabs_shown_changed() -> void:
 	if tab == null:
 		open_new()
 		return
-	_view.open(tab.level)
+	_view.open(tab.hole)
 	_show_level()
 
 
@@ -282,11 +282,11 @@ func _on_layer_picked(index: int) -> void:
 
 ## A layer that is added is the one to edit. A full level takes no more.
 func _on_layer_add_requested(is_above: bool) -> void:
-	var level: LevelData = _tabs.get_shown().level
-	var count: int = level.layers.size()
+	var hole: HoleData = _tabs.get_shown().hole
+	var count: int = hole.layers.size()
 	var layer: int = count if is_above else 0
 	_run(LevelCommandLibrary.add_layer(layer))
-	if level.layers.size() > count:
+	if hole.layers.size() > count:
 		_edit_layer(layer)
 
 

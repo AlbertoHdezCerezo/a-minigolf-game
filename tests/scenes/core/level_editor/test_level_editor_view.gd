@@ -7,7 +7,7 @@ const VIEW: PackedScene = preload("res://scenes/core/level_editor/level_editor_v
 const FLOOR: StringName = &"floor"
 
 var _view: LevelEditorView
-var _level: LevelData
+var _hole: HoleData
 var _camera: Camera3D
 
 
@@ -15,35 +15,35 @@ func before_test() -> void:
 	_view = auto_free(VIEW.instantiate())
 	add_child(_view)
 	_camera = _view.get_node("%CameraRig").get_node("%Camera3D")
-	_level = LevelData.new()
-	_level.set_tile(0, Vector2i.ZERO, LevelTile.new(FLOOR))
+	_hole = HoleData.new()
+	_hole.set_tile(0, Vector2i.ZERO, HoleTile.new(FLOOR))
 
 
 func test_a_level_opened_shows_at_once() -> void:
-	_view.open(_level)
+	_view.open(_hole)
 
 	assert_bool(_view.get_course().playing_bounds.has_surface()).is_true()
 
 
 func test_a_level_opened_takes_the_place_of_the_one_before() -> void:
-	_view.open(_level)
+	_view.open(_hole)
 	var before: Course = _view.get_course()
 
-	_view.open(LevelData.new())
+	_view.open(HoleData.new())
 
 	assert_object(_view.get_course()).is_not_same(before)
 	assert_bool(before.is_queued_for_deletion()).is_true()
 
 
 func test_many_changes_in_a_frame_are_baked_once_and_all_show() -> void:
-	_view.open(_level)
+	_view.open(_hole)
 	var before: Course = _view.get_course()
 	var width: float = before.playing_bounds.size.x
 	var added: Array[Node] = []
 	_view.child_entered_tree.connect(func(child: Node) -> void: added.append(child))
 
 	for x: int in range(1, 4):
-		_level.set_tile(0, Vector2i(x, 0), LevelTile.new(FLOOR))
+		_hole.set_tile(0, Vector2i(x, 0), HoleTile.new(FLOOR))
 		_view.refresh()
 	assert_object(_view.get_course()).is_same(before)
 	await get_tree().process_frame
@@ -53,11 +53,11 @@ func test_many_changes_in_a_frame_are_baked_once_and_all_show() -> void:
 
 
 func test_the_view_stays_still_while_the_level_is_edited() -> void:
-	_view.open(_level)
+	_view.open(_hole)
 	var size: float = _camera.size
 	var place: Transform3D = _camera.global_transform
 
-	_level.set_tile(0, Vector2i(6, 0), LevelTile.new(FLOOR))
+	_hole.set_tile(0, Vector2i(6, 0), HoleTile.new(FLOOR))
 	_view.refresh()
 	await get_tree().process_frame
 
@@ -68,7 +68,7 @@ func test_the_view_stays_still_while_the_level_is_edited() -> void:
 func test_an_empty_level_is_framed_by_the_area_of_the_grid() -> void:
 	var grid: LevelEditorGrid = _view.get_node("%Grid")
 
-	_view.open(LevelData.new())
+	_view.open(HoleData.new())
 
 	var tile_size: float = LevelEditorView.TILES.grid.tile_size
 	assert_float(_camera.size).is_greater(grid.area.size.y * tile_size)
