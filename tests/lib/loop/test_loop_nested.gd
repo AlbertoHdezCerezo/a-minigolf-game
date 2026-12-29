@@ -39,7 +39,7 @@ class LevelLoop:
 
 ## Plays a number of levels, each from how the one before it ended, and then ends. It has a
 ## controller too, which must stay off.
-class CourseLoop:
+class LevelsLoop:
 	extends Loop
 	var results: Array[Array] = []
 
@@ -72,7 +72,7 @@ class TourLoop:
 		var courses := GameLoop.new()
 		add_child(courses)
 		nested_loop = courses
-		nested_loop.add_loop(COURSE, Scenes.of(CourseLoop.new()))
+		nested_loop.add_loop(COURSE, Scenes.of(LevelsLoop.new()))
 
 	func _start(_data: Dictionary) -> void:
 		nested_loop.start(COURSE)
@@ -81,7 +81,7 @@ class TourLoop:
 func before_test() -> void:
 	_game = auto_free(GameLoop.new())
 	add_child(_game)
-	_game.add_loop(COURSE, Scenes.of(CourseLoop.new()))
+	_game.add_loop(COURSE, Scenes.of(LevelsLoop.new()))
 	_game.add_loop(MENU, Scenes.of(LevelLoop.new()))
 	_finishes = []
 	_game.finished.connect(
@@ -181,7 +181,7 @@ func test_a_loop_started_inside_a_loop_without_the_focus_takes_no_input() -> voi
 func test_the_focus_goes_through_every_loop_around() -> void:
 	_game.add_loop(&"tour", Scenes.of(TourLoop.new()))
 	_game.start(&"tour")
-	var course: CourseLoop = _game.get_active().nested_loop.get_active()
+	var course: LevelsLoop = _game.get_active().nested_loop.get_active()
 	var level: LevelLoop = course.nested_loop.get_active()
 	assert_bool(level.controller.enabled).is_true()
 
@@ -224,7 +224,7 @@ func test_the_loops_inside_go_with_the_loop_that_holds_them() -> void:
 	assert_bool(is_instance_valid(level)).is_false()
 
 
-func _course() -> CourseLoop:
+func _course() -> LevelsLoop:
 	return _game.get_active()
 
 
