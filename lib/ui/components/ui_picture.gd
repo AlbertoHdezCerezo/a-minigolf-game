@@ -65,13 +65,13 @@ func _draw() -> void:
 	var box: Rect2 = get_shown_rect()
 	if texture == null or box.size.x <= 0.0 or box.size.y <= 0.0:
 		return
+	# One made later is still empty.
+	if texture.get_width() == 0:
+		return
 	# The part of the picture that shows: all of it, or the middle that fills the box.
 	var part := Rect2(Vector2.ZERO, Vector2.ONE)
-	var picture: Vector2 = texture.get_size()
-	if is_filling and picture.x > 0.0 and picture.y > 0.0:
-		var scale: float = maxf(box.size.x / picture.x, box.size.y / picture.y)
-		part.size = box.size / (picture * scale)
-		part.position = (Vector2.ONE - part.size) / 2.0
+	if is_filling:
+		part = PictureFit.filling_part(texture.get_size(), box.size)
 	var points: PackedVector2Array = UiPanel.outline_of(box, get_corner_radius())
 	var uvs := PackedVector2Array()
 	for point: Vector2 in points:

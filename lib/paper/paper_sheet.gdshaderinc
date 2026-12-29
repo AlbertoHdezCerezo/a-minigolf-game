@@ -40,6 +40,8 @@ uniform vec4 side_color = vec4(1.0);
 // The picture, already multiplied by its alpha, as a viewport draws it.
 uniform sampler2D picture : filter_linear, repeat_disable, hint_default_transparent;
 uniform bool has_picture = false;
+// The part of the picture that fills the sheet: where it starts, and its size.
+uniform vec4 picture_part = vec4(0.0, 0.0, 1.0, 1.0);
 
 uniform sampler2D grain_texture : filter_linear_mipmap, repeat_enable, hint_default_white;
 uniform float grain = 0.0;
@@ -205,7 +207,7 @@ vec4 sheet_color(vec2 uv, vec2 pixel) {
 	paint = vec4(toned(uv, pixel), 1.0);
 #endif
 	if (has_picture) {
-		paint = texture(picture, uv);
+		paint = texture(picture, picture_part.xy + uv * picture_part.zw);
 		if (ink_wear > 0.0) {
 			paint = printed(paint, uv);
 		}
