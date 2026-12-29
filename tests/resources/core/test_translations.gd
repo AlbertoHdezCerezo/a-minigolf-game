@@ -26,10 +26,10 @@ const EXEMPT: Array[String] = [
 	"res://resources/core/menu/sample_levels.tres",
 	# Why a file is refused, which is told to the programmer.
 	"res://scenes/core/biome/biome_file_watcher.gd",
-	"res://scenes/core/biome/config_values.gd",
 	"res://scenes/core/colour_palette/colour_palette_format.gd",
 	"res://scenes/core/course/course_format.gd",
 	"res://scenes/core/hole_data/hole_format.gd",
+	"res://lib/storage/config_values.gd",
 	# A warning in the editor of Godot, and a name made from the name of a class.
 	"res://lib/contact_sound/contact_sound_source.gd",
 	"res://utils/resources/editable_config.gd",

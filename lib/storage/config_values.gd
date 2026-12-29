@@ -1,9 +1,9 @@
 class_name ConfigValues
 extends RefCounted
 ## The settings of a config as the plain values a JSON file holds, and back: a colour is
-## "#RRGGBB" and a number is a number. Reading checks every value and guesses nothing: a
-## setting the config does not have, a colour that is not a colour and a number outside its
-## setting's range are each refused with a reason.
+## "#RRGGBB", a number is a number and the name of a file is a [StorageId]. Reading checks every
+## value and guesses nothing: a setting the config does not have, a colour that is not a colour
+## and a number outside its setting's range are each refused with a reason.
 
 const _COLOR_PATTERN: String = "^#[0-9A-Fa-f]{6}\\z"
 
@@ -39,6 +39,8 @@ static func of(part: EditableConfig) -> Dictionary:
 		if value is Color:
 			var color: Color = value
 			values[name] = color_text(color)
+		elif value is StringName:
+			values[name] = str(value)
 		else:
 			values[name] = value
 	return values
@@ -66,19 +68,30 @@ static func read_into(
 
 
 static func _read_setting(part: EditableConfig, setting: Dictionary, value: Variant) -> String:
-	var name: String = setting["name"]
 	var type: int = setting["type"]
-	if type == TYPE_COLOR:
+	match type:
+		TYPE_COLOR, TYPE_STRING_NAME:
+			return _read_text(part, setting, value)
+		TYPE_FLOAT, TYPE_INT:
+			if value is not float:
+				return "is a number."
+			var number: float = value
+			return _read_number(part, setting, number)
+		_:
+			return "cannot be kept in a file."
+
+
+static func _read_text(part: EditableConfig, setting: Dictionary, value: Variant) -> String:
+	var name: String = setting["name"]
+	if setting["type"] == TYPE_COLOR:
 		if not is_color_text(value):
 			return 'is a colour like "#FBD3C9".'
 		part.set(name, Color.html(str(value)))
 		return ""
-	if type != TYPE_FLOAT and type != TYPE_INT:
-		return "cannot be kept in a file."
-	if value is not float:
-		return "is a number."
-	var number: float = value
-	return _read_number(part, setting, number)
+	if value is not String or not StorageId.is_valid(str(value)):
+		return 'is a name of lower-case letters, digits and "_".'
+	part.set(name, StringName(str(value)))
+	return ""
 
 
 static func _read_number(part: EditableConfig, setting: Dictionary, number: float) -> String:
