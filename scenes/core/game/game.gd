@@ -1,30 +1,36 @@
 class_name Game
 extends Node
-## The main scene of release builds. It holds two loops that always exist, the level and the menu
+## The main scene of release builds. It holds two loops that always exist, the course and the menu
 ## in front of it, and gives one of them the focus: the level seen behind the menu is the one that
 ## is played. Neither loop knows the other: each says what happened, and this decides. The game
-## opens on the landing page. The first pull on the level is already its first shot, and completing
-## it leads back to the landing page; a failed level starts again. A level picked in Single Hole is
-## played in its own biome, and leads back to the list. Its GameCursor draws the game's own mouse
-## pointer. It plays what the place in sight sounds like, for as long as the player can hear it.
-## MODE-03, FLOW-01, FLOW-02, FLOW-08, SND-02, SND-03, SND-04, ARC-17, ARC-30, ARC-35, ARC-37.
+## opens on the landing page, with the Journey at its first level behind it. The first pull on the
+## level is already its first shot, and from there one level follows another; the end of the Journey
+## leads back to the landing page. A level picked in Single Hole is played alone, in its own biome,
+## and leads back to the list. Its GameCursor draws the game's own mouse pointer. It plays what the
+## place in sight sounds like, for as long as the player can hear it.
+## MODE-02, MODE-03, FLOW-01, FLOW-02, FLOW-08, SND-02, SND-03, SND-04, ARC-17, ARC-29, ARC-30,
+## ARC-35, ARC-37.
 
-## The hole file behind the menu.
-const HOLE: String = "res://resources/core/holes/tower_stair.json"
+## The course file of the Journey.
+const JOURNEY: String = "res://resources/core/courses/journey.json"
 ## Where the soundscapes that biomes name are.
 const SOUNDSCAPES: String = "res://resources/core/soundscapes"
 
 ## What Single Hole offers until the game has levels and records of its own: this one hole in every
 ## biome, with made-up results.
 const _SAMPLES: LevelList = preload("res://resources/core/menu/sample_levels.tres")
+## The only course level of the course a sample is played in.
+const _SAMPLE: StringName = &"sample"
 
-## The page the level being played leads back to.
+var _journey: Course
+## The page the course being played leads back to.
 var _page_after: StringName = NotebookStack.LANDING
 ## The biome around the level, by its id.
 var _biome: StringName
+var _level_loop: LevelGameLoop
 var _soundscapes := FileLibrary.new(Soundscape.store, PackedStringArray([SOUNDSCAPES]))
 
-@onready var _level_loop: LevelGameLoop = %LevelGameLoop
+@onready var _course_loop: CourseLoop = %CourseLoop
 @onready var _menu_loop: MenuLoop = %MenuLoop
 @onready var _transition: MenuTransition = %MenuTransition
 @onready var _pictures: LevelPictures = %LevelPictures
@@ -33,15 +39,13 @@ var _soundscapes := FileLibrary.new(Soundscape.store, PackedStringArray([SOUNDSC
 
 
 func _ready() -> void:
-	_level_loop.ended.connect(_on_level_loop_ended)
-	_level_loop.hole.build_changed.connect(_on_hole_build_changed)
+	_start_the_journey()
 	_menu_loop.play_requested.connect(_on_menu_loop_play_requested)
 	_menu_loop.level_requested.connect(_on_menu_loop_level_requested)
 	_menu_loop.page_changed.connect(_on_menu_loop_page_changed)
 	_menu_loop.level_sunk_changed.connect(_transition.sink_level)
 	_audibility.changed.connect(_let_sound)
 	_let_sound(_audibility.is_audible)
-	_level_loop.start({LevelGameLoop.HOLE: HOLE})
 	_transition.hold_menu()
 	_menu_loop.start()
 	_give_focus_to(_menu_loop)
@@ -53,6 +57,30 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	RenderingServer.render_loop_enabled = true
+
+
+## Puts the Journey at its first level, behind the menu, and listens to the loop that plays it.
+func _start_the_journey() -> void:
+	var parsed: Parsed = Course.store.load_from(JOURNEY)
+	if parsed.value == null:
+		push_error("Game: %s is not a course. %s" % [JOURNEY, parsed.error])
+	_journey = parsed.value
+	_course_loop.start({CourseLoop.COURSE: _journey})
+	# Only now: a course that cannot start would be started again and again. The Journey that
+	# ships always can, which the tests check.
+	_course_loop.ended.connect(_on_course_loop_ended.unbind(2))
+	_level_loop = _course_loop.level_loop
+	_transition.level_loop = _level_loop
+	_level_loop.hole.build_changed.connect(_on_hole_build_changed)
+	_on_hole_build_changed()
+
+
+## Returns a course of one level, to play a sample of Single Hole: until they are levels of their
+## own, they are all played on the level behind the menu.
+func _course_of_a_sample() -> Course:
+	var course := Course.new()
+	course.levels = [CourseLevel.new(_SAMPLE, _journey.first().level)]
+	return course
 
 
 func _warm_up() -> void:
@@ -98,28 +126,29 @@ func _play_soundscape() -> void:
 ## Only one loop answers the player (ARC-17). The music belongs to the level: behind the menu only
 ## nature is heard (SND-03).
 func _give_focus_to(loop: Loop) -> void:
-	for other: Loop in [_level_loop, _menu_loop]:
+	for other: Loop in [_course_loop, _menu_loop]:
 		if other != loop:
 			other.has_focus = false
 	loop.has_focus = true
-	_soundscape_player.has_music = loop == _level_loop
+	_soundscape_player.has_music = loop == _course_loop
 
 
 ## The level gets the focus first, with the drag under way, so the finger never stops aiming
 ## (ARC-34).
 func _on_menu_loop_play_requested(drag: DragInputRouter) -> void:
 	_page_after = NotebookStack.LANDING
-	_level_loop.has_focus = true
+	_course_loop.has_focus = true
 	_level_loop.take_over_drag(drag)
-	_give_focus_to(_level_loop)
+	_give_focus_to(_course_loop)
 	_transition.go_to_level()
 	_menu_loop.show_page(NotebookStack.AWAY)
 
 
 func _on_menu_loop_level_requested(index: int) -> void:
 	_page_after = NotebookStack.SINGLE_HOLE
+	_course_loop.start({CourseLoop.COURSE: _course_of_a_sample()})
 	_show_biome(_SAMPLES.levels[index].biome)
-	_give_focus_to(_level_loop)
+	_give_focus_to(_course_loop)
 	_transition.go_to_level()
 	_menu_loop.show_page(NotebookStack.AWAY)
 
@@ -130,14 +159,10 @@ func _on_menu_loop_page_changed(page: StringName) -> void:
 		_show_biome(_level_loop.hole.data.biome)
 
 
-## The hole stays in place and is ready to play again (FLOW-02). A failed level keeps the focus:
-## the player goes straight on with the next try.
-func _on_level_loop_ended(outcome: StringName, _data: Dictionary) -> void:
-	if outcome == LevelGameLoop.FAILED:
-		_level_loop.start()
-		return
+## The Journey waits at its first level again, behind the page the course leads back to (FLOW-08).
+func _on_course_loop_ended() -> void:
 	_give_focus_to(_menu_loop)
-	_level_loop.start()
+	_course_loop.start({CourseLoop.COURSE: _journey})
 	_transition.go_to_menu()
 	_menu_loop.show_page(_page_after)
 

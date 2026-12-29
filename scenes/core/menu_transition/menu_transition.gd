@@ -7,12 +7,13 @@ extends Node
 ## FLOW-08, ARC-34.
 
 @export var config: MenuTransitionConfig
-## The level it moves. Set by the Game.
-@export var level_loop: LevelGameLoop
 ## What takes the picture of a biome that gives way to another.
 @export var pictures: LevelPictures
 ## Shows the level as it was, while it fades out over the level as it is.
 @export var before: TextureRect
+
+## The level it moves. The Game sets it, once a level is there.
+var level_loop: LevelGameLoop
 
 ## Whether nothing moves by itself. The device says so until someone else does.
 var is_motion_reduced: bool = DeviceMotion.is_reduced()
