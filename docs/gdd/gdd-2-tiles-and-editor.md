@@ -74,15 +74,17 @@ Built last, once the rest works:
 | Cutout decided by grid cells | Written, waiting for review; the game still uses rays |
 | Flexible ramp | Data and bake written, waiting for review; its tool is to be brought over |
 | Editor: its screen, tabs, layers, name, biomes and palettes, undo and redo | Built. It opens a level and changes it; its scene is run by hand |
-| Editor: drawing tiles | Written, waiting for review |
-| Editor: the other tools, checks, open and save, play-test, levels window | To build |
+| Editor: drawing tiles | Built, without the walls of a tile |
+| Editor: saving levels | Written, waiting for review |
+| Editor: the other tools, checks, play-test, levels window | To build |
+| Front of the game: landing page, Single Hole | In the game already; GDD 3 describes it |
 | Text commands for agents | To build |
 
 ## 2 · Game requirements
 
 ### 2.1 · Game flow
 
-The game opens straight into a hole and closes when the ball drops into the cup of the last one.
+The prototype on its own opens straight into a hole and closes when the ball drops into the cup of the last one. The menu of GDD 3 now stands in front of it.
 
 #### FLOW-01 · Start on launch
 
@@ -90,13 +92,15 @@ The game opens straight into a hole and closes when the ball drops into the cup 
 
 The game starts as soon as the application launches, with the ball resting on the tee and ready to be shot. There is no welcome screen, start button or menu. The holes it plays are a short fixed list of level files, one after another; today the list has one, the Tower Stair (ART-02). GDD 3 replaces this with a landing page.
 
+**As built.** The landing page is in the game: it opens on it, over the Tower Stair, and the first pull on the level is already the first shot.
+
 #### FLOW-02 · End on holing out
 
 *Changed.*
 
 The game ends when the ball drops into the cup, and the application closes after a short pause, so the drop can be heard. There are no win messages, animations or summary screens. On the web and on phones, where the game cannot close itself, the hole starts again instead.
 
-**As built.** The pause is one second. With more than one hole in the list, holing out leads to the next one, and only the last one ends the game.
+**As built.** The pause is one second. Since the landing page of GDD 3 is in the game, holing out leads back to the menu, on every platform, and the application does not close.
 
 #### FLOW-03 · Reset at any time
 
@@ -540,7 +544,7 @@ The ball counts as stopped only when it has stayed still for a short moment, not
 
 The editor is where holes are made. It runs inside the game, on a computer, and shows the level in the same 3D view the player gets. A person uses it with mouse and keyboard; a code agent uses the same actions as text (2.7). Its screens started from the [editor mockups](https://claude.ai/artifact/8Ja1y4HgbWrJLHcZdwC3Cx); where this section differs, it wins.
 
-**How far it is.** The editor opens on the Tower Stair (ART-02), shown as the game shows it. Its name, its biome and its layers can be changed, with undo and redo, and several levels can be open at once. The tool that draws tiles is written and waits for review; opening and saving files, the other tools and playing come after it.
+**How far it is.** The editor opens on the Tower Stair (ART-02), shown as the game shows it. Its name, its biome and its layers can be changed, with undo and redo, and several levels can be open at once. Tiles can be drawn and erased with the mouse. Saving is written and waits for review; the levels window, the other tools and playing come after it.
 
 #### EDIT-01 · Inside the game, on desktop
 
@@ -582,7 +586,7 @@ Each change to a level is one command that can be done and undone: placing tiles
 | Layers | add, remove, move |
 | Level | rename, change the biome, move the whole level |
 
-**As built.** These commands exist, and the screen runs those of the layers, the name and the biome. The tools will run the others. The commands for areas and flexible ramps come with their tools. A command that cannot be done, such as removing the last layer, does nothing and does not say why.
+**As built.** These commands exist, and the screen runs those of the tiles, the layers, the name and the biome. The other tools will run the rest. The commands for areas and flexible ramps come with their tools. A command that cannot be done, such as removing the last layer, does nothing and does not say why.
 
 #### EDIT-04 · View: zoom, turn, grid and phone frame
 
@@ -592,7 +596,7 @@ Each change to a level is one command that can be done and undone: placing tiles
 - **Grid.** The grid of the active layer can be shown or hidden. It draws the lines between cells, a frame round the area, and a mark on the cell under the pointer: in another colour when the cell is taken, and on top of what stands there.
 - **Phone frame.** A frame with the shape of the reference phone (PLAT-07) can be shown over the view. What is inside is what the player will see (LVL-03).
 
-**As built.** The view frames a level when it opens, and the grid lies on the active layer. The three controls are on the screen and do nothing yet, the view does not turn, and there is no phone frame.
+**As built.** The view frames a level when it opens, and the grid lies on the active layer. The cell under the pointer is marked, in another colour and on top of the tile when it is taken. The three controls are on the screen and do nothing yet, the view does not turn, and there is no phone frame.
 
 #### EDIT-05 · Layers
 
@@ -632,7 +636,7 @@ Five tools, one active at a time. Holding Shift turns each into its opposite.
 | Ctrl/Cmd + Enter | Play-test |
 | Esc | Calls off what is being done, closes what is open, or leaves the play-test |
 
-**As built.** The column and the options of the five tools are built and show in the preview scene. In the editor itself the column is still empty.
+**As built.** Draw tile works, with Shift, R, T, Esc, Undo and Redo. The options of the other four are built and show in the preview scene only, and the keys that pick a tool, save and play come with what they do.
 
 #### EDIT-07 · Area tool
 
@@ -654,7 +658,10 @@ Click, or drag, to place one tile at a time, replacing what is there. The tiles 
 
 Picking a tile closes the panel. The tile alone then stands beside the tool, turned as it will be placed, with the keys that turn it and erase under it; a press on it opens the panel again. This is also how fixed ramps are placed (TILE-10).
 
-**As built.** The panel and the picked tile are built. How a person picks the walls of a tile is open: the panel had a list of wall variants and a mode to switch single walls, and both were taken out.
+- A fast drag leaves no gap, and a whole drag is one step of undo. Esc in the middle of it puts everything back.
+- A tile of two cells replaces all it covers, is erased from either cell, and is laid end to end by a drag.
+
+**As built.** The tool and the panel work. A tile is placed without border walls, also over one that had them. How a person picks the walls of a tile is open: the panel had a list of wall variants and a mode to switch single walls, and both were taken out.
 
 #### EDIT-09 · Ramp tool
 
@@ -1233,7 +1240,9 @@ scenes/                 one folder per scene, holding its scripts, shaders and m
                         its data: tile_library, level_data
                         the editor's pieces: level_editor, level_editor_grid,
                         level_editor_hud, level_editor_tabs
-                        the menu's notebooks, for GDD 3: notebook_stack
+                        GDD 3's menu: menu_loop, menu_transition, notebook_stack,
+                        notebook_page, single_hole_page, level_pictures
+                        the mouse pointer: game_cursor
   debug/                scenes to look at things while building: ui_style_guide,
                         level_editor_hud_preview
 utils/                  shared building blocks that know nothing about minigolf
@@ -1243,7 +1252,7 @@ utils/                  shared building blocks that know nothing about minigolf
   shaders/              occlusion_cutout, occlusion_cutout_ring, dashes, glass
   scripts/              camera_frame_settings, device_screen, screen_projection,
                         occlusion_cutout_parameters, collision_3d, prism_mesher,
-                        spring, planned_move, device_motion
+                        spring, planned_move, device_motion, shader_warm_up
 lib/                    libraries: one folder per pattern the game is built on
   loop/                 loop, game_loop, loop_controller (ARC-17)
   drag_input/           drag_input_router, draggable, draggable_3d, drag_data (ARC-11)
@@ -1254,8 +1263,9 @@ lib/                    libraries: one folder per pattern the game is built on
   ui/                   themes/, components/ and utils/ (ARC-20, ARC-21)
   paper/                sheets and stickers of paper, for GDD 3's front UI
 resources/core/         biomes/, skies/, levels/, tile_libraries/, translations/, ui/,
-                        camera/, input/, sound/ and the configs in play
-assets/                 files made outside Godot: audio/, fonts/, icons/, images/
+                        camera/, input/, sound/, GDD 3's menu/ and notebooks/, and
+                        the configs in play
+assets/                 files made outside Godot: audio/, cursors/, fonts/, icons/, images/
 addons/                 third-party Godot add-ons: gdUnit4
 tests/                  mirrors scenes/, utils/, lib/ and resources/
 tools/                  lint.sh, test.sh and the web shell's build scripts
@@ -1933,7 +1943,7 @@ var enabled: bool = false
 - **Nesting.** The main loop is not a loop itself. A loop can hold loops of its own since Prototype III: ARC-25 in GDD 3 says how. A loop shown over another one, as an options menu over a level, is left for the milestone that needs it.
 - **Inside a loop.** What happens while a loop runs is the loop's own business: a reset starts the hole again without ending the level loop.
 
-**As built.** `Game` holds a list of level files, `HOLES`, and adds one loop for each; holing out leads from one to the next (FLOW-01). There is no debug build yet, so `Game` is the main scene of every build.
+**As built.** With the landing page of GDD 3, `Game` is no longer a `GameLoop`: it holds the level loop and the menu loop itself, both always alive, and gives one of them the focus. `GameLoop` stays in the library. `Game` also holds a `GameCursor`, which draws the game's own mouse pointer, sized by the width of the window. There is no debug build yet, so `Game` is the main scene of every build.
 
 #### ARC-18 · Feedback
 
@@ -2282,7 +2292,7 @@ It avoids the problems tiles cause when each is its own model:
 
 ```
 LevelEditorLoop (Loop)                   turns what the person asks for into commands
-├── LevelEditorController                the keys: undo and redo
+├── LevelEditorController                the mouse over the level, and the keys
 ├── LevelEditorView (Node3D)             the level, baked, in its biome, with the game's camera
 │   └── LevelEditorGrid                  the grid of the active layer; finds the cell under a point
 ├── HudLayer (CanvasLayer)
@@ -2305,7 +2315,8 @@ LevelEditorTabs                          the open levels, over the HUD (EDIT-20)
 ```
 
 - **The loop decides.** It connects the screen, the keys and the view. When something is asked for, it runs a command on the history of the level shown; when the history says `changed`, it shows the level again.
-- **The view is the bake.** The level is baked again after a change, at most once a frame, so what is seen is what will be played. The Tower Stair takes about 9 ms.
+- **Tools work on cells.** The controller reads the mouse, the view finds the cell under it, and the tool only gets cells. `LevelEditorDrawTileTool` runs its commands while the pointer is down, commits them as one step on release, and calls them off with `LevelEditHistory.cancel()`. A press on the screen's controls never reaches a tool.
+- **The view is the bake.** The level is baked again after a change, at most once a frame, so what is seen is what will be played. The whole level is baked each time: about 11 ms for 256 tiles, 46 ms for 1,024 and 195 ms for 4,096, the most a file takes, so drawing on very large levels feels slow.
 - **An open level** is a `LevelEditorTabData`: the level, its history, its file and the layer being edited. A layer keeps its identity in every copy of the level, so the layer being edited stays the same one through undo.
 - **A panel has a status.** What a browser panel shows, its pick, search, filter and drafts, is an object of its own (`LevelEditorBiomesPanelStatus`), held by the panel's owner. So a panel can be closed and opened again as it was.
 - **Pictures are the real thing.** A tile's picture is a level of that one tile, baked as the game bakes it. Biome colours are global (ARC-16), so the pictures of biomes and palettes are drawn one at a time, out of sight between two frames, and the game's own biome is put back.
@@ -2326,7 +2337,7 @@ history.undo()
 **What is to build.** An earlier version of the whole editor exists outside the game and is the base for it; the names below are a proposal.
 
 - **The way in.** The main loop opens the editor from a key in a desktop build; phone and web builds leave it out (PLAT-12). Until then its scene starts itself when it is run alone.
-- **Tools.** One script per tool. It shows its edit live while the pointer is down, keeps it on release, and takes it back when it is called off.
+- **The other tools.** One script per tool, working as the draw tile tool does.
 - **Checks.** Plain code that takes a level and returns its issues, each with its cells (EDIT-16). Reaching the cup is a walk over the tiles, through open edges and ramps, with drops down from open edges.
 - **Play-test.** The level loop is started with the level being edited, inside the phone frame, and gives the editor back when it ends (EDIT-17).
 - **Commands as text** (CMD-02 to CMD-04). A line of text makes the same edit a tool would, on the same history, or says what is wrong. A script runs a file of commands without a window, prints each result, and ends with an error when a line failed.
