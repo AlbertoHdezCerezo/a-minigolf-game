@@ -95,14 +95,14 @@ The first rule: the ball is holed (BALL-05). More rules are added when a level n
 
 #### RULE-03 · Game constraints · *New*
 
-A game constraint is a limit a level is played under. It applies itself to the level: the level has options for the limits it knows, and a constraint sets the ones it is about. The level enforces its own options.
+A game constraint is a limit a level is played under. A constraint is either broken or not, and nothing else. What a broken constraint costs is not its own word but the level's: for now, any of them fails the level (RULE-05).
 
 #### RULE-04 · The first constraints · *New*
 
 - **Shot limit.** The level fails when the ball comes to rest outside the cup after the last shot allowed.
 - **Time limit.** The level fails when the time of the hole (FLOW-05) passes the limit.
 
-A reset (FLOW-03, FLOW-04) puts shots and time back to zero, so it also starts the limits again.
+A reset (FLOW-03, FLOW-04) puts shots and time back to zero, so it also starts the limits again. That holds for a ball lost with the last shot too: the level starts again, and does not fail. A ball counts as holed once it rests in the cup, so when the time runs out before that, the level fails.
 
 #### RULE-05 · Completed or failed · *New*
 
@@ -286,27 +286,25 @@ signal finished(outcome: StringName, data: Dictionary)
 - **Down.** The outer loop starts the inner ones with data, and passes its focus on.
 - **Up.** An inner loop still ends with an outcome, and `finished` tells the outer loop how the last one ended. `parent_loop` is for reading: an inner loop never tells its parent what to do.
 
-#### ARC-26 · Rules, constraints and level options · *New*
+#### ARC-26 · Rules, constraints and level game mode · *New*
 
 ```gdscript
-class_name GameRule extends RefCounted            # HoleOutRule
-func is_satisfied(state: LevelGameState) -> bool
+@abstract class_name GameRule extends RefCounted            # HoleOutRule
+@abstract func is_satisfied(state: LevelGameState) -> bool
 
-class_name GameConstraint extends RefCounted      # ShotLimit, TimeLimit
-func apply(to: LevelGameOptions) -> void
-
-class_name LevelGameOptions extends RefCounted    # what a level can be limited by
-var shot_limit: int = 0          # 0: no limit
-var time_limit: float = 0.0      # seconds; 0: no limit
+@abstract class_name GameConstraint extends RefCounted      # ShotLimit, TimeLimit
+@abstract func is_broken(state: LevelGameState) -> bool
 
 class_name LevelGameMode extends RefCounted
 var title: String
 var description: String
-var rules: Array[GameRule]
+var rules: Array[GameRule]                                  # holing out, unless told otherwise
 var constraints: Array[GameConstraint]
+func is_completed_by(state: LevelGameState) -> bool
+func broken_constraints(state: LevelGameState) -> Array[GameConstraint]
 ```
 
-`LevelGameLoop` is started with a level game mode. It applies the constraints to its options, asks the rules each time its state changes, and ends with `COMPLETED` or `FAILED` and a `LevelResult` (in place of `HOLED`). Rules and constraints are written in files by kind and values: `{ "kind": "shot_limit", "shots": 5 }`.
+`LevelGameLoop` is started with a level game mode; a hole started without one is played to hole out. On every physics step it asks the mode whether the level is completed, and then which constraints are broken, so holing out with the last shot allowed completes the level. What a broken constraint means is decided in the loop alone. It ends with `COMPLETED` or `FAILED` and a `LevelResult` (in place of `HOLED`). Rules and constraints are written in files by kind and values: `{ "kind": "shot_limit", "shots": 5 }`.
 
 ```gdscript
 class_name LevelResult extends RefCounted
