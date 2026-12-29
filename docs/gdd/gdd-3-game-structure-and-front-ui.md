@@ -489,7 +489,9 @@ func arrive(loop: Loop) -> void     # awaited
 
 #### ARC-35 · Ready before it shows · *New*
 
-The first time something is drawn, its shader is compiled, and the game stops for a moment. So before its first picture, `Game` draws everything it holds once, hidden or not, in a frame that never reaches the screen (`ShaderWarmUp`), and takes the pictures of the levels in the same way (FRONT-07). The player waits a little longer for the game to open, and never in the middle of it.
+The first time something is drawn, its shader is compiled, and the game stops for a moment. So before its first picture, `Game` draws everything it holds once, hidden or not, in a frame that never reaches the screen (`ShaderWarmUp`). The player waits a little longer for the game to open, and never in the middle of it.
+
+The pictures of the levels (FRONT-07) do not hold up the opening. `LevelPictures` draws them once the game is open, at most one a frame and none while a level is played, each in a small world of its own and in a frame that never reaches the screen. A picture that is not drawn yet is blank paper. When the hole or the biome of a level changes, its picture is drawn again.
 
 #### ARC-36 · Soundscapes · *New*
 
