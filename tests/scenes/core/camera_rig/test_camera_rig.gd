@@ -263,6 +263,9 @@ func test_it_tells_the_zoom_it_heads_for_between_its_ends() -> void:
 ## Gives the rig something to centre on, standing [param at].
 func _add_subject(at: Vector3) -> Node3D:
 	var ball: Node3D = auto_free(Node3D.new())
+	# Drawn where it stands: interpolated, it would lag for a physics tick or two, and the rig
+	# centres on where its subject is drawn.
+	ball.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_screen.add_child(ball)
 	ball.global_position = at
 	_rig.subject = ball
