@@ -1,16 +1,17 @@
 class_name BiomeFormat
 extends JsonFormat
 ## The format of a biome file: one JSON text a person or an agent can read and write by hand,
-## with a name and one section per part of the biome (palette, sky, sky_shape, ambient,
-## depth, fog), each holding the settings of that part's config under their own names. The
-## sky's shape also names its kind (see SkyShapeFormat). A colour is
-## "#RRGGBB", a number is a number. A setting left out keeps its default, so a file can hold
-## only what it changes.
+## with a name, the id of its soundscape and one section per part of the biome (palette, sky,
+## sky_shape, ambient, depth, fog), each holding the settings of that part's config under their
+## own names. The sky's shape also names its kind (see SkyShapeFormat). A colour is "#RRGGBB",
+## a number is a number. A setting left out keeps its default, so a file can hold only what it
+## changes.
 ##
 ## [codeblock]
 ## {
 ##   "version": 1,
 ##   "name": "Rose terrace",
+##   "soundscape": "rose_terrace",
 ##   "palette": { "ground_top_color": "#FBD3C9", "flag_color": "#FFC93D" },
 ##   "sky": { "top_color": "#BFE3DC", "center_color": "#E9F4E6" },
 ##   "sky_shape": { "kind": "arcs", "curve": 1.5 },
@@ -29,7 +30,7 @@ const SECTIONS: Array[StringName] = [&"palette", &"sky", &"sky_shape", &"ambient
 ## The part that is the shape of the sky.
 const SKY_SHAPE: StringName = &"sky_shape"
 
-const _KEYS: Array[String] = ["version", "name"]
+const _KEYS: Array[String] = ["version", "name", "soundscape"]
 ## The settings a file from before the sky had a shape of its own kept among the sky's
 ## colours.
 const _ONCE_OF_THE_SKY: Array[String] = ["center_height"]
@@ -91,6 +92,8 @@ func _to_text(value: Variant) -> String:
 		return ""
 	var config: BiomeConfig = value
 	var data: Dictionary = {"version": VERSION, "name": config.resource_name}
+	if not config.soundscape.is_empty():
+		data["soundscape"] = String(config.soundscape)
 	data.merge(values_of(config))
 	return JSON.stringify(data, "  ", false) + "\n"
 
@@ -99,17 +102,16 @@ func _read(source: Dictionary) -> Parsed:
 	for key: Variant in source:
 		if key is not String or not (_KEYS.has(key) or SECTIONS.has(StringName(str(key)))):
 			return Parsed.refused('A biome file has no "%s".' % key)
-	if not _is_version(source.get("version")):
-		return Parsed.refused("version is %d." % VERSION)
-	var name: Variant = source.get("name", "")
-	if name is not String or str(name).length() > MAX_NAME_LENGTH:
-		return Parsed.refused("name is a text of at most %d characters." % MAX_NAME_LENGTH)
+	var refusal: Parsed = _refusal_of_its_own(source)
+	if refusal != null:
+		return refusal
 	for section: StringName in SECTIONS:
 		if source.get(String(section), {}) is not Dictionary:
 			return Parsed.refused("%s is an object." % section)
 	var parts: Dictionary = _with_the_shape_apart(source)
 	var biome := BiomeConfig.new()
-	biome.resource_name = name
+	biome.resource_name = str(source.get("name", ""))
+	biome.soundscape = StringName(str(source.get("soundscape", "")))
 	for section: StringName in SECTIONS:
 		var values: Dictionary = parts.get(String(section), {})
 		var parsed: Parsed = _read_part(section, values)
@@ -117,6 +119,20 @@ func _read(source: Dictionary) -> Parsed:
 			return Parsed.refused("%s: %s" % [section, parsed.error])
 		biome.set(section, parsed.value)
 	return Parsed.of(biome)
+
+
+## Returns the refusal of what [param source] says of the biome itself, beside its parts, or null
+## when nothing is wrong with it.
+func _refusal_of_its_own(source: Dictionary) -> Parsed:
+	if not _is_version(source.get("version")):
+		return Parsed.refused("version is %d." % VERSION)
+	var name: Variant = source.get("name", "")
+	if name is not String or str(name).length() > MAX_NAME_LENGTH:
+		return Parsed.refused("name is a text of at most %d characters." % MAX_NAME_LENGTH)
+	var soundscape: Variant = source.get("soundscape", "")
+	if soundscape is not String or not (soundscape == "" or StorageId.is_valid(str(soundscape))):
+		return Parsed.refused("soundscape is the name of a soundscape file.")
+	return null
 
 
 ## Reads one part of a biome from [param values]: the part, or why it is refused.

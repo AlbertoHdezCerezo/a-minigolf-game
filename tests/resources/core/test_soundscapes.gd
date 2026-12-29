@@ -11,3 +11,17 @@ func test_every_soundscape_of_the_game_reads() -> void:
 	assert_array(library.ids()).is_not_empty()
 	for id: StringName in library.ids():
 		assert_str(library.read(id).error).override_failure_message(String(id)).is_empty()
+
+
+func test_every_soundscape_a_biome_names_is_there() -> void:
+	var soundscapes := FileLibrary.new(Soundscape.store, PackedStringArray([DIRECTORY]))
+	var biomes := BiomeLibrary.new([BiomeLibrary.SHIPPED_DIRECTORY])
+
+	for id: StringName in biomes.ids():
+		var biome: BiomeConfig = biomes.read(id).value
+		if not biome.soundscape.is_empty():
+			(
+				assert_array(soundscapes.ids())
+				. override_failure_message("%s names '%s'" % [id, biome.soundscape])
+				. contains([biome.soundscape])
+			)
