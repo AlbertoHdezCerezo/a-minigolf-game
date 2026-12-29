@@ -19,6 +19,8 @@ var active_layer: int = 0:
 var file_name: String = ""
 ## Whether the level has no change that is not saved.
 var is_saved: bool = true
+## Why the level could not be saved, to be read, until it is saved or changed.
+var problem: String = ""
 
 ## The layer being edited, wherever it is.
 var _edited: RefCounted

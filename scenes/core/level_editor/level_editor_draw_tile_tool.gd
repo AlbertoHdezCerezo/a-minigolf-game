@@ -101,6 +101,9 @@ func _apply(cell: Vector2i, is_erasing: bool) -> void:
 	# The new tile first: the step is known by its first command.
 	var placed := LevelTile.new(tile.id, status.quarter_turns)
 	_tab.history.run(LevelCommandLibrary.place_tile(_tab.active_layer, cell, placed))
+	if _tab.level.tile_at(_tab.active_layer, cell) != placed:
+		# A full level took no more: what is there stays.
+		return
 	_remove(replaced)
 	for covered: Vector2i in cells:
 		_drawn[covered] = true

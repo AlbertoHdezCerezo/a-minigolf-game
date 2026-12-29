@@ -78,6 +78,14 @@ func test_a_new_file_gets_an_id_made_from_its_name_that_no_file_has() -> void:
 	assert_str(_library.free_id("!!")).is_equal(FileLibrary.PLAIN_ID)
 
 
+func test_what_is_named_again_keeps_its_id_while_the_name_still_gives_it() -> void:
+	_put(SHIPPED, "custom.json")
+	_put(SAVED, "custom_2.json")
+
+	assert_str(_library.free_id("Custom", [], &"custom_2")).is_equal("custom_2")
+	assert_str(_library.free_id("Lilac", [], &"custom_2")).is_equal("lilac")
+
+
 func test_a_value_is_saved_in_the_last_folder_and_read_back_by_its_id() -> void:
 	assert_int(_library.save(&"mine", "words")).is_equal(OK)
 

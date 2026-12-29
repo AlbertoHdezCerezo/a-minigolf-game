@@ -16,6 +16,10 @@ var _view: LevelEditorView
 
 func before_test() -> void:
 	_loop = auto_free(LOOP.instantiate())
+	# The levels saved on this computer are not the test's.
+	_loop.library = LevelLibrary.new(
+		PackedStringArray([LevelLibrary.SHIPPED_DIRECTORY, "user://test_level_editor_loop"])
+	)
 	add_child(_loop)
 	_loop.start()
 	_loop.has_focus = true
@@ -136,28 +140,17 @@ func test_closing_the_last_level_opens_a_new_one() -> void:
 	assert_object(_tabs.get_shown()).is_not_same(first)
 
 
-func test_a_level_to_be_saved_first_stays_open() -> void:
-	var first: LevelEditorTabData = _tabs.get_shown()
-
-	_tabs.close_requested.emit(first, true)
-
-	assert_object(_tabs.get_shown()).is_same(first)
-
-
 func test_a_file_that_is_no_level_is_refused_with_an_error() -> void:
 	var first: LevelEditorTabData = _tabs.get_shown()
 
-	await (
-		assert_error(func() -> void: _loop.open_file("res://nowhere.json"))
-		. is_push_error(any_string())
-	)
+	await (assert_error(func() -> void: _loop.open_level(&"nowhere")).is_push_error(any_string()))
 
 	assert_object(_tabs.get_shown()).is_same(first)
 
 
 func test_with_no_level_to_open_it_starts_a_new_one() -> void:
 	var loop: LevelEditorLoop = auto_free(LOOP.instantiate())
-	loop.level_path = "res://nowhere.json"
+	loop.level_id = &"nowhere"
 	add_child(loop)
 
 	await assert_error(loop.start).is_push_error(any_string())

@@ -29,14 +29,15 @@ func tile_at(layer: int, cell: Vector2i) -> LevelTile:
 
 
 ## Places [param tile] on [param cell] of [param layer], in place of what was there. A null
-## tile clears the cell. A layer the level does not have is an error.
+## tile clears the cell, and an empty cell of a full level stays empty. A layer the level
+## does not have is an error.
 func set_tile(layer: int, cell: Vector2i, tile: LevelTile) -> void:
 	if layer < 0 or layer >= layers.size():
 		push_error("LevelData: there is no layer %d." % layer)
 		return
 	if tile == null:
 		layers[layer].tiles.erase(cell)
-	else:
+	elif layers[layer].tiles.has(cell) or _tile_count() < LevelFormat.MAX_TILES:
 		layers[layer].tiles[cell] = tile
 
 
@@ -125,6 +126,13 @@ func equals(other: LevelData) -> bool:
 			func(index: int) -> bool: return layers[index].equals(other.layers[index])
 		)
 	)
+
+
+func _tile_count() -> int:
+	var count: int = 0
+	for layer: LevelLayer in layers:
+		count += layer.tiles.size()
+	return count
 
 
 func _has_layer(index: int) -> bool:

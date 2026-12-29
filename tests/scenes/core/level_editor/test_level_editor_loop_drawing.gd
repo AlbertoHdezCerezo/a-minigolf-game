@@ -17,6 +17,10 @@ var _beside: Vector2
 
 func before_test() -> void:
 	_loop = auto_free(LOOP.instantiate())
+	# The levels saved on this computer are not the test's.
+	_loop.library = LevelLibrary.new(
+		PackedStringArray([LevelLibrary.SHIPPED_DIRECTORY, "user://test_level_editor_loop"])
+	)
 	add_child(_loop)
 	_loop.start()
 	_loop.has_focus = true

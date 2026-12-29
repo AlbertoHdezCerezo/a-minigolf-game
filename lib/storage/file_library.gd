@@ -72,22 +72,22 @@ func delete(id: StringName) -> Error:
 	return DirAccess.remove_absolute(_path_in(_saved_directory(), id))
 
 
-## Returns an id nothing kept has, nor any of [param taken], made from [param name].
-func free_id(name: String, taken: Array[StringName] = []) -> StringName:
+## Returns an id nothing kept has, nor any of [param taken], made from [param name]. With
+## [param own], the id of what is named again, that one is free too.
+func free_id(name: String, taken: Array[StringName] = [], own: StringName = &"") -> StringName:
 	var plain: String = ""
 	for letter: String in name.to_lower():
 		plain += letter if StorageId.is_valid(letter) else "_"
 	plain = plain.lstrip("_").rstrip("_")
 	if plain.is_empty():
 		plain = PLAIN_ID
-	var used: Array[StringName] = ids()
-	used.append_array(taken)
 	var number: int = 1
 	while true:
 		var ending: String = "" if number == 1 else "_%d" % number
-		var id: String = plain.left(StorageId.MAX_LENGTH - ending.length()) + ending
-		if StringName(id) not in used:
-			return StringName(id)
+		var id := StringName(plain.left(StorageId.MAX_LENGTH - ending.length()) + ending)
+		# The disk is asked: to some, a file named in capitals is the same file.
+		if id not in taken and (id == own or path_of(id).is_empty()):
+			return id
 		number += 1
 	return &""
 

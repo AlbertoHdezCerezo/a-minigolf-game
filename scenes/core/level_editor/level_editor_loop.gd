@@ -3,16 +3,21 @@ extends Loop
 ## The level editor: a loop of the game, for the desktop, that shows the levels open in it,
 ## each in a tab, and changes the one shown. Every change is a command run by the history of
 ## its level, whoever asks for it. It shows the HUD and the view what they need after each
-## one. EDIT-01, EDIT-03, EDIT-05, EDIT-19, EDIT-20, ARC-24.
+## one. EDIT-01, EDIT-03, EDIT-05, EDIT-15, EDIT-19, EDIT-20, ARC-24.
 
 const TILES_PANEL: PackedScene = preload(
 	"res://scenes/core/level_editor_hud/tools/tiles_panel/level_editor_tiles_panel.tscn"
 )
 const TOOL_ICON: Texture2D = preload("res://scenes/core/level_editor_hud/icons/tool_tile.svg")
 const TOOL_HINT: String = "editor.tiles.draw"
+## What is said of a level that could not be saved, with the reason in the gap.
+const NOT_KEPT: StringName = &"editor.details.not_kept"
 
-## The level file the editor opens with.
-@export_file("*.json") var level_path: String
+## The level the editor opens with.
+@export var level_id: StringName
+
+## Where levels are read from and saved.
+var library := LevelLibrary.new()
 
 var _tool := LevelEditorDrawTileTool.new(LevelEditorView.TILES)
 ## Where the pointer last was over the level, in the pixels of the viewport.
@@ -28,6 +33,7 @@ var _pointer: Vector2 = Vector2.INF
 func _ready() -> void:
 	_controller.undo_requested.connect(_undo)
 	_controller.redo_requested.connect(_redo)
+	_controller.save_requested.connect(_on_save_requested)
 	_controller.pointer_pressed.connect(_on_controller_pointer_pressed)
 	_controller.pointer_moved.connect(_on_controller_pointer_moved)
 	_controller.pointer_released.connect(_tool.release)
@@ -37,6 +43,7 @@ func _ready() -> void:
 	_controller.action_held.connect(_on_controller_action_held)
 	_hud.undo_requested.connect(_undo)
 	_hud.redo_requested.connect(_redo)
+	_hud.save_requested.connect(_on_save_requested)
 	_hud.biome_changed.connect(_on_hud_biome_changed)
 	_hud.biome_used.connect(_on_hud_biome_used)
 	_hud.get_level_name().name_typed.connect(_on_level_name_typed)
@@ -56,21 +63,20 @@ func _ready() -> void:
 
 
 func _start(_data: Dictionary) -> void:
-	open_file(level_path)
+	open_level(level_id)
 	if _tabs.get_shown() == null:
 		open_new()
 
 
-## Opens the level file at [param path] in a tab. A file that is not a level is refused with
-## an error.
-func open_file(path: String) -> void:
-	var parsed: Parsed = LevelData.store.load_from(path)
+## Opens the level [param id] in a tab. A file that is not a level is refused with an error.
+func open_level(id: StringName) -> void:
+	var parsed: Parsed = library.read(id)
 	if parsed.value == null:
-		push_error("LevelEditorLoop: %s is not a level. %s" % [path, parsed.error])
+		push_error("LevelEditorLoop: %s is not a level. %s" % [id, parsed.error])
 		return
 	var level: LevelData = parsed.value
 	var tab := LevelEditorTabData.new(level)
-	tab.file_name = path.get_file()
+	tab.file_name = library.path_of(id).get_file()
 	_open(tab)
 
 
@@ -94,6 +100,22 @@ func _run(command: LevelCommand) -> void:
 	var history: LevelEditHistory = _tabs.get_shown().history
 	history.run(command)
 	history.commit()
+
+
+## Saves the level of [param tab] in the file named after it, and returns whether it could.
+## One whose name changed leaves its old file, unless that is one of the game's.
+func _save(tab: LevelEditorTabData) -> bool:
+	var before: StringName = tab.file_name.get_basename()
+	var id: StringName = library.id_for(tab.level.name, before)
+	var error: Error = library.save(id, tab.level)
+	tab.is_saved = error == OK
+	tab.problem = "" if error == OK else tr(NOT_KEPT).format({reason = error_string(error)})
+	if error == OK:
+		tab.file_name = library.path_of(id).get_file()
+		if before != id:
+			library.delete(before)
+	_tabs.show_changes()
+	return error == OK
 
 
 ## A drag going on ends first: it is the step undone.
@@ -171,6 +193,13 @@ func _show_level() -> void:
 	_show_layers()
 
 
+## What is under way is part of what is saved: a drag, and a name being typed.
+func _on_save_requested() -> void:
+	_tool.release()
+	get_viewport().gui_release_focus()
+	_save(_tabs.get_shown())
+
+
 func _on_controller_pointer_pressed(at: Vector2, is_erasing: bool) -> void:
 	_pointer = at
 	_tool.press(_tabs.get_shown(), _view.cell_at(at), is_erasing)
@@ -209,6 +238,7 @@ func _on_history_changed() -> void:
 	var tab: LevelEditorTabData = _tabs.get_shown()
 	if tab.history.command_to_undo() != null or tab.history.command_to_redo() != null:
 		tab.is_saved = false
+		tab.problem = ""
 	_view.refresh()
 	_show_level()
 
@@ -224,9 +254,9 @@ func _on_tabs_shown_changed() -> void:
 	_show_level()
 
 
-## A level cannot be saved yet: one to be saved first stays open, so nothing is lost.
+## One that could not be saved stays open, so nothing is lost.
 func _on_tabs_close_requested(tab: LevelEditorTabData, is_saved_first: bool) -> void:
-	if not is_saved_first:
+	if not is_saved_first or _save(tab):
 		_tabs.close(tab)
 
 

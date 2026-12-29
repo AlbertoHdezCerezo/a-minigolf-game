@@ -112,6 +112,15 @@ func test_a_level_with_changes_says_it_is_not_saved() -> void:
 	assert_int(_save_state().tone).is_equal(UiChip.Tone.DANGER)
 
 
+func test_a_level_that_could_not_be_saved_says_why_in_place_of_its_file() -> void:
+	_hud.is_saved = false
+	_hud.file_name = "first_tiles.json"
+
+	_hud.problem = "The disk is full"
+
+	assert_str(_save_state().text).is_equal("The disk is full")
+
+
 func test_its_parts_are_at_their_sides_of_the_screen() -> void:
 	var middle: Vector2 = _hud.get_global_rect().get_center()
 
