@@ -72,7 +72,9 @@ The player can leave a level at any time and go back to the page they came from.
 
 #### FLOW-07 · From one level to the next · *New*
 
-When a level ends and another follows, the game moves from one hole to the next with a short, smooth animation, never a cut. It asks nothing of the player, and the next hole can be played as soon as it is in place. A level played again after failing puts the ball back on the tee, as a reset does. On a device set to reduce motion the change is a short fade. The animation is picked from a design exploration.
+When a level ends and another follows, the game moves from one hole to the next with a short, smooth animation, never a cut. It asks nothing of the player, and the next hole can be played as soon as it is in place. A level played again after failing puts the ball back on the tee, as a reset does. On a device set to reduce motion the change is a short fade.
+
+The animation is **Tide**, picked from a [design exploration](https://claude.ai/artifact/KZNgpdPkwZqrGBDtgQxhAu): the hole sinks into the fog until only the sky is left, the sky takes the light of the next place, and the next hole rises out of the fog, as the first one does when the game opens. The HUD leaves with one hole and comes back with the other. It takes about a second and a half.
 
 #### FLOW-08 · Into a level and back · *New*
 
@@ -410,7 +412,7 @@ signal level_ended(course_level: CourseLevel, result: LevelResult)  # before the
 
 Before it is played it shows the level it stands at, without the focus: that is the level behind the menu (ARC-30). The player then plays that same one.
 
-Inside, a `GameLoop` plays the level loop (ARC-25). When a level ends, the course loop asks the course what follows and starts it. The scorecard and the result between two levels fit in the same place later.
+Inside, a `GameLoop` plays the level loop (ARC-25). When a level ends, the course loop asks the course what follows and leads to it (ARC-34). The scorecard and the result between two levels fit in the same place later.
 
 A course that cannot go on ends, and the reason goes to the log. One with no first level, or that comes to a level whose file is refused, is finished there: no level is skipped, because the course could not know what result to go on with. Started at a course level it does not have, it starts at the first. The Journey is the level behind the menu, so the game needs its first level to open: the tests check that every course that ships can be played.
 
@@ -472,13 +474,25 @@ In code `Level` and `LevelData` are the hole today, and `Course` is its baked mo
 
 There are two kinds.
 
-**Between two levels** (FLOW-07) the old one has to leave before the new one arrives. Only one hole can be in the tree at a time, because the sun, the wind and the biome's colours are global to the shaders. A `GameLoop` can be given a transition for one way from a loop to another. It lets the old loop leave, swaps the loops, lets the new one arrive, and only then gives it the focus.
+**Between two levels** (FLOW-07) the old one has to leave before the new one arrives. Only one hole can be in the tree at a time, because the sun, the wind and the biome's colours are global to the shaders. The course loop keeps one level loop and changes the level it plays, so a transition moves the level in place and no loop is swapped.
 
 ```gdscript
-class_name LoopTransition extends Node
-func leave(loop: Loop) -> void      # awaited
-func arrive(loop: Loop) -> void     # awaited
+@abstract class_name LevelTransition extends Node
+signal arrived
+func go(level_loop: LevelGameLoop, change: Callable) -> void   # leave, change, arrive
+func stop() -> void                                            # everything in its place at once
+@abstract func _leave(tween: Tween) -> void
+@abstract func _arrive(tween: Tween) -> void
+func _settle() -> void                                         # for a kind that moves the hole
+
+class_name TideTransition extends LevelTransition   # the hole sinks into the fog, the next one rises
+class_name FadeTransition extends LevelTransition   # one hole fades into the next, nothing moves
 ```
+
+- **Leave, change, arrive, focus.** The next level is opened once the old one is out of sight, and the course gives it the focus when it is in place.
+- **One picture hides the change.** `LevelSnapshot` holds a picture of the screen over the level, and the transition lets it fade out. The next hole is built behind it, so a short wait is not seen, and two skies blend whatever their shapes. The menu uses the same piece when the level behind it changes its biome.
+- **A library of transitions.** They live together in `scenes/core/level_transitions/`, each with its own times. The order and the clock are the base's: a transition only says how a hole leaves and how the next one arrives, so a new one is one class and one node in the course loop's scene.
+- **The course picks.** The course loop has one transition for every day, `TideTransition`, and a calm one for reduced motion, `FadeTransition`. Either can be swapped in its scene.
 
 **Between the menu and the level** (FLOW-08) both are there, so both move at once. `MenuTransition` belongs to `Game` and has one clock, from the menu to the level and back.
 
