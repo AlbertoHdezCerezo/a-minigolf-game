@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## JsonFormat: a text that is one JSON object reaches the format; one that is not JSON, or not
-## an object, is refused with the reason and the line. A format can tell a whole number and an
-## unknown key.
+## an object, is refused with the reason and the line. A format can tell a whole number, a
+## number, an id and an unknown key.
 
 
 ## A format for the test: reads the object's "word".
@@ -21,6 +21,22 @@ class Count:
 			return Parsed.refused("unknown key")
 		var count: int = _whole(source.get("count"))
 		return Parsed.refused("not whole") if count == _NOT_WHOLE else Parsed.of(count)
+
+
+## A format for the test: reads the object's "size", a number.
+class Size:
+	extends JsonFormat
+
+	func _read(source: Dictionary) -> Parsed:
+		return Parsed.of(_number(source.get("size")))
+
+
+## A format for the test: reads the object's "id".
+class Id:
+	extends JsonFormat
+
+	func _read(source: Dictionary) -> Parsed:
+		return Parsed.of(_id_in(source, "id"))
 
 
 func test_a_json_object_is_handed_to_the_format() -> void:
@@ -53,3 +69,15 @@ func test_what_is_not_a_whole_number_is_told_apart(
 
 func test_an_unknown_key_is_told() -> void:
 	assert_str(Count.new().parse('{ "count": 1, "size": 2 }').error).is_equal("unknown key")
+
+
+func test_a_number_is_read_and_anything_else_is_0(
+	value: String, number: float, _test_parameters := [["2.5", 2.5], ["3", 3.0], ['"3"', 0.0]]
+) -> void:
+	assert_float(Size.new().parse('{ "size": %s }' % value).value).is_equal(number)
+
+
+func test_an_id_is_read_and_anything_else_is_empty(
+	value: String, id: String, _test_parameters := [['"a_1"', "a_1"], ['"../a"', ""], ["3", ""]]
+) -> void:
+	assert_str(Id.new().parse('{ "id": %s }' % value).value).is_equal(id)
