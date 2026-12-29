@@ -141,6 +141,14 @@ func test_a_cutout_without_a_probe_warns_and_never_opens() -> void:
 	assert_float(cutout.parameters.radius).is_equal(0.0)
 
 
+func test_what_shows_through_the_circle_takes_the_shade_of_the_config_live() -> void:
+	var cutout: OcclusionCutout = _add_cutout()
+	cutout.config.set_value(&"shade_color", Color.BLUE)
+	cutout.config.set_value(&"shade_opacity", 0.5)
+
+	assert_that(cutout.parameters.shade).is_equal(Color(Color.BLUE, 0.5))
+
+
 func test_a_cutout_without_a_config_takes_the_defaults() -> void:
 	var cutout: OcclusionCutout = _new_cutout()
 	cutout.config = null

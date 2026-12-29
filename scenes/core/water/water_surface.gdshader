@@ -327,6 +327,10 @@ void fragment() {
 	Wash wash = Wash(band * max(cover, band), lit, shown_rings * foam_opacity);
 	in_sun = washed_over(in_sun, wash);
 	in_shadow = washed_over(in_shadow, wash);
+	if (occlusion_cutout_covers(world, view_ray)) {
+		in_sun = occlusion_cutout_shaded(in_sun);
+		in_shadow = occlusion_cutout_shaded(in_shadow);
+	}
 	// The sun's shadow swaps one water for the other, so it never darkens a reflection twice.
 	// The fog lies over both, as on a floor of the hole.
 	float fog = fog_amount(world.y);

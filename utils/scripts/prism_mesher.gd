@@ -16,7 +16,8 @@ extends RefCounted
 ## no edge of a side (a small block against the middle of a large face) hides nothing: the
 ## side stays whole. Sides at other angles are kept whole. Tops are expected flat: four
 ## corners off one plane are split along whichever diagonal the triangulation picks. Bottoms
-## are never made: nothing looks at a block from below.
+## are made only when asked for, and kept whole: nothing looks at a block from below, but
+## something may look into one.
 ## Triangles come out as three corners each, clockwise seen from outside, which is the side
 ## Godot draws; [method normals] gives the matching flat normals.
 
@@ -56,13 +57,15 @@ static func _normal(first: Vector3, second: Vector3, third: Vector3) -> Vector3:
 
 ## Adds a block. [param outline] is its shape on the ground (x, z), without holes;
 ## [param tops] and [param bottoms] give the height of each of its corners. Its top goes to
-## [param top_tag], or is left out when the tag is empty; its sides go to [param side_tag].
+## [param top_tag], or is left out when the tag is empty; its sides go to [param side_tag]. Its
+## bottom goes to [param bottom_tag], if there is one and the block has any height.
 func add_prism(
 	outline: PackedVector2Array,
 	tops: PackedFloat64Array,
 	bottoms: PackedFloat64Array,
 	top_tag: StringName,
 	side_tag: StringName,
+	bottom_tag: StringName = &"",
 ) -> void:
 	assert(outline.size() >= 3 and tops.size() == outline.size() and bottoms.size() == tops.size())
 	_is_clipped = false
@@ -74,8 +77,10 @@ func add_prism(
 		bottoms = bottoms.duplicate()
 		bottoms.reverse()
 	if not top_tag.is_empty():
-		_add_top(outline, tops, top_tag)
+		_add_face(outline, tops, top_tag, Vector3.UP)
+	var has_height: bool = false
 	for index: int in outline.size():
+		has_height = has_height or tops[index] > bottoms[index]
 		var next: int = (index + 1) % outline.size()
 		_add_side(
 			outline[index],
@@ -84,6 +89,8 @@ func add_prism(
 			Vector2(bottoms[next], tops[next]),
 			side_tag
 		)
+	if has_height and not bottom_tag.is_empty():
+		_add_face(outline, bottoms, bottom_tag, Vector3.DOWN)
 
 
 ## Returns the triangles tagged [param tag], three corners each.
@@ -106,14 +113,17 @@ func add_triangle(
 	_append(_whole, tag, first, second, third, outward)
 
 
-func _add_top(outline: PackedVector2Array, tops: PackedFloat64Array, tag: StringName) -> void:
+## Adds the outline at [param heights], drawn from the side [param outward] points to.
+func _add_face(
+	outline: PackedVector2Array, heights: PackedFloat64Array, tag: StringName, outward: Vector3
+) -> void:
 	var indices: PackedInt32Array = Geometry2D.triangulate_polygon(outline)
 	for index: int in range(0, indices.size() - 2, 3):
 		var corners: Array[Vector3] = []
 		for corner: int in 3:
 			var point: int = indices[index + corner]
-			corners.append(Vector3(outline[point].x, tops[point], outline[point].y))
-		add_triangle(tag, corners[0], corners[1], corners[2], Vector3.UP)
+			corners.append(Vector3(outline[point].x, heights[point], outline[point].y))
+		add_triangle(tag, corners[0], corners[1], corners[2], outward)
 
 
 ## Keeps one side of a block, from [param from] to [param to] on the ground, each end with

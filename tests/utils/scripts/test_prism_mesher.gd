@@ -14,13 +14,21 @@ func test_a_block_alone_keeps_its_four_sides_and_its_top() -> void:
 	assert_float(_area(mesher.triangles(&"top"))).is_equal_approx(1.0, TOLERANCE)
 
 
-func test_no_bottom_is_made() -> void:
+func test_a_bottom_is_made_only_when_asked_for_and_of_a_block_with_height() -> void:
 	var mesher := PrismMesher.new()
 	_add_block(mesher, Vector2.ZERO, 1.0)
 
 	for tag: StringName in [&"top", &"side"]:
 		for normal: Vector3 in PrismMesher.normals(mesher.triangles(tag)):
 			assert_float(normal.y).is_greater_equal(-TOLERANCE)
+
+	var none := PackedFloat64Array([0, 0, 0, 0])
+	mesher.add_prism(SQUARE, none, none, &"top", &"side", &"bottom")
+	assert_array(mesher.triangles(&"bottom")).is_empty()
+
+	mesher.add_prism(SQUARE, PackedFloat64Array([1, 1, 1, 1]), none, &"top", &"side", &"bottom")
+	assert_float(_area(mesher.triangles(&"bottom"))).is_equal_approx(1.0, TOLERANCE)
+	assert_that(PrismMesher.normals(mesher.triangles(&"bottom"))[0]).is_equal(Vector3.DOWN)
 
 
 func test_blocks_side_by_side_along_the_other_axis_share_no_face() -> void:

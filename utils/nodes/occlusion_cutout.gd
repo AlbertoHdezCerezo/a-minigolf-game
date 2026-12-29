@@ -158,6 +158,7 @@ func _radius() -> float:
 
 
 func _apply_look() -> void:
+	parameters.shade = Color(config.shade_color, config.shade_opacity)
 	_ring.apply(config)
 
 
