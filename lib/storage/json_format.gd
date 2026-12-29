@@ -2,7 +2,8 @@ class_name JsonFormat
 extends TextFormat
 ## A format whose text is one JSON object. It refuses a text that is not JSON, or not an
 ## object, and hands the object to [method _read], which a kind of data overrides to check
-## every field with the help of [method _whole] and [method _has_unknown_key].
+## every field with the help of [method _whole], [method _number], [method _id_in] and
+## [method _has_unknown_key].
 
 ## What _whole returns for a value that is not a whole number: further out than any limit.
 const _NOT_WHOLE: int = -(1 << 30)
@@ -39,6 +40,23 @@ func _whole(value: Variant) -> int:
 		if absf(number) <= _LARGEST_WHOLE and number == roundf(number):
 			return roundi(number)
 	return _NOT_WHOLE
+
+
+## Returns [param value] as a number, or 0 when it is not one: for a number that cannot be 0.
+func _number(value: Variant) -> float:
+	if value is int or value is float:
+		var number: float = value
+		return number
+	return 0.0
+
+
+## Returns the [StorageId] under [param key], or an empty one when it is not an id.
+func _id_in(source: Dictionary, key: String) -> StringName:
+	var value: Variant = source.get(key)
+	if value is not String:
+		return &""
+	var id: String = value
+	return StringName(id) if StorageId.is_valid(id) else &""
 
 
 ## Whether [param source] has a key that is not one of [param known].

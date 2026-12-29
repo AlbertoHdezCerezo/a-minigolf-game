@@ -227,20 +227,3 @@ func _reason_of_a_lost_way(course: Course) -> String:
 			if way.from not in ids:
 				return "%s: there is no course level %s to come from." % [course_level.id, way.from]
 	return ""
-
-
-## Returns the id under [param key], or an empty one when it is not an id.
-func _id_in(source: Dictionary, key: String) -> StringName:
-	var value: Variant = source.get(key)
-	if value is not String:
-		return &""
-	var id: String = value
-	return StringName(id) if StorageId.is_valid(id) else &""
-
-
-## Returns [param value] as a number, or 0 when it is not one: no condition asks for 0.
-func _number(value: Variant) -> float:
-	if value is int or value is float:
-		var number: float = value
-		return number
-	return 0.0
