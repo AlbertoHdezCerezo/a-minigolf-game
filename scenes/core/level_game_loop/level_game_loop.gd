@@ -7,8 +7,9 @@ extends Loop
 ## zoom the level's view, which the HUD shows. It tells a LevelGameState what the ball, the cup
 ## and the level report, and acts when the status changes. A ball that comes to rest ready for
 ## a shot shows its ready pulse. It feeds the state the time that goes by, and its HUD shows
-## the state's shots and time. FLOW-01, FLOW-02, FLOW-03, FLOW-04, FLOW-05, HUD-01, HUD-02,
-## HUD-03, SCN-08, BALL-09, RULE-05, RULE-06, ARC-14, ARC-26.
+## the state's shots and time. Started with a Level, it plays the level's hole in the biome, the
+## environment and the mode the level says. FLOW-01, FLOW-02, FLOW-03, FLOW-04, FLOW-05, HUD-01,
+## HUD-02, HUD-03, SCN-08, BALL-09, LVL-06, LVL-08, RULE-05, RULE-06, ARC-14, ARC-26, ARC-27.
 
 ## The hole's status became `status`: each change is sent once.
 signal status_changed(status: LevelGameState.Status)
@@ -29,6 +30,9 @@ const COMPLETED: StringName = &"completed"
 const FAILED: StringName = &"failed"
 ## The key of the LevelResult in the data the loop ends with.
 const RESULT: StringName = &"result"
+## The key of the Level to play in the data the loop starts with. It says its own hole and mode,
+## so nothing else is read (LVL-06).
+const LEVEL: StringName = &"level"
 ## The key of the hole to play in the data the loop starts with: a HoleData, or the path
 ## of a hole file. Without one the loop plays the hole in place again, or [member hole_path]
 ## when there is none.
@@ -50,6 +54,8 @@ var hole: Hole:
 		return _hole
 
 var _state: LevelGameState = LevelGameState.new()
+## The game's own sun and wind: what a level leaves out is taken from it (LVL-08).
+var _usual_environment: LevelEnvironmentConfig
 var _mode: LevelGameMode = LevelGameMode.new()
 var _completion_state: CompletionState = CompletionState.PLAYING
 ## Counts the times the ball was holed, so a pause for an earlier drop can't end a later one.
@@ -61,6 +67,7 @@ var _drops: int = 0
 
 
 func _ready() -> void:
+	_usual_environment = _hole.environment
 	_hole.ball.shot_taken.connect(_state.ball_shot.unbind(1))
 	_hole.ball.came_to_rest.connect(_on_ball_came_to_rest)
 	_hole.build_changed.connect(_on_hole_build_changed)
@@ -87,9 +94,15 @@ func _physics_process(delta: float) -> void:
 		_update_completion_state()
 
 
-## Starts the hole: the one under [constant HOLE] in `data`, the one in place, or the one at
-## [member hole_path]. It is played under the mode under [constant MODE].
+## Starts the level under [constant LEVEL] in `data`. Without one it starts a hole: the one under
+## [constant HOLE], the one in place, or the one at [member hole_path], played under the mode
+## under [constant MODE]. A hole given has the game's usual environment.
 func _start(data: Dictionary) -> void:
+	if data.has(LEVEL):
+		var level: Level = data[LEVEL]
+		_open_level(level)
+		reset()
+		return
 	if data.has(MODE):
 		_mode = data[MODE]
 	elif data.has(HOLE):
@@ -97,6 +110,7 @@ func _start(data: Dictionary) -> void:
 	if not data.has(HOLE) and _hole.build != null:
 		reset()
 		return
+	_hole.apply_environment(_usual_environment)
 	var given: Variant = data.get(HOLE, hole_path)
 	if given is HoleData:
 		var hole_data: HoleData = given
@@ -135,6 +149,36 @@ func show_hud(presence: float) -> void:
 ## What is going on in the hole.
 func get_status() -> LevelGameState.Status:
 	return _state.status
+
+
+## Puts the hole of [param level] in place as the level says it is played. It is the hole that
+## ships with the game, also when the player saved a changed one under its id: a level is the
+## same for everybody. Its biome is only a look, so the player's own copy of it shows. Without a
+## level, or when its hole cannot be read, everything in place stays (LVL-06).
+func _open_level(level: Level) -> void:
+	if level == null:
+		push_error("LevelGameLoop: there is no level to play.")
+		return
+	var holes := HoleLibrary.new(PackedStringArray([HoleLibrary.SHIPPED_DIRECTORY]))
+	var parsed: Parsed = holes.read(level.hole)
+	if parsed.value == null:
+		push_error(
+			(
+				"LevelGameLoop: '%s', the hole of level '%s', cannot be read. %s"
+				% [level.hole, level.id, parsed.error]
+			)
+		)
+		return
+	# Read for this level alone, so naming another biome in it changes no other level.
+	var hole_data: HoleData = parsed.value
+	if not level.biome.is_empty():
+		hole_data.biome = level.biome
+	_mode = level.mode
+	var environment: LevelEnvironmentConfig = _usual_environment
+	if level.environment != null:
+		environment = level.environment.completed_with(_usual_environment)
+	_hole.apply_environment(environment)
+	_hole.open_hole(hole_data)
 
 
 ## Nothing is shot or timed yet, the limits start again, and the player can shoot (RULE-04).
