@@ -17,6 +17,8 @@ enum State {
 
 ## A sound quieter than this, from 0 to 1, is off.
 const SILENT_BELOW: float = 0.0005
+## The bus the sounds of the game play on (ARC-36).
+const BUS: StringName = &"Effects"
 
 ## What the player is doing.
 var state: State = State.SILENT
@@ -37,6 +39,7 @@ var _lost_for: float = 0.0
 func _ready() -> void:
 	# Made here, not with the player: one freed before it enters the tree would leave it behind.
 	_player = AudioStreamPlayer.new()
+	_player.bus = BUS
 	add_child(_player)
 
 
