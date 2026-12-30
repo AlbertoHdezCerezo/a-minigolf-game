@@ -2,7 +2,7 @@ class_name LevelFormat
 extends JsonFormat
 ## The format of a level file: one JSON text a person or an agent can read and write by hand.
 ## Only the version and the hole are needed; what is left out is as in a new [Level]. LVL-07,
-## LVL-08, LVL-09, ARC-27.
+## LVL-08, LVL-09, LVL-10, ARC-27.
 ##
 ## [codeblock]
 ## {
@@ -10,6 +10,8 @@ extends JsonFormat
 ##   "name": "Stair at dusk",
 ##   "hole": "tower_stair",
 ##   "difficulty": 2,
+##   "par": 2,
+##   "target_seconds": 20,
 ##   "biome": "garden_at_dusk",
 ##   "locked": true,
 ##   "environment": { "wind": { "direction_degrees": 90, "strength": 0.6 } },
@@ -29,9 +31,21 @@ extends JsonFormat
 const VERSION: int = 1
 ## How hard the hardest level is; the easiest is 1.
 const MAX_DIFFICULTY: int = 5
+## The highest par, and the longest target time, in seconds.
+const MAX_PAR: int = 100
+const MAX_TARGET_SECONDS: float = 3600.0
 
 const _KEYS: Array[String] = [
-	"version", "name", "hole", "difficulty", "biome", "locked", "environment", "mode"
+	"version",
+	"name",
+	"hole",
+	"difficulty",
+	"par",
+	"target_seconds",
+	"biome",
+	"locked",
+	"environment",
+	"mode",
 ]
 
 var _mode_format := LevelGameModeFormat.new()
@@ -48,6 +62,8 @@ func _to_text(value: Variant) -> String:
 		"name": level.name,
 		"hole": String(level.hole),
 		"difficulty": level.difficulty,
+		"par": level.par,
+		"target_seconds": level.target_seconds,
 	}
 	if not level.biome.is_empty():
 		data["biome"] = String(level.biome)
@@ -78,6 +94,8 @@ func _read(source: Dictionary) -> Parsed:
 	var level := Level.new()
 	var reason: String = _read_settings(source, level)
 	if reason.is_empty():
+		reason = _read_good_play(source, level)
+	if reason.is_empty():
 		reason = _read_environment(source.get("environment", {}), level)
 	if not reason.is_empty():
 		return Parsed.refused(reason)
@@ -106,6 +124,18 @@ func _read_settings(source: Dictionary, level: Level) -> String:
 	if is_locked is not bool:
 		return "locked is true or false."
 	level.is_locked = is_locked
+	return ""
+
+
+## What a play is measured by (LVL-10).
+func _read_good_play(source: Dictionary, level: Level) -> String:
+	level.par = _whole(source.get("par", level.par))
+	if level.par < 1 or level.par > MAX_PAR:
+		return "par is a whole number from 1 to %d." % MAX_PAR
+	var target: Variant = source.get("target_seconds", level.target_seconds)
+	if not _is_number_within(target, 1.0, MAX_TARGET_SECONDS):
+		return "target_seconds is a number from 1 to %d." % int(MAX_TARGET_SECONDS)
+	level.target_seconds = target
 	return ""
 
 

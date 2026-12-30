@@ -11,10 +11,11 @@ extends Loop
 ## environment and the mode the level says, and can introduce it by its name and its limits. It says
 ## how the level stands each time the ball lies ready for another shot, and started with that it
 ## goes on from there. Its HUD can pause it: a PauseLoop then has the focus, everything in the hole
-## stands still, and the level goes on, starts again or is left as that ends. FLOW-01, FLOW-02,
-## FLOW-03, FLOW-04, FLOW-05, FLOW-06, FLOW-07, FLOW-08, FLOW-09, HUD-01, HUD-02, HUD-03, HUD-04,
-## SCN-08, BALL-09, LVL-06, LVL-08, RULE-05, RULE-06, RULE-07, SAVE-01, ARC-14, ARC-26, ARC-27,
-## ARC-34, ARC-38.
+## stands still, and the level goes on, starts again or is left as that ends. It keeps the best
+## shot, and a completed level ends with its score. FLOW-01, FLOW-02, FLOW-03, FLOW-04, FLOW-05,
+## FLOW-06, FLOW-07, FLOW-08, FLOW-09, HUD-01, HUD-02, HUD-03, HUD-04, SCN-08, BALL-09, LVL-06,
+## LVL-08, RULE-05, RULE-06, RULE-07, RULE-08, SAVE-01, ARC-14, ARC-26,
+## ARC-27, ARC-34, ARC-38, ARC-39.
 
 ## The hole's status became `status`: each change is sent once.
 signal status_changed(status: LevelGameState.Status)
@@ -40,6 +41,11 @@ const FAILED: StringName = &"failed"
 const LEFT: StringName = &"left"
 ## The key of the LevelResult in the data the loop ends with.
 const RESULT: StringName = &"result"
+## The key of the LevelScore of a completed level in the data the loop ends with (RULE-08).
+const SCORE: StringName = &"score"
+## The key of the ShotRecording to show at the end of the level in the data the loop ends with: the
+## best shot of a completed one, the last of a failed one. Null when none was recorded.
+const SHOT: StringName = &"shot"
 ## The key of the Level to play in the data the loop starts with. It says its own hole and mode,
 ## so nothing else is read (LVL-06).
 const LEVEL: StringName = &"level"
@@ -64,6 +70,9 @@ const RECORD: StringName = &"record"
 ## A short wait after holing out, so the cup's drop sound can play (BALL-06).
 @export_range(0.0, 3.0, 0.1, "suffix:s") var hole_out_delay: float = 1.0
 
+## What each part of a play is worth (RULE-08).
+@export var score_config: ScoreConfig
+
 ## How far up the level slides while it is paused, to leave room for the sheet (FLOW-09).
 @export_range(0.0, 200.0, 1.0, "suffix:px") var pause_lift: float = 78.0
 
@@ -85,13 +94,16 @@ var introduction_time: float:
 		return _introduction.length
 
 var _state: LevelGameState = LevelGameState.new()
-## The name of the level being played; empty for a hole played without one.
-var _level_name: String = ""
+## The level being played; one without a name for a hole played without a level.
+var _level: Level = Level.new()
 ## The game's own sun and wind: what a level leaves out is taken from it (LVL-08).
 var _usual_environment: LevelEnvironmentConfig
 ## What is kept of the level being played; null when it was never played.
 var _record: LevelRecord
 var _mode: LevelGameMode = LevelGameMode.new()
+var _score_rules: ScoreRules
+## The shot so far whose bumps and air are worth the most; null before the first (RULE-08).
+var _best_shot: ShotRecording
 var _completion_state: CompletionState = CompletionState.PLAYING
 ## Counts the times the ball was holed, so a pause for an earlier drop can't end a later one.
 var _drops: int = 0
@@ -100,12 +112,17 @@ var _drops: int = 0
 @onready var _controller: LevelGameController = %LevelGameController
 @onready var _hud: LevelGameHud = %LevelGameHud
 @onready var _introduction: LevelIntroduction = %LevelIntroduction
+@onready var _shot_recorder: ShotRecorder = %ShotRecorder
 @onready var _pause: PauseLoop = %PauseLoop
 
 
 func _ready() -> void:
 	_usual_environment = _hole.environment
 	_introduction.hole = _hole
+	_score_rules = ScoreRules.new(score_config)
+	# First to hear of a shot's end: the level may be over with it.
+	_shot_recorder.ball = _hole.ball
+	_shot_recorder.shot_recorded.connect(_on_shot_recorder_shot_recorded)
 	_hole.ball.shot_taken.connect(_state.ball_shot.unbind(1))
 	_hole.ball.shot_taken.connect(_introduction.close_title.unbind(1))
 	_hole.ball.came_to_rest.connect(_on_ball_came_to_rest)
@@ -150,7 +167,7 @@ func _start(data: Dictionary) -> void:
 		var progress: LevelProgress = data[PROGRESS]
 		_resume(progress)
 	_hud.show_limits(_mode.constraints, _state)
-	_introduction.prepare(_level_name, _mode.constraints, _state)
+	_introduction.prepare(_level.name, _mode.constraints, _state)
 
 
 ## The one that answers the player: the pause while there is one, or else the level (ARC-38).
@@ -176,7 +193,7 @@ func _put_in_place(data: Dictionary) -> void:
 		_mode = LevelGameMode.new()
 	if not data.has(HOLE) and _hole.build != null:
 		return
-	_level_name = ""
+	_level = Level.new()
 	_hole.apply_environment(_usual_environment)
 	var given: Variant = data.get(HOLE, hole_path)
 	if given is HoleData:
@@ -253,7 +270,7 @@ func _open_level(level: Level) -> void:
 	if not level.biome.is_empty():
 		hole_data.biome = level.biome
 	_mode = level.mode
-	_level_name = level.name
+	_level = level
 	var environment: LevelEnvironmentConfig = _usual_environment
 	if level.environment != null:
 		environment = level.environment.completed_with(_usual_environment)
@@ -269,6 +286,7 @@ func _resume(progress: LevelProgress) -> void:
 		return
 	_hole.ball.place_at(progress.ball_position)
 	_state.resume(progress.shots, progress.seconds)
+	_best_shot = progress.best_shot
 	if _is_game_failed():
 		reset()
 
@@ -287,12 +305,15 @@ func _progress() -> LevelProgress:
 	progress.seconds = _state.elapsed
 	progress.ball_position = _hole.ball.global_position
 	progress.hole_fingerprint = _hole.data.fingerprint()
+	progress.best_shot = _best_shot
 	return progress
 
 
 ## Nothing is shot or timed yet, the limits start again, and the player can shoot (RULE-04).
 func _start_afresh() -> void:
 	_completion_state = CompletionState.PLAYING
+	_shot_recorder.clear()
+	_best_shot = null
 	_state.reset()
 	_update_shooting()
 
@@ -306,7 +327,7 @@ func _update_completion_state() -> void:
 	elif _is_game_failed():
 		_completion_state = CompletionState.FAILED
 		_update_shooting()
-		end(FAILED, {RESULT: _result()})
+		_end_level()
 
 
 ## A holed hole is over: a pull-back must not shoot the ball out of the cup (FLOW-02). So is a
@@ -325,9 +346,22 @@ func _is_game_failed() -> bool:
 	return not _mode.broken_constraints(_state).is_empty()
 
 
-func _result() -> LevelResult:
-	var is_completed: bool = _completion_state == CompletionState.COMPLETED
-	return LevelResult.new(_state.shots, _state.elapsed, is_completed)
+## Says how the level went. A failed one has no score, and shows its last shot, as far as it got
+## (RULE-08).
+func _end_level() -> void:
+	_shot_recorder.stop()
+	if _completion_state == CompletionState.COMPLETED:
+		var score: LevelScore = _score_rules.score_of(
+			_level, _state.shots, _state.elapsed, _best_shot
+		)
+		var result := LevelResult.new(_state.shots, _state.elapsed, true, score.total())
+		end(COMPLETED, {RESULT: result, SCORE: score, SHOT: _best_shot})
+		return
+	var last_shot: ShotRecording = _shot_recorder.recording
+	if last_shot == null:
+		last_shot = _best_shot
+	var failed := LevelResult.new(_state.shots, _state.elapsed, false)
+	end(FAILED, {RESULT: failed, SHOT: last_shot})
 
 
 ## The HUD's ink reads over the sky at the top of the screen, and the title's over the sky where the
@@ -344,6 +378,7 @@ func _update_limits() -> void:
 
 func _listen_to_the_cup() -> void:
 	var cup: Cup = _hole.build.cup if _hole.build != null else null
+	_shot_recorder.cup = cup
 	if cup != null:
 		cup.ball_entered.connect(_state.ball_entered_cup.unbind(1))
 		cup.ball_left.connect(_state.ball_left_cup.unbind(1))
@@ -355,6 +390,15 @@ func _on_hole_build_changed() -> void:
 	_listen_to_the_cup()
 	_show_ink()
 	_start_afresh()
+
+
+## Of two shots worth the same, the later one: it may be the one that was holed.
+func _on_shot_recorder_shot_recorded(recording: ShotRecording) -> void:
+	var is_best: bool = (
+		_best_shot == null or _score_rules.style_of(recording) >= _score_rules.style_of(_best_shot)
+	)
+	if is_best:
+		_best_shot = recording
 
 
 ## A ball at rest is ready, holed or still lost: only a ready one shows its cue, unless it just
@@ -383,7 +427,7 @@ func _end_after_the_drop() -> void:
 	await get_tree().create_timer(hole_out_delay).timeout
 	var is_still_completed: bool = _completion_state == CompletionState.COMPLETED
 	if is_inside_tree() and drop == _drops and is_still_completed:
-		end(COMPLETED, {RESULT: _result()})
+		_end_level()
 
 
 ## A level that is over is not paused: what comes next is already on its way.
@@ -396,7 +440,7 @@ func _on_hud_pause_pressed() -> void:
 	var best: Array[LevelResult] = []
 	if _record != null:
 		best = _record.best
-	_pause.start({PauseLoop.LEVEL_NAME: _level_name, PauseLoop.BEST: best})
+	_pause.start({PauseLoop.LEVEL_NAME: _level.name, PauseLoop.BEST: best})
 	_pass_focus()
 
 

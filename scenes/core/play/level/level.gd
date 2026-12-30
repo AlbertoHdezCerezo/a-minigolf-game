@@ -1,9 +1,9 @@
 class_name Level
 extends RefCounted
-## A hole made playable: which hole, its name, how hard it is, what it is played as, and
-## optionally a biome and an environment of its own. The same hole can be in many levels. Its
-## [member store] saves it; LevelGameLoop plays it. LVL-06, LVL-07, LVL-08, LVL-09, MODE-04,
-## ARC-27.
+## A hole made playable: which hole, its name, how hard it is, its par and its target time, what it
+## is played as, and optionally a biome and an environment of its own. The same hole can be in many
+## levels. Its [member store] saves it; LevelGameLoop plays it. LVL-06, LVL-07, LVL-08, LVL-09,
+## LVL-10, MODE-04, ARC-27.
 ##
 ## [codeblock]
 ## var parsed: Parsed = LevelLibrary.new().read(&"stair_at_dusk")
@@ -24,6 +24,9 @@ var name: String = ""
 var hole: StringName = &""
 ## How hard it is, from 1 to [constant LevelFormat.MAX_DIFFICULTY].
 var difficulty: int = 1
+## How many shots a good play of it takes, and how long, in seconds: what a play is measured by.
+var par: int = 3
+var target_seconds: float = 30.0
 ## What completes it, and the limits it is played under.
 var mode: LevelGameMode = LevelGameMode.new()
 ## The id of the biome it is played in, or empty for the hole's own.

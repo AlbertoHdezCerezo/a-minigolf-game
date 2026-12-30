@@ -2,5 +2,7 @@
   "version": 1,
   "name": "Tower Stair",
   "hole": "tower_stair",
-  "difficulty": 1
+  "difficulty": 1,
+  "par": 2,
+  "target_seconds": 20.0
 }

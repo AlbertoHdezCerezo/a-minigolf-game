@@ -20,6 +20,8 @@ func test_the_progress_is_read_as_it_was_written() -> void:
 	second.seconds = 6.25
 	second.ball_position = BALL
 	second.hole_fingerprint = "abc"
+	second.best_shot = ShotRecording.new()
+	second.best_shot.add_point(0.0, BALL)
 	var progress := CourseProgress.new()
 	progress.levels = [first, second]
 
@@ -33,6 +35,8 @@ func test_the_progress_is_read_as_it_was_written() -> void:
 	assert_int(read.current().shots).is_equal(2)
 	assert_vector(read.current().ball_position).is_equal_approx(BALL, WITHIN)
 	assert_str(read.current().hole_fingerprint).is_equal("abc")
+	assert_int(read.current().best_shot.points.size()).is_equal(1)
+	assert_object(read.levels[0].best_shot).is_null()
 
 
 func test_what_is_left_out_has_its_usual_value() -> void:
@@ -41,6 +45,7 @@ func test_what_is_left_out_has_its_usual_value() -> void:
 	assert_str(progress.current().course_level).is_equal("first")
 	assert_int(progress.current().shots).is_equal(0)
 	assert_str(progress.current().hole_fingerprint).is_empty()
+	assert_object(progress.current().best_shot).is_null()
 
 
 func test_a_text_that_breaks_the_format_is_refused_with_a_reason(
@@ -58,6 +63,7 @@ func test_a_text_that_breaks_the_format_is_refused_with_a_reason(
 		[LEVELS % '{ "id": "first", "shots": -1 }'],
 		[LEVELS % '{ "id": "first", "seconds": "3" }'],
 		[LEVELS % '{ "id": "first", "ball": [0, 0, 0] }'],
+		[LEVELS % '{ "id": "first", "best_shot": 3 }'],
 		[LEVELS % '{ "id": "first", "hole": "abc" }'],
 		[LEVELS % '{ "id": "first", "hole": "abc", "ball": [0, 0] }'],
 		[LEVELS % '{ "id": "first", "hole": "abc", "ball": [0, 0, "0"] }'],

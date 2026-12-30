@@ -3,6 +3,8 @@
   "name": "Stair at dusk",
   "hole": "tower_stair",
   "difficulty": 2,
+  "par": 2,
+  "target_seconds": 20.0,
   "biome": "garden_at_dusk",
   "locked": false,
   "environment": {

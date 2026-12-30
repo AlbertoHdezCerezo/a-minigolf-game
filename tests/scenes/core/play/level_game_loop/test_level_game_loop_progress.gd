@@ -71,6 +71,7 @@ func test_a_level_goes_on_from_its_progress() -> void:
 
 	await _shoot(other, Vector3.FORWARD * SHORT)
 
+	assert_object(_said[0].best_shot).is_not_null()
 	assert_int(after[0].shots).is_equal(2)
 	assert_float(after[0].seconds).is_greater(_said[0].seconds)
 

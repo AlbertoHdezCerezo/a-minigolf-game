@@ -1,9 +1,9 @@
 class_name CourseProgressFormat
 extends JsonFormat
 ## The format of a course's progress: one JSON text with a line for each level played, in order.
-## A level still being played also says where the ball lies, and the fingerprint of the hole that
-## is a place in. A field left out has its usual value; a wrong one refuses the whole text, with a
-## reason. SAVE-01, SAVE-03.
+## A level still being played also says where the ball lies, the fingerprint of the hole that is a
+## place in, and the best shot so far, as [ShotRecordingFormat] writes it. A field left out has its
+## usual value; a wrong one refuses the whole text, with a reason. SAVE-01, SAVE-03.
 ##
 ## [codeblock]
 ## {
@@ -28,12 +28,14 @@ const MAX_DISTANCE: float = 1.0e4
 const MAX_FINGERPRINT_LENGTH: int = 64
 
 const _KEYS: Array[String] = ["version", "levels"]
-const _LEVEL_KEYS: Array[String] = ["id", "state", "shots", "seconds", "ball", "hole"]
+const _LEVEL_KEYS: Array[String] = ["id", "state", "shots", "seconds", "ball", "hole", "best_shot"]
 const _STATES: Dictionary[String, LevelProgress.State] = {
 	"playing": LevelProgress.State.PLAYING,
 	"completed": LevelProgress.State.COMPLETED,
 	"failed": LevelProgress.State.FAILED,
 }
+
+var _shot_format := ShotRecordingFormat.new()
 
 
 ## Returns the progress of a course as the text of its file.
@@ -47,7 +49,7 @@ func _to_text(value: Variant) -> String:
 	return '{\n\t"version": %d,\n\t"levels": [\n%s\n\t]\n}\n' % [VERSION, ",\n".join(lines)]
 
 
-static func _values_of(level: LevelProgress) -> Dictionary:
+func _values_of(level: LevelProgress) -> Dictionary:
 	var values: Dictionary = {
 		"id": String(level.course_level),
 		"state": _STATES.find_key(level.state),
@@ -58,6 +60,8 @@ static func _values_of(level: LevelProgress) -> Dictionary:
 		var ball: Vector3 = level.ball_position
 		values["ball"] = [ball.x, ball.y, ball.z]
 		values["hole"] = level.hole_fingerprint
+		if level.best_shot != null and _shot_format.can_hold(level.best_shot):
+			values["best_shot"] = _shot_format.values_of(level.best_shot)
 	return values
 
 
@@ -94,6 +98,11 @@ func _read_level(source: Dictionary, level: LevelProgress) -> String:
 	if not _is_number_within(source.get("seconds", 0.0), 0.0, MAX_SECONDS):
 		return "seconds is a number, 0 or more."
 	level.seconds = source.get("seconds", 0.0)
+	if source.has("best_shot"):
+		var shot: Parsed = _shot_format.recording_of(source["best_shot"])
+		if shot.value == null:
+			return "best_shot: %s" % shot.error
+		level.best_shot = shot.value
 	return _read_ball(source, level)
 
 
