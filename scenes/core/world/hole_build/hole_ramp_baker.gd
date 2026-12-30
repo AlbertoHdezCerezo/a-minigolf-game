@@ -1,13 +1,14 @@
 class_name HoleRampBaker
 extends RefCounted
 ## Makes the flexible ramps of a hole for TileHoleBuilder: each is a strip swept along its
-## HoleRampShape, a floor with ground under it and a wall along each edge. It also says what
-## changes in the tiles a ramp joins: where their border wall opens, as wide as the ramp is
-## between its own walls, and where their floor needs a corner. TILE-14.
+## HoleRampShape, a floor with ground under it and a wall along each edge, made in stretches,
+## one HoleRampPiece each. It also says what changes in the tiles a ramp joins: where their
+## border wall opens, as wide as the ramp is between its own walls, and where their floor needs
+## a corner. TILE-14.
 ##
 ## [codeblock]
 ## var ramps := HoleRampBaker.new(hole, grid, bottom)
-## ramps.add_grounds(mesher, &"floor", &"ground", &"underside")
+## ramps.add_ground(ramps.pieces[0], mesher, &"floor", &"ground", &"underside")
 ## [/codeblock]
 ##
 ## Where a ramp meets tiles, both floors have the same corners, so the ball rolls over the
@@ -20,10 +21,15 @@ extends RefCounted
 ## Two places on the ground closer than this are one, in metres.
 const _SNAP: float = 0.0001
 
+## The stretches of every ramp, each ramp's in order from its start.
+var pieces: Array[HoleRampPiece] = []
+
 var _hole: HoleData
 var _grid: CourseGridData
 var _bottom: float
-var _shapes: Array[HoleRampShape] = []
+var _grounds: Dictionary[HoleRampShape, _Strip] = {}
+## The left wall and the right wall of each ramp.
+var _walls: Dictionary[HoleRampShape, Array] = {}
 ## Where the ramps join tiles.
 var _mouths: Array[_Mouth] = []
 
@@ -36,7 +42,13 @@ func _init(hole: HoleData, grid: CourseGridData, bottom: float) -> void:
 	_bottom = bottom
 	for ramp: HoleRamp in hole.ramps:
 		var shape := HoleRampShape.new(ramp, grid)
-		_shapes.append(shape)
+		for section: int in HoleRampShape.SEGMENTS:
+			pieces.append(HoleRampPiece.new(ramp, shape, section, grid.tile_size))
+		_grounds[shape] = _ground(shape)
+		_walls[shape] = [
+			_wall(shape.lefts, _inside(shape.lefts, shape.rights)),
+			_wall(_inside(shape.rights, shape.lefts), shape.rights),
+		]
 		_mouths.append(_Mouth.new(ramp.from, grid, shape.lefts[0], shape.rights[0]))
 		_mouths.append(_Mouth.new(ramp.to, grid, shape.rights[-1], shape.lefts[-1]))
 
@@ -73,39 +85,47 @@ func openings(layer: int, cells: Array[Vector2i]) -> Array[PackedVector2Array]:
 	return result
 
 
-## Adds the floor of every ramp and the ground under it to [param mesher], tagged as
+## Adds the floor of [param piece] and the ground under it to [param mesher], tagged as
 ## PrismMesher.add_prism does.
-func add_grounds(
-	mesher: PrismMesher, top_tag: StringName, side_tag: StringName, bottom_tag: StringName
+func add_ground(
+	piece: HoleRampPiece,
+	mesher: PrismMesher,
+	top_tag: StringName,
+	side_tag: StringName,
+	bottom_tag: StringName
 ) -> void:
-	for shape: HoleRampShape in _shapes:
-		var last: int = shape.centres.size() - 1
-		var bottoms: PackedFloat64Array = _lowest(shape.lefts, shape.rights)
-		for section: int in last + 1:
-			var centre: Vector3 = shape.centres[section]
-			# The two ends lie on the line between two cells: the ground is that of the cell
-			# the ramp is over, not of the tile it joins.
-			var inside: Vector3 = shape.centres[clampi(section, 1, last - 1)]
-			var over: Vector3 = centre.move_toward(inside, _SNAP * 10.0)
-			var cell := Vector2i((Vector2(over.x, over.z) / _grid.tile_size).round())
-			if _hole.has_ground(cell):
-				bottoms[section] = _bottom
-			else:
-				bottoms[section] -= _grid.height_step
-		var strip := _Strip.new(shape.lefts, shape.rights, bottoms)
-		strip.first_corners = _cell_corners_between(shape.lefts[0], shape.rights[0])
-		strip.last_corners = _cell_corners_between(shape.lefts[last], shape.rights[last])
-		strip.add_to(mesher, top_tag, side_tag, bottom_tag)
+	_grounds[piece.shape].add_to(mesher, piece.section, top_tag, side_tag, bottom_tag)
 
 
-## Adds the two walls of every ramp to [param mesher]. They stand on its floor, inside its
+## Adds the two walls of [param piece] to [param mesher]. They stand on its floor, inside its
 ## edges.
-func add_walls(mesher: PrismMesher, tag: StringName, bottom_tag: StringName) -> void:
-	for shape: HoleRampShape in _shapes:
-		var left_inners: PackedVector3Array = _inside(shape.lefts, shape.rights)
-		var right_inners: PackedVector3Array = _inside(shape.rights, shape.lefts)
-		_wall(shape.lefts, left_inners).add_to(mesher, tag, tag, bottom_tag)
-		_wall(right_inners, shape.rights).add_to(mesher, tag, tag, bottom_tag)
+func add_walls(
+	piece: HoleRampPiece, mesher: PrismMesher, tag: StringName, bottom_tag: StringName
+) -> void:
+	for strip: _Strip in _walls[piece.shape]:
+		strip.add_to(mesher, piece.section, tag, tag, bottom_tag)
+		piece.walls.append(strip.outline(piece.section))
+
+
+## The floor of a ramp, down to the bottom of its ground.
+func _ground(shape: HoleRampShape) -> _Strip:
+	var last: int = shape.centres.size() - 1
+	var bottoms: PackedFloat64Array = _lowest(shape.lefts, shape.rights)
+	for section: int in last + 1:
+		var centre: Vector3 = shape.centres[section]
+		# The two ends lie on the line between two cells: the ground is that of the cell
+		# the ramp is over, not of the tile it joins.
+		var inside: Vector3 = shape.centres[clampi(section, 1, last - 1)]
+		var over: Vector3 = centre.move_toward(inside, _SNAP * 10.0)
+		var cell := Vector2i((Vector2(over.x, over.z) / _grid.tile_size).round())
+		if _hole.has_ground(cell):
+			bottoms[section] = _bottom
+		else:
+			bottoms[section] -= _grid.height_step
+	var strip := _Strip.new(shape.lefts, shape.rights, bottoms)
+	strip.first_corners = _cell_corners_between(shape.lefts[0], shape.rights[0])
+	strip.last_corners = _cell_corners_between(shape.lefts[last], shape.rights[last])
+	return strip
 
 
 ## The points of the floor a wall's thickness in from [param edge], towards [param other].
@@ -199,32 +219,44 @@ class _Strip:
 		_rights = rights
 		_bottoms = bottoms
 
+	## Adds the piece from [param section] to the next one.
 	func add_to(
-		mesher: PrismMesher, top_tag: StringName, side_tag: StringName, bottom_tag: StringName
+		mesher: PrismMesher,
+		section: int,
+		top_tag: StringName,
+		side_tag: StringName,
+		bottom_tag: StringName
 	) -> void:
 		var last: int = _lefts.size() - 1
-		for section: int in last:
-			var next: int = section + 1
-			var row := PackedVector3Array([_lefts[section]])
-			var next_row := PackedVector3Array([_lefts[next]])
-			if section == 0:
-				row.append_array(first_corners)
-			if next == last:
-				next_row.append_array(last_corners)
-			row.append(_rights[section])
-			next_row.append(_rights[next])
-			_add_piece(mesher, top_tag, row, next_row, Vector3.UP)
-			_add_piece(
-				mesher,
-				bottom_tag,
-				[_low(_lefts, section), _low(_rights, section)],
-				[_low(_lefts, next), _low(_rights, next)],
-				Vector3.DOWN
-			)
-			_add_face(mesher, side_tag, _lefts, section, _lefts, next)
-			_add_face(mesher, side_tag, _rights, next, _rights, section)
-		_add_face(mesher, side_tag, _rights, 0, _lefts, 0)
-		_add_face(mesher, side_tag, _lefts, last, _rights, last)
+		var next: int = section + 1
+		var row := PackedVector3Array([_lefts[section]])
+		var next_row := PackedVector3Array([_lefts[next]])
+		if section == 0:
+			row.append_array(first_corners)
+			_add_face(mesher, side_tag, _rights, 0, _lefts, 0)
+		if next == last:
+			next_row.append_array(last_corners)
+			_add_face(mesher, side_tag, _lefts, last, _rights, last)
+		row.append(_rights[section])
+		next_row.append(_rights[next])
+		_add_piece(mesher, top_tag, row, next_row, Vector3.UP)
+		_add_piece(
+			mesher,
+			bottom_tag,
+			[_low(_lefts, section), _low(_rights, section)],
+			[_low(_lefts, next), _low(_rights, next)],
+			Vector3.DOWN
+		)
+		_add_face(mesher, side_tag, _lefts, section, _lefts, next)
+		_add_face(mesher, side_tag, _rights, next, _rights, section)
+
+	## The outline of that piece on the ground (x, z).
+	func outline(section: int) -> PackedVector2Array:
+		var corners := PackedVector2Array()
+		for edge: PackedVector3Array in [_lefts, _rights]:
+			for index: int in [section, section + 1]:
+				corners.append(Vector2(edge[index].x, edge[index].z))
+		return HolePiece.outline_round(corners)
 
 	## A flat piece between two rows of points, both from left to right: every stretch of a
 	## row is the edge of one triangle.

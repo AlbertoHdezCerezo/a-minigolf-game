@@ -36,6 +36,31 @@ func test_a_ramp_in_front_of_the_ball_stays_with_its_walls() -> void:
 	assert_array(parts).contains([_ground_at(Vector2i(0, 1)), _walls_at(Vector2i(0, 1))])
 
 
+func test_a_flexible_ramp_in_front_of_the_ball_stays_with_its_walls() -> void:
+	_place(&"floor", Vector2i(0, 4), 2)
+	var low := HoleRampEnd.new(0, Rect2i(0, 0, 1, 1), GridSide.SOUTH)
+	var high := HoleRampEnd.new(2, Rect2i(0, 4, 1, 1), GridSide.NORTH)
+	_hole.ramps.append(HoleRamp.new(low, high))
+
+	var parts: Array[int] = _find_kept(Vector2.ZERO)
+
+	assert_array(parts).contains([_build.ramps[0].ground_part, _build.ramps[0].walls_part])
+
+
+func test_a_flexible_ramp_that_bends_round_in_front_of_the_ball_is_cut_only_there() -> void:
+	# Out to the east and back along the row to the south, four steps up.
+	_place(&"floor", Vector2i(0, 1), 4)
+	var low := HoleRampEnd.new(0, Rect2i(0, 0, 1, 1), GridSide.EAST)
+	var high := HoleRampEnd.new(4, Rect2i(0, 1, 1, 1), GridSide.EAST)
+	_hole.ramps.append(HoleRamp.new(low, high, 0.9))
+
+	# On the ramp itself, just out of the tile.
+	var parts: Array[int] = _find_kept(Vector2(0.15, 0.0), VIEW_RAY, 2.0)
+
+	assert_array(parts).contains([_build.ramps[0].ground_part])
+	assert_array(parts).not_contains([_build.ramps[-1].ground_part])
+
+
 func test_a_block_the_ball_cannot_climb_is_cut() -> void:
 	# Beside the ball, it hides nothing of it.
 	_place(&"floor", Vector2i(1, 0), 4)
@@ -155,7 +180,7 @@ func _find_kept(
 	var across: Vector3 = Vector3.RIGHT * BALL_RADIUS
 	var up: Vector3 = Vector3(0.0, 1.0, -1.0).normalized() * BALL_RADIUS
 	var points: PackedVector3Array = [ball, ball + across, ball - across, ball + up, ball - up]
-	var finder := KeptPartsFinder.new(_build.tiles, _hole, LIBRARY.grid)
+	var finder := KeptPartsFinder.new(_build, _hole, LIBRARY.grid)
 	return finder.find(ball, points, ball.y + BALL_RADIUS, view_ray, radius)
 
 

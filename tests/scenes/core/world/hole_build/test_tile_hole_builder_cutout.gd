@@ -97,8 +97,30 @@ func test_every_corner_carries_the_number_of_its_part() -> void:
 	assert_array(_parts_of(build, ^"Underside", 1)).is_equal([second.walls_part])
 
 
+func test_every_corner_of_a_ramp_carries_the_number_of_its_stretch() -> void:
+	_place(0)
+	_hole.set_tile(1, Vector2i(3, 0), HoleTile.new(&"floor"))
+	var low := HoleRampEnd.new(0, Rect2i(CELL, Vector2i.ONE), GridSide.EAST)
+	var high := HoleRampEnd.new(1, Rect2i(3, 0, 1, 1), GridSide.WEST)
+	_hole.ramps.append(HoleRamp.new(low, high))
+	var build: HoleBuild = _bake()
+
+	var grounds: Array[int] = [build.tiles[0].ground_part, build.tiles[1].ground_part]
+	var walls: Array[int] = []
+	for piece: HoleRampPiece in build.ramps:
+		grounds.append(piece.ground_part)
+		walls.append(piece.walls_part)
+	assert_int(walls.size()).is_equal(HoleRampShape.SEGMENTS)
+	assert_int(build.ramps[0].number).is_equal(3)
+	assert_array(_parts_of(build, ^"Floor", 0)).is_equal(grounds)
+	assert_array(_parts_of(build, ^"Walls", 0)).is_equal(walls)
+	assert_array(_parts_of(build, ^"Underside", 1)).is_equal(walls)
+
+
 func test_the_shaders_have_room_for_the_parts_of_the_largest_hole() -> void:
-	assert_int(HoleFormat.MAX_TILES * 2).is_less(OcclusionCutoutParameters.PARTS)
+	var stretches: int = HoleFormat.MAX_RAMPS * HoleRampShape.SEGMENTS
+
+	assert_int((HoleFormat.MAX_TILES + stretches) * 2).is_less(OcclusionCutoutParameters.PARTS)
 
 
 ## The numbers on one surface of a mesh of [param build], each once, in order.

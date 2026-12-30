@@ -88,7 +88,7 @@ func open_hole(hole: HoleData) -> void:
 	_data = hole
 	show_biome(hole.biome)
 	_open(TileHoleBuilder.new(_TILES).bake(hole))
-	_cutout.show_hole(_build.tiles, hole, _TILES.grid)
+	_cutout.show_hole(_build, hole, _TILES.grid)
 
 
 ## Puts the ball back on the tee, at rest, drops any shot being aimed and eases the view back

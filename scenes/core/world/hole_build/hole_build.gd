@@ -26,3 +26,7 @@ var waters: Array[Water] = []
 ## The tiles that show, each at its [member PlacedTile.number] less one: not those buried in the
 ## ground of a higher one.
 var tiles: Array[PlacedTile] = []
+
+## The stretches of the flexible ramps, each ramp's in order from its start. Their numbers go on
+## from those of the tiles.
+var ramps: Array[HoleRampPiece] = []
