@@ -1,7 +1,8 @@
 class_name LevelPull
 extends Draggable
-## A finger on the level behind the menu, wherever no paper lies: it says when it is pulled far
-## enough to be a shot, and when it was only tapped. FRONT-01, FRONT-02, ARC-11.
+## A finger on the level behind the menu or a pause, wherever nothing on the paper takes it: it says
+## when it is pulled far enough to be a shot, and when it was only tapped. FRONT-01, FRONT-02,
+## FLOW-09, ARC-11.
 
 ## The finger moved far enough: it is a pull, not a tap. Said once.
 signal pulled
