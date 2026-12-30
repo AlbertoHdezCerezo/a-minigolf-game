@@ -42,6 +42,7 @@ var _soundscapes := FileLibrary.new(Soundscape.store, PackedStringArray([SOUNDSC
 func _ready() -> void:
 	if progress == null:
 		progress = Progress.new()
+	_course_loop.records = progress
 	_course_loop.level_progressed.connect(_on_course_loop_level_progressed)
 	_course_loop.level_ended.connect(_on_course_loop_level_ended)
 	_open_the_journey()
@@ -204,8 +205,8 @@ func _on_course_loop_level_ended(played: CourseLevel, result: LevelResult) -> vo
 		_journey.level_ended(played, result)
 
 
-## Back to the page of its game mode (FLOW-08). The Journey stands at its first level again; a
-## sample stays behind the list, ready to be played once more.
+## Back to the page of its game mode (FLOW-06, FLOW-08). The Journey stands at its first level
+## again, or as it was left; a sample stays behind the list, ready to be played once more.
 func _on_course_loop_ended() -> void:
 	_give_focus_to(_menu_loop)
 	var page: StringName = NotebookStack.SINGLE_HOLE

@@ -4,8 +4,9 @@ extends GdUnitTestSuite
 ## does, and starts at any course level; it says how each level ended before the next one starts;
 ## the focus stays with the level being played, and nobody has it on the way to the next,
 ## which a press hurries; a course
-## that cannot go on is finished, and one started again on that way starts at once; and it goes on
-## from how far its level was played, and says how far that is. CRS-02, CRS-03, FLOW-02, FLOW-07,
+## that cannot go on is finished, and one started again on that way starts at once; it goes on
+## from how far its level was played, and says how far that is; and a level that is left ends it.
+## CRS-02, CRS-03, FLOW-02, FLOW-06, FLOW-07,
 ## SAVE-01, ARC-25, ARC-29, ARC-34.
 
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
@@ -151,6 +152,15 @@ func test_a_failed_level_with_no_branch_is_played_again_on_the_same_hole() -> vo
 
 	_end_level(true)
 	assert_array(_ids_ended()).is_equal([&"first", &"first"])
+
+
+func test_a_level_that_is_left_ends_the_course_and_says_nothing_of_how_it_went() -> void:
+	_loop.start({CourseLoop.COURSE: _course_with_a_branch()})
+	_loop.level_loop.end(LevelGameLoop.LEFT)
+
+	assert_array(_ended).is_empty()
+	assert_array(_outcomes).is_equal([CourseLoop.LEFT])
+	assert_bool(_loop.transition.is_under_way).is_false()
 
 
 func test_a_course_can_start_half_way() -> void:
