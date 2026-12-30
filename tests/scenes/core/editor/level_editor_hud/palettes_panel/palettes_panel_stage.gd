@@ -16,7 +16,7 @@ const MOON_FLAG: Color = Color("#102030")
 const DUSK_FLAG: Color = Color("#405060")
 
 var panel: LevelEditorPalettesPanel
-var status: LevelEditorPalettesPanelStatus
+var status: LevelEditorDraftsStatus
 var library: ColourPaletteLibrary
 var biome: BiomeConfig
 ## The palettes the panel said to apply.
@@ -41,7 +41,7 @@ func _init(suite: GdUnitTestSuite) -> void:
 	biome = new_biome("Level")
 	var root: UiRoot = suite.auto_free(UiRootFixture.make())
 	suite.add_child(root)
-	status = LevelEditorPalettesPanelStatus.new()
+	status = LevelEditorDraftsStatus.new()
 	status.is_open = true
 	panel = SCENE.instantiate()
 	panel.status = status
@@ -108,3 +108,8 @@ func ids() -> Array[StringName]:
 ## Returns the item of the palette called [param id].
 func item(id: StringName) -> LevelEditorPaletteBrowserItem:
 	return panel.get_browser().items[ids().find(id)]
+
+
+## Returns the changes not saved of the palette called [param id].
+func draft(id: StringName) -> ColourPalette:
+	return status.drafts[id]

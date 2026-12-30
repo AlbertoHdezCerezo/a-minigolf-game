@@ -65,7 +65,7 @@ func test_a_changed_colour_is_kept_in_the_draft_and_marked_and_the_file_stays() 
 	_stage.status.picked_colour = Stage.FLAG
 	_stage.panel.get_details().colour_changed.emit(Stage.FLAG, Color("#AABBCC"))
 
-	assert_that(_stage.status.drafts[&"dusk"].colours[Stage.FLAG]).is_equal(Color("#AABBCC"))
+	assert_that(_stage.draft(&"dusk").colours[Stage.FLAG]).is_equal(Color("#AABBCC"))
 	assert_bool(_stage.panel.get_details().get_swatch(Stage.FLAG).is_changed).is_true()
 	assert_bool(_stage.panel.get_details().get_swatch(&"sky/top_color").is_changed).is_false()
 	assert_bool(_stage.shows("Picker")).is_true()
@@ -98,7 +98,7 @@ func test_the_changes_of_a_palette_are_kept_while_another_is_looked_at() -> void
 	_stage.status.picked_id = &"dusk"
 	await _stage.settle()
 
-	assert_that(_stage.status.drafts[&"dusk"].colours[Stage.FLAG]).is_equal(Color("#AABBCC"))
+	assert_that(_stage.draft(&"dusk").colours[Stage.FLAG]).is_equal(Color("#AABBCC"))
 	assert_bool(_stage.shows("Apply")).is_false()
 	assert_bool(_stage.shows("Save")).is_true()
 	assert_str(_stage.item(&"dusk").note).contains(LevelEditorPaletteBrowserItem.NOTE_NOT_SAVED)
@@ -142,7 +142,7 @@ func test_a_new_palette_is_a_draft_with_the_colours_of_the_biome_until_it_is_sav
 
 	var id: StringName = _stage.status.picked_id
 	assert_str(id).is_equal("new_palette")
-	assert_that(_stage.status.drafts[id].colours[Stage.FLAG]).is_equal(Color("#778899"))
+	assert_that(_stage.draft(id).colours[Stage.FLAG]).is_equal(Color("#778899"))
 	assert_array(_stage.ids()).contains([id])
 	assert_bool(_stage.library.is_saved(id)).is_false()
 
@@ -170,7 +170,7 @@ func test_a_new_palette_cancelled_is_gone() -> void:
 
 
 func test_a_panel_given_a_status_with_changes_not_saved_shows_them() -> void:
-	var status := LevelEditorPalettesPanelStatus.new()
+	var status := LevelEditorDraftsStatus.new()
 	status.is_open = true
 	var draft: ColourPalette = ColourPalette.of(Stage.new_biome("Draft"))
 	draft.resource_name = "Draft"

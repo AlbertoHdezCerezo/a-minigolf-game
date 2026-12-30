@@ -117,3 +117,8 @@ func ids() -> Array[StringName]:
 ## Returns the item of the biome called [param id].
 func item(id: StringName) -> LevelEditorBiomeBrowserItem:
 	return panel.get_browser().items[ids().find(id)]
+
+
+## Returns the changes not saved of the biome called [param id].
+func draft(id: StringName) -> BiomeConfig:
+	return status.drafts[id]

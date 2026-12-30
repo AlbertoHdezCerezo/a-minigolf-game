@@ -77,7 +77,7 @@ const NO_BIOME: StringName = &"editor.hud.biome"
 var _cards: Array[UiBrowserPanel] = []
 ## What its two panels show. Both start closed.
 var _biomes_status := LevelEditorBiomesPanelStatus.new()
-var _palettes_status := LevelEditorPalettesPanelStatus.new()
+var _palettes_status := LevelEditorDraftsStatus.new()
 
 @onready var _top_left: VBoxContainer = %TopLeft
 @onready var _left: VBoxContainer = %Left

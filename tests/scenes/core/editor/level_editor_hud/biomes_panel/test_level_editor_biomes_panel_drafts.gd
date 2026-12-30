@@ -52,7 +52,7 @@ func test_a_changed_colour_is_kept_in_the_draft_and_marked_and_the_file_stays() 
 	_stage.status.picked_colour = Stage.FLAG
 	_details.colour_changed.emit(Stage.FLAG, Color("#AABBCC"))
 
-	assert_that(_stage.status.drafts[&"dusk"].palette.flag_color).is_equal(Color("#AABBCC"))
+	assert_that(_stage.draft(&"dusk").palette.flag_color).is_equal(Color("#AABBCC"))
 	assert_bool(_details.get_swatch(Stage.FLAG).is_changed).is_true()
 	assert_bool(_details.get_swatch(&"sky/top_color").is_changed).is_false()
 	assert_bool(_stage.shows("Picker")).is_true()
@@ -77,7 +77,7 @@ func test_a_changed_number_is_kept_in_the_draft_and_marked() -> void:
 
 	_details.setting_changed.emit(&"sky_shape", &"tilt_degrees", 30.0)
 
-	assert_float(_stage.status.drafts[&"dusk"].sky_shape.tilt_degrees).is_equal(30.0)
+	assert_float(_stage.draft(&"dusk").sky_shape.tilt_degrees).is_equal(30.0)
 	assert_bool(_details.get_setting(&"sky_shape", &"tilt_degrees").is_changed).is_true()
 	assert_bool(_details.get_setting(&"sky_shape", &"repeats").is_changed).is_false()
 	assert_str(_stage.item(&"dusk").state).is_equal("Not saved · 1 change")
@@ -89,7 +89,7 @@ func test_another_kind_of_sky_keeps_what_the_kinds_share() -> void:
 
 	_details.sky_kind_picked.emit(SkyShapeConfig.Kind.ARCS)
 
-	var shape: SkyShapeConfig = _stage.status.drafts[&"dusk"].sky_shape
+	var shape: SkyShapeConfig = _stage.draft(&"dusk").sky_shape
 	assert_object(shape).is_instanceof(ArcsSkyShapeConfig)
 	assert_float(shape.tilt_degrees).is_equal(30.0)
 
@@ -100,7 +100,7 @@ func test_a_sky_design_picked_gives_the_biome_its_shape() -> void:
 	_details.sky_design_picked.emit(&"rays")
 	await _stage.settle()
 
-	var shape: SkyShapeConfig = _stage.status.drafts[&"dusk"].sky_shape
+	var shape: SkyShapeConfig = _stage.draft(&"dusk").sky_shape
 	assert_object(shape).is_instanceof(RaysSkyShapeConfig)
 	assert_float(shape.get_curve()).is_equal_approx(0.8, 0.0001)
 	var design: UiSelect = _details.get_node("%Design")
@@ -114,7 +114,7 @@ func test_a_palette_applied_gives_the_picked_biome_its_colours_as_a_change() -> 
 
 	_stage.panel.apply_palette(palette)
 
-	assert_that(_stage.status.drafts[&"dusk"].palette.flag_color).is_equal(Color("#AABBCC"))
+	assert_that(_stage.draft(&"dusk").palette.flag_color).is_equal(Color("#AABBCC"))
 	var kept: BiomeConfig = _stage.library.read(&"dusk").value
 	assert_that(kept.palette.flag_color).is_equal(Stage.DUSK_FLAG)
 
@@ -127,7 +127,7 @@ func test_the_changes_of_a_biome_are_kept_while_another_is_looked_at() -> void:
 	assert_bool(_stage.shows("Save")).is_false()
 	await _stage.pick(&"dusk")
 
-	assert_that(_stage.status.drafts[&"dusk"].palette.flag_color).is_equal(Color("#AABBCC"))
+	assert_that(_stage.draft(&"dusk").palette.flag_color).is_equal(Color("#AABBCC"))
 	assert_bool(_stage.shows("Save")).is_true()
 	assert_str(_stage.item(&"dusk").note).is_equal(LevelEditorBiomeBrowserItem.NOTE_NOT_SAVED)
 
@@ -206,8 +206,8 @@ func test_a_new_biome_is_a_draft_like_the_level_s_until_it_is_saved() -> void:
 
 	var id: StringName = _stage.status.picked_id
 	assert_str(id).is_equal("new_biome")
-	assert_that(_stage.status.drafts[id].palette.flag_color).is_equal(Stage.MOON_FLAG)
-	assert_str(_stage.status.drafts[id].resource_name).is_equal("New biome")
+	assert_that(_stage.draft(id).palette.flag_color).is_equal(Stage.MOON_FLAG)
+	assert_str(_stage.draft(id).resource_name).is_equal("New biome")
 	assert_bool(_stage.library.is_saved(id)).is_false()
 
 	await _stage.press("Save")
@@ -221,7 +221,7 @@ func test_a_copy_is_a_draft_of_the_biome_as_it_shows() -> void:
 
 	var id: StringName = _stage.status.picked_id
 	assert_str(id).is_equal("dusk_copy")
-	assert_that(_stage.status.drafts[id].palette.flag_color).is_equal(Stage.DUSK_FLAG)
+	assert_that(_stage.draft(id).palette.flag_color).is_equal(Stage.DUSK_FLAG)
 
 
 func test_a_new_biome_cancelled_is_gone() -> void:
