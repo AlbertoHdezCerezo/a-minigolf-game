@@ -19,7 +19,8 @@ signal presence_changed(presence: float)
 const NEXT: StringName = &"next"
 ## How the loop ends: the player plays the level again.
 const RETRY: StringName = &"retry"
-## How the loop ends: the player leaves the level. The page is blank then.
+## How the loop ends: the player leaves the level. The page is blank then, for the notebook of the
+## menu to take its place.
 const LEFT: StringName = &"left"
 ## How the loop ends when whoever holds it goes on without the player.
 const CLOSED: StringName = &"closed"
@@ -140,7 +141,7 @@ func _start(data: Dictionary) -> void:
 	_show()
 
 
-## The notebook goes down as the hole comes back.
+## The notebook goes down as the hole comes back, or gives way at once to the one of the menu.
 func _end() -> void:
 	_page.hover(Vector2.INF)
 	_page.hush()
@@ -152,6 +153,8 @@ func _end() -> void:
 		_go(_opacity, 0.0, Vector2(0.0, config.fade_time))
 		return
 	_go(_presence, 0.0, config.give_back)
+	if _is_leaving:
+		_page.hide_below()
 
 
 func _go(move: PlannedMove, to: float, plan: Vector2) -> void:

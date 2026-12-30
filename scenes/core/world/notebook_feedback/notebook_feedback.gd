@@ -1,9 +1,9 @@
 class_name NotebookFeedback
 extends Feedback
-## What a notebook gives back for its own moves: it slides into view, its cover opens,
-## and it lands on the page. The first two are played every frame, as loud as it moves fast, as
-## the ball's roll is. The landing plays to its end when the menu leaves the screen. Its subject is
-## a PaperNotebook. FRONT-08, ARC-18.
+## What a notebook gives back for its own moves: it slides into view, its cover opens or
+## the leaf over its page turns, and it lands on the page. The first two are played every frame, as
+## loud as it moves fast, as the ball's roll is. The landing plays to its end when the menu leaves
+## the screen. Its subject is a PaperNotebook. FRONT-08, ARC-18.
 
 ## Design pixels per second that count as a speed of 1.
 const _SLIDE_UNIT: float = 1000.0
@@ -26,7 +26,7 @@ func _process(_delta: float) -> void:
 	_slide_cue.speed = slide if _notebook.is_coming_in else 0.0
 	_slides.play(_slide_cue)
 	var cover: PlannedMove = _notebook.cover
-	_open_cue.speed = maxf(cover.velocity, 0.0)
+	_open_cue.speed = maxf(maxf(cover.velocity, _notebook.leaf.velocity), 0.0)
 	_opens.play(_open_cue)
 	if cover.velocity < 0.0 and cover.value <= _LANDS_FROM and _last_cover > _LANDS_FROM:
 		_lands.play(FeedbackCue.new())

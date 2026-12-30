@@ -42,6 +42,10 @@ const LEVEL_PROGRESS: StringName = &"level_progress"
 ## stays the same.
 const NOTEBOOK: StringName = &"notebook"
 
+## The key of whether the player left from the result of a level, in the data the loop ends with:
+## its notebook is still open then.
+const IS_FROM_RESULT: StringName = &"is_from_result"
+
 ## The name of the level loop in the nested GameLoop.
 const _LEVEL: StringName = &"level"
 const _LEVEL_GAME_LOOP: PackedScene = preload(
@@ -272,7 +276,7 @@ func _on_result_ended(outcome: StringName) -> void:
 			_pass_focus()
 		ResultLoop.LEFT:
 			var is_over: bool = _way_on != null and _next() == null
-			end(FINISHED if is_over else LEFT)
+			end(FINISHED if is_over else LEFT, {IS_FROM_RESULT: true})
 
 
 func _go_on_to(next: CourseLevel) -> void:

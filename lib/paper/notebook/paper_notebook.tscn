@@ -12,6 +12,7 @@
 [ext_resource type="Material" path="res://lib/paper/notebook/label.tres" id="m_label"]
 [ext_resource type="Material" path="res://lib/paper/notebook/label_shadow.tres" id="m_label_shadow"]
 [ext_resource type="Material" path="res://lib/paper/notebook/painted.tres" id="m_painted"]
+[ext_resource type="Material" path="res://lib/paper/notebook/leaf.tres" id="m_leaf"]
 
 [node name="PaperNotebook" type="Node3D"]
 script = ExtResource("notebook")
@@ -60,6 +61,16 @@ is_inked = true
 
 [node name="Content" type="Node3D" parent="."]
 unique_name_in_owner = true
+
+[node name="Leaf" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("sheet")
+visible = false
+base_material = ExtResource("m_leaf")
+corner_radius = 5.0
+cut = 0.0
+has_back = true
+divisions = Vector2i(1, 60)
 
 [node name="Cover" type="MeshInstance3D" parent="."]
 unique_name_in_owner = true
