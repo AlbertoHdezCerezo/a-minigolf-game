@@ -37,5 +37,5 @@ func show_level(listing: LevelListing) -> void:
 			var shots: int = listing.best[row].x
 			var words: String = tr_n(_SHOTS, _SHOTS, shots).format({count = shots})
 			(result.get_node(^"Shots") as Label).text = words
-			(result.get_node(^"Time") as Label).text = LevelGameHud.format_time(listing.best[row].y)
+			(result.get_node(^"Time") as Label).text = ClockText.of(listing.best[row].y)
 	refresh()

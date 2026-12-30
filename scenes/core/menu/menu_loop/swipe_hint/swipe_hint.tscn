@@ -4,7 +4,7 @@
 [ext_resource type="FontFile" path="res://assets/fonts/josefin_sans/josefin_sans.ttf" id="2_font"]
 [ext_resource type="Shader" path="res://scenes/core/play/level_game_hud/gesture_guide/aim.gdshader" id="3_aim"]
 [ext_resource type="Shader" path="res://scenes/core/menu/menu_loop/swipe_hint/wipe.gdshader" id="4_wipe"]
-[ext_resource type="Shader" path="res://scenes/core/menu/menu_loop/swipe_hint/hairline.gdshader" id="5_hairline"]
+[ext_resource type="Shader" path="res://utils/shaders/hairline.gdshader" id="5_hairline"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_hand"]
 shader = ExtResource("3_aim")
