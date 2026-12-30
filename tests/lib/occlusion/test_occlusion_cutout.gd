@@ -4,7 +4,7 @@ extends GdUnitTestSuite
 ## without a probe it cuts nothing; only one is active at a time. The probe of these specs is
 ## set by hand. SCN-07, ARC-07, ARC-16, DBG-01.
 
-const CUTOUT: PackedScene = preload("res://utils/nodes/occlusion_cutout.tscn")
+const CUTOUT: PackedScene = preload("res://lib/occlusion/occlusion_cutout.tscn")
 
 
 func test_the_circle_is_open_round_a_hidden_target() -> void:
