@@ -59,6 +59,11 @@ func get_target_radius() -> float:
 	return size[size.max_axis_index()] * 0.5
 
 
+## Forgets what it saw: the target counts as in view until the next physics step looks again.
+func forget() -> void:
+	is_hidden = false
+
+
 ## Where the centre of the target is drawn, which under physics interpolation is behind where
 ## it is.
 func get_drawn_centre() -> Vector3:
