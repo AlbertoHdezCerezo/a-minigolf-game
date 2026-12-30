@@ -1,8 +1,8 @@
 class_name LevelProgress
 extends RefCounted
 ## How far one level was played in one run of a course: the shots, the time, whether it is over,
-## and where the ball lies while it is not, to go on from there. What is kept of a level for good
-## is its [LevelRecord]. SAVE-01, ARC-32.
+## and where the ball lies and the best shot so far while it is not, to go on from there. What is
+## kept of a level for good is its [LevelRecord]. SAVE-01, ARC-32.
 
 ## How the level stands.
 enum State {
@@ -26,6 +26,8 @@ var seconds: float = 0.0
 var ball_position: Vector3 = Vector3.ZERO
 ## The [method HoleData.fingerprint] of the hole the ball lies in; empty before the first shot.
 var hole_fingerprint: String = ""
+## The shot so far whose bumps and air are worth the most; null before the first (RULE-08).
+var best_shot: ShotRecording
 
 
 func _init(course_level_id: StringName = &"") -> void:

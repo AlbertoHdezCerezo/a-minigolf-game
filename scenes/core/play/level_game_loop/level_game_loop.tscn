@@ -13,10 +13,13 @@
 [ext_resource type="PackedScene" path="res://scenes/core/play/level_introduction/level_title/level_title.tscn" id="11_title"]
 [ext_resource type="Script" path="res://scenes/core/play/level_introduction/fall_trail.gd" id="12_trail"]
 [ext_resource type="PackedScene" path="res://scenes/core/play/pause_loop/pause_loop.tscn" id="13_pause"]
+[ext_resource type="Script" path="res://scenes/core/play/shot_recorder/shot_recorder.gd" id="14_recorder"]
+[ext_resource type="Resource" path="res://resources/core/score.tres" id="15_score"]
 
 [node name="LevelGameLoop" type="Node" node_paths=PackedStringArray("controller")]
 script = ExtResource("4_loop")
 hole_path = "res://resources/core/holes/tower_stair.json"
+score_config = ExtResource("15_score")
 controller = NodePath("LevelGameController")
 
 [node name="LevelGameController" type="Node" parent="."]
@@ -41,6 +44,10 @@ config = ExtResource("2_config")
 
 [node name="Hole" parent="." instance=ExtResource("5_hole")]
 unique_name_in_owner = true
+
+[node name="ShotRecorder" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("14_recorder")
 
 [node name="HudLayer" type="CanvasLayer" parent="."]
 

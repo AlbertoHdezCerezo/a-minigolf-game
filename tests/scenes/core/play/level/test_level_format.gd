@@ -1,13 +1,16 @@
 extends GdUnitTestSuite
 ## LevelFormat: a level is written as readable JSON and read back the same, with what it leaves
 ## out as in a new level; every part an environment can have goes through the file; a text that
-## breaks the format is refused whole, with a reason. LVL-06, LVL-07, LVL-08, LVL-09, MODE-04.
+## breaks the format is refused whole, with a reason. LVL-06, LVL-07, LVL-08, LVL-09, LVL-10,
+## MODE-04.
 
 const DUSK: String = """{
 	"version": 1,
 	"name": "Stair at dusk",
 	"hole": "tower_stair",
 	"difficulty": 4,
+	"par": 4,
+	"target_seconds": 45,
 	"biome": "garden_at_dusk",
 	"locked": true,
 	"environment": { "wind": { "direction_degrees": 90, "strength": 0.6 } },
@@ -27,6 +30,8 @@ func test_a_level_file_is_read() -> void:
 	assert_str(level.name).is_equal("Stair at dusk")
 	assert_str(level.hole).is_equal("tower_stair")
 	assert_int(level.difficulty).is_equal(4)
+	assert_int(level.par).is_equal(4)
+	assert_float(level.target_seconds).is_equal_approx(45.0, TOLERANCE)
 	assert_str(level.biome).is_equal("garden_at_dusk")
 	assert_bool(level.is_locked).is_true()
 	assert_float(level.environment.wind.direction_degrees).is_equal_approx(90.0, TOLERANCE)
@@ -42,6 +47,8 @@ func test_what_a_file_leaves_out_is_as_in_a_new_level() -> void:
 
 	assert_str(level.name).is_empty()
 	assert_int(level.difficulty).is_equal(1)
+	assert_int(level.par).is_equal(Level.new().par)
+	assert_float(level.target_seconds).is_equal_approx(Level.new().target_seconds, TOLERANCE)
 	assert_str(level.biome).is_empty()
 	assert_bool(level.is_locked).is_false()
 	assert_object(level.environment).is_null()
@@ -81,7 +88,11 @@ func test_a_broken_text_is_refused_with_a_reason(
 		['{ "version": 2, "hole": "a" }', "version 1"],
 		['{ "version": 1 }', "hole is the id"],
 		['{ "version": 1, "hole": "../a" }', "hole is the id"],
-		[WITH % '"par": 3', "A level holds only"],
+		[WITH % '"birdie": 3', "A level holds only"],
+		[WITH % '"par": 0', "par is a whole number"],
+		[WITH % '"par": 2.5', "par is a whole number"],
+		[WITH % '"target_seconds": 0', "target_seconds is a number"],
+		[WITH % '"target_seconds": "20"', "target_seconds is a number"],
 		[WITH % '"name": 4', "name is a text"],
 		[WITH % ('"name": "%s"' % "a".repeat(65)), "at most 64"],
 		[WITH % '"difficulty": 0', "from 1 to 5"],
