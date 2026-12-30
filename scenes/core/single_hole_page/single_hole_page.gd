@@ -93,8 +93,8 @@ func fit_to(open_height: float) -> void:
 
 
 ## The strip comes in from the side. Back from a level, it stands where it was left.
-func come(later: float, is_from_level: bool) -> void:
-	super(later, is_from_level)
+func open(delay: float, is_from_level: bool) -> void:
+	super(delay, is_from_level)
 	# Caught on its way out, it stays where it stands.
 	if not is_from_level and _is_out_of_sight():
 		_scroll.jump_to(0)
@@ -102,18 +102,18 @@ func come(later: float, is_from_level: bool) -> void:
 		_is_rolling = false
 		_slid = 0.0
 	_is_leaving_to_play = false
-	_send(0.0, config.come + Vector2(later, 0.0))
+	_send(0.0, config.come + Vector2(delay, 0.0))
 
 
 ## The strip leaves to the side.
-func leave(is_to_level: bool) -> void:
+func close(is_to_level: bool) -> void:
 	super(is_to_level)
 	_is_leaving_to_play = is_to_level
 	_send(1.0, config.leave_to_play if is_to_level else config.leave)
 
 
 ## Is at once where it was going.
-func arrive() -> void:
+func finish_moving() -> void:
 	_aside.hold(_aside.target)
 	_show()
 

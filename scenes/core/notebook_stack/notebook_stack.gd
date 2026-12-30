@@ -249,14 +249,14 @@ func _plan(move: PlannedMove, to: float, plan: Vector2, later: float = 0.0) -> v
 	move.send(to, plan.x + later, plan.y)
 
 
-## The page that was open leaves, and the one that opens comes, later when another closes first.
+## The page that was open closes, and the next one opens, later when another closes first.
 func _send_pages(from: StringName, later: float) -> void:
 	for id: StringName in _pages:
 		_pages[id].is_motion_reduced = is_motion_reduced
 	if _pages.has(from):
-		_pages[from].leave(page == AWAY)
+		_pages[from].close(page == AWAY)
 	if _pages.has(page):
-		_pages[page].come(later, from == AWAY)
+		_pages[page].open(later, from == AWAY)
 
 
 ## Lets in the ones whose turn it is, while they come in.
@@ -277,7 +277,7 @@ func _arrive() -> void:
 	for id: StringName in _notebooks:
 		_notebooks[id].arrive()
 	for id: StringName in _pages:
-		_pages[id].arrive()
+		_pages[id].finish_moving()
 	_place()
 
 

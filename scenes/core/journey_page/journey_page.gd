@@ -47,13 +47,13 @@ func show_level(level_name: String, picture: Texture2D, is_under_way: bool) -> v
 
 
 ## A question left open is not there the next time.
-func come(later: float, is_from_level: bool) -> void:
-	super(later, is_from_level)
+func open(delay: float, is_from_level: bool) -> void:
+	super(delay, is_from_level)
 	_ask(false)
 	_set_stickers_enabled(true)
 
 
-func leave(is_to_level: bool) -> void:
+func close(is_to_level: bool) -> void:
 	super(is_to_level)
 	_set_stickers_enabled(false)
 
