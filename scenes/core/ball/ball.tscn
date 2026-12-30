@@ -54,6 +54,7 @@ ball_mesh = NodePath("../Mesh")
 script = ExtResource("4_probe")
 target = NodePath("../Mesh")
 occluder_mask = 3
+floor_mask = 1
 
 [node name="OcclusionCutout" parent="." node_paths=PackedStringArray("probe") instance=ExtResource("2_cutout")]
 unique_name_in_owner = true
