@@ -26,7 +26,7 @@ shader_type spatial;
 render_mode ambient_light_disabled, specular_disabled;
 
 #include "res://scenes/core/world/biome/painted_light.gdshaderinc"
-#include "res://utils/shaders/occlusion_cutout.gdshaderinc"
+#include "res://lib/occlusion/occlusion_cutout.gdshaderinc"
 
 global uniform vec4 water_color : source_color;
 global uniform vec4 water_deep_color : source_color;

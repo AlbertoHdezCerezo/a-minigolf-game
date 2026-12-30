@@ -1,9 +1,9 @@
 [gd_scene load_steps=6 format=3]
 
-[ext_resource type="Script" path="res://utils/nodes/occlusion_cutout.gd" id="1_cutout"]
-[ext_resource type="Shader" path="res://utils/shaders/occlusion_cutout_ring.gdshader" id="2_ring_shader"]
+[ext_resource type="Script" path="res://lib/occlusion/occlusion_cutout.gd" id="1_cutout"]
+[ext_resource type="Shader" path="res://lib/occlusion/occlusion_cutout_ring.gdshader" id="2_ring_shader"]
 
-[ext_resource type="Script" path="res://utils/nodes/occlusion_cutout_ring.gd" id="3_ring"]
+[ext_resource type="Script" path="res://lib/occlusion/occlusion_cutout_ring.gd" id="3_ring"]
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_ring"]
 

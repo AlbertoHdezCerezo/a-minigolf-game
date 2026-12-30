@@ -1,9 +1,9 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/core/world/ball/ball.gd" id="1_ball"]
-[ext_resource type="PackedScene" path="res://utils/nodes/occlusion_cutout.tscn" id="2_cutout"]
+[ext_resource type="PackedScene" path="res://lib/occlusion/occlusion_cutout.tscn" id="2_cutout"]
 [ext_resource type="Resource" path="res://resources/core/ball_occlusion_cutout.tres" id="3_cutout_config"]
-[ext_resource type="Script" path="res://utils/nodes/occlusion_probe.gd" id="4_probe"]
+[ext_resource type="Script" path="res://lib/occlusion/occlusion_probe.gd" id="4_probe"]
 [ext_resource type="Shader" path="res://scenes/core/world/ball/ball.gdshader" id="5_shader"]
 [ext_resource type="PackedScene" path="res://scenes/core/world/ball/feedback/ball_feedback.tscn" id="6_feedback"]
 [ext_resource type="Script" path="res://lib/contact_sound/contact_sound_source.gd" id="11_source"]

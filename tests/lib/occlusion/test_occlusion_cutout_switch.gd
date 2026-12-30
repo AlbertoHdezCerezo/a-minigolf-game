@@ -3,7 +3,7 @@ extends GdUnitTestSuite
 ## switched on again it opens if its target is still hidden. The probe of these specs is set
 ## by hand. SCN-07, ARC-07.
 
-const CUTOUT: PackedScene = preload("res://utils/nodes/occlusion_cutout.tscn")
+const CUTOUT: PackedScene = preload("res://lib/occlusion/occlusion_cutout.tscn")
 
 
 func test_a_cutout_switched_off_closes_the_circle() -> void:
