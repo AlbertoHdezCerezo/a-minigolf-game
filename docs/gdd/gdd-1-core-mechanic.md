@@ -130,7 +130,11 @@ Below the lowest deck, the blocks fade into the sky behind them, as in IsoPutt (
 
 #### SCN-07 · Ball always visible
 
-When part of the hole stands between the ball and the camera, a circle around the ball makes that part see-through, with a thin ring marking its edge: an occlusion cutout. The player always sees the ball: at rest, rolling, or while turning the view. Only surfaces in front of the ball are cut; their shadows stay whole. A ball in the cup is the exception: the circle closes, and works again when the ball leaves the cup.
+When part of the hole stands between the ball and the camera, a circle around the ball makes that part see-through, with a thin ring marking its edge: an occlusion cutout. The player always sees the ball: at rest, rolling, or while turning the view. Only surfaces in front of the ball are cut; their shadows stay whole.
+
+Floor the ball can go on to from where it is, such as a ramp in front of it, stays whole in the circle with its walls, so the player sees where to shoot. A tile that hides the ball itself is cut, and so is the floor the ball reaches only through it.
+
+A ball in the cup or in the water is the exception: the circle closes. It works again when the ball leaves the cup, or is put back on the tee.
 
 #### SCN-08 · Zooming the view
 
@@ -578,7 +582,7 @@ scenes/                 one folder per scene, holding its scripts, shaders and m
                         level_pictures
     play/               playing courses and levels: course, course_loop, level, level_game_loop,
                         level_game_mode, level_game_hud, level_introduction, level_transitions,
-                        level_snapshot, hole, shot_controller, shot_hud, journey, progress,
+                        level_snapshot, hole, hole_cutout, shot_controller, shot_hud, journey, progress,
                         pause_loop, level_pull
     world/              what a hole is made of: ball, tee, cup, flag, water, tile_library,
                         hole_data, hole_build, hole_picture, biome, colour_palette,
@@ -589,15 +593,16 @@ scenes/                 one folder per scene, holding its scripts, shaders and m
                         config_panel, biome_lab, keyboard_aim, trajectory_preview,
                         performance_overlay
 utils/                  shared building blocks that know nothing about minigolf
-  nodes/                node components: tap_detector, occlusion_probe, occlusion_cutout, occlusion_cutout_ring, rolling_text, rolling_text_cell
-  resources/            resource classes: editable_config, input_config, occlusion_cutout_config
-  shaders/              shaders: occlusion_cutout, occlusion_cutout_ring, dashes, glass
-  scripts/              plain code: camera_frame_settings, device_screen, screen_projection, occlusion_cutout_parameters, collision_3d
+  nodes/                node components: tap_detector, rolling_text, rolling_text_cell
+  resources/            resource classes: editable_config, input_config
+  shaders/              shaders: dashes, glass
+  scripts/              plain code: camera_frame_settings, device_screen, screen_projection, collision_3d
 lib/                    libraries: one folder per pattern the game is built on
   loop/                 loop, game_loop, loop_controller (ARC-17)
   drag_input/           drag_input_router, draggable, draggable_3d, draggable_control, drag_data (ARC-11)
   feedback/             core/ and sound/: what things give back for what happens to them (ARC-18)
   contact_sound/        what two materials sound like in contact: sources, sounds, tones and their player (ARC-09)
+  occlusion/            occlusion_probe, occlusion_cutout, its ring, config, parameters and shaders (ARC-07)
   ui/                   themes/: the scales, roles and surfaces a UI is drawn with; ui_settings, ui_root (ARC-20), ui_backdrop (ARC-21)
                         components/: ui_panel, ui_icon_button, ui_divided_list (ARC-21)
 resources/core/         the .tres files: biomes/, levels/ and the configs in play
@@ -610,7 +615,7 @@ tools/  docs/           scripts and documents, hidden from Godot with .gdignore
 - **Scenes.** A scene, its root node and its script share one name, and every script of the game lives in the folder of the scene that owns it. A feature without nodes of its own becomes a small scene. Baked course scenes are the one exception: they are data made by the baker (ARC-05), named after their level, and all use `hole_build.gd`.
 - **Groups.** A scene of the game goes in the group that says what it is for, and a group uses only the ones after it: game, menu, play, world. The editor uses only the world, and no other group uses the editor. So the `hole` is in play, as it wires the ball, the camera and the shot of the hole being played, while what it is made of is in the world.
 - **Configs.** The script of a config goes with the scene it configures (`BallConfig` in `ball/`). Generic configs go in `utils/resources/`. The `.tres` files go in `resources/core/`.
-- **Utils.** Files are sorted by what they extend, with no folder per item; a shared prefix keeps a feature together (`occlusion_cutout_*`).
+- **Utils.** Files are sorted by what they extend, with no folder per item; a shared prefix keeps a feature together (`rolling_text*`).
 - **Libraries.** A library is a pattern the game is built on, with a folder of its own under `lib/`. It knows nothing about minigolf, like `utils/`, but it shapes how the game's code is written instead of being a part to place in a scene. A library with parts that stand apart keeps each in a folder of its own, as `lib/feedback/` does with its kinds of answer. A library may build on another, as the feedback's sound channels do on `lib/contact_sound/`.
 - **One-way dependencies.** Core uses utils and lib; utils and lib never use core or `scenes/`. A library may use utils. Core never refers to `scenes/debug/`; the debug tools wrap the game instead (ARC-15). Tests check both rules.
 - **Type names.** `*Config` for values tuned live (extends `EditableConfig`), `*Data` for data that is authored or passed around, `*Controller` for nodes that turn input into actions. Pure logic is named after what it computes (`CameraFrameSettings`).
@@ -650,7 +655,7 @@ func get_display_name() -> String:
 | `LevelEnvironmentConfig` | two small configs: `SunConfig` (direction, height, strength and softness of the shadows) and `WindConfig` (direction, strength) | `LevelEnvironment` |
 | `InputConfig` | double-press time and distance, touch size, velocity window, tap time and distance, wheel zoom step and pace | `DragInputRouter`, `TapDetector`, `PinchDetector`, `Draggable3D`, `DraggableControl` |
 | `UiThemeConfig` | the look of the UI, in small configs: `UiScalesConfig` (text sizes, spaces, radii, times), one `UiTextRoleConfig` for each kind of text, two `UiColourSchemeConfig` and one `UiSurfaceConfig` for each kind of surface | the UI (ARC-20) |
-| `OcclusionCutoutConfig` | radius, fade time and curve, ring and glow of the cutout | `OcclusionCutout` |
+| `OcclusionCutoutConfig` | radius, shade, fade time and curve, ring and glow of the cutout | `OcclusionCutout` |
 | `TrajectoryPreviewConfig` | not built yet (DBG-03): on or off, how much to show, the line's look | `TrajectoryPreview` |
 
 World units are real metres. Colours follow ART-01: the biome colours the world; what belongs to the player carries its own colour.
@@ -739,6 +744,7 @@ extends Node3D
 - **The baker.** `CourseBaker` reads a `LevelLayoutData` resource with the tee and cup positions. It cuts the cup hole, bakes one mesh and one collision shape per surface type, places a `Tee` and a `Cup`, measures the playing bounds and the out-of-bounds height, and saves the scene. One shape per surface type means no seams for the ball to catch on inside a surface: a step of a fraction of a millimetre between two shapes is enough to make a fast ball hop (ARC-08).
 - **Walls bounce more.** The walls are a body of their own, with a physics material that gives them more bounce and less grip than the floor (BALL-03).
 - **A fixed interface.** The rest of the game only uses `HoleBuild`, never the nodes inside it. A later tile system can build the same scene from tiles, merging them into as few shapes as possible, without changing anything else.
+- **Numbered parts.** In a hole built from tiles, every corner of the ground and wall meshes carries the number of the part it belongs to: the ground of one tile, or its walls. The hole stays a few meshes, and the cutout can still tell its tiles apart (ARC-07).
 - **The cup is real geometry.** A slow ball loses its support over the hole and falls in; a fast one crosses it and catches the far rim (BALL-05). `Cup.holds(point)` says whether a point is inside the cup. A sensor in the lower half of the pocket sees the ball: the cup sends `ball_entered` and `ball_left`. A ball that only dips over the rim never reaches the sensor.
 - **The cup sounds like a cup.** A thin liner lines the lower half of the pocket, where the sensor is, on a physics layer of its own, `cup`, and carries the cup's sound material. A ball that has fallen in touches the liner, not the floor, so its landing is the drop, and its knocks and its roll down there sound hollow (BALL-06, ARC-09). A ball that lips out only reaches the upper half, so it never meets the liner: it bounces and sounds as on the floor.
 - **The flag shows the wind.** Its shader reads the global parameters `wind_direction` and `wind_strength`, which the level's wind writes (ARC-10): the cloth points the way the wind blows, hangs down the pole in still air, lifts as the wind picks up until a steady breeze holds it level, and waves more the harder it blows. The flag is how the player reads the wind.
@@ -784,15 +790,16 @@ static func nearest_rest_yaw(yaw: float, first: float) -> float:
 
 #### ARC-07 · Occlusion cutout
 
-Keeps the ball visible when part of the hole stands between it and the camera (SCN-07). It lives in `utils/`, so any object can use it.
+Keeps the ball visible when part of the hole stands between it and the camera (SCN-07). The cutout is a library, `lib/occlusion/`, which knows nothing about minigolf, so anything can use it. `HoleCutout`, a part of the hole (ARC-10), joins it with the ball and the tiles.
 
-- **Two nodes, two jobs.** `OcclusionProbe` tells whether its parent is hidden from the camera. `OcclusionCutout` opens a circle round its parent while its probe says so. Both are children of what must stay visible; the probe works on its own, and each is tested on its own.
-- **`OcclusionProbe`** takes its size from the mesh it must keep visible, so its parent needs to know nothing about it. It casts rays each physics step from the camera to the target's centre and rim, against the physics bodies of the hole. The target is hidden when a ray meets something higher than the target's top, so the floor and the low kerbs beside it never count.
-- **`OcclusionCutout`** is a small scene (`occlusion_cutout.tscn`: the node and its ring). When the probe's answer changes, a tween grows or shrinks the circle, over the config's fade time and along its curve. Each frame the cutout follows the target, tells the shaders what to cut and draws the ring. There is one cutout at a time: a second one in the tree is ignored, with a warning. A hidden cutout closes at once. It can be switched off (`is_enabled`): it then closes with its fade and stays closed, whatever its probe says.
-- **`OcclusionCutoutParameters`** is the cutout as the shaders see it: the circle's centre and radius, and the height above which surfaces are cut. It owns the cutout's two global shader parameters and is the only one to write them (ARC-16).
-- **`occlusion_cutout.gdshaderinc`** is included by every surface that can hide something. Today that is the course's surface shader: floor, walls, cup and tee. The flag is left whole.
+- **Two nodes, two jobs.** `OcclusionProbe` tells whether its target is hidden from the camera. `OcclusionCutout` opens a circle round that target while its probe says so. Both can be anywhere in the tree, and the target knows nothing about them; the probe works on its own, and each is tested on its own.
+- **`OcclusionProbe`** takes its size from its `target`, the mesh that must stay visible. It casts rays each physics step from the camera to the target's centre and rim, against the physics bodies of the hole. The target is hidden when a ray meets something higher than the target's top, so the floor it lies on never counts. A low wall beside the target, on a floor no higher than its top, counts only when it covers the target's centre.
+- **`OcclusionCutout`** is a small scene (`occlusion_cutout.tscn`: the node and its ring). When the probe's answer changes, a tween grows or shrinks the circle, over the config's fade time and along its curve. Each frame the cutout follows the target, tells the shaders what to cut and draws the ring. There is one cutout at a time: a second one in the tree is ignored, with a warning. A hidden cutout closes at once. It can be switched off (`is_enabled`): it then closes with its fade and stays closed, whatever its probe says. `start_again()` closes it at once, for a target that was put somewhere else.
+- **Parts that stay whole.** A mesh can be made of numbered parts (ARC-05). The cutout is given the numbers of those to keep, `kept_parts`, and the circle does not open in them. A part that joins or leaves them does so over the fade time.
+- **`OcclusionCutoutParameters`** is the cutout as the shaders see it: the circle's centre and radius, the height above which surfaces are cut, how whole each part stays, and the tone laid over what shows through. It owns the cutout's global shader parameters and is the only one to write them (ARC-16).
+- **`occlusion_cutout.gdshaderinc`** is included by every surface that can hide something. Today that is the hole's surface shader (floor, walls, cup and tee) and the water's. The flag is left whole.
 - **Measured on the ground.** A surface is cut where it hides the ground within the radius of the target, and only if it is in front of the target and higher than its top, so the floor, the low kerbs beside the ball and whatever stands behind it stay. The opening is a circle lying on the floor, which the tilted camera shows as an ellipse. A tall block in front loses only the part that covers the ball's surroundings, not everything above the ball.
-- **Both sides are drawn.** A surface that can be cut draws its inner side too, with its own colour and light. The blocks of the hole are hollow, so an opened block shows its inside, not the sky behind it.
+- **Both sides are drawn.** A surface that can be cut draws its inner side too. The blocks of the hole are hollow, so the inside of an opened block is painted in one flat colour: it looks solid, and the sky behind it does not show.
 - **The ring and the glow** are the scene's flat mesh, `OcclusionCutoutRing`, placed round the opening: an intense ring at the edge and a glow just inside it that fades towards the ball, so the eye reads the opening as a window. The mesh is drawn over everything, so the ring is always whole.
 - **No dither, one see-through mesh.** The cut is a plain `discard`, which works the same in every renderer and costs little on phones. The ring's mesh is the only see-through thing it adds. The shadow pass skips the cut, so the shadows of the walls stay whole.
 
@@ -802,10 +809,19 @@ render_mode cull_disabled;
 void fragment() {
 	vec3 world = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 view_ray = occlusion_cutout_view_ray(INV_VIEW_MATRIX, PROJECTION_MATRIX, world);
-	if (!IN_SHADOW_PASS && occlusion_cutout(world, view_ray)) {
+	if (!IN_SHADOW_PASS && occlusion_cutout(world, view_ray, kept)) {  // kept: 0 cut, 1 whole
 		discard;
 	}
 }
+```
+
+While the circle is open, `HoleCutout` finds each frame which parts stay whole:
+
+- **`ReachableTilesFinder`** says which tiles the ball can go on to from the one it is on. The floor beside must be level or lower along the shared edge, so the ball can drop but not climb a step, and no wall or block may close that edge. Water ends the way.
+- **`KeptPartsFinder`** follows those tiles from the one under the ball, as far as they show in the circle, and keeps their ground and their walls. A tile whose ground hides the ball is cut and ends the way; walls that hide the ball are cut without their tile.
+
+```gdscript
+_cutout.kept_parts = _kept_parts.find(ball, points, top, view_ray, radius)
 ```
 
 #### ARC-08 · Ball physics
@@ -859,9 +875,7 @@ Ball (RigidBody3D)                    ball.gd
 │   ├── Landing                       its thud (BALL-06)
 │   ├── Shot                          the putter's swing (BALL-06)
 │   └── Ready                         the pop and the echo of a ball ready to be hit (BALL-09)
-├── ContactSoundSource                what the ball is made of, for its sounds (BALL-06)
-├── OcclusionProbe                    tells when the ball is hidden from the camera (SCN-07)
-└── OcclusionCutout                   keeps the ball visible (SCN-07)
+└── ContactSoundSource                what the ball is made of, for its sounds (BALL-06)
 ```
 
 ```gdscript
@@ -926,6 +940,9 @@ Hole (Node3D)                         hole.gd: build_scene, biome and environmen
 │   └── Wind (LevelWind)              where the wind blows, and how hard
 ├── (HoleBuild)                       made from build_scene at start
 ├── Ball
+├── HoleCutout                        keeps the ball visible (SCN-07, ARC-07)
+│   ├── OcclusionProbe                tells when the ball is hidden from the camera
+│   └── OcclusionCutout               opens the circle round it
 ├── CameraRig
 ├── OutOfBounds (Area3D)              a wide sensor below the course
 ├── ShotController
@@ -954,7 +971,7 @@ func set_shooting_enabled(is_enabled: bool) -> void   # off: no pull-back aims o
 ```
 
 - **Out of bounds.** A wide sensor lies below the course, its top at the course's out-of-bounds height. A ball that falls off the sides of the kicker, or short of the island green, drops into it, and `Hole` sends `ball_fell_out`. Nothing is checked every frame.
-- **No cutout in the cup.** The cup hides a ball inside it, but nobody has to follow that ball. `Hole` switches the ball's occlusion cutout off when the cup says the ball entered, and on again when it says the ball left: by lipping out or by a reset, which moves the ball out of the cup's sensor (SCN-07, ARC-07).
+- **No cutout in the cup or in the water.** Nobody has to follow a ball in there. `Hole` switches its cutout off when the cup says the ball entered, and on again when it says the ball left. It also switches it off when the ball falls into the water, until the ball is put back on the tee. A reset closes the circle at once, so it does not follow the ball to the tee (SCN-07, ARC-07).
 - **Sensors see the ball.** The ball is on a physics layer of its own, `ball`, which only sensors look at: the cup's (ARC-05) and the level's.
 - **Any hole.** `Hole` gets its model as a scene and its biome and environment as configs, so the same scene plays any hole, and the Biome Lab uses it too.
 - **The level's environment.** The sun and the wind belong to the level, whatever biome it is shown in (ART-01). `LevelEnvironmentConfig` is made of one small config per feature, `SunConfig` and `WindConfig`, and `LevelEnvironment` has one child part for each, built like the biome's (ARC-04): a part applies its config, applies it again when it changes, and is left out when the environment has none. A level without a sun has no cast shadows, and one without a wind has still air. One environment is in the tree at a time, because what it gives the shaders is global; a part that leaves the tree takes what it wrote with it.
@@ -1178,7 +1195,7 @@ The parameters and their owners:
 | `sky_top_color` `sky_center_color`<br>`sky_bottom_color` `sky_center_height` | `BiomeSky` | every world shader, the title's sky veil |
 | `sun_direction` `sun_shadow_strength` | `LevelSun` | every world shader |
 | `wind_direction` `wind_strength` | `LevelWind` | flag |
-| `cutout` `cutout_min_height` | `OcclusionCutoutParameters` | course (floor, walls, cup, tee) |
+| `cutout` `cutout_min_height`<br>`cutout_kept` `cutout_shade` | `OcclusionCutoutParameters` | course (floor, walls, cup, tee), water |
 
 Before building on them, one small test scene checks four things in the Compatibility renderer: the painted light with the sun's shadows, global shader parameters, the fog fading into the sky, and `IN_SHADOW_PASS`.
 
@@ -1520,6 +1537,7 @@ One command on the developer's Mac exports the iOS project and the Android packa
 | **Biome** | A small palette of flat, vibrant colours, with its sky and fog, that dresses a hole and evokes a place. |
 | **Occluder** | A part of the hole that stands between the camera and something behind it. |
 | **Occlusion cutout** | The circle cut through occluders around the ball, so it stays visible (SCN-07). |
+| **Kept part** | The ground or the walls of a tile that stay whole in the cutout, because the ball can go on to that tile (SCN-07). |
 
 ### A.2 · Play
 
