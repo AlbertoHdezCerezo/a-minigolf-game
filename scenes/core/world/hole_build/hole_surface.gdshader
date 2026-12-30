@@ -33,9 +33,13 @@ uniform int surface : hint_enum("Floor", "Wall", "Cup", "Tee", "Ground") = 0;
 // How much nearer the camera the back of a face counts while a cutout is open, in metres.
 const float FILL_STEP = 0.00002;
 
+// How whole this part of the hole stays in the cutout: CUSTOM0 holds the number of the part.
+varying flat float kept;
+
 // The inside of a block stands exactly where the border walls beside it do: counted a little
 // nearer, along the view, the filling hides them and moves nowhere on the screen.
 void vertex() {
+	kept = occlusion_cutout_kept(CUSTOM0.x);
 	vec3 seen = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 to_camera = PROJECTION_MATRIX[3][3] == 1.0 ? vec3(0.0, 0.0, 1.0) : normalize(-seen);
 	bool is_back = dot(mat3(MODELVIEW_MATRIX) * NORMAL, to_camera) < 0.0;
@@ -51,7 +55,7 @@ void fragment() {
 	// Whatever must stay visible shows through this surface (SCN-07). The shadow pass skips
 	// the cut, so the surface's shadow stays whole.
 	vec3 view_ray = occlusion_cutout_view_ray(INV_VIEW_MATRIX, PROJECTION_MATRIX, world);
-	if (!IN_SHADOW_PASS && occlusion_cutout(world, view_ray)) {
+	if (!IN_SHADOW_PASS && occlusion_cutout(world, view_ray, kept)) {
 		discard;
 	}
 	bool is_in_opening = occlusion_cutout_covers(world, view_ray);

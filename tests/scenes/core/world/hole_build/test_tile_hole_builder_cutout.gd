@@ -97,6 +97,10 @@ func test_every_corner_carries_the_number_of_its_part() -> void:
 	assert_array(_parts_of(build, ^"Underside", 1)).is_equal([second.walls_part])
 
 
+func test_the_shaders_have_room_for_the_parts_of_the_largest_hole() -> void:
+	assert_int(HoleFormat.MAX_TILES * 2).is_less(OcclusionCutoutParameters.PARTS)
+
+
 ## The numbers on one surface of a mesh of [param build], each once, in order.
 func _parts_of(build: HoleBuild, mesh: NodePath, surface: int) -> Array[int]:
 	var instance: MeshInstance3D = build.get_node(mesh)
