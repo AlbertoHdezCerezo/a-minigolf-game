@@ -68,7 +68,7 @@ A level ends when it is completed or failed (RULE-05). The game no longer closes
 
 #### FLOW-06 · Leaving a level · *New*
 
-The player can leave a level at any time and go back to the page they came from. The menu comes back over the level, in the reverse of the way in (FLOW-08). In a course that keeps its progress, the level is kept as it stands, to go on from there (SAVE-01). A level of Single Hole is dropped.
+The player can leave a level at any time, from its pause (FLOW-09), and go back to the page they came from. Leaving asks nothing. The menu comes back over the level, in the reverse of the way in (FLOW-08). In a course that keeps its progress, the level is kept as it stands, to go on from there (SAVE-01): one left while the ball rolls goes on from where the ball last lay. A level of Single Hole is dropped. A level that was left is neither completed nor failed, and adds no record.
 
 #### FLOW-07 · From one level to the next · *New*
 
@@ -86,6 +86,20 @@ The menu lies in front of the level, and a level starts by the menu getting out 
 - **Back.** Leaving the level plays it the other way and leads to the page the player came from. Finishing the course does the same and leads to the page of its game mode.
 
 On a device set to reduce motion it is a short fade.
+
+#### FLOW-09 · Pause · *New*
+
+The pause button (HUD-04) stops the level and brings a sheet of paper up from the foot of the screen. The level slides up a little, so the hole stays in sight.
+
+- **Everything waits.** The ball stands still, also in the middle of a roll, and so does the time of the hole. They go on as they were.
+- **A drag goes on playing.** Dragged anywhere but on a sticker, the finger puts the sheet away and already aims, as on the landing page (FRONT-01). A tap outside the sheet puts it away too. A pale line on the paper says so.
+- **Two stickers.** Start again puts the ball back on the tee (FLOW-03). Leave goes back to the menu (FLOW-06).
+- **The best scores.** A yellow note behind the sheet shows the three best results of the level (SAVE-02), as many as there are. A level without any has no note.
+- **Not once it is over.** A holed or failed level cannot be paused.
+
+The look is **J1**, picked from a [design exploration](https://claude.ai/artifact/JMBL4WM6DRCMfnJME7E7Rw): a page torn from a notebook, on two more. With reduced motion it fades in and out, and the level does not slide.
+
+*Later:* the total score on the note, and a sticker that leads to the settings.
 
 ### 2.2 · Rules and constraints
 
@@ -296,6 +310,10 @@ In a level with limits the pill shows its limits instead, each with its icon and
 - **Close to the limit.** The colour of the entry changes to the accent, slowly and smoothly: on the last shot, and in the last 8 seconds. It changes back as the level starts again.
 - **Pulse.** The numbers of a time that is running out also swell and settle a little, as one slow wave that rolls through them and never beats. With reduced motion only the colour changes.
 - **Holed.** The mark takes the place of the first icon.
+
+#### HUD-04 · Pause button · *New*
+
+A round button left of the help button (GDD 1 HUD-03), of the same glass, size and ink. A tap on it pauses the level (FLOW-09). Like the help button it takes only a finger that goes down on it: a shot pulled over it never pauses.
 
 ## 3 · Art direction
 
@@ -619,6 +637,24 @@ A soundscape is a readable file in `resources/core/soundscapes/`. Its layers are
 
 `Game` holds one `SoundscapePlayer`, beside the course and the menu (ARC-30). The hole does not: it leaves the tree between two levels (ARC-34), and the sound would be cut with it. When the level in sight changes, `Game` plays the level's soundscape, or its biome's when it names none. A biome file names its own beside the biome's name: `"soundscape": "moon_harbour"`, `BiomeConfig.soundscape` in code. `Game` lets the music be heard while the level has the focus, and not behind the menu. It also pauses the player while the game is in the background, and goes on when it is back (SND-04).
 
+#### ARC-38 · The pause loop · *New*
+
+```gdscript
+class_name PauseLoop extends Loop
+## The pause of a level: a sheet of paper in front of it.
+const RESUMED: StringName = &"resumed"
+const RESTARTED: StringName = &"restarted"
+const LEFT: StringName = &"left"
+signal play_requested(drag: DragInputRouter)   # before it ends: the drag under way is already a shot
+signal presence_changed(presence: float)       # how much of the sheet shows, for the level to slide
+```
+
+`LevelGameLoop` holds it for as long as it lives, as `Game` holds the menu, and gives the focus to one of the two (ARC-17). So the time waits by itself, and no press on the sheet reaches the level. `Hole.is_held` stops the physics of the world the hole is in, which keeps the ball's speed and what it touches, and holds the ball's sounds.
+
+- **Leaving.** The level ends with `LevelGameLoop.LEFT`, the course with `CourseLoop.LEFT` and no `level_ended`, and `Game` leads back to the page as at the end of a course (FLOW-08).
+- **The records.** `Game` gives the course loop the player's `Progress`, and the course loop starts each level with its record.
+- **The paper.** `PauseSheet` stands in a `PaperStage` of its own, drawn only while some of it shows.
+
 ## A · Glossary
 
 Added to GDD 2's glossary, or changed in it.
@@ -647,5 +683,6 @@ Added to GDD 2's glossary, or changed in it.
 | **Mode page** | The page of one game mode (FRONT-02). |
 | **Level picture** | The hole of a level as the player first sees it, shown where the level is offered (FRONT-07). |
 | **Transition** | The short animation from one level to the next, or between the menu and a level (ARC-34). |
+| **Pause** | The level stands still, with a sheet of paper in front of it (FLOW-09). |
 | **Record** | What the game keeps about a level: played, and its three best results (SAVE-02). |
 | **Soundscape** | What a place sounds like: its sounds of nature and its quiet music, in layers (SND-01). |
