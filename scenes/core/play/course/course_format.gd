@@ -29,8 +29,6 @@ extends JsonFormat
 
 ## The version of the format this code writes and reads.
 const VERSION: int = 1
-## The longest name of a course.
-const MAX_NAME_LENGTH: int = 64
 ## The most course levels a course may have.
 const MAX_LEVELS: int = 256
 ## The most conditions a way may have.

@@ -20,7 +20,6 @@ extends JsonFormat
 ## with a reason. ARC-36.
 
 const VERSION: int = 1
-const MAX_NAME_LENGTH: int = 64
 const MAX_LAYERS: int = 8
 ## The key that names the kind of a layer among its settings.
 const KIND: String = "kind"

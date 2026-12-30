@@ -187,11 +187,7 @@ func _draw_pictures() -> void:
 ## Returns a biome to change apart from the one it is given: a copy of it, or one as a
 ## biome starts when it is given none.
 func _biome_to_start_from() -> BiomeConfig:
-	var copy := BiomeConfig.new()
-	for section: StringName in BiomeFormat.SECTIONS:
-		var part: EditableConfig = biome.get(section) if biome != null else null
-		copy.set(section, part.duplicate() if part != null else BiomeFormat.new_part(section))
-	return copy
+	return (biome if biome != null else BiomeConfig.new()).copy()
 
 
 ## Returns the palette called [param id] as it is shown: with its changes not saved.
@@ -233,19 +229,10 @@ func _make_own_status() -> LevelEditorPalettesPanelStatus:
 	return own
 
 
-## Returns an id for a new palette called [param title]: one no palette has, kept or
-## being made.
-func _free_id(title: String) -> StringName:
+## Starts [param draft] as a palette of its own: a draft, until it is first saved.
+func _start(draft: ColourPalette) -> void:
 	var making: Array[StringName] = status.drafts.keys()
-	return library.free_id(title, making)
-
-
-## Starts a palette called [param title] with the colours of [param from]: a draft, until
-## it is first saved.
-func _start(title: String, from: ColourPalette) -> void:
-	var draft: ColourPalette = from.copy()
-	draft.resource_name = title
-	var id: StringName = _free_id(title)
+	var id: StringName = library.free_id(draft.resource_name, making)
 	status.set_draft(id, draft)
 	status.picked_id = id
 
@@ -284,7 +271,9 @@ func _on_biome_changed() -> void:
 
 
 func _on_new_requested() -> void:
-	_start(tr(NEW_NAME), ColourPalette.of(biome if biome != null else _biome_to_start_from()))
+	var draft := ColourPalette.of(biome if biome != null else _biome_to_start_from())
+	draft.resource_name = tr(NEW_NAME)
+	_start(draft)
 
 
 func _on_apply_requested() -> void:
@@ -349,10 +338,8 @@ func _on_delete_requested() -> void:
 
 ## A copy from the list is of the palette as it shows there, with its changes not saved.
 func _on_item_copy_requested(id: StringName) -> void:
-	var shown: ColourPalette = _shown(id)
-	var title: String = shown.resource_name.strip_edges()
-	var copy_title: String = tr(COPY_NAME).format({name = title})
-	_start(copy_title if not title.is_empty() else tr(NEW_NAME), shown)
+	var draft: ColourPalette = library.copy_of(_shown(id), tr(COPY_NAME), tr(NEW_NAME))
+	_start(draft)
 
 
 ## A delete from the list picks the palette, so the question is asked beside it.

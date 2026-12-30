@@ -4,7 +4,7 @@ extends RefCounted
 ## ones saved on this device. Each is known by its id, a [StorageId]: the name of its file
 ## without the extension. Two with the same id: the one in the later folder takes the
 ## other's place. The last folder is where it saves, and the only one it deletes from. A
-## kind of data extends this to name its store and its folders.
+## kind of data extends this to name its store and its folders, and writes none of this again.
 
 const EXTENSION: String = "json"
 ## What the name of a file set aside ends with, and a number from the second one on.
@@ -33,8 +33,13 @@ func ids() -> Array[StringName]:
 			var is_new: bool = not found.has(StringName(id))
 			if file.get_extension() == EXTENSION and StorageId.is_valid(id) and is_new:
 				found.append(StringName(id))
-	found.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	_sort(found)
 	return found
+
+
+## Whether there is one known as [param id].
+func has(id: StringName) -> bool:
+	return not path_of(id).is_empty()
 
 
 ## The file of [param id], or an empty path when there is none.
@@ -80,6 +85,22 @@ func delete(id: StringName) -> Error:
 	return DirAccess.remove_absolute(_path_in(_saved_directory(), id))
 
 
+## Returns a copy of [param value] to work on, not saved, called after it: [param words] with
+## its name in the {name} gap. A long name is cut, and not the words around it. The copy of one
+## with no name is called [param untitled].
+func copy_of(value: Object, words: String, untitled: String) -> Object:
+	var name_attribute: StringName = &"resource_name" if value is Resource else &"name"
+	var name: String = value.get(name_attribute)
+	name = name.strip_edges()
+	var copy_name: String = untitled
+	if not name.is_empty():
+		var room: int = TextFormat.MAX_NAME_LENGTH - words.format({name = ""}).length()
+		copy_name = words.format({name = name.left(room).strip_edges()})
+	return Duplicator.duplicate_of(
+		value, {name_attribute: func(_original: Object) -> String: return copy_name}
+	)
+
+
 ## Keeps the file saved as [param id] under another name, where nothing reads it, so the id is
 ## free: for a file that cannot be read but may be worth keeping.
 func set_aside(id: StringName) -> Error:
@@ -108,10 +129,15 @@ func free_id(name: String, taken: Array[StringName] = [], own: StringName = &"")
 		var ending: String = "" if number == 1 else "_%d" % number
 		var id := StringName(plain.left(StorageId.MAX_LENGTH - ending.length()) + ending)
 		# The disk is asked: to some, a file named in capitals is the same file.
-		if id not in taken and (id == own or path_of(id).is_empty()):
+		if id not in taken and (id == own or not has(id)):
 			return id
 		number += 1
 	return &""
+
+
+## Puts [param found] in alphabetical order.
+func _sort(found: Array[StringName]) -> void:
+	found.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
 
 
 func _saved_directory() -> String:

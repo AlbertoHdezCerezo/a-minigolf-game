@@ -207,7 +207,7 @@ func _show_level() -> void:
 	_hud.can_redo = tab.history.command_to_redo() != null
 	# As in the game, a level with no biome, or one that is not there, shows the default one.
 	var biome: StringName = tab.hole.biome
-	if _hud.get_biomes_panel().library.path_of(biome).is_empty():
+	if not _hud.get_biomes_panel().library.has(biome):
 		biome = BiomeLibrary.DEFAULT
 	if _hud.biome_id != biome:
 		_hud.biome_id = biome

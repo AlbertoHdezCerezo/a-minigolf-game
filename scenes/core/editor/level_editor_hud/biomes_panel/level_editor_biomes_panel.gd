@@ -289,13 +289,10 @@ func _make_own_status() -> LevelEditorBiomesPanelStatus:
 	return own
 
 
-## Starts a biome called [param title] as a copy of [param from]: a draft, until it is
-## first saved.
-func _start(title: String, from: BiomeConfig) -> void:
-	var draft: BiomeConfig = from.copy()
-	draft.resource_name = title
+## Starts [param draft] as a biome of its own: a draft, until it is first saved.
+func _start(draft: BiomeConfig) -> void:
 	var making: Array[StringName] = status.drafts.keys()
-	var id: StringName = library.free_id(title, making)
+	var id: StringName = library.free_id(draft.resource_name, making)
 	status.set_draft(id, draft)
 	status.picked_id = id
 
@@ -342,7 +339,9 @@ func _reshape(shape: SkyShapeConfig) -> void:
 
 func _on_new_requested() -> void:
 	var level: BiomeConfig = get_level_biome()
-	_start(tr(NEW_NAME), level if level != null else BiomeConfig.new())
+	var draft: BiomeConfig = (level if level != null else BiomeConfig.new()).copy()
+	draft.resource_name = tr(NEW_NAME)
+	_start(draft)
 
 
 func _on_use_requested() -> void:
@@ -435,10 +434,8 @@ func _on_delete_requested() -> void:
 
 ## A copy from the list is of the biome as it shows there, with its changes not saved.
 func _on_item_copy_requested(id: StringName) -> void:
-	var shown: BiomeConfig = _shown(id)
-	var title: String = shown.resource_name.strip_edges()
-	var copy_title: String = tr(COPY_NAME).format({name = title})
-	_start(copy_title if not title.is_empty() else tr(NEW_NAME), shown)
+	var draft: BiomeConfig = library.copy_of(_shown(id), tr(COPY_NAME), tr(NEW_NAME))
+	_start(draft)
 
 
 ## A delete from the list picks the biome, so the question is asked beside it.

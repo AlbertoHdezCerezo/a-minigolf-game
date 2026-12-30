@@ -91,7 +91,7 @@ const SAVE_VERSION: int = 1
 
 ## Data kept in files
 
-What the game reads from and writes to its own files (levels, biomes; progress and settings from later prototypes on) is built one way, with `lib/storage/`. Three small classes per kind of data:
+What the game reads from and writes to its own files (levels, biomes; progress and settings from later prototypes on) is built one way, with `lib/storage/`. Three small classes per kind of data, and a library when it has many files:
 
 ```gdscript
 class_name HoleFormat           # what the text says: parse it, write it, check every field
@@ -117,6 +117,14 @@ static var store := HoleStore.new()
 ```
 
 ```gdscript
+class_name HoleLibrary          # all the files of the kind: the game's and the person's
+extends FileLibrary
+
+func _init(directories: PackedStringArray = ...) -> void:
+	super(HoleData.store, directories)
+```
+
+```gdscript
 var parsed: Parsed = HoleData.store.load_from(path)
 if parsed.value == null:
 	push_warning(parsed.error)
@@ -128,6 +136,8 @@ HoleData.store.save_to(hole, path)
 - The **format** knows nothing of the disk. It refuses a text whole, with a reason a person can act on, and never guesses. `JsonFormat` already refuses what is not JSON or not an object; `_to_text` returns an empty text for a value of another kind.
 - The **store** adds nothing but its format and its limit. `FileStore` refuses a missing or too large file, and saves through a draft beside the old file, so a failed save loses nothing. A value that could not be read back is not saved (`ERR_INVALID_DATA`).
 - The **data class** stays plain data: its one line names the store, so a caller never needs the store's name.
+- The **library** names its store and its folders. Listing, saving, deleting, free ids and copies under a new name (`copy_of()`) are `FileLibrary`'s, and are never written again. One that also lists what is no file of its own, as `ColourPaletteLibrary` does the colours of the biomes, extends `ids()`, `has()` and `read()`.
+- A **copy** is made by `Duplicator`, attribute by attribute. A class names only the attributes that are not simply duplicated, in a `static var copied_by` beside its store, each with a function that is given the original (`HoleData` copies each of its layers). An object of ours, or a list of objects, needs an entry: without one it is an error. A part that shares something on purpose writes its own `copy()`, as `HoleLayer` does with its tiles.
 - `Parsed` holds the value or the reason, never both: check `value == null`, then give the value its type.
 - Ids written in such files, and used as file names, pass `StorageId.is_valid()`.
 - Code that needs the text itself (a watcher comparing it) asks the store: `store.text_at(path)`, then `store.read(text)`.

@@ -7,6 +7,15 @@ extends RefCounted
 
 ## Where holes are kept on the disk.
 static var store := HoleStore.new()
+## How a copy gets what is not simply duplicated: a layer of its own for each layer.
+static var copied_by: Dictionary[StringName, Callable] = {
+	&"layers":
+	func(hole: HoleData) -> Array[HoleLayer]:
+		var copies: Array[HoleLayer] = []
+		for layer: HoleLayer in hole.layers:
+			copies.append(layer.copy())
+		return copies
+}
 
 ## The name people read.
 var name: String = ""
@@ -98,20 +107,12 @@ func move(by: Vector2i) -> void:
 
 ## Returns a hole of its own that says the same.
 func copy() -> HoleData:
-	var other := HoleData.new()
-	other.copy_from(self)
-	return other
+	return Duplicator.duplicate_of(self)
 
 
 ## Makes this hole say the same as [param other], and share nothing that changes with it.
 func copy_from(other: HoleData) -> void:
-	name = other.name
-	biome = other.biome
-	ground_depth = other.ground_depth
-	open_ground = other.open_ground.duplicate()
-	layers.clear()
-	for layer: HoleLayer in other.layers:
-		layers.append(layer.copy())
+	Duplicator.copy_onto(self, other)
 
 
 ## Returns a short text that changes when the tiles or the ground of the hole do. Its name and

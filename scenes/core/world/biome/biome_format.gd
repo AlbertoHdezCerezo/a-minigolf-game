@@ -24,7 +24,6 @@ extends JsonFormat
 ## It knows nothing of the disk: [BiomeStore] loads and saves.
 
 const VERSION: int = 1
-const MAX_NAME_LENGTH: int = 64
 ## The parts of a biome, in the order they are written.
 const SECTIONS: Array[StringName] = [&"palette", &"sky", &"sky_shape", &"ambient", &"depth", &"fog"]
 ## The part that is the shape of the sky.
