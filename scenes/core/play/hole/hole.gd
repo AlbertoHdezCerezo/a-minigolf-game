@@ -4,8 +4,8 @@ extends Node3D
 ## the camera, the shot and its HUD, and wires them. A wide sensor below the model says when
 ## the ball has fallen out. The model is baked from tiles when the hole is opened; another hole
 ## can take its place. No rules of its own: what the hole's status is and what happens next
-## belong to LevelGameLoop. A ball in the cup gets no occlusion cutout. LVL-01, FLOW-01,
-## FLOW-03, FLOW-04, SCN-05, SCN-07, SCN-08, ARC-10, FLOW-07, FLOW-08, FLOW-09.
+## belong to LevelGameLoop. A ball in the cup or in the water gets no occlusion cutout. LVL-01,
+## FLOW-01, FLOW-03, FLOW-04, SCN-05, SCN-07, SCN-08, ARC-10, FLOW-07, FLOW-08, FLOW-09.
 
 ## The ball dropped below the model's out-of-bounds height, or fell into its water (FLOW-04).
 signal ball_fell_out
@@ -95,6 +95,7 @@ func open_hole(hole: HoleData) -> void:
 func reset() -> void:
 	_shot_controller.cancel()
 	_camera_rig.reset_zoom()
+	_cutout.start_again()
 	if _build != null and _build.tee != null:
 		_ball.place_at(_build.tee.ball_position(_ball.config.radius))
 
@@ -171,7 +172,6 @@ func _open(another: HoleBuild) -> void:
 	add_child(_build)
 	_camera_rig.frame(_build.playing_bounds)
 	_place_out_of_bounds()
-	_cutout.is_enabled = true
 	if _build.cup != null:
 		_build.cup.ball_entered.connect(_on_cup_ball_entered.unbind(1))
 		_build.cup.ball_left.connect(_on_cup_ball_left.unbind(1))
@@ -201,8 +201,10 @@ func _on_out_of_bounds_body_entered(body: Node3D) -> void:
 		ball_fell_out.emit()
 
 
-## A ball in the water is lost as one that fell out is.
+## A ball in the water is lost as one that fell out is. It gets no cutout until a reset: a level
+## that failed leaves it to sink.
 func _on_water_ball_fell_in() -> void:
+	_cutout.is_enabled = false
 	ball_fell_out.emit()
 
 

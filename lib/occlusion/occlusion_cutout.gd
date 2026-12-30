@@ -90,6 +90,16 @@ func _process(_delta: float) -> void:
 	_draw_ring()
 
 
+## Closes the circle at once and has the probe look again: for a target that was put somewhere
+## else, which the open circle would follow there.
+func start_again() -> void:
+	if _tween:
+		_tween.kill()
+	_open = 0.0
+	if is_instance_valid(probe):
+		probe.forget()
+
+
 # Listens to the probe, and opens at once if it already says the target is hidden.
 func _watch_probe() -> void:
 	if not is_instance_valid(probe):
