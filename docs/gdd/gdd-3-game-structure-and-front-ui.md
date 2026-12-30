@@ -51,7 +51,6 @@ The look comes first: the landing page is built with its final look over the gam
 - **The level and course editor**, and the simpler tournament builder that writes the same course files.
 - **Playing a tournament across devices**, what the settings hold, and an about page.
 - **Weather per level**, once weather is in the game.
-- **Showing how hard a level is** on its photo (LVL-09). Nothing else here waits for it.
 - **Switches for the sound** (SND-05), and sounds that come now and then in a soundscape, such as one gull.
 
 ## 2 · Game requirements
@@ -158,7 +157,7 @@ A level can say what the air and the light are like while it is played: where th
 
 #### LVL-09 · How hard a level is · *New*
 
-A level says how hard it is, from 1 to 5; one that does not is a 1. Later the Single Hole page shows it on the level's photo (FRONT-04).
+A level says how hard it is, from 1 to 5; one that does not is a 1. The Single Hole page shows it on the level's photo (FRONT-04).
 
 ### 2.4 · Courses
 
@@ -211,7 +210,7 @@ Several players, on one device or each on their own, play the same course, and t
 
 ### 2.6 · Front UI
 
-The look and the movement of every page here are those of the [prototype of the front UI](https://claude.ai/artifact/EDmHycGEfdsxH99KosZLhq): what this section does not say, the prototype shows. The balls it shows on the photos come later (LVL-09), and its levels, names and scores are samples. On a device set to reduce motion, every move a page makes by itself is a short fade.
+The look and the movement of every page here are those of the [prototype of the front UI](https://claude.ai/artifact/EDmHycGEfdsxH99KosZLhq): what this section does not say, the prototype shows. The balls on its photos are shaded, while the game's are flat (FRONT-04), and its levels, names and scores are samples. On a device set to reduce motion, every move a page makes by itself is a short fade.
 
 #### FRONT-01 · Landing page · *New*
 
@@ -240,6 +239,8 @@ A strip of photos, one for each level, slides under the finger. When it slows do
 The strip comes up from under the screen, turning as its paper bends, and goes back down the same way: the same on a phone and in a wide window. It keeps its own pace, apart from the notebooks: it only lies on the page.
 
 New, played and locked levels (MODE-04) are told apart at a glance.
+
+A ball sticker on the corner of each photo says how hard its level is (LVL-09): white, yellow, orange, red, and for the hardest a red ball on fire. It is a flat drawing, with no light or shine. A locked level shows its ball too, so the player sees what is coming.
 
 #### FRONT-05 · Between two levels · *Later*
 
