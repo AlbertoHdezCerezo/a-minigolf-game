@@ -95,7 +95,7 @@ func test_a_new_journey_is_played_from_the_first_level_and_keeps_what_is_open() 
 	await _leave_half_way()
 	_menu_loop.show_page(NotebookStack.JOURNEY)
 
-	_journey_page().new_journey_confirmed.emit()
+	_journey_page().journey_reset_confirmed.emit()
 
 	assert_str(_stack.page).is_equal(NotebookStack.AWAY)
 	assert_str(_level_loop.hole.data.biome).is_not_equal(DUSK)

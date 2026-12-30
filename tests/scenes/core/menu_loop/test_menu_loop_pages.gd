@@ -31,6 +31,6 @@ func test_the_page_of_the_journey_asks_for_it_or_for_a_new_one() -> void:
 	var page: JourneyPage = _stack.get_page(NotebookStack.JOURNEY)
 
 	page.play_pressed.emit()
-	page.new_journey_confirmed.emit()
+	page.journey_reset_confirmed.emit()
 
 	assert_array(asked).is_equal(["go on", "new"])

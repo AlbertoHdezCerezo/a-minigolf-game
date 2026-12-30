@@ -56,7 +56,7 @@ func _ready() -> void:
 	_menu_loop.start()
 	_pictures.hole = _level_loop.hole
 	_pictures.set_process(false)
-	_show_the_journey()
+	_menu_loop.set_up(_journey, _pictures)
 	_offer_samples()
 	_give_focus_to(_menu_loop)
 	# Nothing shows until everything is ready. What is drawn has to be in the world first, which it
@@ -86,15 +86,6 @@ func _open_the_journey() -> void:
 func _bring_back_the_journey() -> void:
 	_course_loop.start(_journey.resume())
 	_show_biome(_level_loop.hole.data.biome)
-
-
-## Shows on the Journey's page where the Journey stands.
-func _show_the_journey() -> void:
-	var level: Level = _journey.level()
-	if level == null:
-		push_error("Game: the Journey has no level to stand at.")
-		return
-	_menu_loop.show_journey(level.name, _pictures.picture_of(level), _journey.is_under_way())
 
 
 ## Returns a course of one level, to play a sample of Single Hole.
@@ -218,7 +209,6 @@ func _on_course_loop_ended() -> void:
 	if _journey.is_played_by(_course_loop):
 		page = NotebookStack.JOURNEY
 		_course_loop.start(_journey.resume())
-		_show_the_journey()
 	else:
 		_course_loop.start()
 	_transition.go_to_menu()
