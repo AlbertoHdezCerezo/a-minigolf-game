@@ -1,9 +1,10 @@
 class_name HoleFormat
 extends JsonFormat
-## The format of a hole file: one readable JSON text, one tile per line so changes stay
-## small. Reading checks every field and its limits, because a hole file is written by
-## people, by agents and by the editor at runtime: a text that does not pass is refused
-## whole, with a message. It knows nothing of the disk: [HoleStore] loads and saves.
+## The format of a hole file: one readable JSON text, one tile and one ramp per line so changes
+## stay small. What a ramp holds is [HoleRampFormat]'s business. Reading checks every field and
+## its limits, because a hole file is written by people, by agents and by the editor at runtime:
+## a text that does not pass is refused whole, with a message. It knows nothing of the disk:
+## [HoleStore] loads and saves.
 ##
 ## [codeblock]
 ## var parsed: Parsed = HoleFormat.new().parse(text)
@@ -23,17 +24,23 @@ const MAX_COORDINATE: int = 512
 const MAX_GROUND_DEPTH: int = 64
 ## The most cells a hole may leave without ground.
 const MAX_OPEN_CELLS: int = 4096
+## The most flexible ramps a hole may have.
+const MAX_RAMPS: int = 64
 
 ## The ground mode of a rectangle with no ground under its tiles.
 const _GROUND_NONE: String = "none"
-const _HOLE_KEYS: Array[String] = ["version", "name", "biome", "ground_depth", "layers", "ground"]
+const _HOLE_KEYS: Array[String] = [
+	"version", "name", "biome", "ground_depth", "layers", "ground", "ramps"
+]
 const _LAYER_KEYS: Array[String] = ["tiles"]
 const _TILE_KEYS: Array[String] = ["x", "y", "tile", "rot", "walls"]
 const _GROUND_KEYS: Array[String] = ["rect", "mode"]
 
+var _ramp_format := HoleRampFormat.new()
+
 
 ## Returns a hole as the text of its file: tiles sorted by row then column, one per
-## line, and the cells without ground gathered into rectangles.
+## line, the cells without ground gathered into rectangles, and the ramps if it has any.
 func _to_text(value: Variant) -> String:
 	if value is not HoleData:
 		return ""
@@ -56,6 +63,10 @@ func _to_text(value: Variant) -> String:
 		var corners: Array[int] = [rect.position.x, rect.position.y, rect.end.x - 1, rect.end.y - 1]
 		var comma: String = "" if index == rects.size() - 1 else ","
 		lines.append('\t\t{ "rect": %s, "mode": "%s" }%s' % [corners, _GROUND_NONE, comma])
+	if not hole.ramps.is_empty():
+		lines.append("\t],")
+		lines.append('\t"ramps": [')
+		lines.append("\t\t" + ",\n\t\t".join(hole.ramps.map(_ramp_format.to_text)))
 	lines.append("\t]")
 	lines.append("}")
 	return "\n".join(lines) + "\n"
@@ -129,6 +140,8 @@ func _read(source: Dictionary) -> Parsed:
 		reason = _read_layers(source.get("layers"), hole)
 	if reason.is_empty():
 		reason = _read_ground(source.get("ground", []), hole)
+	if reason.is_empty():
+		reason = _read_ramps(source.get("ramps", []), hole)
 	return Parsed.of(hole) if reason.is_empty() else Parsed.refused(reason)
 
 
@@ -254,6 +267,29 @@ func _read_ground(data: Variant, hole: HoleData) -> String:
 		for x: int in range(area.position.x, area.end.x + 1):
 			for y: int in range(area.position.y, area.end.y + 1):
 				hole.set_ground(Vector2i(x, y), false)
+	return ""
+
+
+func _read_ramps(data: Variant, hole: HoleData) -> String:
+	var entries: Array = data if data is Array else []
+	if data is not Array or entries.size() > MAX_RAMPS:
+		return "ramps is a list of at most %d ramps." % MAX_RAMPS
+	for entry: Variant in entries:
+		var parsed: Parsed = _ramp_format.ramp_of(entry)
+		if parsed.value == null:
+			return "Ramp %d: %s" % [hole.ramps.size(), parsed.error]
+		var ramp: HoleRamp = parsed.value
+		if maxi(ramp.from.layer, ramp.to.layer) >= hole.layers.size():
+			return "Ramp %d: it joins a layer the hole does not have." % hole.ramps.size()
+		for end: HoleRampEnd in [ramp.from, ramp.to]:
+			var last: Vector2i = end.cells.end - Vector2i.ONE
+			for corner: Vector2i in [end.cells.position, last]:
+				if not _is_on_the_grid(corner.x) or not _is_on_the_grid(corner.y):
+					return (
+						"Ramp %d: its rects are within %d of 0."
+						% [hole.ramps.size(), MAX_COORDINATE]
+					)
+		hole.ramps.append(ramp)
 	return ""
 
 

@@ -1,20 +1,23 @@
 class_name HoleData
 extends RefCounted
-## A hole as data: layers of tiles on the grid, where the ground under them is left out, how
-## deep the ground goes, and the hole's name and biome. One layer is one height step: a tile
-## on layer 3 has its floor three steps up. Its [member store] saves it; the hole builder
-## turns it into a model.
+## A hole as data: layers of tiles on the grid, the flexible ramps between them, where the
+## ground under them is left out, how deep the ground goes, and the hole's name and biome. One
+## layer is one height step: a tile on layer 3 has its floor three steps up. Its
+## [member store] saves it; the hole builder turns it into a model, for now without its
+## flexible ramps.
 
 ## Where holes are kept on the disk.
 static var store := HoleStore.new()
-## How a copy gets what is not simply duplicated: a layer of its own for each layer.
+## How a copy gets what is not simply duplicated: a layer of its own for each layer, and the
+## same ramps in a list of its own, as a ramp is never changed.
 static var copied_by: Dictionary[StringName, Callable] = {
 	&"layers":
 	func(hole: HoleData) -> Array[HoleLayer]:
 		var copies: Array[HoleLayer] = []
 		for layer: HoleLayer in hole.layers:
 			copies.append(layer.copy())
-		return copies
+		return copies,
+	&"ramps": func(hole: HoleData) -> Array[HoleRamp]: return hole.ramps.duplicate(),
 }
 
 ## The name people read.
@@ -28,6 +31,8 @@ var layers: Array[HoleLayer] = [HoleLayer.new()]
 ## The cells (x, z) with no ground under their tiles: they float, as bridges do. Every other
 ## cell stands on solid ground.
 var open_ground: Dictionary[Vector2i, bool] = {}
+## The flexible ramps, in the order they were made.
+var ramps: Array[HoleRamp] = []
 
 
 ## Returns the tile placed on [param cell] of [param layer], or null.
@@ -75,24 +80,31 @@ func set_ground(cell: Vector2i, is_solid: bool) -> void:
 ## is on top. The layers from there up stand one step higher. A full hole takes no more.
 func add_layer(index: int) -> void:
 	if layers.size() < HoleFormat.MAX_LAYERS:
+		var before: Array[HoleLayer] = layers.duplicate()
 		layers.insert(clampi(index, 0, layers.size()), HoleLayer.new())
+		_keep_ramps_on(before)
 
 
-## Removes the layer at [param index] with its tiles. The last layer of a hole stays.
+## Removes the layer at [param index] with its tiles and the ramps that join them. The last
+## layer of a hole stays.
 func remove_layer(index: int) -> void:
 	if layers.size() > 1 and _has_layer(index):
+		var before: Array[HoleLayer] = layers.duplicate()
 		layers.remove_at(index)
+		_keep_ramps_on(before)
 
 
 ## Moves the layer at [param from] to [param to] with its tiles. The layers between them
 ## shift by one.
 func move_layer(from: int, to: int) -> void:
 	if _has_layer(from) and _has_layer(to):
+		var before: Array[HoleLayer] = layers.duplicate()
 		var moved: HoleLayer = layers.pop_at(from)
 		layers.insert(to, moved)
+		_keep_ramps_on(before)
 
 
-## Slides every tile and the cells without ground [param by] cells.
+## Slides every tile, every ramp and the cells without ground [param by] cells.
 func move(by: Vector2i) -> void:
 	for layer: HoleLayer in layers:
 		var tiles: Dictionary[Vector2i, HoleTile] = {}
@@ -103,6 +115,9 @@ func move(by: Vector2i) -> void:
 	for cell: Vector2i in open_ground:
 		open_cells[cell + by] = true
 	open_ground = open_cells
+	for index: int in ramps.size():
+		var ramp: HoleRamp = ramps[index]
+		ramps[index] = ramp.moved(ramp.from.layer, ramp.to.layer, by)
 
 
 ## Returns a hole of its own that says the same.
@@ -115,7 +130,7 @@ func copy_from(other: HoleData) -> void:
 	Duplicator.copy_onto(self, other)
 
 
-## Returns a short text that changes when the tiles or the ground of the hole do. Its name and
+## Returns a short text that changes when the tiles, the ramps or the ground do. Its name and
 ## its biome do not count: a place in the hole stays the same place under another.
 ## The shape of a tile and the size of the ball are not in it, so a change to those goes unseen.
 func fingerprint() -> String:
@@ -136,7 +151,23 @@ func equals(other: HoleData) -> bool:
 		and range(layers.size()).all(
 			func(index: int) -> bool: return layers[index].equals(other.layers[index])
 		)
+		and ramps.size() == other.ramps.size()
+		and range(ramps.size()).all(
+			func(index: int) -> bool: return ramps[index].equals(other.ramps[index])
+		)
 	)
+
+
+## Keeps each ramp on the tiles it joins, now that the layers are not in the order they were
+## in [param before]. A ramp that joined a layer that is gone goes with it.
+func _keep_ramps_on(before: Array[HoleLayer]) -> void:
+	var kept: Array[HoleRamp] = []
+	for ramp: HoleRamp in ramps:
+		var from: int = layers.find(before[ramp.from.layer])
+		var to: int = layers.find(before[ramp.to.layer])
+		if from >= 0 and to >= 0:
+			kept.append(ramp.moved(from, to, Vector2i.ZERO))
+	ramps = kept
 
 
 func _tile_count() -> int:
