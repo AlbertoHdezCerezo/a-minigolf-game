@@ -259,7 +259,7 @@ void fragment() {
 	vec3 world = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	// Water over a hidden ball opens as the blocks round it do.
 	vec3 view_ray = occlusion_cutout_view_ray(INV_VIEW_MATRIX, PROJECTION_MATRIX, world);
-	if (!IN_SHADOW_PASS && occlusion_cutout(world, view_ray)) {
+	if (!IN_SHADOW_PASS && occlusion_cutout(world, view_ray, 0.0)) {
 		discard;
 	}
 	float shore = shore_distance(cell, shores);

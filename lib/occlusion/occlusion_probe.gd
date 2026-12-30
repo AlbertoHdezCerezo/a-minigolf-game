@@ -59,6 +59,18 @@ func get_target_radius() -> float:
 	return size[size.max_axis_index()] * 0.5
 
 
+## The points of the target it casts its rays to, as [param camera] sees it: its centre, then
+## four of its rim.
+func get_points(camera: Camera3D) -> PackedVector3Array:
+	var centre: Vector3 = _get_watched().global_position
+	var radius: float = get_target_radius()
+	var view: Basis = camera.global_basis
+	var points := PackedVector3Array()
+	for sample: Vector2 in _SAMPLES:
+		points.append(centre + (view.x * sample.x + view.y * sample.y) * radius)
+	return points
+
+
 ## Forgets what it saw: the target counts as in view until the next physics step looks again.
 func forget() -> void:
 	is_hidden = false
@@ -80,13 +92,11 @@ func _find_is_hidden() -> bool:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera == null or (target != null and not target.is_visible_in_tree()):
 		return false
-	var view: Basis = camera.global_basis
-	var centre: Vector3 = _get_watched().global_position
-	var radius: float = get_target_radius()
-	var top: float = centre.y + radius
-	for sample: Vector2 in _SAMPLES:
-		var point: Vector3 = centre + (view.x * sample.x + view.y * sample.y) * radius
-		if _is_covered(_ray_start(camera, point), point, top, sample == Vector2.ZERO):
+	var points: PackedVector3Array = get_points(camera)
+	var top: float = points[0].y + get_target_radius()
+	for index: int in points.size():
+		var point: Vector3 = points[index]
+		if _is_covered(_ray_start(camera, point), point, top, index == 0):
 			return true
 	return false
 

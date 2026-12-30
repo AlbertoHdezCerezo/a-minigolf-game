@@ -48,6 +48,17 @@ func find_from(start: PlacedTile, can_enter: Callable) -> Array[PlacedTile]:
 	return found
 
 
+## Returns the tile whose floor is under [param place], the highest of them, or null.
+func find_under(place: Vector3) -> PlacedTile:
+	var on_ground := Vector2(place.x, place.z)
+	var under: PlacedTile = null
+	for tile: PlacedTile in _covering.get(Vector2i((on_ground / _grid.tile_size).round()), []):
+		var height: float = tile.floor_at(on_ground)
+		if height <= place.y and (under == null or height > under.floor_at(on_ground)):
+			under = tile
+	return under
+
+
 func _find_next(tile: PlacedTile) -> Array[PlacedTile]:
 	var next: Array[PlacedTile] = []
 	for cell: Vector2i in tile.cells:

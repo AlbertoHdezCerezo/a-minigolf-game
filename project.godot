@@ -260,6 +260,10 @@ cutout={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+cutout_kept={
+"type": "sampler2D",
+"value": ""
+}
 cutout_min_height={
 "type": "float",
 "value": 0.0
