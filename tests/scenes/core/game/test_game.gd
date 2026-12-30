@@ -1,10 +1,10 @@
 extends GdUnitTestSuite
 ## Game: the real main scene, played without a screen. It opens on the landing page, with the level
 ## behind it and the ball on the tee; the first pull on the level is already the first shot; and
-## holing out leads straight on through the Journey, whose end leads back to the landing page, with
-## its first level ready to play again. A level picked in Single Hole is played alone in its own
-## biome and leads back to the list. A failed level starts again, still under its limits, without
-## going back to the menu. The place in sight is heard, and it is held while the game is in the
+## holing out leads straight on through the Journey, whose end leads back to its page, with its
+## first level ready to play again. A level picked in Single Hole is played alone in its own biome
+## and leads back to the list. A failed level starts again, still under its limits, without going
+## back to the menu. The place in sight is heard, and it is held while the game is in the
 ## background. What is played of the Journey is saved, and its completed levels are open for good;
 ## of a sample nothing is. MODE-02, MODE-03, MODE-04, FLOW-01, FLOW-02, FLOW-08, FRONT-01, SAVE-01,
 ## SAVE-02, SND-02, SND-03, SND-04, ARC-17, ARC-29, ARC-30, ARC-32, ARC-37.
@@ -123,7 +123,7 @@ func test_a_tap_on_a_notebook_opens_it_and_plays_nothing() -> void:
 	assert_bool(_level_loop.controller.enabled).is_false()
 
 
-func test_the_journey_is_played_level_by_level_and_leads_back_to_the_landing_page() -> void:
+func test_the_journey_is_played_level_by_level_and_leads_back_to_its_page() -> void:
 	var first: String = _level_loop.hole.data.biome
 	_touch.press(0, ON_THE_LEVEL)
 	_touch.drag(0, PULLED)
@@ -140,7 +140,7 @@ func test_the_journey_is_played_level_by_level_and_leads_back_to_the_landing_pag
 	await _complete_the_level()
 
 	assert_str(_level_loop.hole.data.biome).is_equal(first)
-	assert_str(_stack.page).is_equal(NotebookStack.LANDING)
+	assert_str(_stack.page).is_equal(NotebookStack.JOURNEY)
 	assert_bool(_menu_loop.controller.enabled).is_true()
 	assert_bool(_level_loop.controller.enabled).is_false()
 	_assert_ready_on_the_tee()
@@ -150,7 +150,7 @@ func test_the_journey_is_kept_level_by_level_and_its_levels_open_for_good() -> v
 	_end_the_level()
 
 	var saved := Progress.new(PROGRESS)
-	assert_str(saved.of_course(Game.JOURNEY_ID).current().course_level).is_equal("stair_at_dusk")
+	assert_str(saved.of_course(Journey.ID).current().course_level).is_equal("stair_at_dusk")
 	assert_int(saved.of_level(&"tower_stair").best.size()).is_equal(1)
 	assert_bool(saved.of_level(&"tower_stair").is_unlocked).is_true()
 
@@ -158,7 +158,7 @@ func test_the_journey_is_kept_level_by_level_and_its_levels_open_for_good() -> v
 	_end_the_level()
 
 	saved = Progress.new(PROGRESS)
-	assert_object(saved.of_course(Game.JOURNEY_ID).current()).is_null()
+	assert_object(saved.of_course(Journey.ID).current()).is_null()
 	assert_bool(saved.of_level(&"stair_at_dusk").is_unlocked).is_true()
 
 
@@ -171,7 +171,7 @@ func test_a_shot_of_the_journey_is_kept_once_the_ball_rests() -> void:
 		if _level_loop.hole.ball.is_at_rest:
 			break
 
-	var reached: LevelProgress = Progress.new(PROGRESS).of_course(Game.JOURNEY_ID).current()
+	var reached: LevelProgress = Progress.new(PROGRESS).of_course(Journey.ID).current()
 	assert_str(reached.course_level).is_equal("tower_stair")
 	assert_int(reached.shots).is_equal(1)
 

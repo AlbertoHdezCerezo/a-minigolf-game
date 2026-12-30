@@ -9,7 +9,6 @@
 [ext_resource type="Script" path="res://scenes/core/game_cursor/game_cursor.gd" id="7_cursor"]
 [ext_resource type="Script" path="res://lib/soundscape/soundscape_player.gd" id="8_soundscape"]
 [ext_resource type="Script" path="res://utils/nodes/audibility.gd" id="9_audibility"]
-[ext_resource type="PackedScene" path="res://scenes/core/level_snapshot/level_snapshot.tscn" id="10_snapshot"]
 
 [node name="Game" type="Node"]
 script = ExtResource("1_game")
@@ -20,13 +19,10 @@ unique_name_in_owner = true
 [node name="MenuLoop" parent="." instance=ExtResource("3_menu")]
 unique_name_in_owner = true
 
-[node name="MenuTransition" type="Node" parent="." node_paths=PackedStringArray("snapshot")]
+[node name="MenuTransition" type="Node" parent="."]
 unique_name_in_owner = true
 script = ExtResource("4_transition")
 config = ExtResource("5_config")
-snapshot = NodePath("LevelSnapshot")
-
-[node name="LevelSnapshot" parent="MenuTransition" instance=ExtResource("10_snapshot")]
 
 [node name="LevelPictures" type="Node" parent="."]
 unique_name_in_owner = true
