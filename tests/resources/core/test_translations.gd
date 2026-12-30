@@ -26,8 +26,6 @@ const EXEMPT: Array[String] = [
 	"res://resources/core/levels/",
 	# Names only a developer reads, in the preview.
 	"res://resources/core/soundscapes/",
-	# Samples, until the levels bring their own names.
-	"res://resources/core/menu/sample_levels.tres",
 	# Why a file is refused, which is told to the programmer.
 	"res://scenes/core/world/biome/biome_file_watcher.gd",
 	"res://scenes/core/world/colour_palette/colour_palette_format.gd",

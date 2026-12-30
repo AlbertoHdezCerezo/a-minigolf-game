@@ -3,9 +3,12 @@ extends GdUnitTestSuite
 ## tests: what is heard as the pages change, the strip rolls and a sticker is pressed.
 ## FRONT-08, ARC-18.
 
+const SavedFolder := preload("res://tests/utils/scripts/saved_folder.gd")
+const MadeLevels := preload("res://tests/utils/scripts/made_levels.gd")
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
 const STAGE: PackedScene = preload("res://lib/paper/paper_stage.tscn")
 const STACK: PackedScene = preload("res://scenes/core/menu/notebook_stack/notebook_stack.tscn")
+const FOLDER: String = "user://test_menu_feedback"
 const FRAME: float = 1.0 / 60.0
 ## Longer than any change takes.
 const SETTLED: float = 6.0
@@ -41,6 +44,10 @@ func before_test() -> void:
 	for feedback: Feedback in _feedbacks:
 		feedback.process_mode = Node.PROCESS_MODE_DISABLED
 	_screen = FakeTouchScreen.new(get_viewport())
+
+
+func after_test() -> void:
+	SavedFolder.remove(FOLDER)
 
 
 func test_put_on_a_page_nothing_is_heard() -> void:
@@ -176,10 +183,14 @@ func test_a_pressed_sticker_is_heard_and_heard_again_as_it_peels() -> void:
 
 
 func _open_single_hole() -> void:
-	var levels: Array[LevelListing] = []
+	var levels: Array[Level] = []
 	for index: int in 12:
-		levels.append(LevelListing.new())
-	(_stack.get_page(NotebookStack.SINGLE_HOLE) as SingleHolePage).show_levels(levels)
+		levels.append(MadeLevels.level(StringName("level_%02d" % index), "Level %02d" % index))
+	var library: LevelLibrary = MadeLevels.library_of(levels, FOLDER.path_join("made_levels"))
+	var pictures: LevelPictures = auto_free(LevelPictures.new())
+	add_child(pictures)
+	var page: SingleHolePage = _stack.get_page(NotebookStack.SINGLE_HOLE)
+	page.set_up(SingleHole.new(Progress.new(FOLDER), [], library), pictures)
 	_stack.show_page(NotebookStack.SINGLE_HOLE)
 	_run(SETTLED)
 	_heard.clear()

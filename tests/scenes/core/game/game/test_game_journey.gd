@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## Game, for the way into the Journey and back: with a journey under way it opens on the level
 ## reached, as it was left, and a swipe or the Journey's page goes on from there; a new journey
-## begins at the first level and keeps what is open; its end leads back to its page; and a sample of
+## begins at the first level and keeps what is open; its end leads back to its page; and a level of
 ## Single Hole leaves it where it was. FLOW-01, FLOW-08, FRONT-01, FRONT-03, MODE-02, SAVE-01,
 ## ARC-30.
 
@@ -20,8 +20,8 @@ const NEAR: Vector3 = Vector3.ONE * 0.001
 const SHORT: float = 0.1
 const ON_THE_LEVEL: Vector2 = Vector2(200.0, 400.0)
 const PULLED: Vector2 = Vector2(200.0, 520.0)
-## A level of Single Hole in another place than any of the Journey.
-const SILENT_LEVEL: int = 1
+## A level of Single Hole in another place than the second level of the Journey.
+const PICKED: StringName = &"tower_stair"
 ## The biome of the second level of the Journey.
 const DUSK: StringName = &"garden_at_dusk"
 const PROGRESS: String = "user://test_game_journey"
@@ -116,9 +116,9 @@ func test_at_the_end_of_the_journey_its_page_offers_to_start_another() -> void:
 	assert_str(_written_on_the_journey(^"%NamePrint")).is_equal("Tower Stair")
 
 
-func test_a_sample_played_half_way_through_leaves_the_journey_where_it_was() -> void:
+func test_a_level_of_single_hole_leaves_the_journey_where_it_was() -> void:
 	var at: Vector3 = await _leave_half_way()
-	_pick_level(SILENT_LEVEL)
+	_pick_level(PICKED)
 	assert_str(_level_loop.hole.biome.resource_name).is_not_equal(_name_of(DUSK))
 	_end_the_level()
 	assert_str(_stack.page).is_equal(NotebookStack.SINGLE_HOLE)
@@ -168,10 +168,10 @@ func _name_of(biome: StringName) -> String:
 	return config.resource_name
 
 
-func _pick_level(index: int) -> void:
+func _pick_level(level: StringName) -> void:
 	_menu_loop.is_motion_reduced = true
 	_menu_loop.show_page(NotebookStack.SINGLE_HOLE)
-	(_stack.get_page(NotebookStack.SINGLE_HOLE) as SingleHolePage).play_requested.emit(index)
+	(_stack.get_page(NotebookStack.SINGLE_HOLE) as SingleHolePage).play_requested.emit(level)
 
 
 ## Completes the level at once, without playing it.

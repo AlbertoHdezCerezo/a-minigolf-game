@@ -52,7 +52,9 @@ func test_a_level_picked_in_single_hole_says_its_name() -> void:
 	_menu_loop.is_motion_reduced = true
 	_menu_loop.show_page(NotebookStack.SINGLE_HOLE)
 	var stack: NotebookStack = _menu_loop.get_node(^"%NotebookStack")
-	(stack.get_page(NotebookStack.SINGLE_HOLE) as SingleHolePage).play_requested.emit(0)
+	(stack.get_page(NotebookStack.SINGLE_HOLE) as SingleHolePage).play_requested.emit(
+		&"stair_at_dusk"
+	)
 	await get_tree().create_timer(A_MOMENT).timeout
 
 	assert_bool(_title.visible).is_true()

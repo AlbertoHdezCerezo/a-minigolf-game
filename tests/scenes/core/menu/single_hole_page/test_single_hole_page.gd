@@ -3,9 +3,12 @@ extends GdUnitTestSuite
 ## comes out; a flick puts it away and brings another; the note's sticker and a tap on the photo in
 ## the middle play that level; one that is locked cannot be played. FRONT-04, MODE-03, MODE-04.
 
+const SavedFolder := preload("res://tests/utils/scripts/saved_folder.gd")
+const MadeLevels := preload("res://tests/utils/scripts/made_levels.gd")
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
 const STAGE: PackedScene = preload("res://lib/paper/paper_stage.tscn")
 const STACK: PackedScene = preload("res://scenes/core/menu/notebook_stack/notebook_stack.tscn")
+const FOLDER: String = "user://test_single_hole_page"
 const FRAME: float = 1.0 / 60.0
 ## Longer than any change takes.
 const SETTLED: float = 6.0
@@ -21,7 +24,9 @@ var _stack: NotebookStack
 var _page: SingleHolePage
 var _note: LevelNote
 var _screen: FakeTouchScreen
-var _played: Array[int] = []
+var _progress: Progress
+var _pictures: LevelPictures
+var _played: Array[StringName] = []
 
 
 func before_test() -> void:
@@ -41,9 +46,18 @@ func before_test() -> void:
 	_stack.set_process(false)
 	_page = _stack.get_page(NotebookStack.SINGLE_HOLE)
 	_note = _page.get_node(^"%LevelNote")
-	_page.play_requested.connect(func(index: int) -> void: _played.append(index))
-	_page.show_levels(_make_levels())
+	_page.play_requested.connect(func(level: StringName) -> void: _played.append(level))
+	_pictures = auto_free(LevelPictures.new())
+	add_child(_pictures)
+	_progress = Progress.new(FOLDER)
+	_progress.level_ended(&"first", LevelResult.new(1, 9.4, true))
+	_progress.level_ended(&"first", LevelResult.new(4, 65.9, true))
+	_offer(_make_levels())
 	_screen = FakeTouchScreen.new(get_viewport())
+
+
+func after_test() -> void:
+	SavedFolder.remove(FOLDER)
 
 
 func test_the_strip_waits_out_of_sight_until_its_notebook_opens() -> void:
@@ -102,7 +116,7 @@ func test_the_sticker_on_the_note_plays_its_level() -> void:
 
 	_screen.tap(0, _on(STICKER))
 
-	assert_array(_played).is_equal([0] as Array[int])
+	assert_array(_played).is_equal([&"first"] as Array[StringName])
 
 
 func test_a_tap_on_another_photo_brings_it_and_a_second_one_plays_it() -> void:
@@ -113,7 +127,7 @@ func test_a_tap_on_another_photo_brings_it_and_a_second_one_plays_it() -> void:
 
 	_screen.tap(0, _on(PHOTO))
 
-	assert_array(_played).is_equal([1] as Array[int])
+	assert_array(_played).is_equal([&"second"] as Array[StringName])
 
 
 func test_a_locked_level_shows_its_note_and_cannot_be_played() -> void:
@@ -217,15 +231,6 @@ func test_opened_and_closed_again_the_strip_tells_nothing() -> void:
 	assert_array(told).is_empty()
 
 
-func test_with_no_levels_the_page_is_bare() -> void:
-	var none: Array[LevelListing] = []
-	_page.show_levels(none)
-
-	_open()
-
-	assert_bool(_page.is_visible_in_tree()).is_false()
-
-
 func _open() -> void:
 	_stack.show_page(NotebookStack.SINGLE_HOLE)
 	_run(SETTLED)
@@ -265,18 +270,20 @@ func _written(path: NodePath) -> String:
 	return (note_print.get_node(path) as Label).text
 
 
-func _make_levels() -> Array[LevelListing]:
-	var levels: Array[LevelListing] = [
-		_list("First", LevelListing.State.PLAYED),
-		_list("Second", LevelListing.State.NEW),
-		_list("Third", LevelListing.State.LOCKED),
+func _make_levels() -> Array[Level]:
+	return [
+		MadeLevels.level(&"first", "First"),
+		MadeLevels.level(&"second", "Second"),
+		MadeLevels.level(&"third", "Third", true),
 	]
-	levels[0].best = [Vector2i(1, 9), Vector2i(4, 65)]
-	return levels
 
 
-func _list(level_name: String, state: LevelListing.State) -> LevelListing:
-	var listing := LevelListing.new()
-	listing.name = level_name
-	listing.state = state
-	return listing
+## Gives the page [param levels], in this order.
+func _offer(levels: Array[Level]) -> void:
+	var ids: Array[StringName] = []
+	for level: Level in levels:
+		ids.append(level.id)
+	# Apart from the ones a test offered before.
+	var folder: String = FOLDER.path_join("made_%d" % levels.size())
+	var library: LevelLibrary = MadeLevels.library_of(levels, folder)
+	_page.set_up(SingleHole.new(_progress, ids, library), _pictures)

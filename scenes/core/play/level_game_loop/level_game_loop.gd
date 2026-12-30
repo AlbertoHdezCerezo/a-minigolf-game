@@ -195,12 +195,6 @@ func reset() -> void:
 	_start_afresh()
 
 
-## Shows the biome of [param id] around the hole in place, which stays as it is.
-func show_biome(id: StringName) -> void:
-	_hole.show_biome(id)
-	_show_ink()
-
-
 ## Goes on with the drag of [param other]: the finger that started the level already aims
 ## (FLOW-08, ARC-34).
 func take_over_drag(other: DragInputRouter) -> void:

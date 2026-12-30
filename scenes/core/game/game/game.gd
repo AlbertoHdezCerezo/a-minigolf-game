@@ -6,28 +6,21 @@ extends Node
 ## opens on the landing page, with the level the Journey stands at behind it. The first pull on the
 ## level is already a shot, with the name and the limits of the level coming in, and from there one
 ## level follows another; the end of the Journey leads back to its page, where another can be
-## started. A level picked in Single Hole is played alone, in its own biome, and leads back to the
-## list; the Journey's level is back once the list closes. Its GameCursor draws the game's own mouse
-## pointer. It plays what the place in sight sounds like, for as long as the player can hear it. It
-## tells the Journey how its levels go.
+## started. A level picked in Single Hole is made ready behind the list, is played alone and leads
+## back to the list; the Journey's level is back once the list closes. Its GameCursor draws the
+## game's own mouse pointer. It plays what the place in sight sounds like, for as long as the player
+## can hear it. It tells the game mode being played how its levels go.
 ## RULE-07, MODE-02, MODE-03, MODE-04, FLOW-01, FLOW-02, FLOW-08, FRONT-01, FRONT-03, SAVE-01,
 ## SAVE-02, SND-02, SND-03, SND-04, ARC-17, ARC-29, ARC-30, ARC-32, ARC-35, ARC-37.
 
 ## Where the soundscapes that biomes name are.
 const SOUNDSCAPES: String = "res://resources/core/soundscapes"
 
-## What Single Hole offers until the game has levels and records of its own: this one hole in every
-## biome, with made-up results.
-const _SAMPLES: LevelList = preload("res://resources/core/menu/sample_levels.tres")
-## The only course level of the course a sample is played in.
-const _SAMPLE: StringName = &"sample"
-## The level every sample is played on, until they are levels of their own.
-const _SAMPLE_LEVEL: StringName = &"tower_stair"
-
 ## What the game remembers: the player's own, unless it is given another before it is ready.
 var progress: Progress
 
 var _journey: Journey
+var _single_hole: SingleHole
 var _level_loop: LevelGameLoop
 var _soundscapes := FileLibrary.new(Soundscape.store, PackedStringArray([SOUNDSCAPES]))
 
@@ -50,6 +43,7 @@ func _ready() -> void:
 	_menu_loop.journey_requested.connect(_play)
 	_menu_loop.new_journey_requested.connect(_on_menu_loop_new_journey_requested)
 	_menu_loop.level_requested.connect(_on_menu_loop_level_requested)
+	_menu_loop.level_focused.connect(_put_in_place)
 	_menu_loop.page_changed.connect(_on_menu_loop_page_changed)
 	_menu_loop.level_sunk_changed.connect(_transition.sink_level)
 	_audibility.changed.connect(_let_sound)
@@ -58,8 +52,8 @@ func _ready() -> void:
 	_menu_loop.start()
 	_pictures.hole = _level_loop.hole
 	_pictures.set_process(false)
-	_menu_loop.set_up(_journey, _pictures)
-	_offer_samples()
+	_single_hole = SingleHole.new(progress, _journey.level_ids())
+	_menu_loop.set_up(_journey, _single_hole, _pictures)
 	_give_focus_to(_menu_loop)
 	# Nothing shows until everything is ready. What is drawn has to be in the world first, which it
 	# is one frame later.
@@ -84,17 +78,15 @@ func _open_the_journey() -> void:
 	_take_in_the_place()
 
 
-## Puts the level the Journey stands at back in place of a sample.
-func _bring_back_the_journey() -> void:
-	_course_loop.start(_journey.resume())
-	_show_biome(_level_loop.hole.data.biome)
+## Returns the game mode of the level in place.
+func _mode_in_place() -> GameMode:
+	return _journey if _journey.is_played_by(_course_loop) else _single_hole
 
 
-## Returns a course of one level, to play a sample of Single Hole.
-func _course_of_a_sample() -> Course:
-	var course := Course.new()
-	course.levels = [CourseLevel.new(_SAMPLE, _SAMPLE_LEVEL)]
-	return course
+## Puts the level [param id] of Single Hole in place, unless it already is (ARC-34).
+func _put_in_place(id: StringName) -> void:
+	if not _single_hole.is_in_place(id, _course_loop):
+		_course_loop.start(_single_hole.start(id))
 
 
 func _warm_up() -> void:
@@ -102,30 +94,6 @@ func _warm_up() -> void:
 	RenderingServer.render_loop_enabled = true
 	# The first picture waits until the game shows.
 	RenderingServer.frame_post_draw.connect(_pictures.set_process.bind(true), CONNECT_ONE_SHOT)
-
-
-## The pictures fill in once the game is open, one by one (FRONT-07).
-func _offer_samples() -> void:
-	var parsed: Parsed = LevelLibrary.new().read(_SAMPLE_LEVEL)
-	if parsed.value == null:
-		push_error("Game: no level to play the samples on. %s" % parsed.error)
-		return
-	var played: Level = parsed.value
-	var pictures: Array[Texture2D] = []
-	for listing: LevelListing in _SAMPLES.levels:
-		var level := Level.new()
-		level.hole = played.hole
-		level.environment = played.environment
-		level.biome = listing.biome
-		pictures.append(_pictures.picture_of(level))
-	_menu_loop.show_levels(_SAMPLES.levels, pictures)
-
-
-## Shows the biome of [param id] around the level that has just been put in place: the picture of
-## the one before still lies over it.
-func _show_biome(id: StringName) -> void:
-	_level_loop.show_biome(id)
-	_take_in_the_place()
 
 
 ## The page is written, and the place sounds, as the biome around the level asks.
@@ -181,9 +149,9 @@ func _on_menu_loop_new_journey_requested() -> void:
 	_play()
 
 
-func _on_menu_loop_level_requested(index: int) -> void:
-	_course_loop.start({CourseLoop.COURSE: _course_of_a_sample()})
-	_show_biome(_SAMPLES.levels[index].biome)
+## Picked quickly, the level may not be behind the page yet.
+func _on_menu_loop_level_requested(level: StringName) -> void:
+	_put_in_place(level)
 	_play()
 
 
@@ -191,22 +159,20 @@ func _on_menu_loop_level_requested(index: int) -> void:
 func _on_menu_loop_page_changed(page: StringName) -> void:
 	var is_of_single_hole: bool = page == NotebookStack.SINGLE_HOLE or page == NotebookStack.AWAY
 	if not is_of_single_hole and not _journey.is_played_by(_course_loop):
-		_bring_back_the_journey()
+		_course_loop.start(_journey.resume())
 
 
-## The samples of Single Hole are made up, so nothing is kept of them.
 func _on_course_loop_level_progressed(played: CourseLevel, level_progress: LevelProgress) -> void:
-	if _journey.is_played_by(_course_loop):
-		_journey.level_progressed(played, level_progress)
+	_mode_in_place().level_progressed(played, level_progress)
 
 
 func _on_course_loop_level_ended(played: CourseLevel, result: LevelResult) -> void:
-	if _journey.is_played_by(_course_loop):
-		_journey.level_ended(played, result)
+	_mode_in_place().level_ended(played, result)
 
 
 ## Back to the page of its game mode (FLOW-06, FLOW-08). The Journey stands at its first level
-## again, or as it was left; a sample stays behind the list, ready to be played once more.
+## again, or as it was left; a level of Single Hole stays behind the list, ready to be played once
+## more.
 func _on_course_loop_ended() -> void:
 	_give_focus_to(_menu_loop)
 	var page: StringName = NotebookStack.SINGLE_HOLE

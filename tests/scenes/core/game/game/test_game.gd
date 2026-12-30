@@ -2,12 +2,11 @@ extends GdUnitTestSuite
 ## Game: the real main scene, played without a screen. It opens on the landing page, with the level
 ## behind it and the ball on the tee; the first pull on the level is already the first shot; and
 ## holing out leads straight on through the Journey, whose end leads back to its page, with its
-## first level ready to play again. A level picked in Single Hole is played alone in its own biome
-## and leads back to the list. A failed level starts again, still under its limits, without going
-## back to the menu. The place in sight is heard, and it is held while the game is in the
-## background. What is played of the Journey is saved, and its completed levels are open for good;
-## of a sample nothing is. MODE-02, MODE-03, MODE-04, FLOW-01, FLOW-02, FLOW-08, FRONT-01, SAVE-01,
-## SAVE-02, SND-02, SND-03, SND-04, ARC-17, ARC-29, ARC-30, ARC-32, ARC-37.
+## first level ready to play again. A failed level starts again, still under its limits, without
+## going back to the menu. The place in sight is heard, and it is held while the game is in the
+## background. What is played of the Journey is saved, and its completed levels are open for good.
+## MODE-02, MODE-04, FLOW-01, FLOW-02, FLOW-08, FRONT-01, SAVE-01, SAVE-02, SND-02, SND-03, SND-04,
+## ARC-17, ARC-29, ARC-30, ARC-32, ARC-37.
 
 const SavedFolder := preload("res://tests/utils/scripts/saved_folder.gd")
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
@@ -28,10 +27,11 @@ const ON_THE_LEVEL: Vector2 = Vector2(200.0, 400.0)
 const PULLED: Vector2 = Vector2(200.0, 520.0)
 ## How far over the foot of the screen a finger lands on the Journey.
 const JOURNEY_OVER_FOOT: float = 184.0
-## Levels of Single Hole: one in a place that is silent, and one in Garden at dusk, which sounds as
-## the place behind the landing page does.
-const SILENT_LEVEL: int = 1
-const GARDEN_LEVEL: int = 4
+## A level of Single Hole in another place than the one behind the landing page, which sounds the
+## same.
+const PICKED: StringName = &"stair_at_dusk"
+## A place that is silent.
+const SILENT_BIOME: StringName = &"coral_cliff"
 const PROGRESS: String = "user://test_game"
 
 var _course_loop: CourseLoop
@@ -184,31 +184,6 @@ func test_a_failed_level_of_the_journey_opens_nothing() -> void:
 	assert_array(record.best).is_empty()
 
 
-func test_a_sample_of_single_hole_keeps_nothing() -> void:
-	_pick_level(SILENT_LEVEL)
-	_end_the_level()
-
-	assert_bool(DirAccess.dir_exists_absolute(PROGRESS)).is_false()
-
-
-func test_a_level_picked_in_single_hole_is_played_in_its_biome_and_leads_back_to_the_list() -> void:
-	_menu_loop.is_motion_reduced = true
-	var biome_before: String = _level_loop.hole.biome.resource_name
-	_menu_loop.show_page(NotebookStack.SINGLE_HOLE)
-
-	(_stack.get_page(NotebookStack.SINGLE_HOLE) as SingleHolePage).play_requested.emit(1)
-
-	assert_str(_stack.page).is_equal(NotebookStack.AWAY)
-	assert_bool(_level_loop.controller.enabled).is_true()
-	assert_str(_level_loop.hole.biome.resource_name).is_not_equal(biome_before)
-
-	await _complete_the_level()
-	assert_str(_stack.page).is_equal(NotebookStack.SINGLE_HOLE)
-
-	_menu_loop.show_page(NotebookStack.LANDING)
-	assert_str(_level_loop.hole.biome.resource_name).is_equal(biome_before)
-
-
 func test_a_failed_level_starts_again_without_going_back_to_the_menu() -> void:
 	var ends: Array[StringName] = []
 	_level_loop.ended.connect(
@@ -236,7 +211,7 @@ func test_a_failed_level_starts_again_without_going_back_to_the_menu() -> void:
 func test_pictures_of_levels_are_drawn_behind_the_menu_and_never_during_a_level() -> void:
 	assert_bool(_pictures.is_paused).is_false()
 
-	_pick_level(GARDEN_LEVEL)
+	_pick_level(PICKED)
 	assert_bool(_pictures.is_paused).is_true()
 
 	_end_the_level()
@@ -251,7 +226,7 @@ func test_the_landing_page_has_the_nature_of_the_place_behind_it_and_no_music() 
 
 
 func test_the_music_comes_in_with_the_level_and_leaves_with_it() -> void:
-	_pick_level(GARDEN_LEVEL)
+	_pick_level(PICKED)
 	await _let_fade()
 	assert_array(_sounding()).has_size(2)
 
@@ -264,21 +239,24 @@ func test_a_level_in_a_place_with_the_same_soundscape_goes_on_with_it() -> void:
 	await _let_fade()
 	var sounding: Array[SoundscapeLayerPlayer] = _sounding()
 
-	_pick_level(GARDEN_LEVEL)
+	_pick_level(PICKED)
 	await _let_fade()
 
 	assert_array(_sounding()).contains(sounding)
 
 
-func test_a_silent_place_fades_the_sound_out_and_the_landing_page_brings_it_back() -> void:
+func test_a_silent_place_fades_the_sound_out_and_another_brings_it_back() -> void:
 	await _let_fade()
+	var hole: HoleData = _level_loop.hole.data
+	var place: StringName = hole.biome
 
-	_pick_level(SILENT_LEVEL)
+	hole.biome = SILENT_BIOME
+	_level_loop.hole.open_hole(hole)
 	await _let_fade()
 	assert_array(_sounding()).is_empty()
 
-	_end_the_level()
-	_menu_loop.show_page(NotebookStack.LANDING)
+	hole.biome = place
+	_level_loop.hole.open_hole(hole)
 	await _let_fade()
 	assert_array(_sounding()).has_size(1)
 
@@ -295,10 +273,10 @@ func test_the_sound_is_held_in_the_background_and_goes_on_after_it() -> void:
 	assert_array(_sounding()).is_equal(sounding)
 
 
-func _pick_level(index: int) -> void:
+func _pick_level(level: StringName) -> void:
 	_menu_loop.is_motion_reduced = true
 	_menu_loop.show_page(NotebookStack.SINGLE_HOLE)
-	(_stack.get_page(NotebookStack.SINGLE_HOLE) as SingleHolePage).play_requested.emit(index)
+	(_stack.get_page(NotebookStack.SINGLE_HOLE) as SingleHolePage).play_requested.emit(level)
 
 
 ## Completes the level at once, without playing it.

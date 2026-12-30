@@ -40,6 +40,14 @@ func test_a_level_that_ended_is_there_the_next_time() -> void:
 	assert_int(again.of_level(STAIR).best[0].shots).is_equal(3)
 
 
+func test_a_level_played_in_no_course_leaves_only_its_result() -> void:
+	_progress.level_ended(STAIR, LevelResult.new(3, 20.0, true))
+
+	var again := Progress.new(FOLDER)
+	assert_int(again.of_level(STAIR).best[0].shots).is_equal(3)
+	assert_array(again.of_course(JOURNEY).levels).is_empty()
+
+
 func test_a_level_under_way_is_there_the_next_time() -> void:
 	var level_progress := LevelProgress.new()
 	level_progress.shots = 2

@@ -104,7 +104,7 @@ func _assert_no_hole_sinks() -> void:
 
 func _change() -> void:
 	_fog_at_change = _fog_bottom()
-	_loop.show_biome(NEXT_BIOME)
+	_loop.hole.show_biome(NEXT_BIOME)
 
 
 func _run_to_the_end() -> void:
