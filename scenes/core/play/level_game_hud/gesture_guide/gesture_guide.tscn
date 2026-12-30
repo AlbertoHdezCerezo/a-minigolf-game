@@ -1,0 +1,69 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/play/level_game_hud/gesture_guide/gesture_guide.gd" id="1_guide"]
+[ext_resource type="Material" path="res://resources/core/ui/ui_glass.tres" id="2_glass"]
+[ext_resource type="Texture2D" path="res://scenes/core/play/level_game_hud/gesture_guide/help.svg" id="3_help"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_icon_button.tscn" id="4_button"]
+[ext_resource type="Script" path="res://lib/ui/ui_backdrop.gd" id="5_backdrop"]
+[ext_resource type="PackedScene" path="res://scenes/core/play/level_game_hud/gesture_guide/gesture_guide_row.tscn" id="7_row"]
+[ext_resource type="Shader" path="res://scenes/core/play/level_game_hud/gesture_guide/aim.gdshader" id="8_aim"]
+[ext_resource type="Shader" path="res://scenes/core/play/level_game_hud/gesture_guide/shoot.gdshader" id="9_shoot"]
+[ext_resource type="Shader" path="res://scenes/core/play/level_game_hud/gesture_guide/turn.gdshader" id="10_turn"]
+[ext_resource type="Shader" path="res://scenes/core/play/level_game_hud/gesture_guide/zoom.gdshader" id="11_zoom"]
+[ext_resource type="Script" path="res://lib/ui/components/ui_panel.gd" id="12_panel"]
+[ext_resource type="Script" path="res://lib/ui/components/ui_divided_list.gd" id="13_list"]
+
+[node name="GestureGuide" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("1_guide")
+
+[node name="Backdrop" type="BackBufferCopy" parent="." node_paths=PackedStringArray("panels")]
+script = ExtResource("5_backdrop")
+panels = [NodePath("../Help"), NodePath("../Card")]
+
+[node name="Help" parent="." instance=ExtResource("4_button")]
+unique_name_in_owner = true
+material = ExtResource("2_glass")
+layout_mode = 0
+offset_left = -32.0
+offset_bottom = 32.0
+icon = ExtResource("3_help")
+min_press_size = 48.0
+
+[node name="Card" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+material = ExtResource("2_glass")
+layout_mode = 0
+theme_type_variation = &"UiCard"
+script = ExtResource("12_panel")
+
+[node name="Rows" type="VBoxContainer" parent="Card"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 1
+script = ExtResource("13_list")
+
+[node name="Aim" parent="Card/Rows" instance=ExtResource("7_row")]
+layout_mode = 2
+icon = ExtResource("8_aim")
+text = "hud.guide.aim"
+
+[node name="Shoot" parent="Card/Rows" instance=ExtResource("7_row")]
+layout_mode = 2
+icon = ExtResource("9_shoot")
+text = "hud.guide.shoot"
+still_phase = 0.97
+
+[node name="Turn" parent="Card/Rows" instance=ExtResource("7_row")]
+layout_mode = 2
+icon = ExtResource("10_turn")
+text = "hud.guide.turn"
+still_phase = 0.3
+
+[node name="Zoom" parent="Card/Rows" instance=ExtResource("7_row")]
+layout_mode = 2
+icon = ExtResource("11_zoom")
+text = "hud.guide.zoom"

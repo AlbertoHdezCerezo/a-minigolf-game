@@ -7,13 +7,15 @@ extends Control
 ## is named or saved shows so on its tab; nothing else listens to it. The window is drawn
 ## as the editor's is. Debug only.
 
-const ICONS: String = "res://scenes/core/level_editor_hud/icons/"
-const OPTIONS: String = "res://scenes/core/level_editor_hud/tool_options/"
+const ICONS: String = "res://scenes/core/editor/level_editor_hud/icons/"
+const OPTIONS: String = "res://scenes/core/editor/level_editor_hud/tool_options/"
 const TOOLS: PackedStringArray = ["tool_tile", "tool_area", "tool_ramp", "tool_move", "tool_ground"]
 const TOOL_HINTS: PackedStringArray = ["Draw tile", "Areas", "Ramps", "Move", "Ground"]
 const TOOL_KEYS: PackedStringArray = ["1", "2", "3", "4", "5"]
 const TOOL_OPTIONS: Array[PackedScene] = [
-	preload("res://scenes/core/level_editor_hud/tools/tiles_panel/level_editor_tiles_panel.tscn"),
+	preload(
+		"res://scenes/core/editor/level_editor_hud/tools/tiles_panel/level_editor_tiles_panel.tscn"
+	),
 	preload(OPTIONS + "level_editor_area_options.tscn"),
 	preload(OPTIONS + "level_editor_ramp_options.tscn"),
 	preload(OPTIONS + "level_editor_move_options.tscn"),

@@ -90,7 +90,12 @@ Godot uses the file system as is. The layout is ARC-02's:
 ```
 scenes/
   core/        the game, one folder per scene with its scripts, shaders and materials:
-               ball/ (ball.tscn, ball.gd, ball_physics.gd, ball_config.gd), level/, cup/, …
+               ball/ (ball.tscn, ball.gd, ball_config.gd), level/, cup/, …
+    game/      starts everything, and joins the menu and play
+    menu/      everything in front of the level
+    play/      playing courses and levels
+    world/     what a hole is made of
+    editor/    the level editor
   debug/       development tools, left out of release builds
 utils/         building blocks that know nothing about minigolf
   nodes/  resources/  shaders/  scripts/
@@ -103,7 +108,7 @@ tests/         mirrors scenes/, utils/ and lib/
 
 - Every script of the game lives in the folder of the scene that owns it; a feature without nodes of its own becomes a small scene. A config's script goes with the scene it configures (`BallConfig` in `ball/`); generic configs go in `utils/resources/`.
 - In `utils/`, files are sorted by what they extend, and a shared prefix keeps a feature together (`occlusion_cutout_*`).
-- Dependencies go one way: core uses utils and lib; utils and lib never use core or `scenes/`; core never refers to `scenes/debug/`, because the debug tools wrap the game. Tests check both rules.
+- Dependencies go one way: core uses utils and lib; utils and lib never use core or `scenes/`; core never refers to `scenes/debug/`, because the debug tools wrap the game. Tests check that utils and lib do. Inside core, a group uses only the ones after it: game, menu, play, world; the editor uses only the world, and no other group uses the editor.
 
 Names are lowercase `snake_case`: Windows and macOS ignore case, but Linux and exported builds don't, so `Ball.tscn` and `ball.tscn` can work in the editor and break on the phone. A scene, its root node and its script share one name. A folder with an empty `.gdignore` file is not imported.
 

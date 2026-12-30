@@ -1,8 +1,8 @@
 [gd_resource type="Resource" script_class="CourseTileLibrary" format=3]
 
-[ext_resource type="Script" path="res://scenes/core/tile_library/course_grid_data.gd" id="1_eo62p"]
-[ext_resource type="Script" path="res://scenes/core/tile_library/course_tile_library.gd" id="2_tf600"]
-[ext_resource type="Script" path="res://scenes/core/tile_library/course_tile.gd" id="3_d2786"]
+[ext_resource type="Script" path="res://scenes/core/world/tile_library/course_grid_data.gd" id="1_eo62p"]
+[ext_resource type="Script" path="res://scenes/core/world/tile_library/course_tile_library.gd" id="2_tf600"]
+[ext_resource type="Script" path="res://scenes/core/world/tile_library/course_tile.gd" id="3_d2786"]
 
 [sub_resource type="Resource" id="Resource_da55p"]
 script = ExtResource("1_eo62p")

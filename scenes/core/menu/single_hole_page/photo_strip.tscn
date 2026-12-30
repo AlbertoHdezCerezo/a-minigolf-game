@@ -1,0 +1,52 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/menu/single_hole_page/photo_strip.gd" id="1_strip"]
+[ext_resource type="Script" path="res://lib/paper/paper_sheet.gd" id="2_sheet"]
+[ext_resource type="Script" path="res://lib/paper/paper_shadow.gd" id="3_shadow"]
+[ext_resource type="PackedScene" path="res://scenes/core/menu/single_hole_page/swipe_hint_print.tscn" id="4_hint"]
+[ext_resource type="PackedScene" path="res://scenes/core/menu/single_hole_page/new_flag_print.tscn" id="5_flag"]
+[ext_resource type="Material" path="res://lib/paper/strip/photo_strip.tres" id="m_strip"]
+[ext_resource type="Material" path="res://lib/paper/strip/photo_strip_shadow.tres" id="m_shadow"]
+
+[node name="PhotoStrip" type="Node3D"]
+script = ExtResource("1_strip")
+
+[node name="SwipeHintPrint" parent="." instance=ExtResource("4_hint")]
+
+[node name="NewFlagPrint" parent="." instance=ExtResource("5_flag")]
+unique_name_in_owner = true
+
+[node name="StripShadow" type="MeshInstance3D" parent="." node_paths=PackedStringArray("sheet")]
+unique_name_in_owner = true
+script = ExtResource("3_shadow")
+sheet = NodePath("../Paper")
+base_material = ExtResource("m_shadow")
+lift = 14.0
+
+[node name="Underside" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("2_sheet")
+size = Vector2(142, 1500)
+divisions = Vector2i(1, 60)
+base_material = ExtResource("m_strip")
+color = Color(0.8667, 0.8353, 0.8, 1)
+
+[node name="Paper" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("2_sheet")
+size = Vector2(142, 1500)
+divisions = Vector2i(1, 60)
+base_material = ExtResource("m_strip")
+color = Color(1, 0.9961, 0.9843, 1)
+grain = 0.1
+
+[node name="Hint" type="MeshInstance3D" parent="." node_paths=PackedStringArray("printed")]
+unique_name_in_owner = true
+script = ExtResource("2_sheet")
+size = Vector2(142, 148)
+divisions = Vector2i(1, 12)
+base_material = ExtResource("m_strip")
+printed = NodePath("../SwipeHintPrint")
+
+[node name="Photos" type="Node3D" parent="."]
+unique_name_in_owner = true
