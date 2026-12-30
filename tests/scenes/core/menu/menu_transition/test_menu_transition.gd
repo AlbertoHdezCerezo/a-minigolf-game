@@ -53,6 +53,17 @@ func test_the_level_goes_to_its_place_and_takes_its_fog_and_hud() -> void:
 	assert_bool(_hud.visible).is_true()
 
 
+func test_a_hud_that_has_already_left_does_not_come_back_on_the_way_to_the_menu() -> void:
+	_transition.go_to_level()
+	_run(SETTLED)
+	_loop.show_hud(0.0)
+
+	_transition.go_to_menu()
+	_run(FRAME * 2.0)
+
+	assert_bool(_hud.visible).is_false()
+
+
 func test_the_level_has_its_size_well_before_it_has_its_place() -> void:
 	var camera: Camera3D = _loop.get_viewport().get_camera_3d()
 	var far: float = camera.size

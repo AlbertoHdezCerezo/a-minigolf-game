@@ -9,6 +9,9 @@ extends GameMode
 ## course_loop.start(single_hole.start(&"tower_stair"))
 ## [/codeblock]
 
+## The notebook its levels end on.
+const _NOTEBOOK: NotebookData = preload("res://resources/core/notebooks/single_hole.tres")
+
 var _progress: Progress
 ## Every level that can be read, in the order they are listed.
 var _levels: Array[Level] = []
@@ -50,7 +53,7 @@ func listings() -> Array[LevelListing]:
 ## Returns what a CourseLoop starts with to play the level [param id], alone and from its tee.
 func start(id: StringName) -> Dictionary:
 	_course = Course.of_one(id)
-	return {CourseLoop.COURSE: _course}
+	return {CourseLoop.COURSE: _course, CourseLoop.NOTEBOOK: _NOTEBOOK}
 
 
 ## Whether [param course_loop] has the level [param id] in place, picked here.

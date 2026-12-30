@@ -2,12 +2,10 @@ extends GdUnitTestSuite
 ## CourseLoop, with the levels of the game: it goes from one level to the next the course says, and
 ## ends after the last; it takes the branch a result opens, plays a failed level again when none
 ## does, and starts at any course level; it says how each level ended before the next one starts;
-## the focus stays with the level being played, and nobody has it on the way to the next,
-## which a press hurries; a course
-## that cannot go on is finished, and one started again on that way starts at once; it goes on
-## from how far its level was played, and says how far that is; and a level that is left ends it.
-## CRS-02, CRS-03, FLOW-02, FLOW-06, FLOW-07,
-## SAVE-01, ARC-25, ARC-29, ARC-34.
+## the focus stays with the level being played, and nobody has it on the way to the next, which a
+## press hurries; a course that cannot go on is finished, and one started again on that way starts
+## at once; it goes on from how far its level was played, and says how far that is; and a level that
+## is left ends it. CRS-02, CRS-03, FLOW-02, FLOW-06, FLOW-07, SAVE-01, ARC-25, ARC-29, ARC-34.
 
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
 const COURSE_LOOP: PackedScene = preload("res://scenes/core/play/course_loop/course_loop.tscn")
@@ -17,6 +15,7 @@ const NOWHERE: StringName = &"nowhere"
 const FRAME: float = 1.0 / 60.0
 
 var _loop: CourseLoop
+var _result: ResultLoop
 ## The id of each course level that ended, with the name of the biome in place at that moment.
 var _ended: Array[Array] = []
 var _outcomes: Array[StringName] = []
@@ -26,6 +25,7 @@ func before_test() -> void:
 	_ended = []
 	_outcomes = []
 	_loop = COURSE_LOOP.instantiate()
+	_result = _loop.get_node(^"%ResultLoop")
 	add_child(_loop)
 	auto_free(_loop)
 	_loop.is_motion_reduced = false
@@ -57,6 +57,7 @@ func test_nobody_plays_until_the_next_level_is_in_place() -> void:
 	_loop.start({CourseLoop.COURSE: _course_with_a_branch()})
 	var build: HoleBuild = _loop.level_loop.hole.build
 	_send_the_end(true)
+	_go_on()
 	var changed: bool = false
 	while _loop.transition.is_under_way:
 		assert_bool(_loop.level_loop.controller.enabled).is_false()
@@ -76,6 +77,7 @@ func test_a_press_hurries_the_way_to_the_next_level_and_plays_nothing() -> void:
 
 	_loop.start()
 	_send_the_end(true)
+	_go_on()
 	assert_bool(_loop.controller.enabled).is_true()
 	FakeTouchScreen.new(get_viewport()).press(0, Vector2(200.0, 400.0))
 
@@ -86,6 +88,7 @@ func test_a_press_hurries_the_way_to_the_next_level_and_plays_nothing() -> void:
 func test_a_level_played_again_is_not_introduced_again() -> void:
 	_loop.start({CourseLoop.COURSE: _course_with_a_branch()})
 	_send_the_end(false)
+	_result.end(ResultLoop.RETRY)
 	var title: LevelTitle = _loop.level_loop.get_node(^"HudLayer/LevelTitle")
 
 	assert_bool(title.visible).is_false()
@@ -96,6 +99,7 @@ func test_a_course_started_again_on_the_way_to_a_level_starts_at_once() -> void:
 	_loop.start({CourseLoop.COURSE: _course_with_a_branch()})
 	var first_biome: StringName = _loop.level_loop.hole.data.biome
 	_send_the_end(true)
+	_go_on()
 	_loop.start()
 
 	assert_bool(_loop.transition.is_under_way).is_false()
@@ -121,6 +125,7 @@ func test_with_reduced_motion_the_calm_transition_leads_to_the_next_level() -> v
 	_loop.is_motion_reduced = true
 	_loop.start({CourseLoop.COURSE: _course_with_a_branch()})
 	_send_the_end(true)
+	_go_on()
 
 	assert_bool(_loop.calm_transition.is_under_way).is_true()
 	assert_bool(_loop.transition.is_under_way).is_false()
@@ -145,6 +150,7 @@ func test_a_failed_level_with_no_branch_is_played_again_on_the_same_hole() -> vo
 	_loop.start({CourseLoop.COURSE: _course_with_a_branch()})
 	var build: HoleBuild = _loop.level_loop.hole.build
 	_send_the_end(false)
+	_result.end(ResultLoop.RETRY)
 
 	assert_object(_loop.level_loop.hole.build).is_same(build)
 	assert_bool(_loop.level_loop.is_running).is_true()
@@ -286,15 +292,26 @@ func _progress_beside_the_tee(id: StringName) -> LevelProgress:
 	return progress
 
 
-## Ends the level being played as it would end itself, and waits for the next one to be in place.
+## Ends the level being played as it would end itself, and goes on from its result as the player
+## can: to the next level, waiting for it to be in place, back to the tee, or away.
 func _end_level(is_completed: bool) -> void:
 	_send_the_end(is_completed)
-	while _loop.transition.is_under_way:
-		_loop.transition._process(FRAME)
+	var has_next: bool = (_shown_notebook().get_node(^"%Next") as PaperSticker).visible
+	if has_next:
+		_go_on()
+		while _loop.transition.is_under_way:
+			_loop.transition._process(FRAME)
+	else:
+		_result.end(ResultLoop.LEFT if is_completed else ResultLoop.RETRY)
+
+
+func _go_on() -> void:
+	_result.end(ResultLoop.NEXT)
 
 
 func _frames_to_the_next_level() -> int:
 	_send_the_end(true)
+	_go_on()
 	return _frames_on_the_way()
 
 
@@ -304,6 +321,11 @@ func _frames_on_the_way() -> int:
 		_loop.transition._process(FRAME)
 		frames += 1
 	return frames
+
+
+## The notebook the last level ended on.
+func _shown_notebook() -> ResultNotebook:
+	return _result.get_node(^"%PaperStage").get_child(-1)
 
 
 func _send_the_end(is_completed: bool) -> void:

@@ -80,6 +80,7 @@ func test_a_failed_level_of_single_hole_starts_again() -> void:
 	_pick_level(PICKED)
 
 	_level_loop.end(LevelGameLoop.FAILED, {LevelGameLoop.RESULT: LevelResult.new(5, 9.0, false)})
+	_answer(ResultLoop.RETRY)
 
 	assert_str(_stack.page).is_equal(NotebookStack.AWAY)
 	assert_bool(_level_loop.controller.enabled).is_true()
@@ -102,6 +103,12 @@ func _pick_level(level: StringName) -> void:
 	(_stack.get_page(NotebookStack.SINGLE_HOLE) as SingleHolePage).play_requested.emit(level)
 
 
-## Completes the level at once, without playing it.
-func _end_the_level() -> void:
+## Completes the level at once, without playing it, and answers its result with [param then].
+func _end_the_level(then: StringName = ResultLoop.LEFT) -> void:
 	_level_loop.end(LevelGameLoop.COMPLETED, {LevelGameLoop.RESULT: LevelResult.new(1, 1.0, true)})
+	_answer(then)
+
+
+## Answers the result of the level, as its stickers do.
+func _answer(outcome: StringName) -> void:
+	(_course_loop.get_node(^"%ResultLoop") as ResultLoop).end(outcome)

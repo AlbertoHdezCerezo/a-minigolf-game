@@ -112,6 +112,26 @@ func test_a_completed_level_with_no_open_way_ends_the_course() -> void:
 	assert_object(_course.next_after(_level(&"stair"), result)).is_null()
 
 
+func test_a_level_played_again_goes_on_from_the_later_result() -> void:
+	var poor := LevelResult.new(DONE_POORLY, 30.0, true)
+	var good := LevelResult.new(DONE_WELL, 30.0, true)
+	var failed := LevelResult.new(1, 5.0, false)
+	var stair: CourseLevel = _level(&"stair")
+
+	assert_object(_course.result_to_go_on_from(stair, poor, good)).is_same(good)
+	assert_object(_course.result_to_go_on_from(stair, good, poor)).is_same(poor)
+	assert_object(_course.result_to_go_on_from(stair, good, failed)).is_same(good)
+	assert_object(_course.result_to_go_on_from(_level(&"dusk"), failed, good)).is_same(good)
+
+
+func test_a_level_played_again_closes_no_way() -> void:
+	_course.levels = _course.levels.slice(0, 2)
+	var good := LevelResult.new(DONE_WELL, 30.0, true)
+	var poor := LevelResult.new(DONE_POORLY, 30.0, true)
+
+	assert_object(_course.result_to_go_on_from(_level(&"stair"), good, poor)).is_same(good)
+
+
 func test_the_levels_that_lead_to_one_can_be_read() -> void:
 	assert_array(_ids(_course.levels_before(_level(&"last")))).is_equal([&"hard", &"dusk", &"rest"])
 	assert_array(_ids(_course.levels_before(_level(&"stair")))).is_empty()

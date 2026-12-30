@@ -45,6 +45,16 @@ func level_ended(course: Course, played: CourseLevel, result: LevelResult) -> vo
 		levels.append(LevelProgress.new(next.id))
 
 
+## [param played], which was over, was played again: the run goes back to it, and on from there as
+## [param way_on] says, also when that is the result it already went on from.
+func level_replayed(course: Course, played: CourseLevel, way_on: LevelResult) -> void:
+	while not levels.is_empty() and levels.back().course_level != played.id:
+		levels.pop_back()
+	if not levels.is_empty():
+		levels[-1] = LevelProgress.new(played.id)
+	level_ended(course, played, way_on)
+
+
 ## A level other than the one the player is at starts a new run there.
 func _go_to(played: CourseLevel) -> void:
 	var reached: LevelProgress = current()

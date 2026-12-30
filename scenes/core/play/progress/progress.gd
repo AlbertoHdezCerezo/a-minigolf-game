@@ -75,6 +75,21 @@ func course_level_ended(
 	_save(_course_files, id, of_course(id))
 
 
+## [param played] was over in the run of [param course], known as [param id], was played again and
+## ended with [param result]: the run goes on from [param way_on], and the result goes to the record
+## of the level.
+func course_level_replayed(
+	id: StringName,
+	course: Course,
+	played: CourseLevel,
+	result: LevelResult,
+	way_on: LevelResult,
+) -> void:
+	level_ended(played.level, result)
+	of_course(id).level_replayed(course, played, way_on)
+	_save(_course_files, id, of_course(id))
+
+
 ## The level [param id] ended with [param result], in any game mode: the result goes to its record.
 func level_ended(id: StringName, result: LevelResult) -> void:
 	_record_to_change(id).add(result)

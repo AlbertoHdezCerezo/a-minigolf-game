@@ -65,3 +65,19 @@ func next_after(played: CourseLevel, result: LevelResult) -> CourseLevel:
 		if candidate.way_from(played.id).is_open_after(result):
 			return candidate
 	return null if result.is_completed else played
+
+
+## Returns the result the course goes on from once [param played], which had ended with
+## [param before], was played again and ended with [param now]: the later one, unless it failed or
+## closes a way the other had opened.
+func result_to_go_on_from(
+	played: CourseLevel, before: LevelResult, now: LevelResult
+) -> LevelResult:
+	if not now.is_completed:
+		return before
+	var closes_a_way: bool = (
+		before.is_completed
+		and next_after(played, before) != null
+		and next_after(played, now) == null
+	)
+	return before if closes_a_way else now

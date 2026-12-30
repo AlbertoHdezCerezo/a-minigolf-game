@@ -61,6 +61,7 @@ func go_to_menu() -> void:
 	_go(_slide, 1.0, config.slide_out)
 	_go(_far, 1.0, config.shrink_out)
 	_go(_fog, 1.0, config.fog_out)
+	_hud.hold(level_loop.hud_presence)
 	_go(_hud, 0.0, config.hud_out)
 	_set_off()
 

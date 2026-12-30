@@ -43,6 +43,10 @@ const LIMIT_READOUT: PackedScene = preload(
 var ink: Color:
 	get:
 		return config.ink_on(background)
+## How much of the HUD shows: 0 away, 1 in its place.
+var presence: float:
+	get:
+		return _presence
 
 var _shots: int = 0
 var _is_holed: bool = false
@@ -52,7 +56,6 @@ var _is_zoom_shown: bool = false
 ## How much of the zoom shows: 0 away, 1 fully there.
 var _zoom_presence: float = 0.0
 var _zoom_fade: Tween
-## How much of the HUD shows: 0 away, 1 in its place.
 var _presence: float = 1.0
 ## The part of the screen free to draw on, asked for only when the screen changes.
 var _safe_area: Rect2
@@ -178,15 +181,15 @@ func close_guide() -> void:
 	_guide.close()
 
 
-## Shows [param presence] of the HUD: 0 is away, over the top of the screen, and 1 is in its
+## Shows [param share] of the HUD: 0 is away, over the top of the screen, and 1 is in its
 ## place. With less motion it fades where it is (FLOW-08).
-func show_presence(presence: float) -> void:
-	if presence == _presence:
+func show_presence(share: float) -> void:
+	if share == _presence:
 		return
-	_presence = presence
-	visible = presence > 0.0
+	_presence = share
+	visible = share > 0.0
 	var solid: float = clampf(
-		remap(presence, config.enter_fade.x, config.enter_fade.y, 0.0, 1.0), 0.0, 1.0
+		remap(share, config.enter_fade.x, config.enter_fade.y, 0.0, 1.0), 0.0, 1.0
 	)
 	_pill.modulate.a = solid
 	(_glass.material as ShaderMaterial).set_shader_parameter(GLASS_OPACITY, solid)
@@ -233,16 +236,16 @@ func _zoom_label(percent: int) -> String:
 func _fade_zoom() -> void:
 	if _zoom_fade:
 		_zoom_fade.kill()
-	var presence: float = 1.0 if _is_zoom_shown else 0.0
+	var share: float = 1.0 if _is_zoom_shown else 0.0
 	if (
 		config.zoom_fade_time <= 0.0
 		or settings.reduces_motion
-		or is_equal_approx(presence, _zoom_presence)
+		or is_equal_approx(share, _zoom_presence)
 	):
-		_show_zoom_at(presence)
+		_show_zoom_at(share)
 		return
 	_zoom_fade = create_tween()
-	_zoom_fade.tween_method(_show_zoom_at, _zoom_presence, presence, config.zoom_fade_time)
+	_zoom_fade.tween_method(_show_zoom_at, _zoom_presence, share, config.zoom_fade_time)
 
 
 ## Shows [param presence] of the zoom: 0 is away, and takes it off the screen, so its glass
