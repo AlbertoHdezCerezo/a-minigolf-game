@@ -78,7 +78,7 @@ func bake(hole: HoleData) -> HoleBuild:
 	_bottom = (_lowest_layer() - hole.ground_depth) * _grid.height_step
 	var build := HoleBuild.new()
 	build.name = &"HoleBuild"
-	for placement: _Placement in _placements():
+	for placement: PlacedTile in _placements():
 		if not _is_buried(placement):
 			_add_tile(build, placement)
 	var floors: PackedVector3Array = _ground.triangles(_FLOOR)
@@ -125,8 +125,8 @@ func bake(hole: HoleData) -> HoleBuild:
 
 ## The tiles of the hole where it puts them, from the lowest layer up, and which of them
 ## cover each cell.
-func _placements() -> Array[_Placement]:
-	var placements: Array[_Placement] = []
+func _placements() -> Array[PlacedTile]:
+	var placements: Array[PlacedTile] = []
 	_covering.clear()
 	for layer: int in _hole.layers.size():
 		var cells: Array[Vector2i] = _hole.layers[layer].tiles.keys()
@@ -136,7 +136,7 @@ func _placements() -> Array[_Placement]:
 			var tile: CourseTile = _library.find(placed.tile)
 			if tile == null:
 				continue
-			var placement := _Placement.new(tile, placed, cell, layer, _grid)
+			var placement := PlacedTile.new(tile, placed, cell, layer, _grid)
 			placements.append(placement)
 			for covered: Vector2i in placement.cells:
 				if not _covering.has(covered):
@@ -153,7 +153,7 @@ func _lowest_layer() -> int:
 	return 0
 
 
-func _add_tile(build: HoleBuild, placement: _Placement) -> void:
+func _add_tile(build: HoleBuild, placement: PlacedTile) -> void:
 	var tile: CourseTile = placement.tile
 	if tile.kind == CourseTile.Kind.WATER:
 		_add_water(placement)
@@ -181,7 +181,7 @@ func _add_tile(build: HoleBuild, placement: _Placement) -> void:
 ## The block under a water tile, which is one cell: the ground up to the height of the
 ## water, with no floor on it and nothing for the ball to land on. It goes as far down as a
 ## floor's would.
-func _add_water(placement: _Placement) -> void:
+func _add_water(placement: PlacedTile) -> void:
 	var half: float = _grid.tile_size * 0.5
 	var top: float = _waters.height(placement.layer)
 	var bottom: float = _bottom
@@ -208,7 +208,7 @@ func _add_water(placement: _Placement) -> void:
 
 ## The block under one cell of a tile: the ground, with the tile's floor on top unless the
 ## cup's pocket is cut there.
-func _add_ground(placement: _Placement, tile_cell: Vector2i, has_floor: bool) -> void:
+func _add_ground(placement: PlacedTile, tile_cell: Vector2i, has_floor: bool) -> void:
 	var half: float = _grid.tile_size * 0.5
 	var centre: Vector2 = Vector2(tile_cell) * _grid.tile_size
 	var corners := PackedVector2Array(
@@ -231,19 +231,19 @@ func _add_ground(placement: _Placement, tile_cell: Vector2i, has_floor: bool) ->
 
 ## Whether solid ground under higher tiles fills the whole of `placement`: it is inside their
 ## blocks, where only a cutout would show it.
-func _is_buried(placement: _Placement) -> bool:
+func _is_buried(placement: PlacedTile) -> bool:
 	var top: int = placement.layer + placement.tile.rise
 	return placement.cells.all(
 		func(cell: Vector2i) -> bool:
 			return (
 				_hole.has_ground(cell)
-				and _covering[cell].any(func(other: _Placement) -> bool: return other.layer > top)
+				and _covering[cell].any(func(other: PlacedTile) -> bool: return other.layer > top)
 			)
 	)
 
 
 ## The border walls of a tile and its own blocks, as pieces that do not overlap.
-func _add_walls(placement: _Placement) -> void:
+func _add_walls(placement: PlacedTile) -> void:
 	var tile: CourseTile = placement.tile
 	var sides: int = GridSide.rotated(placement.walled, -placement.turns)
 	var posts: Array[int] = _corner_posts(placement)
@@ -402,7 +402,7 @@ func _bounds(floors: PackedVector3Array, walls: PackedVector3Array) -> AABB:
 ## The corners of a tile that need a post, each as its two sides of the tile: where the tile
 ## has no wall of its own, and the walls of the two neighbours across those sides end at the
 ## corner and touch only at a point. The post joins them.
-func _corner_posts(placement: _Placement) -> Array[int]:
+func _corner_posts(placement: PlacedTile) -> Array[int]:
 	var posts: Array[int] = []
 	var sides: int = GridSide.rotated(placement.walled, -placement.turns)
 	for index: int in GridSide.SIDES.size():
@@ -429,7 +429,7 @@ func _corner_posts(placement: _Placement) -> Array[int]:
 func _has_wall_ending_at(cell: Vector2i, side: int, place: Vector2, height: float) -> bool:
 	if not _covering.has(cell):
 		return false
-	for placement: _Placement in _covering[cell]:
+	for placement: PlacedTile in _covering[cell]:
 		if (
 			placement.walled & side != 0
 			and not placement.cells.has(cell + GridSide.offset(side))
@@ -437,87 +437,3 @@ func _has_wall_ending_at(cell: Vector2i, side: int, place: Vector2, height: floa
 		):
 			return true
 	return false
-
-
-## One tile where the hole puts it: turns points of the tile into points of the world.
-class _Placement:
-	extends RefCounted
-	var tile: CourseTile
-	var cell: Vector2i
-	var layer: int
-	var turns: int
-	## The sides of the world whose edge carries a wall: those the hole switched on that
-	## the tile can carry.
-	var walled: int
-	## The cells of the hole the tile covers.
-	var cells: Array[Vector2i] = []
-	var _origin: Vector3
-	var _length: float
-	var _climb: float
-
-	func _init(
-		course_tile: CourseTile, placed: HoleTile, at: Vector2i, on_layer: int, grid: CourseGridData
-	) -> void:
-		tile = course_tile
-		cell = at
-		layer = on_layer
-		turns = posmod(placed.turns, GridSide.TURNS)
-		walled = placed.walls & course_tile.wall_sides_at(turns)
-		for step: Vector2i in course_tile.cells_at(turns):
-			cells.append(at + step)
-		_origin = Vector3(at.x * grid.tile_size, layer * grid.height_step, at.y * grid.tile_size)
-		_length = course_tile.size.x * grid.tile_size
-		_climb = course_tile.rise * grid.height_step
-		# A tile starts half a cell west of the centre of its first cell.
-		_origin.y += _climb * 0.5 * grid.tile_size / _length
-
-	## The height of the tile's floor at [param point] of the tile (x, z): it climbs evenly
-	## from its west edge to its east edge.
-	func height(point: Vector2) -> float:
-		return _origin.y + _climb * point.x / _length
-
-	## The heights of the floor at each of [param points].
-	func heights(points: PackedVector2Array) -> PackedFloat64Array:
-		var result := PackedFloat64Array()
-		for point: Vector2 in points:
-			result.append(height(point))
-		return result
-
-	## [param points] of the tile as places on the ground of the world (x, z).
-	func outline(points: PackedVector2Array) -> PackedVector2Array:
-		var result := PackedVector2Array()
-		for point: Vector2 in points:
-			var turned: Vector2 = point
-			for turn: int in turns:
-				turned = Vector2(-turned.y, turned.x)
-			result.append(Vector2(_origin.x, _origin.z) + turned)
-		return result
-
-	## The height of the tile's floor at [param place], a place on the ground of the world.
-	func floor_at(place: Vector2) -> float:
-		var point: Vector2 = place - Vector2(_origin.x, _origin.z)
-		for turn: int in turns:
-			point = Vector2(point.y, -point.x)
-		return height(point)
-
-	## The corner of the tile between two of its sides, given together as [param sides]:
-	## a point of the tile.
-	func corner(sides: int, tile_size: float) -> Vector2:
-		var half: float = tile_size * 0.5
-		return Vector2(
-			-half if sides & GridSide.WEST != 0 else tile.size.x * tile_size - half,
-			-half if sides & GridSide.NORTH != 0 else tile.size.y * tile_size - half
-		)
-
-	## The cell of the hole that holds the corner of the tile between [param sides].
-	func corner_cell(sides: int) -> Vector2i:
-		var step := Vector2i(
-			0 if sides & GridSide.WEST != 0 else tile.size.x - 1,
-			0 if sides & GridSide.NORTH != 0 else tile.size.y - 1
-		)
-		return cell + GridSide.rotated_cell(step, turns)
-
-	## [param point] of the tile, on its floor, as a place in the world.
-	func in_space(point: Vector2) -> Vector3:
-		var on_ground: Vector2 = outline(PackedVector2Array([point]))[0]
-		return Vector3(on_ground.x, height(point), on_ground.y)
