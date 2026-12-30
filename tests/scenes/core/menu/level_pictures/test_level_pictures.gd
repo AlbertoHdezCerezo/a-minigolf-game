@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
 ## LevelPictures: a picture is there at once and fills in place, one a frame and none while they are
-## paused. It is drawn once, and again when the file of its hole or its biome changes, and the game
-## shows its own biome, fog and sun afterwards. FRONT-07, ARC-35.
+## paused, the one asked for last first. It is drawn once, and again when the file of its hole or
+## its biome changes. Only the ones asked for last are kept, and the game shows its own biome, fog
+## and sun afterwards. FRONT-07, ARC-35.
 
 const Parameters := preload("res://scenes/core/world/biome/biome_shader_parameters.gd")
 const HOLE_SCENE: PackedScene = preload("res://scenes/core/play/hole/hole.tscn")
@@ -80,6 +81,38 @@ func test_a_level_with_another_sun_has_a_picture_of_its_own() -> void:
 	assert_object(_pictures.picture_of(sunny)).is_not_same(
 		_pictures.picture_of(_level(&"moon_harbour"))
 	)
+
+
+func test_the_one_asked_for_last_is_drawn_first() -> void:
+	var first: Texture2D = _pictures.picture_of(_level(&"moon_harbour"))
+	var last: Texture2D = _pictures.picture_of(_level(&"coral_cliff"))
+	_pass_frames(1)
+	assert_int(last.get_width()).is_equal(4)
+	assert_int(first.get_width()).is_equal(0)
+
+
+func test_only_the_ones_asked_for_last_are_kept() -> void:
+	var oldest: Texture2D = _pictures.picture_of(_level_in_the_sun(0))
+	var asked_again: Texture2D = _pictures.picture_of(_level_in_the_sun(1))
+	for index: int in range(2, LevelPictures.MAX_KEPT):
+		_pictures.picture_of(_level_in_the_sun(index))
+	assert_object(_pictures.picture_of(_level_in_the_sun(0))).is_same(oldest)
+	_pictures.picture_of(_level_in_the_sun(1))
+
+	for index: int in LevelPictures.MAX_KEPT - 1:
+		_pictures.picture_of(_level_in_the_sun(LevelPictures.MAX_KEPT + index))
+
+	assert_object(_pictures.picture_of(_level_in_the_sun(1))).is_same(asked_again)
+	assert_object(_pictures.picture_of(_level_in_the_sun(0))).is_not_same(oldest)
+
+
+func test_one_no_longer_kept_is_not_drawn() -> void:
+	for index: int in LevelPictures.MAX_KEPT + 1:
+		_pictures.picture_of(_level_in_the_sun(index))
+
+	_pass_frames(LevelPictures.MAX_KEPT + 1)
+
+	assert_int(_drawer.drawn.size()).is_equal(LevelPictures.MAX_KEPT)
 
 
 func test_levels_on_the_same_hole_bake_it_once() -> void:
@@ -181,6 +214,15 @@ func _level(biome: StringName) -> Level:
 	var level := Level.new()
 	level.hole = HOLE
 	level.biome = biome
+	return level
+
+
+## Each [param index] has a picture of its own.
+func _level_in_the_sun(index: int) -> Level:
+	var level: Level = _level(&"moon_harbour")
+	level.environment = LevelEnvironmentConfig.new()
+	level.environment.sun = SunConfig.new()
+	level.environment.sun.direction_degrees = index
 	return level
 
 
