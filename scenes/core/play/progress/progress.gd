@@ -70,10 +70,15 @@ func course_level_ended(
 ) -> void:
 	# The record goes first: a game closed between the two plays the end of the level again,
 	# and never goes on without its result.
-	_record_to_change(played.level).add(result)
-	_save(_level_files, played.level, of_level(played.level))
+	level_ended(played.level, result)
 	of_course(id).level_ended(course, played, result)
 	_save(_course_files, id, of_course(id))
+
+
+## The level [param id] ended with [param result], in any game mode: the result goes to its record.
+func level_ended(id: StringName, result: LevelResult) -> void:
+	_record_to_change(id).add(result)
+	_save(_level_files, id, of_level(id))
 
 
 ## Drops the run of the course [param id]. The records of its levels, and what is unlocked, stay.

@@ -5,7 +5,7 @@ extends Loop
 ## comes back as it left. Which page is open is a state inside it. It never touches the level: it
 ## says when to play it, and how deep in the fog it still lies while the page opens. Out of sight,
 ## it draws nothing and costs nothing.
-## FLOW-01, FRONT-01, FRONT-02, FRONT-03, ARC-31.
+## FLOW-01, FRONT-01, FRONT-02, FRONT-03, FRONT-04, ARC-31.
 
 ## The player wants to play the level behind the menu. The drag of [param drag], if there is one
 ## under way, is already a shot.
@@ -14,8 +14,10 @@ signal play_requested(drag: DragInputRouter)
 signal journey_requested
 ## The player wants a new journey in place of the one under way, and has confirmed it (MODE-02).
 signal new_journey_requested
-## The player picked the level at [param index] in Single Hole, to play it (MODE-03).
-signal level_requested(index: int)
+## The player picked the level [param level] in Single Hole, to play it (MODE-03).
+signal level_requested(level: StringName)
+## Single Hole is now about the level [param level]: it can be made ready behind (ARC-34).
+signal level_focused(level: StringName)
 ## The menu goes to [param page].
 signal page_changed(page: StringName)
 ## The level lies [param metres] down in the fog.
@@ -77,6 +79,7 @@ func _ready() -> void:
 	_journey_page.play_pressed.connect(journey_requested.emit)
 	_journey_page.journey_reset_confirmed.connect(new_journey_requested.emit)
 	_single_hole_page.play_requested.connect(level_requested.emit)
+	_single_hole_page.level_focused.connect(level_focused.emit)
 	_pass_on_motion()
 	set_process(false)
 
@@ -95,14 +98,11 @@ func show_page(page: StringName) -> void:
 	_stack.show_page(page)
 
 
-## Gives its pages the journey, and what makes the pictures of the levels.
-func set_up(journey: Journey, pictures: LevelPictures) -> void:
+## Gives its pages the game modes they are about, and what makes the pictures of the levels.
+func set_up(journey: Journey, single_hole: SingleHole, pictures: LevelPictures) -> void:
+	_single_hole_page.set_up(single_hole, pictures)
+	# Asked for last, its picture is drawn first.
 	_journey_page.set_up(journey, pictures)
-
-
-## Offers [param levels] in Single Hole, each with its picture.
-func show_levels(levels: Array[LevelListing], pictures: Array[Texture2D]) -> void:
-	_single_hole_page.show_levels(levels, pictures)
 
 
 ## Writes the title and the hint in the ink that reads over [param sky], which lies behind them.

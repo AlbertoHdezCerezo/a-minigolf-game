@@ -28,10 +28,8 @@ func _ready() -> void:
 	_widen_bounds()
 
 
-## Shows a photo for each of [param levels].
-func show_levels(
-	levels: Array[LevelListing], pictures: Array[Texture2D], config: SingleHolePageConfig
-) -> void:
+## Shows a photo for each of [param levels], empty until it is given its picture.
+func show_levels(levels: Array[LevelListing], config: SingleHolePageConfig) -> void:
 	while _photos.size() > levels.size():
 		var old: StripPhoto = _photos.pop_back()
 		_photo_place.remove_child(old)
@@ -42,12 +40,16 @@ func show_levels(
 		photo.print_flag(_flag_print)
 		_photos.append(photo)
 	for index: int in levels.size():
-		var picture: Texture2D = pictures[index] if index < pictures.size() else null
-		_photos[index].show_level(levels[index], picture, config.veil)
+		_photos[index].show_level(levels[index], config.veil)
 	_widen_bounds()
 	var stage := get_viewport() as PaperStage
 	if stage:
 		stage.order_pieces()
+
+
+## Shows [param picture] on the photo at [param index]; null leaves it empty.
+func show_picture(index: int, picture: Texture2D) -> void:
+	_photos[index].show_picture(picture)
 
 
 ## Stands with the photo at [param index] in the middle, [param pitch] pixels from the next.

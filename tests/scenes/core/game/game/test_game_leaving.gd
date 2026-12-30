@@ -10,7 +10,7 @@ const STEPS_PER_SECOND: int = 60
 const MAX_STEPS: int = 1200
 const NEAR: Vector3 = Vector3.ONE * 0.001
 const SHORT: float = 0.1
-const SAMPLE: int = 1
+const PICKED: StringName = &"tower_stair"
 const PROGRESS: String = "user://test_game_leaving"
 
 var _level_loop: LevelGameLoop
@@ -65,7 +65,7 @@ func test_left_in_the_middle_of_a_roll_the_journey_goes_on_from_before_the_shot(
 
 
 func test_a_level_of_single_hole_is_dropped_and_adds_no_score() -> void:
-	_pick_the_sample()
+	_pick_a_level()
 	await get_tree().physics_frame
 	var tee: Vector3 = _level_loop.hole.ball.global_position
 	await _shoot_short()
@@ -74,7 +74,7 @@ func test_a_level_of_single_hole_is_dropped_and_adds_no_score() -> void:
 	assert_str(_stack.page).is_equal(NotebookStack.SINGLE_HOLE)
 	assert_array(DirAccess.get_files_at(PROGRESS.path_join("levels"))).is_empty()
 
-	_pick_the_sample()
+	_pick_a_level()
 	assert_vector(_level_loop.hole.ball.global_position).is_equal_approx(tee, NEAR)
 	assert_int(_shots_shown()).is_equal(0)
 
@@ -84,9 +84,9 @@ func _play_the_journey() -> void:
 	(_stack.get_page(NotebookStack.JOURNEY) as JourneyPage).play_pressed.emit()
 
 
-func _pick_the_sample() -> void:
+func _pick_a_level() -> void:
 	_menu_loop.show_page(NotebookStack.SINGLE_HOLE)
-	(_stack.get_page(NotebookStack.SINGLE_HOLE) as SingleHolePage).play_requested.emit(SAMPLE)
+	(_stack.get_page(NotebookStack.SINGLE_HOLE) as SingleHolePage).play_requested.emit(PICKED)
 
 
 ## Pauses the level and leaves it, as the button and the sticker do.

@@ -22,10 +22,15 @@ func print_flag(printed: PaperPrint) -> void:
 		sheet.refresh()
 
 
-## Shows [param listing], with [param picture], or an empty photo until there is one.
-func show_level(listing: LevelListing, picture: Texture2D, veil: Color) -> void:
-	_photo.picture = picture
-	_photo.refresh()
+## Shows [param picture], or an empty photo with null.
+func show_picture(picture: Texture2D) -> void:
+	if picture != _photo.picture:
+		_photo.picture = picture
+		_photo.refresh()
+
+
+## Shows how the player stands with [param listing], with [param veil] over it while it is locked.
+func show_level(listing: LevelListing, veil: Color) -> void:
 	var over: Vector4 = Vector4(veil.r, veil.g, veil.b, 0.0 if listing.is_open() else veil.a)
 	_photo.set_parameter(&"veil", over)
 	var side: Color = _flag.side_color

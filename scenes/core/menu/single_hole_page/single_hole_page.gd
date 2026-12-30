@@ -3,10 +3,13 @@ extends NotebookPage
 ## What lies on the page of Single Hole: a strip of photos that slides under the finger, and the
 ## note of the level in the middle, which slides out from behind it once the strip has slowed down.
 ## A tap on a photo brings it to the middle, and there it plays it. The two only lie on the page, so
-## each leans in its own way. Its notebook moves it. FRONT-04, MODE-03, MODE-04.
+## each leans in its own way. Its notebook moves it. It reads the levels, and how the player stands
+## with them, each time it opens. FRONT-04, MODE-03, MODE-04, ARC-34, ARC-35.
 
-## The player wants to play the level at [param index].
-signal play_requested(index: int)
+## The player wants to play the level [param level].
+signal play_requested(level: StringName)
+## The page is now about the level [param level], which can be played: its note is out.
+signal level_focused(level: StringName)
 ## A photo passes the middle at [param speed] photos per second. Not every one of a fast flick.
 signal photo_passed(speed: float)
 ## The strip comes to rest after it rolled.
@@ -17,6 +20,9 @@ const _TOUCHABLE: float = 0.25
 const _ARRIVED: float = 0.12
 ## How far out the note is before its sticker can be pressed.
 const _READY: float = 0.9
+## Photos up to this far from the middle have their pictures: a few more than are in sight. All of
+## them, and the Journey's, have to fit in LevelPictures.MAX_KEPT.
+const _PICTURED: int = 7
 ## How far the strip's shadow slides for each degree it leans.
 const _SHADOW_SLIDE: float = 1.5
 
@@ -27,13 +33,19 @@ const _SHADOW_SLIDE: float = 1.5
 ## How far down the screen the notebook is when it is open.
 var _open_height: float = 0.0
 var _scroll: StripScroll
+var _single_hole: SingleHole
+var _pictures: LevelPictures
 var _levels: Array[LevelListing] = []
+## The photo the ones with pictures are around.
+var _pictured: int = 0
 ## How far to the side the strip still is: 1 out of sight, 0 in its place.
 var _aside := PlannedMove.new(1.0)
 var _is_leaving_to_play: bool = false
 ## The level whose note this is, and how far it has slid out.
 var _noted: int = -1
 var _slid: float = 0.0
+## Whether the page has said that it is about that level.
+var _is_focus_told: bool = false
 var _is_pulled: bool = false
 var _strip_x: Spring
 var _strip_y: Spring
@@ -75,14 +87,12 @@ func _ready() -> void:
 	_show()
 
 
-## Offers [param levels], each with its picture. One without a picture yet shows an empty photo.
-func show_levels(levels: Array[LevelListing], pictures: Array[Texture2D] = []) -> void:
-	_levels = levels
-	_scroll.count = levels.size()
-	_strip.show_levels(levels, pictures, config)
-	_noted = -1
-	_slid = 0.0
-	_show()
+## Gives it the game mode it is about, and what makes the pictures of its levels. It shows them at
+## once, so the first pictures are there before the page opens.
+func set_up(single_hole: SingleHole, pictures: LevelPictures) -> void:
+	_single_hole = single_hole
+	_pictures = pictures
+	_refresh()
 
 
 ## The head of the page is left to the notebook: a finger closes it there (FRONT-02).
@@ -95,12 +105,15 @@ func fit_to(open_height: float) -> void:
 ## The strip comes in from the side. Back from a level, it stands where it was left.
 func open(delay: float, is_from_level: bool) -> void:
 	super(delay, is_from_level)
-	# Caught on its way out, it stays where it stands.
-	if not is_from_level and _is_out_of_sight():
+	_is_focus_told = false
+	# Caught on its way out, it stays where it stands, as it is.
+	if is_from_level:
+		_refresh()
+	elif _is_out_of_sight():
 		_scroll.jump_to(0)
 		_passed = 0
 		_is_rolling = false
-		_slid = 0.0
+		_refresh()
 	_is_leaving_to_play = false
 	_send(0.0, config.come + Vector2(delay, 0.0))
 
@@ -136,6 +149,43 @@ func step(delta: float) -> void:
 	_show()
 
 
+## Shows the levels as the player stands with them now, with the strip where it is.
+func _refresh() -> void:
+	# The menu can run alone, with no levels.
+	if _single_hole == null:
+		return
+	_levels = _single_hole.listings()
+	_scroll.count = _levels.size()
+	_strip.show_levels(_levels, config)
+	_show_pictures()
+	_noted = -1
+	_slid = 0.0
+	_show()
+
+
+## Gives the photos around the middle their pictures, and takes those of the ones left behind: a
+## long list never holds them all. The one in the middle is asked for last, so it is drawn first.
+func _show_pictures() -> void:
+	var middle: int = roundi(_scroll.value)
+	for index: int in range(_pictured - _PICTURED, _pictured + _PICTURED + 1):
+		if _has_level(index) and absi(index - middle) > _PICTURED:
+			_strip.show_picture(index, null)
+	_pictured = middle
+	for distance: int in range(_PICTURED, -1, -1):
+		_show_picture(middle + distance)
+		if distance > 0:
+			_show_picture(middle - distance)
+
+
+func _show_picture(index: int) -> void:
+	if _has_level(index):
+		_strip.show_picture(index, _pictures.picture_of(_levels[index].level))
+
+
+func _has_level(index: int) -> bool:
+	return index >= 0 and index < _levels.size()
+
+
 func _send(to: float, move: Vector2) -> void:
 	_aside.clear()
 	_aside.send(to, move.x, move.y)
@@ -145,6 +195,8 @@ func _send(to: float, move: Vector2) -> void:
 ## says nothing.
 func _tell_roll(delta: float) -> void:
 	var middle: int = roundi(_scroll.value)
+	if middle != _pictured:
+		_show_pictures()
 	var is_heard: bool = _aside.value < _TOUCHABLE
 	_since_passed += delta
 	if middle != _passed:
@@ -171,13 +223,25 @@ func _step_note(delta: float) -> void:
 	)
 	if _noted != middle or _scroll.speed > config.hurried:
 		_slid = maxf(_slid - delta / config.note_in_time, 0.0)
-	if not is_calm or middle < 0 or middle >= _levels.size():
+	if not is_calm or not _has_level(middle):
 		return
 	if _noted != middle and _slid <= 0.0:
 		_noted = middle
+		_is_focus_told = false
 		_note.show_level(_levels[middle])
 	elif _noted == middle:
 		_slid = minf(_slid + delta / config.note_out_time, 1.0)
+		_tell_focus()
+
+
+## Says which level the page is about, once its note is out and no finger holds the strip: getting
+## it ready then takes nothing from what moves. A notebook on its way out says nothing.
+func _tell_focus() -> void:
+	var is_still: bool = _slid >= 1.0 and _scroll.is_settled()
+	if _is_focus_told or not is_still or not notebook.is_open or not _levels[_noted].is_open():
+		return
+	_is_focus_told = true
+	level_focused.emit(_levels[_noted].level.id)
 
 
 func _step_lean(delta: float) -> void:
@@ -246,7 +310,7 @@ func _show_note() -> void:
 
 func _ask_to_play() -> void:
 	if _noted >= 0 and _levels[_noted].is_open():
-		play_requested.emit(_noted)
+		play_requested.emit(_levels[_noted].level.id)
 
 
 func _on_drag_started(drag: DragData) -> void:

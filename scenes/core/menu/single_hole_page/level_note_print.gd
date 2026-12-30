@@ -23,7 +23,7 @@ func _notification(what: int) -> void:
 ## Writes the note of [param listing].
 func show_level(listing: LevelListing) -> void:
 	_listing = listing
-	_name.text = listing.name
+	_name.text = listing.level.name
 	_underline.size.x = _name.get_minimum_size().x + _UNDERLINE_EXTRA
 	_message.visible = listing.best.is_empty() or not listing.is_open()
 	_results.visible = not _message.visible
@@ -34,8 +34,10 @@ func show_level(listing: LevelListing) -> void:
 		var result: Control = _results.get_child(row)
 		result.visible = row < listing.best.size()
 		if result.visible:
-			var shots: int = listing.best[row].x
+			var shots: int = listing.best[row].shots
 			var words: String = tr_n(_SHOTS, _SHOTS, shots).format({count = shots})
 			(result.get_node(^"Shots") as Label).text = words
-			(result.get_node(^"Time") as Label).text = ClockText.of(listing.best[row].y)
+			(result.get_node(^"Time") as Label).text = ClockText.of(
+				floori(listing.best[row].seconds)
+			)
 	refresh()
