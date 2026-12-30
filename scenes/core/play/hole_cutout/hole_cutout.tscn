@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/play/hole_cutout/hole_cutout.gd" id="1_hole_cutout"]
+[ext_resource type="Script" path="res://lib/occlusion/occlusion_probe.gd" id="2_probe"]
+[ext_resource type="PackedScene" path="res://lib/occlusion/occlusion_cutout.tscn" id="3_cutout"]
+[ext_resource type="Resource" path="res://resources/core/ball_occlusion_cutout.tres" id="4_config"]
+
+[node name="HoleCutout" type="Node3D"]
+script = ExtResource("1_hole_cutout")
+
+[node name="OcclusionProbe" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("2_probe")
+occluder_mask = 3
+floor_mask = 1
+
+[node name="OcclusionCutout" parent="." node_paths=PackedStringArray("probe") instance=ExtResource("3_cutout")]
+unique_name_in_owner = true
+config = ExtResource("4_config")
+probe = NodePath("../OcclusionProbe")

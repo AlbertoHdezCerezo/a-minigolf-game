@@ -1,39 +1,50 @@
 extends GdUnitTestSuite
-## The ball's occlusion cutout: the ball's scene wires a probe and a cutout so the ball is
-## always visible, and its own body never hides it; on a hole of tiles, the walls beside it do
-## not hide it until they cover it, and a higher deck does. SCN-07, ARC-07.
+## HoleCutout: it wires a probe and a cutout so the ball it is given is always visible, and the
+## ball's own body never hides it; on a hole of tiles, the walls beside the ball do not hide it
+## until they cover it, and a higher deck does. SCN-07, ARC-07.
 
 const BALL_SCENE: PackedScene = preload("res://scenes/core/world/ball/ball.tscn")
+const HOLE_CUTOUT: PackedScene = preload("res://scenes/core/play/hole_cutout/hole_cutout.tscn")
 const LIBRARY: CourseTileLibrary = preload("res://resources/core/tile_libraries/course_tiles.tres")
 const STEP: float = 0.0625
 
 
-func test_the_cutout_opens_on_the_word_of_the_ball_s_probe() -> void:
-	var ball: Ball = _add_ball()
-	var cutout: OcclusionCutout = ball.get_node(^"OcclusionCutout")
+func test_the_cutout_opens_on_the_word_of_the_probe() -> void:
+	var hole_cutout: HoleCutout = _add_hole_cutout(_add_ball())
+	var cutout: OcclusionCutout = hole_cutout.get_node(^"OcclusionCutout")
 
-	assert_object(cutout.probe).is_same(ball.get_node(^"OcclusionProbe"))
+	assert_object(cutout.probe).is_same(_probe_of(hole_cutout))
 	assert_object(cutout.config).is_not_null()
 
 
 func test_the_probe_measures_the_ball_it_must_keep_visible() -> void:
 	var ball: Ball = _add_ball()
-	var probe: OcclusionProbe = ball.get_node(^"OcclusionProbe")
+	var probe: OcclusionProbe = _probe_of(_add_hole_cutout(ball))
 
 	ball.config.set_value(&"radius", 0.03)
 
 	assert_float(probe.get_target_radius()).is_equal_approx(0.03, 0.0001)
 
 
+func test_a_ball_shown_away_is_watched_where_it_lies() -> void:
+	var ball: Ball = _add_ball()
+	ball.place_at(Vector3(1.0, 0.0, 0.0))
+	var probe: OcclusionProbe = _probe_of(_add_hole_cutout(ball))
+
+	ball.show_away(Vector3.UP)
+
+	assert_that(probe.get_drawn_centre()).is_equal(Vector3(1.0, 0.0, 0.0))
+
+
 func test_the_ball_s_own_body_never_hides_it() -> void:
 	var ball: Ball = _add_ball()
-	var probe: OcclusionProbe = ball.get_node(^"OcclusionProbe")
+	var probe: OcclusionProbe = _probe_of(_add_hole_cutout(ball))
 
 	assert_int(probe.occluder_mask & ball.collision_layer).is_equal(0)
 
 
 func test_the_border_walls_of_a_hole_are_walls_to_the_probe_and_its_ground_is_not() -> void:
-	var probe: OcclusionProbe = _add_ball().get_node(^"OcclusionProbe")
+	var probe: OcclusionProbe = _probe_of(_add_hole_cutout(_add_ball()))
 
 	assert_int(probe.occluder_mask).is_equal(HoleBuild.GROUND_LAYER | HoleBuild.WALLS_LAYER)
 	assert_int(probe.floor_mask).is_equal(HoleBuild.GROUND_LAYER)
@@ -81,9 +92,9 @@ func _is_hidden_on(hole: HoleData, place: Vector2, floor_height: float, yaw: flo
 	var ball: Ball = _add_ball()
 	ball.freeze = true
 	ball.global_position = Vector3(place.x, floor_height + ball.config.radius, place.y)
+	var probe: OcclusionProbe = _probe_of(_add_hole_cutout(ball))
 	for frame: int in 3:
 		await get_tree().physics_frame
-	var probe: OcclusionProbe = ball.get_node(^"OcclusionProbe")
 	return probe.is_hidden
 
 
@@ -91,3 +102,14 @@ func _add_ball() -> Ball:
 	var ball: Ball = auto_free(BALL_SCENE.instantiate())
 	add_child(ball)
 	return ball
+
+
+func _add_hole_cutout(ball: Ball) -> HoleCutout:
+	var hole_cutout: HoleCutout = auto_free(HOLE_CUTOUT.instantiate())
+	add_child(hole_cutout)
+	hole_cutout.ball = ball
+	return hole_cutout
+
+
+func _probe_of(hole_cutout: HoleCutout) -> OcclusionProbe:
+	return hole_cutout.get_node(^"OcclusionProbe")

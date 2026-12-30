@@ -10,7 +10,7 @@ const CUTOUT: PackedScene = preload("res://lib/occlusion/occlusion_cutout.tscn")
 func test_the_circle_is_open_round_a_hidden_target() -> void:
 	var cutout: OcclusionCutout = _add_cutout()
 	cutout.config.radius = 0.2
-	cutout.global_position = Vector3(1.0, 2.0, 3.0)
+	cutout.probe.global_position = Vector3(1.0, 2.0, 3.0)
 
 	await _settle()
 
@@ -18,10 +18,21 @@ func test_the_circle_is_open_round_a_hidden_target() -> void:
 	assert_float(cutout.parameters.radius).is_equal_approx(0.2, 0.0001)
 
 
+func test_the_circle_follows_the_target_wherever_the_cutout_is() -> void:
+	var cutout: OcclusionCutout = _add_cutout()
+	cutout.global_position = Vector3(5.0, 5.0, 5.0)
+	cutout.probe.target = _add_sphere(0.1)
+
+	cutout.probe.target.global_position = Vector3(1.0, 2.0, 3.0)
+	await _settle()
+
+	assert_that(cutout.parameters.position).is_equal(Vector3(1.0, 2.0, 3.0))
+
+
 func test_only_what_is_higher_than_the_top_of_the_target_is_cut() -> void:
 	var cutout: OcclusionCutout = _add_cutout()
 	cutout.probe.target = _add_sphere(0.1)
-	cutout.global_position = Vector3(1.0, 2.0, 3.0)
+	cutout.probe.target.global_position = Vector3(1.0, 2.0, 3.0)
 
 	await _settle()
 
@@ -55,7 +66,7 @@ func test_the_ring_is_drawn_round_the_open_circle() -> void:
 	var cutout: OcclusionCutout = _add_cutout()
 	cutout.config.radius = 0.2
 	cutout.config.set_value(&"ring_width", 0.05)
-	cutout.global_position = Vector3(1.0, 2.0, 3.0)
+	cutout.probe.global_position = Vector3(1.0, 2.0, 3.0)
 
 	await _settle()
 
@@ -103,7 +114,7 @@ func test_a_second_cutout_is_ignored_with_a_warning() -> void:
 	var second: OcclusionCutout = _new_cutout()
 
 	await assert_error(func() -> void: add_child(second)).is_push_warning(any_string())
-	second.global_position = Vector3(5.0, 5.0, 5.0)
+	second.probe.global_position = Vector3(5.0, 5.0, 5.0)
 	await _settle()
 
 	assert_float(second.parameters.radius).is_equal(0.0)

@@ -1,10 +1,10 @@
 class_name OcclusionCutout
 extends Node3D
-## Keeps its parent visible: while its probe says the parent is hidden from the camera, the
+## Keeps the target of its probe visible: while the probe says it is hidden from the camera, the
 ## surfaces over it open in a circle on the ground around it, with a ring at the edge and a
-## glow just inside. Instance occlusion_cutout.tscn as a child of what the player must always
-## see, give it an OcclusionProbe, and include occlusion_cutout.gdshaderinc in every surface
-## that may stand in front. SCN-07, ARC-07.
+## glow just inside. Instance occlusion_cutout.tscn anywhere in the tree, give it an
+## OcclusionProbe with what the player must always see as its target, and include
+## occlusion_cutout.gdshaderinc in every surface that may stand in front. SCN-07, ARC-07.
 ##
 ## When its probe's answer changes, a tween grows or shrinks the circle, over the config's
 ## fade time and along its curve. Every frame it follows its target, tells the shaders what
@@ -24,7 +24,7 @@ static var _active: OcclusionCutout = null
 
 ## The size and look of the circle. Without one, the defaults of OcclusionCutoutConfig.
 @export var config: OcclusionCutoutConfig
-## Tells this cutout when its target is hidden, and how big the target is.
+## Tells this cutout when its target is hidden, where it is and how big it is.
 @export var probe: OcclusionProbe
 
 ## Whether it may open. Switched off, it closes with its fade and stays closed, whatever its
@@ -129,10 +129,11 @@ func _animate_circle(open: float) -> void:
 	_tween.tween_property(self, ^"_open", open, time)
 
 
-# Keeps the circle where the target is drawn, which under physics interpolation is behind
-# where it is.
+# Keeps the circle where the target is drawn. Without its probe the circle is closing: it stays
+# where it was.
 func _follow_target() -> void:
-	_centre = get_global_transform_interpolated().origin
+	if is_instance_valid(probe) and probe.is_inside_tree():
+		_centre = probe.get_drawn_centre()
 
 
 # Tells the shaders to cut what is over the target, inside the circle.
