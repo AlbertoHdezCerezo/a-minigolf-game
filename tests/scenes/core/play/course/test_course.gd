@@ -47,6 +47,15 @@ func test_a_course_starts_with_the_level_no_way_leads_to() -> void:
 	assert_str(_course.first().id).is_equal("stair")
 
 
+func test_a_course_of_one_level_ends_once_it_is_completed() -> void:
+	var course: Course = Course.of_one(&"stair")
+
+	var only: CourseLevel = course.first()
+	assert_str(only.level).is_equal("stair")
+	assert_object(course.next_after(only, LevelResult.new(9, 9.0, false))).is_same(only)
+	assert_object(course.next_after(only, LevelResult.new(1, 1.0, true))).is_null()
+
+
 func test_a_course_of_no_levels_has_no_first() -> void:
 	assert_object(Course.new().first()).is_null()
 

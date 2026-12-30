@@ -19,6 +19,13 @@ var name: String = ""
 var levels: Array[CourseLevel] = []
 
 
+## Returns a course of nothing but the level [param level], which ends once it is completed.
+static func of_one(level: StringName) -> Course:
+	var course := Course.new()
+	course.levels = [CourseLevel.new(level, level)]
+	return course
+
+
 ## Returns the course level the course starts with: the first that no way leads to, or null
 ## when there is none.
 func first() -> CourseLevel:

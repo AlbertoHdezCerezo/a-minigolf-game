@@ -1,13 +1,12 @@
 extends GdUnitTestSuite
 ## Journey: it stands at the level reached, or at the first when none is under way; it goes on from
 ## there with what was played; a new one begins at the first level and keeps the records; and a
-## level reached that is gone or cannot be read leaves it at the first; and it knows whether a
-## course loop plays it. MODE-02, MODE-04, SAVE-01, ARC-30.
+## level reached that is gone or cannot be read leaves it at the first; and it tells which levels it
+## has. MODE-02, MODE-04, SAVE-01, ARC-30.
 
 const SavedFolder := preload("res://tests/utils/scripts/saved_folder.gd")
 const FOLDER: String = "user://test_journey"
-const BROKEN_COURSE: String = FOLDER + "/broken.json"
-const COURSE_LOOP: PackedScene = preload("res://scenes/core/play/course_loop/course_loop.tscn")
+const MADE_COURSE: String = FOLDER + "/made.json"
 const FIRST: StringName = &"tower_stair"
 const SECOND: StringName = &"stair_at_dusk"
 
@@ -55,18 +54,20 @@ func test_at_its_end_it_stands_at_the_first_level_again() -> void:
 	assert_str(_journey.level().id).is_equal(FIRST)
 
 
-func test_it_knows_whether_a_course_loop_plays_it() -> void:
-	var course_loop: CourseLoop = auto_free(COURSE_LOOP.instantiate())
-	add_child(course_loop)
-	assert_bool(_journey.is_played_by(course_loop)).is_false()
+func test_it_tells_its_levels_in_order_and_each_once() -> void:
+	var course := Course.new()
+	course.name = "Twice"
+	course.levels = [
+		CourseLevel.new(&"a", SECOND),
+		CourseLevel.new(&"b", FIRST, [CourseTransition.new(&"a")]),
+		CourseLevel.new(&"c", SECOND, [CourseTransition.new(&"b")]),
+	]
+	DirAccess.make_dir_recursive_absolute(FOLDER)
+	Course.store.save_to(course, MADE_COURSE)
 
-	course_loop.start(_journey.resume())
-	assert_bool(_journey.is_played_by(course_loop)).is_true()
+	var journey := Journey.new(Progress.new(FOLDER), MADE_COURSE)
 
-	var other := Course.new()
-	other.levels = [CourseLevel.new(&"sample", FIRST)]
-	course_loop.start({CourseLoop.COURSE: other})
-	assert_bool(_journey.is_played_by(course_loop)).is_false()
+	assert_array(journey.level_ids()).is_equal([SECOND, FIRST] as Array[StringName])
 
 
 func test_a_new_one_begins_at_the_first_level_and_keeps_the_records() -> void:
@@ -102,11 +103,11 @@ func test_a_level_reached_that_cannot_be_read_leaves_it_at_the_first() -> void:
 		CourseLevel.new(SECOND, &"nowhere", [CourseTransition.new(FIRST)]),
 	]
 	DirAccess.make_dir_recursive_absolute(FOLDER)
-	Course.store.save_to(course, BROKEN_COURSE)
+	Course.store.save_to(course, MADE_COURSE)
 	var progress := Progress.new(FOLDER)
 	progress.course_level_progressed(Journey.ID, course.find(SECOND), _a_shot())
 
-	_assert_at_the_first(Journey.new(progress, BROKEN_COURSE))
+	_assert_at_the_first(Journey.new(progress, MADE_COURSE))
 
 
 func test_a_course_that_cannot_be_read_has_no_level() -> void:

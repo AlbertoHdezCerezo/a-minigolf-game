@@ -1,5 +1,5 @@
 class_name Journey
-extends RefCounted
+extends GameMode
 ## The game's own course, as the player goes through it: which course it is, the level the player
 ## stands at, and what a CourseLoop starts with to go on from there or to begin again. It plays
 ## nothing: it is told how the levels go, and keeps it in the Progress it is given. A level reached
@@ -16,7 +16,6 @@ const COURSE: String = "res://resources/core/courses/journey.json"
 ## What its progress is known by.
 const ID: StringName = &"journey"
 
-var _course: Course
 var _progress: Progress
 var _levels := LevelLibrary.new()
 
@@ -67,9 +66,13 @@ func start() -> Dictionary:
 	return resume()
 
 
-## Whether what [param course_loop] has in place is this journey, and not another course.
-func is_played_by(course_loop: CourseLoop) -> bool:
-	return course_loop.course == _course
+## Returns the ids of the levels of its course, each once, in the course's order.
+func level_ids() -> Array[StringName]:
+	var ids: Array[StringName] = []
+	for course_level: CourseLevel in _course.levels:
+		if course_level.level not in ids:
+			ids.append(course_level.level)
+	return ids
 
 
 ## Keeps how [param played] stands now, with the ball ready for the next shot.
