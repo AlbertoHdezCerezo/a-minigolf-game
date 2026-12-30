@@ -11,9 +11,12 @@ extends PaperPrint
 			(%Word as Label).text = word
 			refresh()
 @export var color: Color = Color.WHITE
+## How big its letters are.
+@export_range(8, 40, 1) var font_size: int = 15
 
 
 func _enter_tree() -> void:
 	(%Word as Label).text = word
+	(%Word as Label).add_theme_font_size_override(&"font_size", font_size)
 	(%Color as Panel).self_modulate = color
 	(%Paper as ColorRect).size = design_size
