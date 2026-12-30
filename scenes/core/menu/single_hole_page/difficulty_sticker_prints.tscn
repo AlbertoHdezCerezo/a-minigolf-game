@@ -1,0 +1,65 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://lib/paper/paper_print.gd" id="1_print"]
+[ext_resource type="Texture2D" path="res://assets/images/difficulty_stickers/difficulty_sticker_1.svg" id="sticker_1"]
+[ext_resource type="Texture2D" path="res://assets/images/difficulty_stickers/difficulty_sticker_2.svg" id="sticker_2"]
+[ext_resource type="Texture2D" path="res://assets/images/difficulty_stickers/difficulty_sticker_3.svg" id="sticker_3"]
+[ext_resource type="Texture2D" path="res://assets/images/difficulty_stickers/difficulty_sticker_4.svg" id="sticker_4"]
+[ext_resource type="Texture2D" path="res://assets/images/difficulty_stickers/difficulty_sticker_5.svg" id="sticker_5"]
+
+[node name="DifficultyStickerPrints" type="Node"]
+
+[node name="Difficulty1" type="SubViewport" parent="."]
+script = ExtResource("1_print")
+design_size = Vector2i(35, 40)
+
+[node name="Drawing" type="TextureRect" parent="Difficulty1"]
+texture_filter = 4
+offset_right = 35.0
+offset_bottom = 40.0
+texture = ExtResource("sticker_1")
+expand_mode = 1
+
+[node name="Difficulty2" type="SubViewport" parent="."]
+script = ExtResource("1_print")
+design_size = Vector2i(35, 40)
+
+[node name="Drawing" type="TextureRect" parent="Difficulty2"]
+texture_filter = 4
+offset_right = 35.0
+offset_bottom = 40.0
+texture = ExtResource("sticker_2")
+expand_mode = 1
+
+[node name="Difficulty3" type="SubViewport" parent="."]
+script = ExtResource("1_print")
+design_size = Vector2i(35, 40)
+
+[node name="Drawing" type="TextureRect" parent="Difficulty3"]
+texture_filter = 4
+offset_right = 35.0
+offset_bottom = 40.0
+texture = ExtResource("sticker_3")
+expand_mode = 1
+
+[node name="Difficulty4" type="SubViewport" parent="."]
+script = ExtResource("1_print")
+design_size = Vector2i(35, 40)
+
+[node name="Drawing" type="TextureRect" parent="Difficulty4"]
+texture_filter = 4
+offset_right = 35.0
+offset_bottom = 40.0
+texture = ExtResource("sticker_4")
+expand_mode = 1
+
+[node name="Difficulty5" type="SubViewport" parent="."]
+script = ExtResource("1_print")
+design_size = Vector2i(35, 40)
+
+[node name="Drawing" type="TextureRect" parent="Difficulty5"]
+texture_filter = 4
+offset_right = 35.0
+offset_bottom = 40.0
+texture = ExtResource("sticker_5")
+expand_mode = 1
