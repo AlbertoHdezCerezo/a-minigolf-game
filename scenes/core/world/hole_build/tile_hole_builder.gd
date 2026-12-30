@@ -1,8 +1,8 @@
 class_name TileHoleBuilder
 extends RefCounted
 ## Bakes a hole built from tiles into the model the game plays: the floors of its tiles,
-## the ground generated under them, its border walls, the cup's pocket, its water, the tee
-## and the cup.
+## the ground generated under them, its border walls, its flexible ramps, the cup's pocket,
+## its water, the tee and the cup.
 ## One mesh and one collision shape per kind of surface, whatever the size of the hole, so a
 ## surface has no seam for the ball to catch on and the hole is a handful of draw calls.
 ##
@@ -26,6 +26,9 @@ extends RefCounted
 ##
 ## A water tile has no floor: its cell gets the ground alone, up to the height of the water,
 ## and TileWaterBaker makes the water of each layer from its cells.
+##
+## HoleRampBaker makes the flexible ramps. The tiles they join are opened and given corners
+## where it says. Ramps have no number yet, so a cutout cuts them like any other surface.
 
 ## How far below the lowest floor the ball counts as lost.
 const OUT_OF_BOUNDS_MARGIN: float = 0.25
@@ -62,6 +65,7 @@ var _hole: HoleData
 var _ground: PrismMesher
 var _walls: PrismMesher
 var _waters: TileWaterBaker
+var _ramps: HoleRampBaker
 ## The tiles that cover each cell, on every layer.
 var _covering: Dictionary[Vector2i, Array] = {}
 ## The height the ground goes down to.
@@ -81,6 +85,7 @@ func bake(hole: HoleData) -> HoleBuild:
 	_walls = PrismMesher.new()
 	_waters = TileWaterBaker.new(_grid)
 	_bottom = (_lowest_layer() - hole.ground_depth) * _grid.height_step
+	_ramps = HoleRampBaker.new(hole, _grid, _bottom)
 	var build := HoleBuild.new()
 	build.name = &"HoleBuild"
 	for placement: PlacedTile in _placements():
@@ -88,6 +93,8 @@ func bake(hole: HoleData) -> HoleBuild:
 			build.tiles.append(placement)
 			placement.number = build.tiles.size()
 			_add_tile(build, placement)
+	_ramps.add_grounds(_ground, _FLOOR, _GROUND, _UNDERSIDE)
+	_ramps.add_walls(_walls, _WALLS, _UNDERSIDE)
 	var floors: _Surface = _gather(_ground, _FLOOR, build.tiles)
 	var ground_sides: _Surface = _gather(_ground, _GROUND, build.tiles)
 	var pocket: _Surface = _gather(_ground, _CUP, build.tiles)
@@ -237,12 +244,24 @@ func _add_ground(placement: PlacedTile, tile_cell: Vector2i, has_floor: bool) ->
 		]
 	)
 	var cell: Vector2i = placement.cell + GridSide.rotated_cell(tile_cell, placement.turns)
-	var tops: PackedFloat64Array = placement.heights(corners)
+	var square: PackedVector2Array = placement.outline(corners)
+	var heights: PackedFloat64Array = placement.heights(corners)
+	# A corner more wherever the edge of a ramp lands on a side of the cell: the two floors
+	# then share whole edges, and the ball rolls over the join as over any other.
+	var outline := PackedVector2Array()
+	var tops := PackedFloat64Array()
+	for index: int in square.size():
+		outline.append(square[index])
+		tops.append(heights[index])
+		var next: Vector2 = square[(index + 1) % square.size()]
+		for landing: Vector2 in _ramps.landings(placement.layer, cell, square[index], next):
+			outline.append(landing)
+			tops.append(placement.floor_at(landing))
 	var bottoms := PackedFloat64Array()
 	for top: float in tops:
 		bottoms.append(_bottom if _hole.has_ground(cell) else top - _grid.height_step)
 	_ground.add_prism(
-		placement.outline(corners),
+		outline,
 		tops,
 		bottoms,
 		_tag(_FLOOR, placement) if has_floor else &"",
@@ -264,7 +283,8 @@ func _is_buried(placement: PlacedTile) -> bool:
 	)
 
 
-## The border walls of a tile and its own blocks, as pieces that do not overlap.
+## The border walls of a tile and its own blocks, as pieces that do not overlap, open where a
+## ramp joins the tile.
 func _add_walls(placement: PlacedTile) -> void:
 	var tile: CourseTile = placement.tile
 	var sides: int = GridSide.rotated(placement.walled, -placement.turns)
@@ -302,6 +322,8 @@ func _add_walls(placement: PlacedTile) -> void:
 		for piece: PackedVector2Array in pieces:
 			parts = _cut(parts, piece)
 		pieces.append_array(parts)
+	for opening: PackedVector2Array in _ramps.openings(placement.layer, placement.cells):
+		pieces = _cut(pieces, placement.in_tile(opening))
 	for piece: PackedVector2Array in pieces:
 		var floors: PackedFloat64Array = placement.heights(piece)
 		var tops := PackedFloat64Array()
@@ -326,8 +348,8 @@ func _cut(parts: Array[PackedVector2Array], cover: PackedVector2Array) -> Array[
 
 ## The floor of the cup's tile with the pocket cut into it: the rim from the tile's edge to
 ## the cup, the pocket's wall and its bottom. The rim's triangles reach the tile's edge only at
-## its four corners, so the edge it shares with a neighbour is one whole edge on both sides
-## and the ball rolls over it as over any other join.
+## its four corners, and where the edge of a ramp lands on it, so the edge it shares with a
+## neighbour is one whole edge on both sides and the ball rolls over it as over any other join.
 func _add_pocket(cup: Cup, placement: PlacedTile) -> void:
 	var floor_tag: StringName = _tag(_FLOOR, placement)
 	var cup_tag: StringName = _tag(_CUP, placement)
@@ -353,7 +375,18 @@ func _add_pocket(cup: Cup, placement: PlacedTile) -> void:
 		# What is left between two corners: the triangle to the rim's point facing that edge.
 		var facing: Vector3 = centre + _around(turn * _CUP_SEGMENTS_PER_SIDE) * cup.radius
 		var before: Vector3 = corners[(turn + GridSide.TURNS - 1) % GridSide.TURNS]
-		_ground.add_triangle(floor_tag, before, corners[turn], facing, Vector3.UP)
+		# Where the edge of a ramp lands on that edge, it is a corner here too.
+		var row := PackedVector3Array([before])
+		for landing: Vector2 in _ramps.landings(
+			placement.layer,
+			placement.cell,
+			Vector2(before.x, before.z),
+			Vector2(corners[turn].x, corners[turn].z)
+		):
+			row.append(Vector3(landing.x, centre.y, landing.y))
+		row.append(corners[turn])
+		for index: int in row.size() - 1:
+			_ground.add_triangle(floor_tag, row[index], row[index + 1], facing, Vector3.UP)
 
 
 ## The direction of the start of [param segment] round the cup.
@@ -404,9 +437,12 @@ func _tag(surface: StringName, placement: PlacedTile) -> StringName:
 	return StringName("%s %d" % [surface, placement.number])
 
 
-## What [param mesher] made of one kind of surface, from every one of [param tiles].
+## What [param mesher] made of one kind of surface, from the ramps and from every one of
+## [param tiles]. The ramps belong to no part: their number is 0.
 func _gather(mesher: PrismMesher, surface: StringName, tiles: Array[PlacedTile]) -> _Surface:
 	var result := _Surface.new()
+	result.corners = mesher.triangles(surface)
+	result.parts.resize(result.corners.size())
 	for tile: PlacedTile in tiles:
 		result.corners.append_array(mesher.triangles(_tag(surface, tile)))
 		var numbers := PackedFloat32Array()

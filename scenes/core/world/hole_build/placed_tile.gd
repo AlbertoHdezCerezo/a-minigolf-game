@@ -78,10 +78,18 @@ func outline(points: PackedVector2Array) -> PackedVector2Array:
 
 ## The height of the tile's floor at [param place], a place on the ground of the world.
 func floor_at(place: Vector2) -> float:
-	var point: Vector2 = place - Vector2(_origin.x, _origin.z)
-	for turn: int in turns:
-		point = Vector2(point.y, -point.x)
-	return height(point)
+	return height(in_tile(PackedVector2Array([place]))[0])
+
+
+## [param places] on the ground of the world (x, z) as points of the tile.
+func in_tile(places: PackedVector2Array) -> PackedVector2Array:
+	var result := PackedVector2Array()
+	for place: Vector2 in places:
+		var point: Vector2 = place - Vector2(_origin.x, _origin.z)
+		for turn: int in turns:
+			point = Vector2(point.y, -point.x)
+		result.append(point)
+	return result
 
 
 ## The corner of the tile between two of its sides, given together as [param sides]:

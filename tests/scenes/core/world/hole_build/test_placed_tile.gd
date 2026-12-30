@@ -42,6 +42,14 @@ func test_a_point_of_a_turned_tile_is_a_place_in_the_world() -> void:
 	assert_vector(place).is_equal_approx(Vector3(TILE, STEP * 2.0, 0.1), Vector3.ONE * TOLERANCE)
 
 
+func test_a_place_in_the_world_is_a_point_of_a_turned_tile() -> void:
+	var tile: PlacedTile = _place(&"floor", Vector2i(1, 0), 2, 1)
+
+	var points: PackedVector2Array = tile.in_tile(PackedVector2Array([Vector2(TILE, 0.1)]))
+
+	assert_vector(points[0]).is_equal_approx(Vector2(0.1, 0.0), Vector2.ONE * TOLERANCE)
+
+
 func _place(
 	id: StringName, cell: Vector2i, layer: int, turns: int = 0, walls: int = 0
 ) -> PlacedTile:
