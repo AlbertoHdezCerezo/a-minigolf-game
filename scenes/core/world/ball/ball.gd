@@ -3,8 +3,8 @@ extends RigidBody3D
 ## The golf ball: a rigid body the physics engine moves. The engine does gravity, collisions
 ## and bounces, and turns the ball as it rolls; this script adds what makes it a minigolf
 ## ball: rolling resistance, the rest rule, the signals for what happened, and its look.
-## BALL-01, BALL-02, BALL-03, BALL-04, BALL-05, BALL-06, BALL-07, BALL-09, BALL-10, ARC-08,
-## ARC-09.
+## BALL-01, BALL-02, BALL-03, BALL-04, BALL-05, BALL-06, BALL-07, BALL-09, BALL-10, FLOW-07,
+## ARC-08, ARC-09.
 
 ## A shot sent the ball off with `velocity`.
 signal shot_taken(velocity: Vector3)
@@ -36,6 +36,8 @@ var _still_point: Vector3 = Vector3.ZERO
 var _still_time: float = 0.0
 var _velocity_before: Vector3 = Vector3.ZERO
 var _was_touching_wall: bool = false
+## Whether the picture of the ball is somewhere else than the ball.
+var _is_shown_away: bool = false
 ## The body the ball last stood on: what it rolls against, for its feedback.
 var _ground_body: Object
 
@@ -123,6 +125,32 @@ func show_ready() -> void:
 	if not is_at_rest:
 		return
 	_feedback.become_ready()
+
+
+## Shows the ball [param offset] away from where it lies, [param size] as large, and not at all at
+## 0. Only its picture goes there: the ball stays where it is, at rest (FLOW-07).
+func show_away(offset: Vector3, size: float = 1.0) -> void:
+	if not _is_shown_away:
+		_is_shown_away = true
+		# It is moved on screen frames, not on physics ticks.
+		_mesh.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_mesh.visible = size > 0.0
+	_cutout.is_enabled = _mesh.visible
+	if _mesh.visible:
+		_mesh.global_transform = Transform3D(Basis.from_scale(Vector3.ONE * size), global_position)
+		_mesh.global_position += offset
+
+
+## Shows the ball where it lies again, after [method show_away].
+func show_in_place() -> void:
+	if not _is_shown_away:
+		return
+	_is_shown_away = false
+	_mesh.transform = Transform3D.IDENTITY
+	_mesh.visible = true
+	_mesh.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_INHERIT
+	_mesh.reset_physics_interpolation()
+	_cutout.is_enabled = true
 
 
 ## Lets what hides the ball be cut away, or not: off, the cutout closes with its fade (SCN-07).

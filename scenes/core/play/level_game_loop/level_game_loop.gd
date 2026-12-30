@@ -7,11 +7,12 @@ extends Loop
 ## zoom the level's view, which the HUD shows. It tells a LevelGameState what the ball, the cup
 ## and the level report, and acts when the status changes. A ball that comes to rest ready for
 ## a shot shows its ready pulse. It feeds the state the time that goes by, and its HUD shows
-## the state's shots and time. Started with a Level, it plays the level's hole in the biome, the
-## environment and the mode the level says. It says how the level stands each time the ball lies
-## ready for another shot, and started with that it goes on from there. FLOW-01, FLOW-02, FLOW-03,
-## FLOW-04, FLOW-05, HUD-01, HUD-02, HUD-03, SCN-08, BALL-09, LVL-06, LVL-08, RULE-05, RULE-06,
-## SAVE-01, ARC-14, ARC-26, ARC-27.
+## the state's shots and time, or how the limits of its mode stand. Started with a Level, it plays
+## the level's hole in the biome, the environment and the mode the level says, and can introduce it
+## by its name and its limits. It says how the level stands each time the ball lies ready for
+## another shot, and started with that it goes on from there. FLOW-01, FLOW-02, FLOW-03, FLOW-04,
+## FLOW-05, FLOW-07, FLOW-08, HUD-01, HUD-02, HUD-03, SCN-08, BALL-09, LVL-06, LVL-08, RULE-05,
+## RULE-06, RULE-07, SAVE-01, ARC-14, ARC-26, ARC-27, ARC-34.
 
 ## The hole's status became `status`: each change is sent once.
 signal status_changed(status: LevelGameState.Status)
@@ -61,7 +62,20 @@ var hole: Hole:
 	get:
 		return _hole
 
+## Whether the introduction only fades. The device says so until someone else does.
+var is_motion_reduced: bool:
+	set(value):
+		_introduction.is_motion_reduced = value
+	get:
+		return _introduction.is_motion_reduced
+## How long the introduction takes between two levels, in seconds.
+var introduction_time: float:
+	get:
+		return _introduction.length
+
 var _state: LevelGameState = LevelGameState.new()
+## The name of the level being played; empty for a hole played without one.
+var _level_name: String = ""
 ## The game's own sun and wind: what a level leaves out is taken from it (LVL-08).
 var _usual_environment: LevelEnvironmentConfig
 var _mode: LevelGameMode = LevelGameMode.new()
@@ -72,17 +86,22 @@ var _drops: int = 0
 @onready var _hole: Hole = %Hole
 @onready var _controller: LevelGameController = %LevelGameController
 @onready var _hud: LevelGameHud = %LevelGameHud
+@onready var _introduction: LevelIntroduction = %LevelIntroduction
 
 
 func _ready() -> void:
 	_usual_environment = _hole.environment
+	_introduction.hole = _hole
 	_hole.ball.shot_taken.connect(_state.ball_shot.unbind(1))
+	_hole.ball.shot_taken.connect(_introduction.close_title.unbind(1))
 	_hole.ball.came_to_rest.connect(_on_ball_came_to_rest)
 	_hole.build_changed.connect(_on_hole_build_changed)
 	_hole.ball_fell_out.connect(_state.ball_fell_out)
 	_state.changed.connect(_on_state_changed)
 	_state.shots_changed.connect(_hud.show_shots)
 	_state.seconds_changed.connect(_hud.show_time)
+	_state.shots_changed.connect(_update_limits.unbind(1))
+	_state.seconds_changed.connect(_update_limits.unbind(1))
 	_controller.reset_requested.connect(_start_again)
 	Draggable.connect_all_in(_hole, _controller.drag_input_router)
 	_controller.enabled_changed.connect(_on_controller_enabled_changed)
@@ -110,6 +129,8 @@ func _start(data: Dictionary) -> void:
 	if data.has(PROGRESS):
 		var progress: LevelProgress = data[PROGRESS]
 		_resume(progress)
+	_hud.show_limits(_mode.constraints, _state)
+	_introduction.prepare(_level_name, _mode.constraints, _state)
 
 
 ## Puts the level under [constant LEVEL] in `data` in place. Without one it is a hole: the one
@@ -126,6 +147,7 @@ func _put_in_place(data: Dictionary) -> void:
 		_mode = LevelGameMode.new()
 	if not data.has(HOLE) and _hole.build != null:
 		return
+	_level_name = ""
 	_hole.apply_environment(_usual_environment)
 	var given: Variant = data.get(HOLE, hole_path)
 	if given is HoleData:
@@ -161,6 +183,25 @@ func show_hud(presence: float) -> void:
 	_hud.show_presence(presence)
 
 
+## Shows the introduction of the level [param seconds] after its hole began to arrive, with the HUD
+## that comes in with it (RULE-07, FLOW-07).
+func show_introduction(seconds: float) -> void:
+	_introduction.show_at(seconds)
+	show_hud(_introduction.hud_presence_at(seconds))
+
+
+## Ends the introduction where it is: the ball is on the tee and the HUD is there.
+func end_introduction() -> void:
+	_introduction.stop()
+	show_hud(1.0)
+
+
+## Introduces the level by its name and its limits while the player already plays it, as the menu
+## gives way (RULE-07, FLOW-08).
+func introduce() -> void:
+	_introduction.play_title()
+
+
 ## What is going on in the hole.
 func get_status() -> LevelGameState.Status:
 	return _state.status
@@ -189,6 +230,7 @@ func _open_level(level: Level) -> void:
 	if not level.biome.is_empty():
 		hole_data.biome = level.biome
 	_mode = level.mode
+	_level_name = level.name
 	var environment: LevelEnvironmentConfig = _usual_environment
 	if level.environment != null:
 		environment = level.environment.completed_with(_usual_environment)
@@ -269,6 +311,11 @@ func _result() -> LevelResult:
 func _show_ink() -> void:
 	if _hole.biome != null and _hole.biome.sky != null:
 		_hud.use_ink_for(_hole.biome.sky.top_color)
+		_introduction.ink = _hud.ink
+
+
+func _update_limits() -> void:
+	_hud.update_limits(_state)
 
 
 func _listen_to_the_cup() -> void:

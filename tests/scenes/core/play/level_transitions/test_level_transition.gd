@@ -1,8 +1,8 @@
 extends GdUnitTestSuite
 ## LevelTransition, with a kind made for the test: whatever the kind, the hole leaves, the level
 ## changes and the next one arrives, in that order; the change happens under a picture; a long frame
-## does not make it jump; and stopped, everything is in its place and it never says it arrived.
-## FLOW-07, ARC-34.
+## does not make it jump; hurried, it goes by faster; and stopped, everything is in its place and it
+## never says it arrived. FLOW-07, ARC-34.
 
 const SNAPSHOT: PackedScene = preload("res://scenes/core/play/level_snapshot/level_snapshot.tscn")
 const LOOP: PackedScene = preload("res://scenes/core/play/level_game_loop/level_game_loop.tscn")
@@ -79,6 +79,21 @@ func test_a_change_that_stops_it_brings_no_next_hole() -> void:
 
 	assert_array(_log).is_equal([&"leave", &"settle"])
 	assert_float(_snapshot.opacity).is_equal(0.0)
+
+
+func test_hurried_the_rest_goes_by_faster_until_the_next_time() -> void:
+	_transition.go(_loop, _log.append.bind(CHANGE))
+	_transition.hurry()
+	_run(MOVE_TIME / _transition.hurried_pace + FRAME * 2.0)
+
+	assert_array(_log).contains([CHANGE])
+
+	_transition.stop()
+	_log.clear()
+	_transition.go(_loop, _log.append.bind(CHANGE))
+	_run(MOVE_TIME / _transition.hurried_pace + FRAME * 2.0)
+
+	assert_array(_log).not_contains([CHANGE])
 
 
 func _run(seconds: float) -> void:

@@ -8,6 +8,10 @@
 [ext_resource type="Script" path="res://scenes/core/play/level_game_loop/level_game_controller.gd" id="6_controller"]
 [ext_resource type="PackedScene" path="res://scenes/core/play/level_game_hud/level_game_hud.tscn" id="7_hud"]
 [ext_resource type="Script" path="res://utils/nodes/pinch_detector.gd" id="8_pinches"]
+[ext_resource type="Script" path="res://scenes/core/play/level_introduction/level_introduction.gd" id="9_introduction"]
+[ext_resource type="Resource" path="res://resources/core/level_introduction.tres" id="10_introduction"]
+[ext_resource type="PackedScene" path="res://scenes/core/play/level_introduction/level_title/level_title.tscn" id="11_title"]
+[ext_resource type="Script" path="res://scenes/core/play/level_introduction/fall_trail.gd" id="12_trail"]
 
 [node name="LevelGameLoop" type="Node" node_paths=PackedStringArray("controller")]
 script = ExtResource("4_loop")
@@ -39,5 +43,24 @@ unique_name_in_owner = true
 
 [node name="HudLayer" type="CanvasLayer" parent="."]
 
+[node name="FallTrail" type="Node2D" parent="HudLayer"]
+visible = false
+script = ExtResource("12_trail")
+
+[node name="LevelTitle" parent="HudLayer" instance=ExtResource("11_title")]
+layout_mode = 3
+anchors_preset = 0
+anchor_left = 0.5
+anchor_top = 0.235
+anchor_right = 0.5
+anchor_bottom = 0.235
+
 [node name="LevelGameHud" parent="HudLayer" instance=ExtResource("7_hud")]
 unique_name_in_owner = true
+
+[node name="LevelIntroduction" type="Node" parent="." node_paths=PackedStringArray("title", "trail")]
+unique_name_in_owner = true
+script = ExtResource("9_introduction")
+config = ExtResource("10_introduction")
+title = NodePath("../HudLayer/LevelTitle")
+trail = NodePath("../HudLayer/FallTrail")

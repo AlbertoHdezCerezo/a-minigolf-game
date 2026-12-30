@@ -4,14 +4,16 @@ extends Node
 ## there is nothing to see, and the next hole arrives. It is the base of the library of transitions
 ## in this folder. It keeps the order and the time; each kind only says how a hole leaves and how
 ## the next one arrives, on the tween it is given, so a new kind is one class, and a node in the
-## scene of the CourseLoop. FLOW-07, ARC-34.
+## scene of the CourseLoop. The next hole arrives without its ball, and the level introduces itself
+## meanwhile, by the same clock: its name, its limits, the fall of its ball and its HUD. RULE-07,
+## FLOW-07, ARC-34.
 ##
 ## [codeblock]
 ## transition.arrived.connect(give_the_focus)
 ## transition.go(level_loop, open_the_next_level)
 ## [/codeblock]
 
-## The next hole is in its place.
+## The next hole is in its place, with its ball on the tee.
 signal arrived
 
 ## The most a frame counts for, in seconds: after a long one, as when a hole is built, the
@@ -20,6 +22,8 @@ const _LONGEST_STEP: float = 0.05
 
 ## The picture that hides the change.
 @export var snapshot: LevelSnapshot
+## How many times faster the rest goes by once the player hurries it.
+@export_range(1.0, 20.0, 0.5) var hurried_pace: float = 3.0
 
 ## Whether it is on its way from one level to the next.
 var is_under_way: bool = false
@@ -27,6 +31,8 @@ var is_under_way: bool = false
 ## The loop whose level changes.
 var _level_loop: LevelGameLoop
 var _tween: Tween
+## How many times faster than usual it goes.
+var _pace: float = 1.0
 
 
 func _ready() -> void:
@@ -34,7 +40,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	_tween.custom_step(minf(delta, _LONGEST_STEP))
+	_tween.custom_step(minf(delta, _LONGEST_STEP) * _pace)
 
 
 ## Takes [param level_loop] to its next level, which [param change] puts in place. It says
@@ -43,9 +49,15 @@ func go(level_loop: LevelGameLoop, change: Callable) -> void:
 	stop()
 	_level_loop = level_loop
 	is_under_way = true
+	_pace = 1.0
 	_start_tween()
 	_leave(_tween)
 	_tween.tween_callback(_change_level.bind(change))
+
+
+## The player need not wait: what is left goes by faster.
+func hurry() -> void:
+	_pace = hurried_pace
 
 
 ## Ends it where it is: the level in place is there at once.
@@ -57,14 +69,13 @@ func stop() -> void:
 	set_process(false)
 	snapshot.opacity = 0.0
 	_settle()
-	_level_loop.show_hud(1.0)
+	_level_loop.end_introduction()
 
 
 ## Adds to [param tween] how the hole in place leaves, with its HUD.
 @abstract func _leave(tween: Tween) -> void
 
-## Adds to [param tween] how the next hole arrives, with its HUD, and how the picture that covers
-## it fades out.
+## Adds to [param tween] how the next hole arrives, and how the picture that covers it fades out.
 @abstract func _arrive(tween: Tween) -> void
 
 
@@ -86,11 +97,17 @@ func _change_level(change: Callable) -> void:
 	# A level that cannot be opened ends the course, which stops this.
 	if not is_under_way:
 		return
+	_level_loop.show_introduction(0.0)
+	var arrival: Tween = create_tween()
+	_arrive(arrival)
+	var time: float = _level_loop.introduction_time
 	_start_tween()
-	_arrive(_tween)
+	_tween.tween_subtween(arrival)
+	_tween.parallel().tween_method(_level_loop.show_introduction, 0.0, time, time)
 	_tween.tween_callback(_finish)
 
 
 func _finish() -> void:
 	stop()
+	_level_loop.hole.ball.show_ready()
 	arrived.emit()

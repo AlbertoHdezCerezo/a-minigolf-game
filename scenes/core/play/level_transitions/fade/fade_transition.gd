@@ -13,4 +13,3 @@ func _leave(tween: Tween) -> void:
 
 func _arrive(tween: Tween) -> void:
 	tween.tween_property(snapshot, ^"opacity", 0.0, config.fade_time)
-	tween.parallel().tween_method(_level_loop.show_hud, 0.0, 1.0, config.fade_time)

@@ -2,12 +2,12 @@ class_name CourseLoop
 extends Loop
 ## Plays a course level by level: when a level ends, its LevelTransition leads to the one the course
 ## says, which gets the focus once it is in place, until none follows and the course is finished. A
-## level played again is there at once. It can start at any of its course levels. Started over a
-## level in place, it fades from that one to the new one, which can be played at once. Before the
-## player has the focus it shows the level it stands at. It says how that level stands each time the
-## ball lies ready for another shot, and can go on from there. A course that cannot go on is
-## finished there, with the reason in the log. CRS-02, CRS-03, FLOW-02, FLOW-07, FLOW-08, SAVE-01,
-## ARC-25, ARC-29, ARC-34.
+## press hurries that way. A level played again is there at once. It can start at any of its course
+## levels. Started over a level in place, it fades from that one to the new one, which can be played
+## at once. Before the player has the focus it shows the level it stands at. It says how that level
+## stands each time the ball lies ready for another shot, and can go on from there. A course that
+## cannot go on is finished there, with the reason in the log. CRS-02, CRS-03, FLOW-02, FLOW-07,
+## FLOW-08, SAVE-01, ARC-25, ARC-29, ARC-34.
 ##
 ## [codeblock]
 ## course_loop.start({CourseLoop.COURSE: journey, CourseLoop.COURSE_LEVEL: &"stair_at_dusk"})
@@ -55,8 +55,13 @@ var level_loop: LevelGameLoop:
 var course: Course:
 	get:
 		return _course
-## Whether the change is the calm one. The device says so until someone else does.
-var is_motion_reduced: bool = DeviceMotion.is_reduced()
+## Whether the change is the calm one, and the introduction of a level too. The device says so until
+## someone else does.
+var is_motion_reduced: bool = DeviceMotion.is_reduced():
+	set(value):
+		is_motion_reduced = value
+		if level_loop:
+			level_loop.is_motion_reduced = value
 
 var _course: Course
 ## Where in the course the player is.
@@ -74,6 +79,7 @@ func _ready() -> void:
 	nested_loop.finished.connect(_on_nested_loop_finished)
 	transition.arrived.connect(_pass_focus)
 	calm_transition.arrived.connect(_pass_focus)
+	(controller as CourseController).hurry_requested.connect(_hurry)
 
 
 func _start(data: Dictionary) -> void:
@@ -105,10 +111,16 @@ func _stop_transition() -> void:
 		_pass_focus()
 
 
-## Nobody plays while one level gives way to the next (FLOW-07).
+## The player hurries the way to the next level.
+func _hurry() -> void:
+	_last_transition.hurry()
+
+
+## Nobody plays while one level gives way to the next: a press then only hurries it (FLOW-07).
 func _pass_focus() -> void:
 	if _last_transition and _last_transition.is_under_way:
 		nested_loop.has_focus = false
+		controller.enabled = has_focus
 	else:
 		super()
 
@@ -147,6 +159,7 @@ func _play(course_level: CourseLevel, progress: LevelProgress = null) -> void:
 
 ## The level loop is in place: what it says of the level is said of where the course is.
 func _on_nested_loop_loop_changed(_loop: Loop) -> void:
+	level_loop.is_motion_reduced = is_motion_reduced
 	level_loop.progressed.connect(
 		func(progress: LevelProgress) -> void: level_progressed.emit(_playing, progress)
 	)

@@ -50,7 +50,10 @@ func test_the_hole_before_fades_out_little_by_little() -> void:
 			shown.append(_snapshot.opacity)
 
 	assert_float(shown[0]).is_equal(1.0)
-	assert_float(shown[shown.size() / 2]).is_between(0.2, 0.8)
+	(
+		assert_bool(shown.any(func(opacity: float) -> bool: return opacity > 0.4 and opacity < 0.6))
+		. is_true()
+	)
 	assert_float(shown[-1]).is_equal(0.0)
 
 

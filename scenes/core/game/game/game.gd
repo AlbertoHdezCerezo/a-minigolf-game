@@ -4,13 +4,14 @@ extends Node
 ## in front of it, and gives one of them the focus: the level seen behind the menu is the one that
 ## is played. Neither loop knows the other: each says what happened, and this decides. The game
 ## opens on the landing page, with the level the Journey stands at behind it. The first pull on the
-## level is already a shot, and from there one level follows another; the end of the Journey leads
-## back to its page, where another can be started. A level picked in Single Hole is played alone, in
-## its own biome, and leads back to the list; the Journey's level is back once the list closes. Its
-## GameCursor draws the game's own mouse pointer. It plays what the place in sight sounds like, for
-## as long as the player can hear it. It tells the Journey how its levels go.
-## MODE-02, MODE-03, MODE-04, FLOW-01, FLOW-02, FLOW-08, FRONT-01, FRONT-03, SAVE-01, SAVE-02,
-## SND-02, SND-03, SND-04, ARC-17, ARC-29, ARC-30, ARC-32, ARC-35, ARC-37.
+## level is already a shot, with the name and the limits of the level coming in, and from there one
+## level follows another; the end of the Journey leads back to its page, where another can be
+## started. A level picked in Single Hole is played alone, in its own biome, and leads back to the
+## list; the Journey's level is back once the list closes. Its GameCursor draws the game's own mouse
+## pointer. It plays what the place in sight sounds like, for as long as the player can hear it. It
+## tells the Journey how its levels go.
+## RULE-07, MODE-02, MODE-03, MODE-04, FLOW-01, FLOW-02, FLOW-08, FRONT-01, FRONT-03, SAVE-01,
+## SAVE-02, SND-02, SND-03, SND-04, ARC-17, ARC-29, ARC-30, ARC-32, ARC-35, ARC-37.
 
 ## Where the soundscapes that biomes name are.
 const SOUNDSCAPES: String = "res://resources/core/soundscapes"
@@ -157,9 +158,11 @@ func _give_focus_to(loop: Loop) -> void:
 	_pictures.is_paused = loop == _course_loop
 
 
-## The menu gets out of the way of the level in place, which the player can play at once (FLOW-08).
+## The menu gets out of the way of the level in place, which the player can play at once, and which
+## says its name and its limits meanwhile (RULE-07, FLOW-08).
 func _play() -> void:
 	_give_focus_to(_course_loop)
+	_level_loop.introduce()
 	_transition.go_to_level()
 	_menu_loop.show_page(NotebookStack.AWAY)
 
