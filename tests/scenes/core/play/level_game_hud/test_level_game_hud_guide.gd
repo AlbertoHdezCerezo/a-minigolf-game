@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## LevelGameHud's help button: it sits in the top right corner of the safe area, level with
-## the pill, and is given the HUD's config, its ink and its wish for less motion. HUD-03,
-## PLAT-07, ART-01.
+## the pill, and is given the HUD's config, its ink and its wish for less motion; the pause button
+## is beside it. HUD-03, HUD-04, PLAT-07, ART-01.
 
 const LEVEL_GAME_HUD: PackedScene = preload(
 	"res://scenes/core/play/level_game_hud/level_game_hud.tscn"
@@ -35,6 +35,20 @@ func test_the_button_is_in_the_top_right_corner_of_the_safe_area() -> void:
 		Vector2(WITH_INSETS.end.x - _config.margin, pill.position.y), TOLERANCE
 	)
 	assert_bool(WITH_INSETS.encloses(on_screen)).is_true()
+
+
+func test_the_pause_button_is_beside_it_and_says_it_was_pressed() -> void:
+	var help: Control = _guide.get_node("%Help")
+	var pause: UiIconButton = _hud.get_node("%Pause")
+	monitor_signals(_hud)
+	_hud.place_in(WITH_INSETS)
+
+	var gap: float = help.global_position.x - pause.get_global_rect().end.x
+	assert_float(gap).is_equal_approx(_config.button_gap, TOLERANCE.x)
+	assert_float(pause.global_position.y).is_equal_approx(help.global_position.y, TOLERANCE.y)
+
+	pause.pressed.emit()
+	await assert_signal(_hud).is_emitted("pause_pressed")
 
 
 func test_the_button_is_as_tall_as_the_pill() -> void:

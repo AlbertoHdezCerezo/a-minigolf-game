@@ -4,16 +4,20 @@ extends UiRoot
 ## the UI theme, over the sky of the level, and with the player's settings, which it makes at
 ## their defaults when it is given none. It has a small glass pill in the top left corner,
 ## inside the safe area, with the shots taken and the time of the hole. It shows what it is told and
-## takes no input, but for its help button. While the view is zoomed in, the zoom shows right
+## takes no input, but for its two buttons. While the view is zoomed in, the zoom shows right
 ## of the pill, on a small glass of its own, after an icon. The help button, in the top right
-## corner, opens the gesture guide, and takes its presses itself.
+## corner, opens the gesture guide, and takes its presses itself. The pause button, left of it, only
+## says that it was pressed.
 ## Its ink follows the background it is over, so it reads on a dark sky and on a light one.
 ## The pill's digits change at once, without sliding, and the zoom comes and goes without
 ## fading, when the player's device asks for less motion.
 ## In a level with limits the pill shows what is left of each of them instead, and nothing else.
 ## As the menu gives way to the level it comes in from the top of the screen.
-## FLOW-05, RULE-07, HUD-01, HUD-02, HUD-03, PLAT-07, PLAT-11, ART-01, ARC-19, ARC-20,
+## FLOW-05, RULE-07, HUD-01, HUD-02, HUD-03, HUD-04, PLAT-07, PLAT-11, ART-01, ARC-19, ARC-20,
 ## FLOW-08.
+
+## The pause button was pressed (HUD-04).
+signal pause_pressed
 
 const HOLED_ICON: Texture2D = preload("res://scenes/core/play/level_game_hud/icons/holed.svg")
 const GLASS_SIZE: StringName = &"size"
@@ -68,6 +72,7 @@ var _safe_area: Rect2
 @onready var _zoom_row: Control = %ZoomRow
 @onready var _zoom_text: RollingText = %Zoom
 @onready var _guide: GestureGuide = %GestureGuide
+@onready var _pause: UiIconButton = %Pause
 @onready var _shot_texture: Texture2D = _shot_icon.texture
 
 
@@ -79,6 +84,7 @@ func _ready() -> void:
 	else:
 		super()
 	_guide.config = config
+	_pause.pressed.connect(pause_pressed.emit)
 	config.changed.connect(_apply_config)
 	get_viewport().size_changed.connect(_place_on_screen)
 	# The pill is in no container, so nothing else shrinks it when it loses a digit.
@@ -185,6 +191,8 @@ func show_presence(presence: float) -> void:
 	_pill.modulate.a = solid
 	(_glass.material as ShaderMaterial).set_shader_parameter(GLASS_OPACITY, solid)
 	_guide.show_button(solid)
+	_pause.opacity = solid
+	_pause.modulate.a = solid
 	place_in(_safe_area)
 
 
@@ -195,7 +203,7 @@ func use_ink_for(new_background: Color) -> void:
 
 
 ## Puts the pill in the top left corner of [param safe_area], given in viewport pixels, and
-## the help button in its top right corner, level with the pill.
+## the help button in its top right corner, level with the pill, with the pause button beside it.
 func place_in(safe_area: Rect2) -> void:
 	_safe_area = safe_area
 	var top: float = maxf(safe_area.position.y + config.safe_area_gap, config.margin)
@@ -203,6 +211,8 @@ func place_in(safe_area: Rect2) -> void:
 		top -= (1.0 - _presence) * config.enter_from
 	_pill.position = Vector2(safe_area.position.x + config.margin, top)
 	_guide.position = Vector2(safe_area.end.x - config.margin, _pill.position.y)
+	var beside: float = _guide.get_button_width() + config.button_gap + _pause.size.x
+	_pause.position = _guide.position - Vector2(beside, 0.0)
 	_place_zoom()
 
 

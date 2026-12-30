@@ -10,6 +10,10 @@
 [ext_resource type="Texture2D" path="res://scenes/core/play/level_game_hud/icons/zoom.svg" id="8_zoom"]
 [ext_resource type="PackedScene" path="res://scenes/core/play/level_game_hud/gesture_guide/gesture_guide.tscn" id="9_guide"]
 [ext_resource type="Resource" path="res://resources/core/ui/ui_theme.tres" id="10_theme"]
+[ext_resource type="Script" path="res://lib/ui/ui_backdrop.gd" id="11_backdrop"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_icon_button.tscn" id="12_button"]
+[ext_resource type="Material" path="res://resources/core/ui/ui_glass.tres" id="13_button_glass"]
+[ext_resource type="Texture2D" path="res://scenes/core/play/level_game_hud/icons/pause.svg" id="14_pause"]
 
 [sub_resource type="Theme" id="Theme_digits"]
 Label/colors/font_color = Color(1, 1, 1, 1)
@@ -174,6 +178,19 @@ size_flags_vertical = 4
 mouse_filter = 2
 script = ExtResource("7_text")
 longest_text = "000%"
+
+[node name="PauseBackdrop" type="BackBufferCopy" parent="." node_paths=PackedStringArray("panels")]
+script = ExtResource("11_backdrop")
+panels = [NodePath("../Pause")]
+
+[node name="Pause" parent="." instance=ExtResource("12_button")]
+unique_name_in_owner = true
+material = ExtResource("13_button_glass")
+layout_mode = 0
+offset_right = 32.0
+offset_bottom = 32.0
+icon = ExtResource("14_pause")
+min_press_size = 48.0
 
 [node name="GestureGuide" parent="." instance=ExtResource("9_guide")]
 unique_name_in_owner = true
