@@ -97,7 +97,7 @@ The pause button (HUD-04) stops the level and brings a sheet of paper up from th
 - **The best scores.** A yellow note behind the sheet shows the three best results of the level (SAVE-02), as many as there are. A level without any has no note.
 - **Not once it is over.** A holed or failed level cannot be paused.
 
-The look is **J1**, picked from a [design exploration](https://claude.ai/artifact/JMBL4WM6DRCMfnJME7E7Rw): a page torn from a notebook, on two more. With reduced motion it fades in and out, and the level does not slide.
+The look is **J1**, picked from a [design exploration](https://claude.ai/artifact/JMBL4WM6DRCMfnJME7E7Rw): a page torn from a notebook, on two more. The papers are stacked a little askew, and lean to a finger or a mouse as the notebooks do (section 3), each a little differently. With reduced motion the sheet fades in and out, nothing leans, and the level does not slide.
 
 *Later:* the total score on the note, and a sticker that leads to the settings.
 
@@ -649,7 +649,7 @@ signal play_requested(drag: DragInputRouter)   # before it ends: the drag under 
 signal presence_changed(presence: float)       # how much of the sheet shows, for the level to slide
 ```
 
-`LevelGameLoop` holds it for as long as it lives, as `Game` holds the menu, and gives the focus to one of the two (ARC-17). So the time waits by itself, and no press on the sheet reaches the level. `Hole.is_held` stops the physics of the world the hole is in, which keeps the ball's speed and what it touches, and holds the ball's sounds.
+`LevelGameLoop` holds it for as long as it lives, as `Game` holds the menu, and gives the focus to one of the two (ARC-17). So the time waits by itself, and no press on the sheet reaches the level. `Hole.is_held` holds the ball where it is, with its sounds, and lets it go on with the speed and the spin it had.
 
 - **Leaving.** The level ends with `LevelGameLoop.LEFT`, the course with `CourseLoop.LEFT` and no `level_ended`, and `Game` leads back to the page as at the end of a course (FLOW-08).
 - **The records.** `Game` gives the course loop the player's `Progress`, and the course loop starts each level with its record.

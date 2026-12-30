@@ -1,18 +1,20 @@
 class_name LevelGameLoop
 extends Loop
-## The game's flow while a level is played: it starts with the ball on the tee, puts it back
-## there when its controller asks or when it is lost, and ends when the level is completed or
-## failed, as the LevelGameMode it is played under says. Its controller's router feeds the
-## drags of the level, its HUD takes presses only while the controller is on, and its pinches
-## zoom the level's view, which the HUD shows. It tells a LevelGameState what the ball, the cup
-## and the level report, and acts when the status changes. A ball that comes to rest ready for
-## a shot shows its ready pulse. It feeds the state the time that goes by, and its HUD shows
-## the state's shots and time, or how the limits of its mode stand. Started with a Level, it plays
-## the level's hole in the biome, the environment and the mode the level says, and can introduce it
-## by its name and its limits. It says how the level stands each time the ball lies ready for
-## another shot, and started with that it goes on from there. FLOW-01, FLOW-02, FLOW-03, FLOW-04,
-## FLOW-05, FLOW-07, FLOW-08, HUD-01, HUD-02, HUD-03, SCN-08, BALL-09, LVL-06, LVL-08, RULE-05,
-## RULE-06, RULE-07, SAVE-01, ARC-14, ARC-26, ARC-27, ARC-34.
+## The game's flow while a level is played: it starts with the ball on the tee, puts it back there
+## when its controller asks or when it is lost, and ends when the level is completed or failed, as
+## the LevelGameMode it is played under says. Its controller's router feeds the drags of the level,
+## its HUD takes presses only while the controller is on, and its pinches zoom the level's view,
+## which the HUD shows. It tells a LevelGameState what the ball, the cup and the level report, and
+## acts when the status changes. A ball that comes to rest ready for a shot shows its ready pulse.
+## It feeds the state the time that goes by, and its HUD shows the state's shots and time, or how
+## the limits of its mode stand. Started with a Level, it plays the level's hole in the biome, the
+## environment and the mode the level says, and can introduce it by its name and its limits. It says
+## how the level stands each time the ball lies ready for another shot, and started with that it
+## goes on from there. Its HUD can pause it: a PauseLoop then has the focus, everything in the hole
+## stands still, and the level goes on, starts again or is left as that ends. FLOW-01, FLOW-02,
+## FLOW-03, FLOW-04, FLOW-05, FLOW-06, FLOW-07, FLOW-08, FLOW-09, HUD-01, HUD-02, HUD-03, HUD-04,
+## SCN-08, BALL-09, LVL-06, LVL-08, RULE-05, RULE-06, RULE-07, SAVE-01, ARC-14, ARC-26, ARC-27,
+## ARC-34, ARC-38.
 
 ## The hole's status became `status`: each change is sent once.
 signal status_changed(status: LevelGameState.Status)
@@ -34,6 +36,8 @@ enum CompletionState {
 const COMPLETED: StringName = &"completed"
 ## How the loop ends: the level was failed (RULE-05).
 const FAILED: StringName = &"failed"
+## How the loop ends: the player left the level, with nothing to say of how it went (FLOW-06).
+const LEFT: StringName = &"left"
 ## The key of the LevelResult in the data the loop ends with.
 const RESULT: StringName = &"result"
 ## The key of the Level to play in the data the loop starts with. It says its own hole and mode,
@@ -50,6 +54,9 @@ const MODE: StringName = &"mode"
 ## The key of the LevelProgress to go on from in the data the loop starts with. Without one, or
 ## when the hole has changed since, the ball starts on the tee (SAVE-01).
 const PROGRESS: StringName = &"progress"
+## The key of the LevelRecord of the level in the data the loop starts with, whose best results its
+## pause shows. Without one it shows none (FLOW-09).
+const RECORD: StringName = &"record"
 
 ## The hole file the loop plays when it is started with none.
 @export_file("*.json") var hole_path: String
@@ -57,15 +64,19 @@ const PROGRESS: StringName = &"progress"
 ## A short wait after holing out, so the cup's drop sound can play (BALL-06).
 @export_range(0.0, 3.0, 0.1, "suffix:s") var hole_out_delay: float = 1.0
 
+## How far up the level slides while it is paused, to leave room for the sheet (FLOW-09).
+@export_range(0.0, 200.0, 1.0, "suffix:px") var pause_lift: float = 78.0
+
 ## The hole it plays, also seen behind the menu (ARC-30).
 var hole: Hole:
 	get:
 		return _hole
 
-## Whether the introduction only fades. The device says so until someone else does.
+## Whether the introduction and the pause only fade. The device says so until someone else does.
 var is_motion_reduced: bool:
 	set(value):
 		_introduction.is_motion_reduced = value
+		_pause.is_motion_reduced = value
 	get:
 		return _introduction.is_motion_reduced
 ## How long the introduction takes between two levels, in seconds.
@@ -78,6 +89,8 @@ var _state: LevelGameState = LevelGameState.new()
 var _level_name: String = ""
 ## The game's own sun and wind: what a level leaves out is taken from it (LVL-08).
 var _usual_environment: LevelEnvironmentConfig
+## What is kept of the level being played; null when it was never played.
+var _record: LevelRecord
 var _mode: LevelGameMode = LevelGameMode.new()
 var _completion_state: CompletionState = CompletionState.PLAYING
 ## Counts the times the ball was holed, so a pause for an earlier drop can't end a later one.
@@ -87,6 +100,7 @@ var _drops: int = 0
 @onready var _controller: LevelGameController = %LevelGameController
 @onready var _hud: LevelGameHud = %LevelGameHud
 @onready var _introduction: LevelIntroduction = %LevelIntroduction
+@onready var _pause: PauseLoop = %PauseLoop
 
 
 func _ready() -> void:
@@ -109,13 +123,17 @@ func _ready() -> void:
 	_controller.pinch_detector.pinched.connect(_hole.camera_rig.zoom_by)
 	_controller.pinch_detector.pinch_ended.connect(_hole.camera_rig.settle_zoom)
 	_hole.camera_rig.zoom_changed.connect(_hud.show_zoom)
+	_hud.pause_pressed.connect(_on_hud_pause_pressed)
+	_pause.presence_changed.connect(_on_pause_presence_changed)
+	_pause.play_requested.connect(_on_pause_play_requested)
+	_pause.ended.connect(_on_pause_ended.unbind(1))
 
 
 ## The time of the hole runs in physics steps, like the ball: a long frame adds no time the
 ## ball did not move through (FLOW-05). It waits while the player cannot play: a level left
-## half-way may lie behind the menu.
+## half-way may lie behind the menu, or be paused.
 func _physics_process(delta: float) -> void:
-	if _completion_state != CompletionState.PLAYING:
+	if _completion_state != CompletionState.PLAYING or _hole.is_held:
 		return
 	if _controller.enabled:
 		_state.tick(delta)
@@ -124,6 +142,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _start(data: Dictionary) -> void:
+	_pause.end(PauseLoop.RESUMED)
+	_record = data.get(RECORD)
 	_put_in_place(data)
 	reset()
 	if data.has(PROGRESS):
@@ -131,6 +151,15 @@ func _start(data: Dictionary) -> void:
 		_resume(progress)
 	_hud.show_limits(_mode.constraints, _state)
 	_introduction.prepare(_level_name, _mode.constraints, _state)
+
+
+## The one that answers the player: the pause while there is one, or else the level (ARC-38).
+func _pass_focus() -> void:
+	super()
+	if _pause == null:
+		return
+	_pause.has_focus = has_focus and _pause.is_running
+	controller.enabled = has_focus and not _pause.is_running
 
 
 ## Puts the level under [constant LEVEL] in `data` in place. Without one it is a hole: the one
@@ -360,6 +389,44 @@ func _end_after_the_drop() -> void:
 	var is_still_completed: bool = _completion_state == CompletionState.COMPLETED
 	if is_inside_tree() and drop == _drops and is_still_completed:
 		end(COMPLETED, {RESULT: _result()})
+
+
+## A level that is over is not paused: what comes next is already on its way.
+func _on_hud_pause_pressed() -> void:
+	var is_over: bool = _completion_state != CompletionState.PLAYING
+	if not is_running or is_over or _state.status == LevelGameState.Status.HOLED:
+		return
+	_introduction.close_title()
+	_hole.is_held = true
+	var best: Array[LevelResult] = []
+	if _record != null:
+		best = _record.best
+	_pause.start({PauseLoop.LEVEL_NAME: _level_name, PauseLoop.BEST: best})
+	_pass_focus()
+
+
+func _on_pause_presence_changed(presence: float) -> void:
+	_hole.lift_picture(0.0 if _pause.is_motion_reduced else presence * pause_lift)
+
+
+## The level gets the focus first, with the drag under way, so the finger never stops aiming.
+func _on_pause_play_requested(drag: DragInputRouter) -> void:
+	_hole.is_held = false
+	_controller.enabled = true
+	take_over_drag(drag)
+
+
+func _on_pause_ended(outcome: StringName) -> void:
+	_hole.is_held = false
+	_pass_focus()
+	match outcome:
+		PauseLoop.RESTARTED:
+			_start_again()
+		PauseLoop.LEFT:
+			# The clock ran since the ball came to rest, and the level is kept as it stands.
+			if _hole.ball.is_at_rest and _state.shots > 0:
+				progressed.emit(_progress())
+			end(LEFT)
 
 
 ## The HUD answers the player only while this loop has the focus (ARC-17).

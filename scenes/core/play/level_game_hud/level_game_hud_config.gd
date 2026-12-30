@@ -3,7 +3,7 @@ extends EditableConfig
 ## The look of the level game HUD: its inks, its glass, its place on the screen and how its
 ## digits change, read by LevelGameHud, and the place and loop of its gesture guide, read by
 ## GestureGuide.
-## Sizes are in pixels of the game's viewport. HUD-01, HUD-02, HUD-03, ART-01.
+## Sizes are in pixels of the game's viewport. HUD-01, HUD-02, HUD-03, HUD-04, ART-01.
 
 ## What the zoom is written in: 100 for the whole hole.
 const PERCENT: float = 100.0
@@ -48,6 +48,8 @@ const BLUR_REACH: float = 8.0
 @export_range(0.0, 64.0, 1.0, "suffix:px") var margin: float = 16.0
 ## Space between the pill and the top of the safe area, under a Dynamic Island.
 @export_range(0.0, 64.0, 1.0, "suffix:px") var safe_area_gap: float = 4.0
+## Space between the pause button and the help button: enough for a finger to press only one.
+@export_range(0.0, 64.0, 1.0, "suffix:px") var button_gap: float = 16.0
 
 @export_group("Entrance")
 ## How far over its place the HUD comes in from as a level starts.

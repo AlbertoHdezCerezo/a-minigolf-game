@@ -87,6 +87,11 @@ func show_button(solid: float) -> void:
 	_help.modulate.a = solid
 
 
+## Returns how wide the help button is.
+func get_button_width() -> float:
+	return _help.size.x
+
+
 ## Opens the card, or closes it.
 func _on_help_pressed() -> void:
 	_is_open = not _is_open
