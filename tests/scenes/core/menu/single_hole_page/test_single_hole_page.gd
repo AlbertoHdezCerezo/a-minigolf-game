@@ -53,7 +53,7 @@ func before_test() -> void:
 	_pictures = auto_free(LevelPictures.new())
 	add_child(_pictures)
 	_progress = Progress.new(FOLDER)
-	_progress.level_ended(&"first", LevelResult.new(1, 9.4, true))
+	_progress.level_ended(&"first", LevelResult.new(1, 9.4, true, 1250))
 	_progress.level_ended(&"first", LevelResult.new(4, 65.9, true))
 	_offer(_make_levels())
 	_screen = FakeTouchScreen.new(get_viewport())
@@ -127,9 +127,12 @@ func test_the_note_of_the_first_level_comes_out_once_the_strip_is_in() -> void:
 func test_the_note_tells_the_best_results() -> void:
 	_open()
 
+	assert_str(_written(^"%Results/Result1/Score")).is_equal("1,250")
 	assert_str(_written(^"%Results/Result1/Shots")).is_equal("1 shot")
 	assert_str(_written(^"%Results/Result2/Shots")).is_equal("4 shots")
 	assert_str(_written(^"%Results/Result2/Time")).is_equal("1:05")
+	# One from before there were scores.
+	assert_str(_written(^"%Results/Result2/Score")).is_equal("-")
 
 
 func test_pulled_up_the_strip_brings_the_next_level() -> void:

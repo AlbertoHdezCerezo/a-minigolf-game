@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
-## LevelRecord: it keeps the three best results, fewest shots first, then shortest time; one like
-## another goes after it, and a failed level gives none. SAVE-02.
+## LevelRecord: it keeps the three best results, highest score first, then fewest shots, then
+## shortest time; one like another goes after it, and a failed level gives none. It knows a score
+## that beats them all. SAVE-02, RULE-08.
 
 var _record: LevelRecord
 
@@ -9,7 +10,38 @@ func before_test() -> void:
 	_record = LevelRecord.new()
 
 
-func test_the_results_go_from_fewest_shots_and_then_from_the_shortest_time() -> void:
+func test_the_highest_score_goes_first_whatever_its_shots() -> void:
+	_add(1, 5.0, 1700)
+	_add(3, 50.0, 1900)
+
+	assert_array(_kept()).is_equal([[3, 50.0], [1, 5.0]])
+
+
+func test_a_result_from_before_there_were_scores_goes_last() -> void:
+	_add(1, 5.0)
+	_add(9, 90.0, 100)
+
+	assert_array(_kept()).is_equal([[9, 90.0], [1, 5.0]])
+
+
+func test_only_a_higher_score_beats_the_best(
+	score: int, is_beaten: bool, _test_parameters := [[1201, true], [1200, false], [900, false]]
+) -> void:
+	_add(2, 10.0, 1200)
+
+	assert_bool(_record.is_beaten_by(LevelResult.new(2, 10.0, true, score))).is_equal(is_beaten)
+
+
+func test_a_first_score_beats_nothing() -> void:
+	var result := LevelResult.new(2, 10.0, true, 1200)
+	assert_bool(_record.is_beaten_by(result)).is_false()
+
+	_add(2, 10.0)
+
+	assert_bool(_record.is_beaten_by(result)).is_false()
+
+
+func test_equal_scores_go_from_fewest_shots_and_then_from_the_shortest_time() -> void:
 	_add(3, 10.0)
 	_add(2, 30.0)
 	_add(2, 20.0)
@@ -51,8 +83,8 @@ func test_a_failed_level_gives_no_result() -> void:
 	assert_array(_record.best).is_empty()
 
 
-func _add(shots: int, seconds: float) -> void:
-	_record.add(LevelResult.new(shots, seconds, true))
+func _add(shots: int, seconds: float, score: int = 0) -> void:
+	_record.add(LevelResult.new(shots, seconds, true, score))
 
 
 func _kept() -> Array:

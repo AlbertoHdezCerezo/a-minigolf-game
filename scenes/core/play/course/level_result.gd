@@ -3,6 +3,9 @@ extends RefCounted
 ## How a level ended: the shots and the time it took, and whether it was completed or failed,
 ## and what it was worth. RULE-05, RULE-08.
 
+## In place of the score of a result from before there were any.
+const _NO_SCORE: String = "-"
+
 ## The shots taken.
 var shots: int
 ## The time played, in seconds.
@@ -20,3 +23,8 @@ func _init(
 	seconds = seconds_played
 	is_completed = completed
 	score = points
+
+
+## Returns its score as it is written in a list of results.
+func written_score() -> String:
+	return NumberText.of(score) if score > 0 else _NO_SCORE
