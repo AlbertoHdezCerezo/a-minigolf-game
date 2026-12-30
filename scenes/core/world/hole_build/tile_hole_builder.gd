@@ -21,6 +21,9 @@ extends RefCounted
 ## whichever tiles carry it. A tile the library does not know is left out: the hole's checks
 ## report it. ARC-05, LVL-04, SCN-03, FLOW-01, BALL-05.
 ##
+## Every corner of the meshes carries the number of the part of a tile it belongs to, as
+## CUSTOM0: a cutout tells by it what stays whole (SCN-07).
+##
 ## A water tile has no floor: its cell gets the ground alone, up to the height of the water,
 ## and TileWaterBaker makes the water of each layer from its cells.
 
@@ -50,6 +53,8 @@ const _CUP: StringName = &"cup"
 const _WALLS: StringName = &"walls"
 ## The tops of the cells of water: part of no surface, kept for the bounds.
 const _WATER: StringName = &"water"
+## The number of the part each corner belongs to is one float.
+const _PARTS_FORMAT: int = Mesh.ARRAY_CUSTOM_R_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 
 var _library: CourseTileLibrary
 var _grid: CourseGridData
@@ -80,13 +85,17 @@ func bake(hole: HoleData) -> HoleBuild:
 	build.name = &"HoleBuild"
 	for placement: PlacedTile in _placements():
 		if not _is_buried(placement):
+			build.tiles.append(placement)
+			placement.number = build.tiles.size()
 			_add_tile(build, placement)
-	var floors: PackedVector3Array = _ground.triangles(_FLOOR)
-	var walls: PackedVector3Array = _walls.triangles(_WALLS)
+	var floors: _Surface = _gather(_ground, _FLOOR, build.tiles)
+	var ground_sides: _Surface = _gather(_ground, _GROUND, build.tiles)
+	var pocket: _Surface = _gather(_ground, _CUP, build.tiles)
+	var walls: _Surface = _gather(_walls, _WALLS, build.tiles)
 	var ground: MeshInstance3D = _add_surface(
 		build,
 		&"Floor",
-		[floors, _ground.triangles(_GROUND), _ground.triangles(_CUP)],
+		[floors, ground_sides, pocket],
 		[FLOOR_MATERIAL, GROUND_MATERIAL, CUP_MATERIAL],
 		HoleBuild.GROUND_LAYER,
 		null
@@ -95,7 +104,7 @@ func bake(hole: HoleData) -> HoleBuild:
 		build, &"Walls", [walls], [WALLS_MATERIAL], HoleBuild.WALLS_LAYER, WALLS_PHYSICS
 	)
 	var undersides: ArrayMesh = _mesh(
-		[_ground.triangles(_UNDERSIDE), _walls.triangles(_UNDERSIDE)],
+		[_gather(_ground, _UNDERSIDE, build.tiles), _gather(_walls, _UNDERSIDE, build.tiles)],
 		[GROUND_MATERIAL, WALLS_MATERIAL]
 	)
 	if undersides.get_surface_count() > 0:
@@ -117,8 +126,9 @@ func bake(hole: HoleData) -> HoleBuild:
 		# water lies deep between its banks: without theirs, the shadow of a wall on a bank
 		# would lie on the water as a band of its own, away from the bank.
 		ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	floors.append_array(_ground.triangles(_WATER))
-	build.playing_bounds = _bounds(floors, walls)
+	var surfaces: PackedVector3Array = floors.corners.duplicate()
+	surfaces.append_array(_gather(_ground, _WATER, build.tiles).corners)
+	build.playing_bounds = _bounds(surfaces, walls.corners)
 	build.out_of_bounds_height = build.playing_bounds.position.y - OUT_OF_BOUNDS_MARGIN
 	return build
 
@@ -173,7 +183,7 @@ func _add_tile(build: HoleBuild, placement: PlacedTile) -> void:
 			build.cup = CUP_SCENE.instantiate()
 			build.cup.position = placement.in_space(Vector2.ZERO)
 			build.add_child(build.cup)
-			_add_pocket(build.cup)
+			_add_pocket(build.cup, placement)
 		_:
 			pass
 
@@ -202,7 +212,14 @@ func _add_water(placement: PlacedTile) -> void:
 	)
 	var tops := PackedFloat64Array([top, top, top, top])
 	var bottoms := PackedFloat64Array([bottom, bottom, bottom, bottom])
-	_ground.add_prism(outline, tops, bottoms, _WATER, _GROUND, _UNDERSIDE)
+	_ground.add_prism(
+		outline,
+		tops,
+		bottoms,
+		_tag(_WATER, placement),
+		_tag(_GROUND, placement),
+		_tag(_UNDERSIDE, placement)
+	)
 	_waters.add(placement.layer, placement.cell, bottom)
 
 
@@ -225,7 +242,12 @@ func _add_ground(placement: PlacedTile, tile_cell: Vector2i, has_floor: bool) ->
 	for top: float in tops:
 		bottoms.append(_bottom if _hole.has_ground(cell) else top - _grid.height_step)
 	_ground.add_prism(
-		placement.outline(corners), tops, bottoms, _FLOOR if has_floor else &"", _GROUND, _UNDERSIDE
+		placement.outline(corners),
+		tops,
+		bottoms,
+		_tag(_FLOOR, placement) if has_floor else &"",
+		_tag(_GROUND, placement),
+		_tag(_UNDERSIDE, placement)
 	)
 
 
@@ -285,7 +307,10 @@ func _add_walls(placement: PlacedTile) -> void:
 		var tops := PackedFloat64Array()
 		for height: float in floors:
 			tops.append(height + _grid.wall_height)
-		_walls.add_prism(placement.outline(piece), tops, floors, _WALLS, _WALLS, _UNDERSIDE)
+		var outline: PackedVector2Array = placement.outline(piece)
+		placement.walls.append(outline)
+		var tag: StringName = _tag(_WALLS, placement)
+		_walls.add_prism(outline, tops, floors, tag, tag, _tag(_UNDERSIDE, placement))
 
 
 ## What is left of [param parts] outside [param cover]. A hole is dropped (the clipper lists
@@ -303,7 +328,9 @@ func _cut(parts: Array[PackedVector2Array], cover: PackedVector2Array) -> Array[
 ## the cup, the pocket's wall and its bottom. The rim's triangles reach the tile's edge only at
 ## its four corners, so the edge it shares with a neighbour is one whole edge on both sides
 ## and the ball rolls over it as over any other join.
-func _add_pocket(cup: Cup) -> void:
+func _add_pocket(cup: Cup, placement: PlacedTile) -> void:
+	var floor_tag: StringName = _tag(_FLOOR, placement)
+	var cup_tag: StringName = _tag(_CUP, placement)
 	var centre: Vector3 = cup.position
 	var half: float = _grid.tile_size * 0.5
 	var down: Vector3 = Vector3.DOWN * cup.depth
@@ -317,16 +344,16 @@ func _add_pocket(cup: Cup) -> void:
 		# Each corner holds the quarter of the rim that faces it.
 		@warning_ignore("integer_division")
 		var corner: Vector3 = corners[segment / _CUP_SEGMENTS_PER_SIDE]
-		_ground.add_triangle(_FLOOR, corner, from, to, Vector3.UP)
+		_ground.add_triangle(floor_tag, corner, from, to, Vector3.UP)
 		var inward: Vector3 = centre - (from + to) * 0.5
-		_ground.add_triangle(_CUP, from, to, to + down, inward)
-		_ground.add_triangle(_CUP, from, to + down, from + down, inward)
-		_ground.add_triangle(_CUP, centre + down, from + down, to + down, Vector3.UP)
+		_ground.add_triangle(cup_tag, from, to, to + down, inward)
+		_ground.add_triangle(cup_tag, from, to + down, from + down, inward)
+		_ground.add_triangle(cup_tag, centre + down, from + down, to + down, Vector3.UP)
 	for turn: int in GridSide.TURNS:
 		# What is left between two corners: the triangle to the rim's point facing that edge.
 		var facing: Vector3 = centre + _around(turn * _CUP_SEGMENTS_PER_SIDE) * cup.radius
 		var before: Vector3 = corners[(turn + GridSide.TURNS - 1) % GridSide.TURNS]
-		_ground.add_triangle(_FLOOR, before, corners[turn], facing, Vector3.UP)
+		_ground.add_triangle(floor_tag, before, corners[turn], facing, Vector3.UP)
 
 
 ## The direction of the start of [param segment] round the cup.
@@ -340,14 +367,14 @@ func _around(segment: int) -> Vector3:
 func _add_surface(
 	build: HoleBuild,
 	surface_name: StringName,
-	surfaces: Array[PackedVector3Array],
+	surfaces: Array[_Surface],
 	materials: Array[Material],
 	layer: int,
 	physics: PhysicsMaterial,
 ) -> MeshInstance3D:
 	var faces := PackedVector3Array()
-	for surface: PackedVector3Array in surfaces:
-		faces.append_array(surface)
+	for surface: _Surface in surfaces:
+		faces.append_array(surface.corners)
 	if faces.is_empty():
 		return null
 	var mesh_instance := MeshInstance3D.new()
@@ -371,17 +398,37 @@ func _add_surface(
 	return mesh_instance
 
 
+## The tag of what [param placement] adds to a surface, so its triangles are told apart from
+## those of the other tiles.
+func _tag(surface: StringName, placement: PlacedTile) -> StringName:
+	return StringName("%s %d" % [surface, placement.number])
+
+
+## What [param mesher] made of one kind of surface, from every one of [param tiles].
+func _gather(mesher: PrismMesher, surface: StringName, tiles: Array[PlacedTile]) -> _Surface:
+	var result := _Surface.new()
+	for tile: PlacedTile in tiles:
+		result.corners.append_array(mesher.triangles(_tag(surface, tile)))
+		var numbers := PackedFloat32Array()
+		numbers.resize(result.corners.size() - result.parts.size())
+		numbers.fill(tile.walls_part if mesher == _walls else tile.ground_part)
+		result.parts.append_array(numbers)
+	return result
+
+
 ## One mesh of the surfaces that hold something, each with its material.
-func _mesh(surfaces: Array[PackedVector3Array], materials: Array[Material]) -> ArrayMesh:
+func _mesh(surfaces: Array[_Surface], materials: Array[Material]) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	for index: int in surfaces.size():
-		if surfaces[index].is_empty():
+		var corners: PackedVector3Array = surfaces[index].corners
+		if corners.is_empty():
 			continue
 		var arrays: Array = []
 		arrays.resize(Mesh.ARRAY_MAX)
-		arrays[Mesh.ARRAY_VERTEX] = surfaces[index]
-		arrays[Mesh.ARRAY_NORMAL] = PrismMesher.normals(surfaces[index])
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		arrays[Mesh.ARRAY_VERTEX] = corners
+		arrays[Mesh.ARRAY_NORMAL] = PrismMesher.normals(corners)
+		arrays[Mesh.ARRAY_CUSTOM0] = surfaces[index].parts
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, _PARTS_FORMAT)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, materials[index])
 	return mesh
 
@@ -437,3 +484,11 @@ func _has_wall_ending_at(cell: Vector2i, side: int, place: Vector2, height: floa
 		):
 			return true
 	return false
+
+
+## The triangles of one kind of surface of every tile, three corners each, with the number of
+## the part of the hole each corner belongs to.
+class _Surface:
+	extends RefCounted
+	var corners := PackedVector3Array()
+	var parts := PackedFloat32Array()

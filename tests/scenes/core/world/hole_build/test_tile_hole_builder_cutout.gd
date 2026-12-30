@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
 ## TileHoleBuilder, what an occlusion cutout shows of a block it opens: every block and wall
 ## has an underside, which the ball never meets, so nothing is seen through it, and no tile
-## is built inside the block of a higher one. SCN-07, ARC-07.
+## is built inside the block of a higher one. What it builds of each tile carries the number of
+## its ground or of its walls. SCN-07, ARC-07.
 
 const LIBRARY: CourseTileLibrary = preload("res://resources/core/tile_libraries/course_tiles.tres")
 const STEP: float = 0.0625
@@ -70,6 +71,42 @@ func test_a_floor_under_a_tile_with_no_ground_stays() -> void:
 	_hole.set_ground(CELL, false)
 
 	assert_array(_floor_heights()).is_equal([0.0, 2.0 * STEP])
+
+
+func test_a_build_numbers_the_tiles_that_show() -> void:
+	_place(0)
+	_place(2)
+
+	var tiles: Array[PlacedTile] = _bake().tiles
+
+	assert_int(tiles.size()).is_equal(1)
+	assert_int(tiles[0].layer).is_equal(2)
+	assert_int(tiles[0].number).is_equal(1)
+
+
+func test_every_corner_carries_the_number_of_its_part() -> void:
+	_place(0)
+	_hole.set_tile(0, Vector2i(1, 0), HoleTile.new(&"floor", 0, GridSide.EAST))
+	var build: HoleBuild = _bake()
+	var first: PlacedTile = build.tiles[0]
+	var second: PlacedTile = build.tiles[1]
+
+	assert_array(_parts_of(build, ^"Floor", 0)).is_equal([first.ground_part, second.ground_part])
+	assert_array(_parts_of(build, ^"Floor", 1)).is_equal([first.ground_part, second.ground_part])
+	assert_array(_parts_of(build, ^"Walls", 0)).is_equal([second.walls_part])
+	assert_array(_parts_of(build, ^"Underside", 1)).is_equal([second.walls_part])
+
+
+## The numbers on one surface of a mesh of [param build], each once, in order.
+func _parts_of(build: HoleBuild, mesh: NodePath, surface: int) -> Array[int]:
+	var instance: MeshInstance3D = build.get_node(mesh)
+	var numbers: PackedFloat32Array = instance.mesh.surface_get_arrays(surface)[Mesh.ARRAY_CUSTOM0]
+	var parts: Array[int] = []
+	for number: float in numbers:
+		if not parts.has(int(number)):
+			parts.append(int(number))
+	parts.sort()
+	return parts
 
 
 func _place(layer: int) -> void:

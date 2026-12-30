@@ -22,3 +22,7 @@ const WALLS_LAYER: int = 1 << 1
 ## The waters of the hole: one for each height that holds water. A ball that falls into one
 ## is lost.
 var waters: Array[Water] = []
+
+## The tiles that show, each at its [member PlacedTile.number] less one: not those buried in the
+## ground of a higher one.
+var tiles: Array[PlacedTile] = []
