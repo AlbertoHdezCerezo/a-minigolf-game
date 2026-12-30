@@ -33,6 +33,24 @@ msgstr "Journey"
 msgid "menu.journey.about"
 msgstr "Nine holes, one after another. Beat the rule of each to move on. The ones you finish open in Single Hole."
 
+msgid "menu.journey.start"
+msgstr "Start"
+
+msgid "menu.journey.continue"
+msgstr "Continue"
+
+msgid "menu.journey.new"
+msgstr "New journey"
+
+msgid "menu.journey.new.question"
+msgstr "Start again from the first level?"
+
+msgid "menu.journey.new.confirm"
+msgstr "Start again"
+
+msgid "menu.journey.new.refuse"
+msgstr "Keep mine"
+
 msgid "menu.settings.title"
 msgstr "Settings"
 
