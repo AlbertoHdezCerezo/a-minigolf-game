@@ -2,12 +2,16 @@ class_name LevelPictures
 extends Node
 ## The pictures of the levels, drawn from their holes and kept. One is there at once, empty, and
 ## fills in place when its turn comes: at most one a frame, and none while a level is played, so
-## the game never waits for them. When the file of a hole or of a biome changes, so do the
-## pictures that show it. FRONT-07, ARC-34, ARC-35.
+## the game never waits for them. The one asked for last is drawn first, and only the ones asked
+## for last are kept: ask again for one that comes back into view. When the file of a hole or of a
+## biome changes, so do the pictures that show it. FRONT-07, ARC-34, ARC-35.
 ##
 ## [codeblock]
 ## photo.picture = pictures.picture_of(level)
 ## [/codeblock]
+
+## The most pictures that are kept, at about 1 MB each.
+const MAX_KEPT: int = 24
 
 ## The hole of the game: its biome and its sun show again after each picture, which has a ball
 ## like its own. Set by the Game.
@@ -26,9 +30,10 @@ var holes := HoleLibrary.new(PackedStringArray([HoleLibrary.SHIPPED_DIRECTORY]))
 ## What draws them.
 var drawer: LevelPicture = LevelPicture.new()
 
-## The pictures by what they show: levels that look the same share one.
+## The pictures by what they show, the one asked for last at the end: levels that look the same
+## share one.
 var _entries: Dictionary[String, _Entry] = {}
-## The ones to look at, and to draw if they are not as their files are.
+## The ones to look at, the next one last, and to draw if they are not as their files are.
 var _to_look_at: Array[_Entry] = []
 ## The hole the drawer has, by the mark of its file.
 var _baked: String = ""
@@ -41,22 +46,35 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if is_paused or _to_look_at.is_empty():
 		return
-	var entry: _Entry = _to_look_at.pop_front()
+	var entry: _Entry = _to_look_at.pop_back()
 	if _look_again_at(entry):
 		_draw(entry)
 
 
 ## Returns the picture of [param level], as the player first sees it: empty until it is drawn.
-## It stays the same texture, and changes in place.
+## It changes in place, and stays the same texture for as long as it is kept.
 func picture_of(level: Level) -> Texture2D:
 	var key: String = _key_of(level)
 	var entry: _Entry = _entries.get(key)
+	var is_waiting: bool = entry == null or _to_look_at.has(entry)
 	if entry == null:
 		entry = _Entry.new(level)
-		_entries[key] = entry
-	if not _to_look_at.has(entry):
+	# To the end of both.
+	_entries.erase(key)
+	_entries[key] = entry
+	if is_waiting:
+		_to_look_at.erase(entry)
 		_to_look_at.append(entry)
+	_drop_the_oldest()
 	return entry.picture
+
+
+## Whoever still shows a dropped picture keeps it as it is.
+func _drop_the_oldest() -> void:
+	while _entries.size() > MAX_KEPT:
+		var oldest: String = _entries.keys()[0]
+		_to_look_at.erase(_entries[oldest])
+		_entries.erase(oldest)
 
 
 ## Returns what tells how [param level] looks: its hole, its biome, and its sun and wind.
