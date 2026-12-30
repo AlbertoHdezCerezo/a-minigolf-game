@@ -5,7 +5,7 @@ extends Node
 ## on screen: the pull is how far the finger moved from where it went down, measured on the
 ## ball's horizontal plane as the viewport's camera shows it. A released shot is fired a
 ## short dive later, the time the HUD's dot takes to reach the ball. SHOT-01, SHOT-02,
-## SHOT-03, SHOT-08, ARC-12.
+## SHOT-03, SHOT-08, FLOW-09, ARC-12.
 
 ## A pull-back started with the ball at rest.
 signal aim_started(aim: AimData)
@@ -31,6 +31,12 @@ var enabled: bool = true:
 		enabled = value
 		if not enabled:
 			cancel()
+
+## Whether a released shot waits on its way to the ball, to go on from there (FLOW-09).
+var is_held: bool = false:
+	set(value):
+		is_held = value
+		set_physics_process(is_diving() and not is_held)
 
 var _aim := AimData.new()
 var _is_aiming: bool = false

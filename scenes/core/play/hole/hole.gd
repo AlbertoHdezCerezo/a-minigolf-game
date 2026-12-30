@@ -5,7 +5,7 @@ extends Node3D
 ## fallen out. The model is baked from tiles when the hole is opened; another hole can take
 ## its place. No rules of its own: what the hole's status is and what happens
 ## next belong to LevelGameLoop. A ball in the cup gets no occlusion cutout. LVL-01, FLOW-01,
-## FLOW-03, FLOW-04, SCN-05, SCN-07, SCN-08, ARC-10, FLOW-07, FLOW-08.
+## FLOW-03, FLOW-04, SCN-05, SCN-07, SCN-08, ARC-10, FLOW-07, FLOW-08, FLOW-09.
 
 ## The ball dropped below the model's out-of-bounds height, or fell into its water (FLOW-04).
 signal ball_fell_out
@@ -37,6 +37,16 @@ var ball: Ball:
 var camera_rig: CameraRig:
 	get:
 		return _camera_rig
+
+## Whether the hole stands still, the ball too: held in the middle of a roll, it goes on from there
+## as it was (FLOW-09).
+var is_held: bool = false:
+	set(value):
+		if value == is_held:
+			return
+		is_held = value
+		_ball.is_held = value
+		_shot_controller.is_held = value
 
 var _data: HoleData
 var _build: HoleBuild
@@ -114,6 +124,13 @@ func show_behind_menu(
 ) -> void:
 	_camera_rig.slide_picture(pixels, sunk, size)
 	_biome.shift_fog(fog_heights, share, sunk)
+	_shot_controller.measure_again()
+
+
+## Shows the hole [param pixels] higher on the screen, wherever else it is shown. A shot being aimed
+## stays under the finger (FLOW-09).
+func lift_picture(pixels: float) -> void:
+	_camera_rig.lift_picture(pixels)
 	_shot_controller.measure_again()
 
 

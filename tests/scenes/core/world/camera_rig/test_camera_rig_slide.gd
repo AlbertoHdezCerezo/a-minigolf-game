@@ -31,6 +31,20 @@ func test_the_picture_slides_down_by_pixels() -> void:
 	)
 
 
+func test_a_lift_adds_to_the_slide_and_stays_through_it() -> void:
+	var before: Vector2 = _on_screen(POINT)
+	_rig.lift_picture(30.0)
+	_rig.slide_picture(40.0, 0.0)
+
+	assert_vector(_on_screen(POINT)).is_equal_approx(
+		before + Vector2(0.0, 10.0), Vector2.ONE * PIXEL
+	)
+
+	_rig.lift_picture(0.0)
+	_rig.slide_picture(0.0, 0.0)
+	assert_vector(_on_screen(POINT)).is_equal_approx(before, Vector2.ONE * PIXEL)
+
+
 func test_slid_by_metres_a_point_shows_where_one_that_much_lower_did() -> void:
 	var lower: Vector2 = _on_screen(POINT + Vector3.DOWN * 0.5)
 
