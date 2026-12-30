@@ -5,11 +5,15 @@ extends Loop
 ## comes back as it left. Which page is open is a state inside it. It never touches the level: it
 ## says when to play it, and how deep in the fog it still lies while the page opens. Out of sight,
 ## it draws nothing and costs nothing.
-## FLOW-01, FRONT-01, FRONT-02, ARC-31.
+## FLOW-01, FRONT-01, FRONT-02, FRONT-03, ARC-31.
 
 ## The player wants to play the level behind the menu. The drag of [param drag], if there is one
-## under way, is already the first shot.
+## under way, is already a shot.
 signal play_requested(drag: DragInputRouter)
+## The player wants to start the journey, or to go on with it (FRONT-03).
+signal journey_requested
+## The player wants a new journey in place of the one under way, and has confirmed it (MODE-02).
+signal new_journey_requested
 ## The player picked the level at [param index] in Single Hole, to play it (MODE-03).
 signal level_requested(index: int)
 ## The menu goes to [param page].
@@ -56,6 +60,7 @@ var _page: StringName = NotebookStack.LANDING
 @onready var _swipe_hint: SwipeHint = %SwipeHint
 @onready var _stage: PaperStage = %PaperStage
 @onready var _stack: NotebookStack = %NotebookStack
+@onready var _journey_page: JourneyPage = _stack.get_page(NotebookStack.JOURNEY)
 @onready var _single_hole_page: SingleHolePage = _stack.get_page(NotebookStack.SINGLE_HOLE)
 @onready var _paper_layer: CanvasLayer = %PaperLayer
 @onready var _opening: AnimationPlayer = %Opening
@@ -69,6 +74,8 @@ func _ready() -> void:
 	_level_pull.pulled.connect(_on_level_pull_pulled)
 	_level_pull.tapped.connect(_on_level_pull_tapped)
 	_stack.page_changed.connect(_on_stack_page_changed)
+	_journey_page.play_pressed.connect(journey_requested.emit)
+	_journey_page.new_journey_confirmed.connect(new_journey_requested.emit)
 	_single_hole_page.play_requested.connect(level_requested.emit)
 	_pass_on_motion()
 	set_process(false)
@@ -86,6 +93,12 @@ func _process(_delta: float) -> void:
 func show_page(page: StringName) -> void:
 	_set_shown(true)
 	_stack.show_page(page)
+
+
+## Shows on the Journey's page the level the journey stands at, by its name and with its picture,
+## and whether one is under way.
+func show_journey(level_name: String, picture: Texture2D, is_under_way: bool) -> void:
+	_journey_page.show_level(level_name, picture, is_under_way)
 
 
 ## Offers [param levels] in Single Hole, each with its picture.
