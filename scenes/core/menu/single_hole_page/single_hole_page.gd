@@ -16,8 +16,8 @@ signal photo_passed(speed: float)
 signal strip_settled
 
 ## The strip is this far on its way in before it takes a finger, and before its note comes.
-const _TOUCHABLE: float = 0.25
-const _ARRIVED: float = 0.12
+const _TOUCHABLE: float = 0.06
+const _ARRIVED: float = 0.03
 ## How far out the note is before its sticker can be pressed.
 const _READY: float = 0.9
 ## Photos up to this far from the middle have their pictures: a few more than are in sight. All of
@@ -38,8 +38,8 @@ var _pictures: LevelPictures
 var _levels: Array[LevelListing] = []
 ## The photo the ones with pictures are around.
 var _pictured: int = 0
-## How far to the side the strip still is: 1 out of sight, 0 in its place.
-var _aside := PlannedMove.new(1.0)
+## How far down its roll the strip still is: 1 out of sight under the screen, 0 in its place.
+var _away := PlannedMove.new(1.0)
 var _is_leaving_to_play: bool = false
 ## The level whose note this is, and how far it has slid out.
 var _noted: int = -1
@@ -102,7 +102,7 @@ func fit_to(open_height: float) -> void:
 	_page_drag.area = Rect2(-size.x / 2.0, -size.y, size.x, size.y - head)
 
 
-## The strip comes in from the side. Back from a level, it stands where it was left.
+## The strip comes up from under the screen. Back from a level, it stands where it was left.
 func open(delay: float, is_from_level: bool) -> void:
 	super(delay, is_from_level)
 	_is_focus_told = false
@@ -118,7 +118,7 @@ func open(delay: float, is_from_level: bool) -> void:
 	_send(0.0, config.come + Vector2(delay, 0.0))
 
 
-## The strip leaves to the side.
+## The strip goes back down under the screen.
 func close(is_to_level: bool) -> void:
 	super(is_to_level)
 	_is_leaving_to_play = is_to_level
@@ -127,19 +127,19 @@ func close(is_to_level: bool) -> void:
 
 ## Is at once where it was going.
 func finish_moving() -> void:
-	_aside.hold(_aside.target)
+	_away.hold(_away.target)
 	_show()
 
 
 ## Whether the strip is on its way in or out.
 func is_moving() -> bool:
-	return _aside.is_moving()
+	return _away.is_moving()
 
 
 ## Moves it by [param delta] seconds.
 func step(delta: float) -> void:
-	_aside.step(delta)
-	if _aside.value >= 1.0 and not _aside.is_moving():
+	_away.step(delta)
+	if _away.value >= 1.0 and not _away.is_moving():
 		visible = false
 		return
 	_scroll.step(delta)
@@ -187,8 +187,8 @@ func _has_level(index: int) -> bool:
 
 
 func _send(to: float, move: Vector2) -> void:
-	_aside.clear()
-	_aside.send(to, move.x, move.y)
+	_away.clear()
+	_away.send(to, move.x, move.y)
 
 
 ## Says when a photo passes the middle, and when the strip comes to rest. One on its way in or out
@@ -197,7 +197,7 @@ func _tell_roll(delta: float) -> void:
 	var middle: int = roundi(_scroll.value)
 	if middle != _pictured:
 		_show_pictures()
-	var is_heard: bool = _aside.value < _TOUCHABLE
+	var is_heard: bool = _away.value < _TOUCHABLE
 	_since_passed += delta
 	if middle != _passed:
 		_passed = middle
@@ -219,7 +219,7 @@ func _step_note(delta: float) -> void:
 	var is_calm: bool = (
 		_scroll.speed < config.calm
 		and absf(middle - _scroll.value) < config.near
-		and _aside.value < _ARRIVED
+		and _away.value < _ARRIVED
 	)
 	if _noted != middle or _scroll.speed > config.hurried:
 		_slid = maxf(_slid - delta / config.note_in_time, 0.0)
@@ -257,7 +257,7 @@ func _step_lean(delta: float) -> void:
 
 
 func _is_out_of_sight() -> bool:
-	return _aside.value >= 0.99
+	return _away.value >= 0.99
 
 
 func _show() -> void:
@@ -270,23 +270,39 @@ func _show() -> void:
 	# For a level, it leaves by itself while the notebook drops away under it.
 	var top: float = notebook.height.value if _is_leaving_to_play else _open_height
 	var middle := Vector2(config.place.x, top - config.place.y)
-	middle += Vector2.from_angle(turn) * _aside.value * config.aside
-	position = Vector3(middle.x, middle.y, config.lift)
 	var lean: Vector2 = notebook.get_lean()
 	var tilt := Vector2(_strip_x.value - lean.x, _strip_y.value - lean.y)
-	rotation = Vector3(deg_to_rad(tilt.x), deg_to_rad(tilt.y), turn + deg_to_rad(_strip_turn.value))
+	# On its way it also swings, so its path bends like its paper. The swing takes the whole way,
+	# while it slides ahead: it is still turning when it is nearly there.
+	turn += deg_to_rad(_strip_turn.value + config.swing * _away.value)
+	var lying := Basis.from_euler(Vector3(deg_to_rad(tilt.x), deg_to_rad(tilt.y), turn))
+	# Sent back just before it lands, it goes a little past its place.
+	var slid_down: float = pow(maxf(_away.value, 0.0), config.glide)
+	transform = (
+		Transform3D(lying, Vector3(middle.x, middle.y, config.lift))
+		* PhotoStrip.rolled_down(slid_down, _above_the_foot(middle))
+	)
 	_strip.slide_shadow(Vector2(tilt.y, -tilt.x) * _SHADOW_SLIDE)
 	_strip.stand_at(_scroll.value, config.pitch)
 	_show_note()
 	for drag: PaperDrag in _drags:
-		drag.enabled = notebook.is_open and _aside.value < _TOUCHABLE
+		drag.enabled = notebook.is_open and _away.value < _TOUCHABLE
+
+
+## Returns how far over the foot of the screen [param middle] is, a place in its notebook: the
+## notebook is not in the middle of the screen itself.
+func _above_the_foot(middle: Vector2) -> float:
+	var on_screen: Vector3 = (
+		get_parent_node_3d().global_transform * Vector3(middle.x, middle.y, 0.0)
+	)
+	return on_screen.y + get_tree().root.get_visible_rect().size.y / 2.0
 
 
 func _show_note() -> void:
 	var off: float = absf(_noted - _scroll.value)
 	var out: float = smoothstep(0.0, 1.0, _slid)
 	out *= smoothstep(config.pulled_in.x, config.pulled_in.y, off)
-	out *= smoothstep(0.2, 0.0, _aside.value)
+	out *= smoothstep(_TOUCHABLE, 0.0, _away.value)
 	_note.visible = _noted >= 0 and out > 0.002
 	_note.set_ready(out > _READY)
 	if not _note.visible:
