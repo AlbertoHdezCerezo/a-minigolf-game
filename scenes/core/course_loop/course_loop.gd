@@ -2,11 +2,12 @@ class_name CourseLoop
 extends Loop
 ## Plays a course level by level: when a level ends, its LevelTransition leads to the one the course
 ## says, which gets the focus once it is in place, until none follows and the course is finished. A
-## level played again is there at once. It can start at any of its course levels. Before the player
-## has the focus it shows the level it stands at. It says how that level stands each time the ball
-## lies ready for another shot, and can go on from there. A course that cannot go on is finished
-## there, with the reason in the log. CRS-02, CRS-03, FLOW-02, FLOW-07, SAVE-01, ARC-25, ARC-29,
-## ARC-34.
+## level played again is there at once. It can start at any of its course levels. Started over a
+## level in place, it fades from that one to the new one, which can be played at once. Before the
+## player has the focus it shows the level it stands at. It says how that level stands each time the
+## ball lies ready for another shot, and can go on from there. A course that cannot go on is
+## finished there, with the reason in the log. CRS-02, CRS-03, FLOW-02, FLOW-07, FLOW-08, SAVE-01,
+## ARC-25, ARC-29, ARC-34.
 ##
 ## [codeblock]
 ## course_loop.start({CourseLoop.COURSE: journey, CourseLoop.COURSE_LEVEL: &"stair_at_dusk"})
@@ -41,11 +42,19 @@ const _LEVEL_GAME_LOOP: PackedScene = preload(
 @export var transition: LevelTransition
 ## How it does so with reduced motion.
 @export var calm_transition: LevelTransition
+## The picture of the level in place, which fades out over the one the loop starts at.
+@export var snapshot: LevelSnapshot
+## How long that picture takes to fade out.
+@export_range(0.01, 2.0, 0.01, "suffix:s") var start_fade_time: float = 0.35
 
 ## The loop that plays the levels, the same one from level to level; null until a level starts.
 var level_loop: LevelGameLoop:
 	get:
 		return nested_loop.get_active() as LevelGameLoop
+## The course in place, played or not; null until one starts.
+var course: Course:
+	get:
+		return _course
 ## Whether the change is the calm one. The device says so until someone else does.
 var is_motion_reduced: bool = DeviceMotion.is_reduced()
 
@@ -77,6 +86,11 @@ func _start(data: Dictionary) -> void:
 		end(FINISHED)
 		return
 	var progress: LevelProgress = data.get(LEVEL_PROGRESS)
+	if level_loop == null:
+		_play(from, progress)
+		return
+	snapshot.cover(level_loop.hole)
+	snapshot.fade_out(start_fade_time)
 	_play(from, progress)
 
 

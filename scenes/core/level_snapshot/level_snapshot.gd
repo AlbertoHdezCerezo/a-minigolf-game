@@ -7,7 +7,7 @@ extends CanvasLayer
 ## [codeblock]
 ## snapshot.cover(hole)
 ## hole.show_biome(&"moon_harbour")
-## create_tween().tween_property(snapshot, ^"opacity", 0.0, 0.35)
+## snapshot.fade_out(0.35)
 ## [/codeblock]
 
 ## How much of the picture shows, from 0 to 1. At 0 it is dropped.
@@ -20,6 +20,7 @@ var opacity: float = 0.0:
 
 ## What holds the picture, while there is one.
 var _screen: SubViewport
+var _fade: Tween
 
 @onready var _picture: TextureRect = %Picture
 
@@ -27,6 +28,8 @@ var _screen: SubViewport
 ## Lays a picture of [param hole] as the screen shows it now over the level. It never leaves the
 ## graphics card, so it costs one more drawing of the level.
 func cover(hole: Hole) -> void:
+	if _fade:
+		_fade.kill()
 	_drop()
 	_screen = SubViewport.new()
 	_screen.size = get_tree().root.size
@@ -44,6 +47,14 @@ func cover(hole: Hole) -> void:
 	_picture.texture = _screen.get_texture()
 	_picture.show()
 	opacity = 1.0
+
+
+## Lets the picture fade out in [param seconds], for a change nobody else keeps the time of.
+func fade_out(seconds: float) -> void:
+	if _fade:
+		_fade.kill()
+	_fade = create_tween()
+	_fade.tween_property(self, ^"opacity", 0.0, seconds)
 
 
 func _drop() -> void:
