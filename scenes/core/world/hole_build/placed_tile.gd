@@ -16,6 +16,18 @@ var turns: int
 var walled: int
 ## The cells of the hole the tile covers.
 var cells: Array[Vector2i] = []
+## Its place among the tiles of a build, from 1. 0 while it is in none.
+var number: int = 0
+## The number of its ground, with the floor on it, among the parts of a build.
+var ground_part: int:
+	get:
+		return number * 2 - 1
+## The number of its border walls and its own blocks among the parts of a build.
+var walls_part: int:
+	get:
+		return number * 2
+## The outlines of its border walls and its own blocks, on the ground of the world, as built.
+var walls: Array[PackedVector2Array] = []
 
 var _origin: Vector3
 var _length: float
