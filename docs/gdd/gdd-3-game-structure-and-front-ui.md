@@ -72,13 +72,13 @@ The player can leave a level at any time and go back to the page they came from.
 
 #### FLOW-07 · From one level to the next · *New*
 
-When a level ends and another follows, the game moves from one hole to the next with a short, smooth animation, never a cut. It asks nothing of the player, and the next hole can be played as soon as it is in place. A level played again after failing puts the ball back on the tee, as a reset does. On a device set to reduce motion the change is a short fade.
+When a level ends and another follows, the game moves from one hole to the next with a short, smooth animation, never a cut. It asks nothing of the player, and the next hole can be played as soon as its ball lies on the tee. A level played again after failing puts the ball back on the tee, as a reset does. On a device set to reduce motion the change is a short fade.
 
-The animation is **Tide**, picked from a [design exploration](https://claude.ai/artifact/KZNgpdPkwZqrGBDtgQxhAu): the hole sinks into the fog until only the sky is left, the sky takes the light of the next place, and the next hole rises out of the fog, as the first one does when the game opens. The HUD leaves with one hole and comes back with the other. It takes about a second and a half.
+The animation is **Tide**, picked from a [design exploration](https://claude.ai/artifact/KZNgpdPkwZqrGBDtgQxhAu): the hole sinks into the fog until only the sky is left, the sky takes the light of the next place, and the next hole rises out of the fog, as the first one does when the game opens. The HUD leaves with the hole. The next hole comes without its ball: first its name opens and closes (RULE-07), then the line it leaves shrinks to a dot, and the dot is the ball, which falls onto the tee with two small bounces while the HUD comes back. It takes about four seconds, and a press anywhere hurries it. With reduced motion the name fades in and out, and the ball is then on the tee.
 
 #### FLOW-08 · Into a level and back · *New*
 
-The menu lies in front of the level, and a level starts by the menu getting out of the way: the title and the hint fade and the notebooks drop, while the level behind them settles into its place and its HUD comes in. There is no cut, and one does not wait for the other.
+The menu lies in front of the level, and a level starts by the menu getting out of the way: the title and the hint fade and the notebooks drop, while the level behind them settles into its place and its HUD comes in. There is no cut, and one does not wait for the other. The name of the level and its limits come in meanwhile (RULE-07), over a ball that is already there, and leave with the first shot, or by themselves.
 
 - **At once.** The level answers the player from the moment it is asked for, not when the animation ends.
 - **The same level.** The level seen behind the menu is the one that is played. When the player picks another one, it takes its place behind the open notebook, with the fog hiding what the notebook does not cover, and the sky blends from one biome to the next.
@@ -118,11 +118,11 @@ A level game mode is a title, a description, a set of rules and a set of constra
 
 #### RULE-07 · Limits while playing · *New*
 
-- **Known from the start.** The limits of a level come in with the level itself, as part of the animation that brings it (FLOW-07, FLOW-08). The player knows them before the first shot, without a tap and without waiting. When that shot starts on the landing page (FRONT-01), they come in as soon as the player begins to pull. A level played again does not introduce them again.
-- **Felt while playing.** The player can tell how close a limit is, and the last shot or the last seconds never come as a surprise.
-- **Quiet.** The screen stays as minimal and clean as in a level without limits, which looks as it always did.
+- **Known from the start.** A level comes in with its name and, under it, its limits, as part of the animation that brings it (FLOW-07, FLOW-08). The player knows them before the first shot, without a tap, from a short introduction they can hurry. When that shot starts on the landing page (FRONT-01), it comes in as soon as the player begins to pull. A level played again is not introduced again.
+- **Felt while playing.** The player can tell how close a limit is, and the last shot or the last seconds never come as a surprise: the HUD shows what is left of each limit (HUD-01).
+- **Quiet.** The screen stays as minimal and clean as in a level without limits. Such a level is introduced by its name alone, and its HUD looks as it always did.
 
-How the limits are shown is picked from a design exploration.
+The introduction is **The line becomes the ball**, picked from a [design exploration](https://claude.ai/artifact/B5D2pTkxmqDrtVgQwnXWJP). A dot grows into a line, the name slides up out of it, and the limits show under it, as the hint of the landing page opens (FRONT-01). Then the name and the limits go back into the line.
 
 ### 2.3 · Levels
 
@@ -285,6 +285,18 @@ The game's sound never surprises the player. On a phone it leaves the player's o
 
 The settings turn nature, music and the sounds of the game on and off, each on its own.
 
+### 2.9 · Level game HUD
+
+#### HUD-01 · Shots and time on a glass pill · *Changed*
+
+In a level with limits the pill shows its limits instead, each with its icon and what is left of it, and nothing else. Without limits it stays as GDD 2 says.
+
+- **Shots.** The shots taken of the shots allowed, such as `2/5`.
+- **Time.** What is left of it, counted down to `0:00`.
+- **Close to the limit.** The colour of the entry changes to the accent, slowly and smoothly: on the last shot, and in the last 8 seconds. It changes back as the level starts again.
+- **Pulse.** The numbers of a time that is running out also swell and settle a little, as one slow wave that rolls through them and never beats. With reduced motion only the colour changes.
+- **Holed.** The mark takes the place of the first icon.
+
 ## 3 · Art direction
 
 The front UI is a stack of spiral notebooks lying in front of the level. The [prototype](https://claude.ai/artifact/EDmHycGEfdsxH99KosZLhq) is the reference for shapes, colours, sizes and times, and the [reveal of the hint](https://claude.ai/artifact/KeG8BRRsAzVZt6Dg6AnPVE) shows the landing page's line on its own.
@@ -334,6 +346,11 @@ signal finished(outcome: StringName, data: Dictionary)
 
 @abstract class_name GameConstraint extends RefCounted      # ShotLimit, TimeLimit
 @abstract func is_broken(state: LevelGameState) -> bool
+@abstract func is_close(state: LevelGameState) -> bool      # the last shot, the last 8 seconds
+@abstract func icon() -> Texture2D
+@abstract func text(state: LevelGameState) -> String        # what a player reads: 2/5, 0:12
+@abstract func longest_text() -> String                     # the room it needs
+func is_running_out(state: LevelGameState) -> bool          # close, and closer by itself: a time
 
 class_name LevelGameMode extends RefCounted
 var title: String
@@ -344,7 +361,7 @@ func is_completed_by(state: LevelGameState) -> bool
 func broken_constraints(state: LevelGameState) -> Array[GameConstraint]
 ```
 
-`LevelGameLoop` is started with a level game mode; a hole started without one is played to hole out. On every physics step it asks the mode whether the level is completed, and then which constraints are broken, so holing out with the last shot allowed completes the level. What a broken constraint means is decided in the loop alone. It ends with `COMPLETED` or `FAILED` and a `LevelResult` (in place of `HOLED`). Rules and constraints are written in files by kind and values: `{ "kind": "shot_limit", "shots": 5 }`.
+`LevelGameLoop` is started with a level game mode; a hole started without one is played to hole out. On every physics step it asks the mode whether the level is completed, and then which constraints are broken, so holing out with the last shot allowed completes the level. What a broken constraint means is decided in the loop alone. How a constraint reads, its icon and when it is close are its own word, so the HUD and the introduction of a level (RULE-07) show any kind of constraint without knowing which it is: a new kind brings its class and nothing else. How it is drawn, such as the time its colour takes, is in the HUD's config. It ends with `COMPLETED` or `FAILED` and a `LevelResult` (in place of `HOLED`). Rules and constraints are written in files by kind and values: `{ "kind": "shot_limit", "shots": 5 }`.
 
 ```gdscript
 class_name LevelResult extends RefCounted
@@ -528,6 +545,7 @@ func stop() -> void                                            # everything in i
 @abstract func _leave(tween: Tween) -> void
 @abstract func _arrive(tween: Tween) -> void
 func _settle() -> void                                         # for a kind that moves the hole
+func hurry() -> void                                           # the rest goes by faster
 
 class_name TideTransition extends LevelTransition   # the hole sinks into the fog, the next one rises
 class_name FadeTransition extends LevelTransition   # one hole fades into the next, nothing moves
@@ -537,6 +555,8 @@ class_name FadeTransition extends LevelTransition   # one hole fades into the ne
 - **One picture hides the change.** `LevelSnapshot` holds a picture of the screen over the level, and the transition lets it fade out. The next hole is built behind it, so a short wait is not seen, and two skies blend whatever their shapes.
 - **Every change of level is the course's.** A course loop started again over a level in place, as for a new journey or a level of Single Hole, fades from one to the other with the same picture. The next one is there at once, so the player can already play it.
 - **A library of transitions.** They live together in `scenes/core/play/level_transitions/`, each with its own times. The order and the clock are the base's: a transition only says how a hole leaves and how the next one arrives, so a new one is one class and one node in the course loop's scene.
+- **Then the introduction.** The hole arrives without its ball, and the transition moves the level's `LevelIntroduction` on the same clock: the title, the ball's fall and the HUD (RULE-07). So to stop or to hurry the transition moves all of it. Only the ball's picture falls: the ball itself waits on the tee, so its physics never notice. From the menu the introduction plays its title alone, by itself.
+- **A press hurries it.** Nobody has the focus on the way from one level to the next, so the press comes in through a controller of the course loop's own, on only then (ARC-17).
 - **The course picks.** The course loop has one transition for every day, `TideTransition`, and a calm one for reduced motion, `FadeTransition`. Either can be swapped in its scene.
 
 **Between the menu and the level** (FLOW-08) both are there, so both move at once. `MenuTransition` belongs to `Game` and has one clock, from the menu to the level and back.

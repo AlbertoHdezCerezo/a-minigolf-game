@@ -577,8 +577,8 @@ scenes/                 one folder per scene, holding its scripts, shaders and m
                         notebook_stack, notebook_page, journey_page, single_hole_page,
                         level_pictures
     play/               playing courses and levels: course, course_loop, level, level_game_loop,
-                        level_game_mode, level_game_hud, level_transitions, level_snapshot, hole,
-                        shot_controller, shot_hud, journey, progress
+                        level_game_mode, level_game_hud, level_introduction, level_transitions,
+                        level_snapshot, hole, shot_controller, shot_hud, journey, progress
     world/              what a hole is made of: ball, tee, cup, flag, water, tile_library,
                         hole_data, hole_build, hole_picture, biome, colour_palette,
                         level_environment, camera_rig
