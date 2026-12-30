@@ -19,3 +19,9 @@ var is_enabled: bool:
 
 @onready var _probe: OcclusionProbe = %OcclusionProbe
 @onready var _cutout: OcclusionCutout = %OcclusionCutout
+
+
+## Closes the circle at once, for a ball that was put somewhere else, and lets it open there.
+func start_again() -> void:
+	is_enabled = true
+	_cutout.start_again()
