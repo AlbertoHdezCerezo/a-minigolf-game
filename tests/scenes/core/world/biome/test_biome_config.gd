@@ -68,3 +68,37 @@ func test_its_sky_as_a_gradient_goes_from_the_top_colour_down_through_the_centre
 
 func test_a_biome_without_a_sky_has_no_gradient() -> void:
 	assert_object(BiomeConfig.new().sky_gradient()).is_null()
+
+
+func test_it_says_the_colour_of_its_sky_at_a_height_of_the_screen() -> void:
+	var biome: BiomeConfig = BiomeConfig.new().copy()
+	biome.sky.top_color = Color.BLACK
+	biome.sky.center_color = Color.WHITE
+	biome.sky.bottom_color = Color.RED
+	biome.sky_shape.center_height = 0.6
+
+	assert_object(biome.sky_color_at(1.0)).is_equal(Color.BLACK)
+	assert_object(biome.sky_color_at(0.6)).is_equal(Color.WHITE)
+	assert_object(biome.sky_color_at(0.0)).is_equal(Color.RED)
+
+
+func test_a_short_reach_keeps_the_colours_of_its_sky_close_to_the_centre() -> void:
+	var biome: BiomeConfig = BiomeConfig.new().copy()
+	biome.sky.top_color = Color.BLACK
+	biome.sky.center_color = Color.WHITE
+	biome.sky.bottom_color = Color.RED
+	biome.sky_shape.center_height = 0.6
+	biome.sky_shape.top_reach = 0.3
+	biome.sky_shape.bottom_reach = 0.0
+
+	assert_object(biome.sky_color_at(0.75)).is_equal(Color.BLACK)
+	assert_object(biome.sky_color_at(0.6)).is_equal(Color.WHITE)
+	assert_object(biome.sky_color_at(0.55)).is_equal(Color.RED)
+
+
+func test_without_a_shape_its_sky_is_read_as_its_top_colour() -> void:
+	var biome := BiomeConfig.new()
+	biome.sky = SkyConfig.new()
+	biome.sky.top_color = Color.RED
+
+	assert_object(biome.sky_color_at(0.2)).is_equal(Color.RED)

@@ -29,6 +29,10 @@ var ink: Color:
 	set(value):
 		title.ink = value
 		trail.ink = value
+## How high up the screen the title is: 0 at the bottom, 1 at the top.
+var title_height: float:
+	get:
+		return 1.0 - title.line_position.y / title.get_viewport_rect().size.y
 ## How long all of it takes after a hole arrives, in seconds.
 var length: float:
 	get:

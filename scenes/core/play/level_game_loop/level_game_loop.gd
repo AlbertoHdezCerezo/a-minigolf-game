@@ -330,11 +330,12 @@ func _result() -> LevelResult:
 	return LevelResult.new(_state.shots, _state.elapsed, is_completed)
 
 
-## The HUD's ink reads over the sky of the hole's biome.
+## The HUD's ink reads over the sky at the top of the screen, and the title's over the sky where the
+## title is.
 func _show_ink() -> void:
 	if _hole.biome != null and _hole.biome.sky != null:
 		_hud.use_ink_for(_hole.biome.sky.top_color)
-		_introduction.ink = _hud.ink
+		_introduction.ink = _hud.config.ink_on(_hole.biome.sky_color_at(_introduction.title_height))
 
 
 func _update_limits() -> void:

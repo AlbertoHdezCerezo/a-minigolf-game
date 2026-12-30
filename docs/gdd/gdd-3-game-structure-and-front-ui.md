@@ -138,6 +138,8 @@ A level game mode is a title, a description, a set of rules and a set of constra
 
 The introduction is **The line becomes the ball**, picked from a [design exploration](https://claude.ai/artifact/B5D2pTkxmqDrtVgQwnXWJP). A dot grows into a line, the name slides up out of it, and the limits show under it, as the hint of the landing page opens (FRONT-01). Then the name and the limits go back into the line.
 
+**The sky veil.** A hole can reach up to where the name is, above all in a wide window. While the name shows, what is behind it and above it is blurred and takes part of the biome's own sky, so the hole still shows through, softly. The veil eases off towards its lower end and leaves with the name. The name and the limits are written in the dark or the light ink, whichever reads over the sky right behind them. With reduced motion it is the same fade.
+
 ### 2.3 · Levels
 
 GDD 2 used "level" and "hole" for the same thing. From here on they are two: a hole is the tiles, a level is a hole made playable.
