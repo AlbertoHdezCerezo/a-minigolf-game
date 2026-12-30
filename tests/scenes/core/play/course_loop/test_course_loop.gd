@@ -2,11 +2,13 @@ extends GdUnitTestSuite
 ## CourseLoop, with the levels of the game: it goes from one level to the next the course says, and
 ## ends after the last; it takes the branch a result opens, plays a failed level again when none
 ## does, and starts at any course level; it says how each level ended before the next one starts;
-## the focus stays with the level being played, and nobody has it on the way to the next; a course
+## the focus stays with the level being played, and nobody has it on the way to the next,
+## which a press hurries; a course
 ## that cannot go on is finished, and one started again on that way starts at once; and it goes on
 ## from how far its level was played, and says how far that is. CRS-02, CRS-03, FLOW-02, FLOW-07,
 ## SAVE-01, ARC-25, ARC-29, ARC-34.
 
+const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
 const COURSE_LOOP: PackedScene = preload("res://scenes/core/play/course_loop/course_loop.tscn")
 const STAIR: StringName = &"tower_stair"
 const DUSK: StringName = &"stair_at_dusk"
@@ -64,6 +66,29 @@ func test_nobody_plays_until_the_next_level_is_in_place() -> void:
 
 	assert_bool(changed).is_true()
 	assert_bool(_loop.level_loop.controller.enabled).is_true()
+
+
+func test_a_press_hurries_the_way_to_the_next_level_and_plays_nothing() -> void:
+	_loop.start({CourseLoop.COURSE: _course_with_a_branch()})
+	assert_bool(_loop.controller.enabled).is_false()
+	var usual: int = _frames_to_the_next_level()
+
+	_loop.start()
+	_send_the_end(true)
+	assert_bool(_loop.controller.enabled).is_true()
+	FakeTouchScreen.new(get_viewport()).press(0, Vector2(200.0, 400.0))
+
+	assert_int(_frames_on_the_way()).is_less(usual / 2)
+	assert_bool(_loop.controller.enabled).is_false()
+
+
+func test_a_level_played_again_is_not_introduced_again() -> void:
+	_loop.start({CourseLoop.COURSE: _course_with_a_branch()})
+	_send_the_end(false)
+	var title: LevelTitle = _loop.level_loop.get_node(^"HudLayer/LevelTitle")
+
+	assert_bool(title.visible).is_false()
+	assert_bool(_loop.level_loop.hole.ball.shown.visible).is_true()
 
 
 func test_a_course_started_again_on_the_way_to_a_level_starts_at_once() -> void:
@@ -256,6 +281,19 @@ func _end_level(is_completed: bool) -> void:
 	_send_the_end(is_completed)
 	while _loop.transition.is_under_way:
 		_loop.transition._process(FRAME)
+
+
+func _frames_to_the_next_level() -> int:
+	_send_the_end(true)
+	return _frames_on_the_way()
+
+
+func _frames_on_the_way() -> int:
+	var frames: int = 0
+	while _loop.transition.is_under_way:
+		_loop.transition._process(FRAME)
+		frames += 1
+	return frames
 
 
 func _send_the_end(is_completed: bool) -> void:

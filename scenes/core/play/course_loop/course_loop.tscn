@@ -7,13 +7,25 @@
 [ext_resource type="Script" path="res://scenes/core/play/level_transitions/fade/fade_transition.gd" id="5_fade"]
 [ext_resource type="Resource" path="res://resources/core/level_transitions/fade.tres" id="6_fade_config"]
 [ext_resource type="PackedScene" path="res://scenes/core/play/level_snapshot/level_snapshot.tscn" id="7_snapshot"]
+[ext_resource type="Script" path="res://scenes/core/play/course_loop/course_controller.gd" id="8_controller"]
+[ext_resource type="Script" path="res://lib/drag_input/drag_input_router.gd" id="9_router"]
+[ext_resource type="Resource" path="res://resources/core/input/input_config.tres" id="10_input"]
 
-[node name="CourseLoop" type="Node" node_paths=PackedStringArray("transition", "calm_transition", "snapshot", "nested_loop")]
+[node name="CourseLoop" type="Node" node_paths=PackedStringArray("transition", "calm_transition", "snapshot", "controller", "nested_loop")]
 script = ExtResource("1_loop")
 transition = NodePath("TideTransition")
 calm_transition = NodePath("FadeTransition")
 snapshot = NodePath("LevelSnapshot")
+controller = NodePath("CourseController")
 nested_loop = NodePath("Levels")
+
+[node name="CourseController" type="Node" parent="."]
+script = ExtResource("8_controller")
+
+[node name="DragInputRouter" type="Node" parent="CourseController"]
+unique_name_in_owner = true
+script = ExtResource("9_router")
+config = ExtResource("10_input")
 
 [node name="Levels" type="Node" parent="."]
 script = ExtResource("2_levels")

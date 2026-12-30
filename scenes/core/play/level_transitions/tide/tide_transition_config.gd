@@ -16,5 +16,3 @@ extends EditableConfig
 @export_range(0.01, 3.0, 0.01, "suffix:s") var sky_time: float = 0.45
 ## How long the next hole takes to rise.
 @export_range(0.01, 3.0, 0.01, "suffix:s") var rise_time: float = 0.86
-## How long the HUD waits, and how long it takes to come.
-@export var hud_in: Vector2 = Vector2(0.4, 0.46)

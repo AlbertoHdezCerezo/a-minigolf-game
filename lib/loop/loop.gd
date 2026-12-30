@@ -12,7 +12,8 @@ extends Node
 signal ended(outcome: StringName, data: Dictionary)
 
 ## Where the loop's input comes in, if it takes any. It is on while this loop has the focus,
-## and always off in a loop with a [member nested_loop].
+## and off in a loop with a [member nested_loop], unless that loop takes it for the time its nested
+## loops go without the focus.
 @export var controller: LoopController
 
 ## Plays the loops this one holds, if any, as a child of this loop.

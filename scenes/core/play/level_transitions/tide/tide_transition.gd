@@ -34,9 +34,6 @@ func _arrive(tween: Tween) -> void:
 		. set_trans(Tween.TRANS_CUBIC)
 		. set_ease(Tween.EASE_OUT)
 	)
-	tween.parallel().tween_method(_level_loop.show_hud, 0.0, 1.0, config.hud_in.y).set_delay(
-		config.hud_in.x
-	)
 
 
 func _settle() -> void:
