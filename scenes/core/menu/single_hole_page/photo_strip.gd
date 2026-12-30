@@ -25,6 +25,8 @@ var _photos: Array[StripPhoto] = []
 @onready var _hint: PaperSheet = %Hint
 ## What is printed on every flag.
 @onready var _flag_print: PaperPrint = %NewFlagPrint
+## What is printed on the sticker of each difficulty, from 1 up.
+@onready var _difficulty_sticker_prints: Node = %DifficultyStickerPrints
 @onready var _photo_place: Node3D = %Photos
 
 
@@ -46,6 +48,8 @@ func _ready() -> void:
 
 ## Shows a photo for each of [param levels], empty until it is given its picture.
 func show_levels(levels: Array[LevelListing], config: SingleHolePageConfig) -> void:
+	var difficulty_prints: Array[PaperPrint] = []
+	difficulty_prints.assign(_difficulty_sticker_prints.get_children())
 	while _photos.size() > levels.size():
 		var old: StripPhoto = _photos.pop_back()
 		_photo_place.remove_child(old)
@@ -54,6 +58,7 @@ func show_levels(levels: Array[LevelListing], config: SingleHolePageConfig) -> v
 		var photo: StripPhoto = _PHOTO.instantiate()
 		_photo_place.add_child(photo)
 		photo.print_flag(_flag_print)
+		photo.print_difficulty_stickers(difficulty_prints)
 		_photos.append(photo)
 	for index: int in levels.size():
 		_photos[index].show_level(levels[index], config.veil)

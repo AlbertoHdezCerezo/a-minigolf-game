@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://lib/paper/paper_shadow.gd" id="3_shadow"]
 [ext_resource type="PackedScene" path="res://scenes/core/menu/single_hole_page/swipe_hint_print.tscn" id="4_hint"]
 [ext_resource type="PackedScene" path="res://scenes/core/menu/single_hole_page/new_flag_print.tscn" id="5_flag"]
+[ext_resource type="PackedScene" path="res://scenes/core/menu/single_hole_page/difficulty_sticker_prints.tscn" id="6_difficulty"]
 [ext_resource type="Material" path="res://lib/paper/strip/photo_strip.tres" id="m_strip"]
 [ext_resource type="Material" path="res://lib/paper/strip/photo_strip_shadow.tres" id="m_shadow"]
 
@@ -14,6 +15,9 @@ script = ExtResource("1_strip")
 [node name="SwipeHintPrint" parent="." instance=ExtResource("4_hint")]
 
 [node name="NewFlagPrint" parent="." instance=ExtResource("5_flag")]
+unique_name_in_owner = true
+
+[node name="DifficultyStickerPrints" parent="." instance=ExtResource("6_difficulty")]
 unique_name_in_owner = true
 
 [node name="StripShadow" type="MeshInstance3D" parent="." node_paths=PackedStringArray("sheet")]
