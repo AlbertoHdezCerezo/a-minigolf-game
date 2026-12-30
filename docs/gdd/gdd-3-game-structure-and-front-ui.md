@@ -41,13 +41,14 @@ The look comes first: the landing page is built with its final look over the gam
 - **The course loop.** The loop that plays a course, level by level, beside the menu.
 - **Game modes.** Journey and Single Hole.
 - **Front UI.** The landing page, and the notebooks of Journey and Single Hole, with their final look. The notebook of the settings is there, still empty.
+- **The score of a level.** What a play was worth, and the end of a level that shows it.
 - **Progress.** Where a journey stands, which holes were played, and their scores.
 - **Soundscapes.** The sounds of nature and the quiet music of each place.
 
 ### 1.3 · Later
 
 - **Tournament.** Built in the next prototype. Until it exists the front UI does not show it.
-- **The scorecard of a course and the result between two levels** (CRS-05, FRONT-05). For now levels are played one after another.
+- **The scorecard of a course** (CRS-05), and rankings between players.
 - **The level and course editor**, and the simpler tournament builder that writes the same course files.
 - **Playing a tournament across devices**, what the settings hold, and an about page.
 - **Weather per level**, once weather is in the game.
@@ -63,15 +64,15 @@ The game opens on the landing page (FRONT-01). It no longer opens straight into 
 
 #### FLOW-02 · End of a level · *Changed*
 
-A level ends when it is completed or failed (RULE-05). The game no longer closes or restarts the hole by itself: the course the level is part of decides what comes next (CRS-03).
+A level ends when it is completed or failed (RULE-05). The game no longer closes or restarts the hole by itself: the course the level is part of decides what can come next (CRS-03), and the player says when (FRONT-05).
 
 #### FLOW-06 · Leaving a level · *New*
 
-The player can leave a level at any time, from its pause (FLOW-09), and go back to the page they came from. Leaving asks nothing. The menu comes back over the level, in the reverse of the way in (FLOW-08). In a course that keeps its progress, the level is kept as it stands, to go on from there (SAVE-01): one left while the ball rolls goes on from where the ball last lay. A level of Single Hole is dropped. A level that was left is neither completed nor failed, and adds no record.
+The player can leave a level at any time, from its pause (FLOW-09), and go back to the page they came from. Leaving asks nothing. The menu comes back over the level, in the reverse of the way in (FLOW-08). In a course that keeps its progress, the level is kept as it stands, to go on from there (SAVE-01): one left while the ball rolls goes on from where the ball last lay. A level of Single Hole is dropped. From the end of a level (FRONT-05) the player leaves with everything already kept. A level that was left is neither completed nor failed, and adds no record.
 
 #### FLOW-07 · From one level to the next · *New*
 
-When a level ends and another follows, the game moves from one hole to the next with a short, smooth animation, never a cut. It asks nothing of the player, and the next hole can be played as soon as its ball lies on the tee. A level played again after failing puts the ball back on the tee, as a reset does. On a device set to reduce motion the change is a short fade.
+When the player goes on from the end of a level (FRONT-05), the game moves from one hole to the next with a short, smooth animation, never a cut. The next hole can be played as soon as its ball lies on the tee. A level played again puts the ball back on the tee, as a reset does. On a device set to reduce motion the change is a short fade.
 
 The animation is **Tide**, picked from a [design exploration](https://claude.ai/artifact/KZNgpdPkwZqrGBDtgQxhAu): the hole sinks into the fog until only the sky is left, the sky takes the light of the next place, and the next hole rises out of the fog, as the first one does when the game opens. The HUD leaves with the hole. The next hole comes without its ball: first its name opens and closes (RULE-07), then the line it leaves shrinks to a dot, and the dot is the ball, which falls onto the tee with two small bounces while the HUD comes back. It takes about four seconds, and a press anywhere hurries it. With reduced motion the name fades in and out, and the ball is then on the tee.
 
@@ -123,7 +124,7 @@ A reset (FLOW-03, FLOW-04) puts shots and time back to zero, so it also starts t
 
 #### RULE-05 · Completed or failed · *New*
 
-A level ends in one of two ways: completed, when every rule is satisfied, or failed, when a limit is passed first. Either way the level gives its result: the shots, the time, and whether it was completed.
+A level ends in one of two ways: completed, when every rule is satisfied, or failed, when a limit is passed first. Either way the level gives its result: the shots, the time, and whether it was completed. A completed one also has a score (RULE-08).
 
 #### RULE-06 · Level game mode · *New*
 
@@ -139,13 +140,35 @@ The introduction is **The line becomes the ball**, picked from a [design explora
 
 **The sky veil.** A hole can reach up to where the name is, above all in a wide window. While the name shows, what is behind it and above it is blurred and takes part of the biome's own sky, so the hole still shows through, softly. The veil eases off towards its lower end and leaves with the name. The name and the limits are written in the dark or the light ink, whichever reads over the sky right behind them. With reduced motion it is the same fade.
 
+#### RULE-08 · The score of a level · *New*
+
+A completed level gives a score, and a failed one gives none. The score values style: a crazy shot is worth more than a plain one. It cannot be farmed, because every extra shot costs points and only one shot counts for style.
+
+The points of each part simply add up. There is no multiplier.
+
+| Part | Points |
+|---|---|
+| Shots | 1,000 at par (LVL-10), 500 more for each under it, 300 less for each over it |
+| Time | 20 for each second the clock shows under the target time (LVL-10), 500 at most. Slower costs nothing |
+| Bumps of the best shot | 50 for the first wall, and 50 more for each new one: 100, 150, 200, 250. Five at most |
+| The same wall again | 25, four at most |
+| Air of the best shot | 25 for each tenth of a second, for a flight of 0.2 s or longer |
+
+- **The best shot** is the one whose bumps and air are worth the most. Only that one counts.
+- **Never under 100.** Shots over par take no more than that.
+- **What a bump is.** Hits less than a tenth of a second apart, as in a corner, are one bump. Two hits are on the same wall when they lie on one straight line, however many tiles it is made of.
+- **A lost ball** starts the level again (FLOW-04), and its shots count no more.
+- **Not shown while playing**, at least for now.
+
+The numbers are a first guess. They are tuned by playing, in the config panel (DBG-01).
+
 ### 2.3 · Levels
 
 GDD 2 used "level" and "hole" for the same thing. From here on they are two: a hole is the tiles, a level is a hole made playable.
 
 #### LVL-06 · What a level is · *Changed (LVL-01)*
 
-A level is a hole (LVL-01) with a name, how hard it is (LVL-09), a level game mode (RULE-06), and optionally a biome that replaces the hole's own, an environment (LVL-08) and a soundscape (SND-02). The same hole can be in many levels.
+A level is a hole (LVL-01) with a name, how hard it is (LVL-09), a par and a target time (LVL-10), a level game mode (RULE-06), and optionally a biome that replaces the hole's own, an environment (LVL-08) and a soundscape (SND-02). The same hole can be in many levels.
 
 #### LVL-07 · A level is a file · *New*
 
@@ -158,6 +181,10 @@ A level can say what the air and the light are like while it is played: where th
 #### LVL-09 · How hard a level is · *New*
 
 A level says how hard it is, from 1 to 5; one that does not is a 1. The Single Hole page shows it on the level's photo (FRONT-04).
+
+#### LVL-10 · Par and target time · *New*
+
+Each level says how many shots a good play takes, its par, and how fast a good play is, its target time. They are set by hand in the level file, and are only used for the score (RULE-08). They are no limits: those are constraints (RULE-03).
 
 ### 2.4 · Courses
 
@@ -177,6 +204,7 @@ Conditions belong to a way from one course level to another, so the same level c
 
 - **End.** When a level is completed and no course level follows, because none comes from it or because no way is open, the course is finished.
 - **Retry.** When a level is failed and no course level takes the failure, the same level is played again.
+- **Again, by choice.** A completed level can be played again before going on (FRONT-05). It stays completed whatever happens then, so the way on stays open. Completed again, the course goes on from the new result, unless that would close a way the old one had opened.
 
 #### CRS-04 · A course is a file · *New*
 
@@ -198,7 +226,7 @@ The game's own course, played from its first level to its end. One journey is in
 
 #### MODE-03 · Single Hole · *New*
 
-The player picks one level and plays it. When it ends, they are back on the list.
+The player picks one level and plays it. When it ends, its result shows first (FRONT-05), and leaving it leads back to the list.
 
 #### MODE-04 · Unlocking · *New*
 
@@ -242,9 +270,28 @@ New, played and locked levels (MODE-04) are told apart at a glance.
 
 A ball sticker on the corner of each photo says how hard its level is (LVL-09): white, yellow, orange, red, and for the hardest a red ball on fire. It is a plain drawing, with no shine. The ball and the flag of a new level cannot be pressed, so they hardly stand off the photo: a corner that barely peels, and a faint shadow in their own shape. A sticker that is a button peels more. A locked level shows its ball too, so the player sees what is coming.
 
-#### FRONT-05 · Between two levels · *Later*
+#### FRONT-05 · The end of a level · *New*
 
-When a level of a course ends, a short result shows: completed or failed, the shots and the time, and one action to go on (next, retry, or back when the course is finished). It never needs more than one tap.
+When a level ends, the notebook of its game mode comes up half way from the foot of the screen, open at an empty page. The hole moves up to stay in sight, and the HUD leaves. The best shot then plays again, and becomes the result.
+
+- **The shot is drawn again.** A ball runs the best shot over the hole and leaves its line behind, dotted where it flew. Each bump and each flight leaves a dot that says what it was worth: "+100 bump", "+50 0.2 s air". The shots are told at the tee and the time at the cup. What the dots say is white with a dark edge, so it reads over any level.
+- **The score climbs with the ball**, on the page.
+- **The shot becomes the line.** The drawn shot lifts off the hole and straightens into a line under the score. It keeps its dots, without numbers, and carries a small flag to its end. As it lands, so does the final score. There is no text under the line, and clear space over it.
+- **A new best** is said over the score, when the level had a score to beat.
+- **Failed.** The last shot becomes the line, and the page says why in place of the score: out of shots, or out of time.
+- **Nobody waits.** The stickers work as soon as the page is there. A tap anywhere else finishes the drawing. Nothing moves on by itself.
+
+The stickers:
+
+- **Next**, when a level follows, puts the notebook away and brings the next level (FLOW-07).
+- **Retry** puts it away and starts the level again (CRS-03).
+- **Leave** turns the page over the wire. Under it is the page of the game mode, as its notebook rises to its place (FLOW-08).
+
+It is heard on the harp that plays the music, in tune with it: a note for each bump, on top of its knock, a higher one for a flight, the notes again as the line straightens, and a chord with the final score. With reduced motion the shot, the line and the score fade in, and nothing moves.
+
+In Single Hole it is the same on its own notebook, with Leave and Retry.
+
+The look and the sounds are picked from a [design exploration](https://claude.ai/artifact/BAf3z72BS2i5BEAX64TffK).
 
 #### FRONT-06 · Made of paper · *New*
 
@@ -268,13 +315,13 @@ What is made of paper sounds like paper, quietly: the notebooks when they come i
 
 #### SAVE-01 · Journey progress · *New*
 
-For each course that keeps its progress, today only the Journey, the game keeps the run in progress: the course levels played, in order, which is the way taken, since ways can join (CRS-02). For each one it keeps the shots, the time and whether it is completed, failed or still being played. For the last one it also keeps where the ball lies.
+For each course that keeps its progress, today only the Journey, the game keeps the run in progress: the course levels played, in order, which is the way taken, since ways can join (CRS-02). For each one it keeps the shots, the time and whether it is completed, failed or still being played. For the last one it also keeps where the ball lies, and the best shot so far (RULE-08).
 
 It is saved each time the ball comes to rest or goes back to the tee, and when a level ends. So closing the game loses at most the shot under way, and the time since the ball last stopped. When the hole of a level left half-way has changed since, the level starts again from its tee.
 
 #### SAVE-02 · Records · *New*
 
-For each level the game keeps whether it was played and its three best results, from any game mode. A level is played once it has ended, also when it was failed. A result counts when the level was completed; fewest shots go first, then shortest time.
+For each level the game keeps whether it was played and its three best results, from any game mode. A level is played once it has ended, also when it was failed. A result counts when the level was completed; the highest score goes first (RULE-08), then fewest shots, then shortest time. A result kept before there were scores has none, and goes after those that do.
 
 #### SAVE-03 · Saved on the device · *New*
 
@@ -393,6 +440,7 @@ class_name LevelResult extends RefCounted
 var shots: int
 var seconds: float
 var is_completed: bool
+var score: int                              # 0 when it failed (RULE-08)
 ```
 
 #### ARC-27 · Level · *New*
@@ -404,6 +452,8 @@ var id: StringName
 var name: String
 var hole: StringName                        # the id of the hole file it plays
 var difficulty: int                         # 1 to 5
+var par: int                                # shots of a good play (LVL-10)
+var target_seconds: float                   # time of a good play
 var mode: LevelGameMode
 var biome: StringName                       # empty: the hole's own
 var environment: LevelEnvironmentConfig     # sun, wind, later weather; null: the usual one
@@ -458,7 +508,7 @@ signal level_progressed(course_level: CourseLevel, progress: LevelProgress)  # t
 
 Before it is played it shows the level it stands at, without the focus: that is the level behind the menu (ARC-30). The player then plays that same one.
 
-Inside, a `GameLoop` plays the level loop (ARC-25). When a level ends, the course loop asks the course what follows and leads to it (ARC-34). The scorecard and the result between two levels fit in the same place later.
+Inside, a `GameLoop` plays the level loop (ARC-25). When a level ends, the course loop asks the course what follows and leads to it (ARC-34). The result of a level shows between two of them (ARC-40). A scorecard fits in the same place later.
 
 A course that cannot go on ends, and the reason goes to the log. One with no first level, or that comes to a level whose file is refused, is finished there: no level is skipped, because the course could not know what result to go on with. Started at a course level it does not have, it starts at the first. The Journey is the level behind the menu, so the game needs its first level to open: the tests check that every course that ships can be played.
 
@@ -522,7 +572,7 @@ signal journey_requested                     # start the journey, or go on with 
 signal new_journey_requested                 # in place of the one under way, once the player confirmed
 signal level_requested(level: StringName)    # one of Single Hole
 signal level_focused(level: StringName)      # the page is now about this level: have it ready behind
-func show_page(page: StringName) -> void     # the landing page, or a mode's
+func show_page(page: StringName, is_from_result: bool = false) -> void  # the landing page, or a mode's; from the end of a level, under the page that turns (FRONT-05)
 func set_up(journey: Journey, single_hole: SingleHole, pictures: LevelPictures) -> void  # the pages read them each time they open
 ```
 
@@ -689,6 +739,46 @@ signal presence_changed(presence: float)       # how much of the sheet shows, fo
 - **The records.** `Game` gives the course loop the player's `Progress`, and the course loop starts each level with its record.
 - **The paper.** `PauseSheet` stands in a `PaperStage` of its own, drawn only while some of it shows.
 
+#### ARC-39 · From the shot to the score · *New*
+
+```gdscript
+class_name ShotRecording extends RefCounted   # what happened in one shot
+var points: PackedVector3Array                # where the ball went
+var times: PackedFloat32Array                 # when it was there, from the shot on
+var bumps: Array[ShotBump]
+var flights: Array[ShotFlight]
+
+class_name ShotRecorder extends Node          # listens to a ball
+signal shot_recorded(recording: ShotRecording)
+
+class_name ScoreConfig extends EditableConfig   # the numbers of RULE-08
+class_name LevelScore extends RefCounted
+var parts: Array[ScorePart]                   # one for each dot, in the order of the shot
+func total() -> int
+```
+
+- **Three steps that do not know each other.** The recorder knows no points, the score knows no screen, and what draws them knows neither the ball nor the rules. The recording can later replay a whole hole.
+- **The ball does not change.** It already says when it is shot, hits a wall and comes to rest, and whether it touches the ground. A soft landing sends no signal, so a flight is measured from the ground it touches.
+- **Saved.** The best shot of a level left half-way is kept with its progress (SAVE-01), as plain numbers.
+
+#### ARC-40 · The result loop · *New*
+
+```gdscript
+class_name ResultLoop extends Loop
+## The end of a level: its best shot becomes its score, on a notebook in front of the hole.
+const NEXT: StringName = &"next"
+const RETRY: StringName = &"retry"
+const LEFT: StringName = &"left"
+signal presence_changed(presence: float)       # how much of the notebook shows, for the level to slide
+```
+
+`CourseLoop` holds it, because only a course knows whether a level follows. It works as the pause does (ARC-38): it lives as long as the course loop, has the focus while it runs, and draws nothing out of sight.
+
+- **Kept first.** The course loop sends `level_ended` as the level ends, before the result shows. So closing the game there loses nothing.
+- **Played again.** A completed level played again sends `level_replayed` at its end, and no progress while it is played: the journey already stands at the next one.
+- **The drawing** is a `Node2D` over the hole and the paper. Each point goes from its place on the hole to its place on the line.
+- **The sounds** are a `Feedback` (ARC-18). A new channel plays notes of the game's `Instrument`, several at once.
+
 ## A · Glossary
 
 Added to GDD 2's glossary, or changed in it.
@@ -702,7 +792,10 @@ Added to GDD 2's glossary, or changed in it.
 | **Game rule** | One condition a level must meet to be completed. Satisfied or not (RULE-01). |
 | **Game constraint** | One limit a level is played under, such as a shot limit (RULE-03). |
 | **Level game mode** | A title, a description, rules and constraints: what a level is played as (RULE-06). |
-| **Result** | How a level ended: shots, time, completed or failed (RULE-05). |
+| **Result** | How a level ended: shots, time, completed or failed, and its score (RULE-05). |
+| **Score** | What a completed level was worth: shots, time, and the bumps and air of its best shot (RULE-08). |
+| **Best shot** | The shot of a play whose bumps and air are worth the most (RULE-08). |
+| **Par** | The shots a good play of a level takes (LVL-10). |
 | **Course** | Levels, and the ways from one to the next, which can split and join (CRS-01). *Changed: it was "a set of holes played in order".* |
 | **Course level** | One place in a course: a level, and the ways that lead to it. |
 | **Way** | How one course level follows another, and on what conditions (CRS-02). In code, a `CourseTransition`. |
