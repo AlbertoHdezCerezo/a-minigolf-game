@@ -77,6 +77,20 @@ func test_a_course_started_again_on_the_way_to_a_level_starts_at_once() -> void:
 	assert_bool(_loop.level_loop.controller.enabled).is_true()
 
 
+func test_started_over_a_level_in_place_it_fades_to_one_ready_to_play() -> void:
+	_loop.start({CourseLoop.COURSE: _course_with_a_branch()})
+	assert_float(_loop.snapshot.opacity).is_equal(0.0)
+
+	_loop.start({CourseLoop.COURSE_LEVEL: &"second"})
+
+	assert_float(_loop.snapshot.opacity).is_equal(1.0)
+	assert_str(_loop.level_loop.hole.data.biome).is_equal(&"garden_at_dusk")
+	assert_bool(_loop.level_loop.controller.enabled).is_true()
+
+	await get_tree().create_timer(_loop.start_fade_time * 2.0).timeout
+	assert_float(_loop.snapshot.opacity).is_equal(0.0)
+
+
 func test_with_reduced_motion_the_calm_transition_leads_to_the_next_level() -> void:
 	_loop.is_motion_reduced = true
 	_loop.start({CourseLoop.COURSE: _course_with_a_branch()})

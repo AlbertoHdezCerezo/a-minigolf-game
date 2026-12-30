@@ -8,10 +8,11 @@
 [ext_resource type="Resource" path="res://resources/core/level_transitions/fade.tres" id="6_fade_config"]
 [ext_resource type="PackedScene" path="res://scenes/core/level_snapshot/level_snapshot.tscn" id="7_snapshot"]
 
-[node name="CourseLoop" type="Node" node_paths=PackedStringArray("transition", "calm_transition", "nested_loop")]
+[node name="CourseLoop" type="Node" node_paths=PackedStringArray("transition", "calm_transition", "snapshot", "nested_loop")]
 script = ExtResource("1_loop")
 transition = NodePath("TideTransition")
 calm_transition = NodePath("FadeTransition")
+snapshot = NodePath("LevelSnapshot")
 nested_loop = NodePath("Levels")
 
 [node name="Levels" type="Node" parent="."]
