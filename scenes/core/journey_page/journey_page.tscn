@@ -43,31 +43,31 @@ color = Color(1, 1, 1, 1)
 design_size = Vector2i(146, 38)
 font_size = 13
 
-[node name="ConfirmPrint" parent="." instance=ExtResource("3_label")]
+[node name="ConfirmJourneyResetPrint" parent="." instance=ExtResource("3_label")]
 unique_name_in_owner = true
-word = "menu.journey.new.confirm"
+word = "menu.journey.reset.confirm"
 color = Color(0.9647, 0.898, 0.5529, 1)
 design_size = Vector2i(146, 38)
 font_size = 13
 
-[node name="RefusePrint" parent="." instance=ExtResource("3_label")]
+[node name="CancelJourneyResetPrint" parent="." instance=ExtResource("3_label")]
 unique_name_in_owner = true
-word = "menu.journey.new.refuse"
+word = "menu.journey.reset.cancel"
 color = Color(1, 1, 1, 1)
 design_size = Vector2i(146, 38)
 font_size = 13
 
-[node name="QuestionPrint" type="SubViewport" parent="."]
+[node name="JourneyResetQuestionPrint" type="SubViewport" parent="."]
 script = ExtResource("6_print")
 design_size = Vector2i(164, 84)
 
-[node name="Words" type="Label" parent="QuestionPrint"]
+[node name="Words" type="Label" parent="JourneyResetQuestionPrint"]
 offset_right = 164.0
 offset_bottom = 84.0
 theme_override_colors/font_color = Color(0.149, 0.137, 0.18, 0.94)
 theme_override_fonts/font = ExtResource("font_hand")
 theme_override_font_sizes/font_size = 21
-text = "menu.journey.new.question"
+text = "menu.journey.reset.question"
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 2
@@ -139,28 +139,28 @@ corner_radius = 8.0
 priority = 4
 height_share = 0.4
 
-[node name="Question" type="Node3D" parent="."]
+[node name="JourneyResetConfirmation" type="Node3D" parent="."]
 unique_name_in_owner = true
 
-[node name="Words" type="MeshInstance3D" parent="Question" node_paths=PackedStringArray("printed")]
+[node name="Words" type="MeshInstance3D" parent="JourneyResetConfirmation" node_paths=PackedStringArray("printed")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 95, -306, 1)
 script = ExtResource("5_sheet")
 size = Vector2(164, 84)
-printed = NodePath("../../QuestionPrint")
+printed = NodePath("../../JourneyResetQuestionPrint")
 
-[node name="Confirm" parent="Question" node_paths=PackedStringArray("printed") instance=ExtResource("4_sticker")]
+[node name="ConfirmJourneyReset" parent="JourneyResetConfirmation" node_paths=PackedStringArray("printed") instance=ExtResource("4_sticker")]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 95, -420, 1.4)
-printed = NodePath("../../ConfirmPrint")
+printed = NodePath("../../ConfirmJourneyResetPrint")
 size = Vector2(146, 38)
 corner_radius = 8.0
 priority = 4
 height_share = 0.4
 
-[node name="Refuse" parent="Question" node_paths=PackedStringArray("printed") instance=ExtResource("4_sticker")]
+[node name="CancelJourneyReset" parent="JourneyResetConfirmation" node_paths=PackedStringArray("printed") instance=ExtResource("4_sticker")]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 95, -372, 1.4)
-printed = NodePath("../../RefusePrint")
+printed = NodePath("../../CancelJourneyResetPrint")
 size = Vector2(146, 38)
 corner_radius = 8.0
 priority = 4

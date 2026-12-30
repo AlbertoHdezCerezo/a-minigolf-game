@@ -465,9 +465,10 @@ signal new_journey_requested                 # in place of the one under way, on
 signal level_requested(index: int)           # one of Single Hole
 signal level_focused(level: StringName)      # the page is now about this level: have it ready behind
 func show_page(page: StringName) -> void     # the landing page, or a mode's
+func set_up(journey: Journey, pictures: LevelPictures) -> void  # the Journey's page reads them each time it opens
 ```
 
-`NotebookStack` holds the notebooks. Where each one lies and when it moves follows from its place in the stack, so one more notebook needs no moves of its own. `NotebookPage` is what the pages share: how a page comes, leaves and leads back. Each mode's page extends it with its own content.
+`NotebookStack` holds the notebooks. Where each one lies and when it moves follows from its place in the stack, so one more notebook needs no moves of its own. `NotebookPage` is what the pages share: how a page opens, closes and leads back. Each mode's page extends it with its own content.
 
 What the paper gives back is built as the ball's (ARC-18, FRONT-08). Each notebook has a `NotebookFeedback`, which follows how fast it slides and how fast its cover turns. `MenuFeedback` answers what happens once: a photo that passes, a sticker pressed.
 

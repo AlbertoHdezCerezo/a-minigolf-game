@@ -42,13 +42,13 @@ msgstr "Continue"
 msgid "menu.journey.new"
 msgstr "New journey"
 
-msgid "menu.journey.new.question"
+msgid "menu.journey.reset.question"
 msgstr "Start again from the first level?"
 
-msgid "menu.journey.new.confirm"
+msgid "menu.journey.reset.confirm"
 msgstr "Start again"
 
-msgid "menu.journey.new.refuse"
+msgid "menu.journey.reset.cancel"
 msgstr "Keep mine"
 
 msgid "menu.settings.title"

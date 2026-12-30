@@ -75,7 +75,7 @@ func _ready() -> void:
 	_level_pull.tapped.connect(_on_level_pull_tapped)
 	_stack.page_changed.connect(_on_stack_page_changed)
 	_journey_page.play_pressed.connect(journey_requested.emit)
-	_journey_page.new_journey_confirmed.connect(new_journey_requested.emit)
+	_journey_page.journey_reset_confirmed.connect(new_journey_requested.emit)
 	_single_hole_page.play_requested.connect(level_requested.emit)
 	_pass_on_motion()
 	set_process(false)
@@ -95,10 +95,9 @@ func show_page(page: StringName) -> void:
 	_stack.show_page(page)
 
 
-## Shows on the Journey's page the level the journey stands at, by its name and with its picture,
-## and whether one is under way.
-func show_journey(level_name: String, picture: Texture2D, is_under_way: bool) -> void:
-	_journey_page.show_level(level_name, picture, is_under_way)
+## Gives its pages the journey, and what makes the pictures of the levels.
+func set_up(journey: Journey, pictures: LevelPictures) -> void:
+	_journey_page.set_up(journey, pictures)
 
 
 ## Offers [param levels] in Single Hole, each with its picture.
