@@ -422,7 +422,19 @@ A course that cannot go on ends, and the reason goes to the log. One with no fir
 
 #### ARC-30 · Game modes and the main loop · *New*
 
-A game mode is the code that knows which course to hand to the course loop and what to keep when a level ends.
+A game mode is the code that knows which course to hand to the course loop and what to keep when a level ends. It plays nothing itself. The Journey is the first one: it has its course and its progress (ARC-32), and says what the course loop starts with.
+
+```gdscript
+class_name Journey extends RefCounted
+func is_under_way() -> bool
+func level() -> Level              # the one reached, or the first when none is under way
+func resume() -> Dictionary        # to go on from where it stands
+func reset() -> void               # drops the run; records and what is unlocked stay
+func start() -> Dictionary         # reset, then from the first level
+func is_played_by(course_loop: CourseLoop) -> bool  # the Journey, or a level of Single Hole?
+```
+
+A level reached that no longer exists, or cannot be read, leaves the journey at its first level, with none under way.
 
 ARC-17 has one main loop that plays one loop at a time and frees the one before. `Game` no longer works that way: the level behind the menu is the one that is played, so the menu and the course both exist all the time, and only one of them has the focus.
 
@@ -447,7 +459,10 @@ Neither loop knows the other: each says what happened, and `Game` decides. `Game
 
 ```gdscript
 class_name MenuLoop extends Loop
-signal play_requested(mode: GameMode, from: StringName, drag: DragInputRouter)   # the Journey: the course level; Single Hole: the level; the drag under way is the first shot (ARC-34)
+signal play_requested(drag: DragInputRouter)   # from the landing page: the drag under way is the first shot (ARC-34)
+signal journey_requested                     # start the journey, or go on with it
+signal new_journey_requested                 # in place of the one under way, once the player confirmed
+signal level_requested(index: int)           # one of Single Hole
 signal level_focused(level: StringName)      # the page is now about this level: have it ready behind
 func show_page(page: StringName) -> void     # the landing page, or a mode's
 ```
@@ -518,7 +533,8 @@ class_name FadeTransition extends LevelTransition   # one hole fades into the ne
 ```
 
 - **Leave, change, arrive, focus.** The next level is opened once the old one is out of sight, and the course gives it the focus when it is in place.
-- **One picture hides the change.** `LevelSnapshot` holds a picture of the screen over the level, and the transition lets it fade out. The next hole is built behind it, so a short wait is not seen, and two skies blend whatever their shapes. The menu uses the same piece when the level behind it changes its biome.
+- **One picture hides the change.** `LevelSnapshot` holds a picture of the screen over the level, and the transition lets it fade out. The next hole is built behind it, so a short wait is not seen, and two skies blend whatever their shapes.
+- **Every change of level is the course's.** A course loop started again over a level in place, as for a new journey or a level of Single Hole, fades from one to the other with the same picture. The next one is there at once, so the player can already play it.
 - **A library of transitions.** They live together in `scenes/core/level_transitions/`, each with its own times. The order and the clock are the base's: a transition only says how a hole leaves and how the next one arrives, so a new one is one class and one node in the course loop's scene.
 - **The course picks.** The course loop has one transition for every day, `TideTransition`, and a calm one for reduced motion, `FadeTransition`. Either can be swapped in its scene.
 
