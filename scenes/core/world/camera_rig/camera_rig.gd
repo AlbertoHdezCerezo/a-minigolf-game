@@ -33,6 +33,8 @@ var _told_zoom: float = 1.0
 ## How far down its picture is slid: in the viewport's pixels, and in metres of height.
 var _slid_pixels: float = 0.0
 var _slid_metres: float = 0.0
+## How far up its picture is lifted on top of that, in the viewport's pixels.
+var _lifted_pixels: float = 0.0
 ## How large its picture is, as a share of its own size.
 var _picture_size: float = 1.0
 
@@ -125,6 +127,14 @@ func slide_picture(pixels: float, metres: float, share: float = 1.0) -> void:
 		_apply_zoom(0.0)
 
 
+## Shows the hole [param pixels] higher on the screen than [method slide_picture] puts it: whoever
+## lifts it needs not know who slides it (FLOW-09).
+func lift_picture(pixels: float) -> void:
+	_lifted_pixels = pixels
+	if _fit:
+		_apply_zoom(0.0)
+
+
 ## Returns the screen the hole is framed on, with the part it must stay in (PLAT-07).
 func _device_screen() -> DeviceScreen:
 	return screen if screen else DeviceScreen.of(get_viewport())
@@ -181,7 +191,7 @@ func _apply_zoom(weight: float = 1.0) -> void:
 func _slide() -> float:
 	var metres_per_pixel: float = _camera.size / get_viewport().get_visible_rect().size.y
 	var seen_height: float = cos(deg_to_rad(config.elevation_degrees))
-	return _slid_pixels * metres_per_pixel + _slid_metres * seen_height
+	return (_slid_pixels - _lifted_pixels) * metres_per_pixel + _slid_metres * seen_height
 
 
 func _refresh() -> void:

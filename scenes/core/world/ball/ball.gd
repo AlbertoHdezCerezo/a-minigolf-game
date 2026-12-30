@@ -4,7 +4,7 @@ extends RigidBody3D
 ## and bounces, and turns the ball as it rolls; this script adds what makes it a minigolf
 ## ball: rolling resistance, the rest rule, the signals for what happened, and its look.
 ## BALL-01, BALL-02, BALL-03, BALL-04, BALL-05, BALL-06, BALL-07, BALL-09, BALL-10, FLOW-07,
-## ARC-08, ARC-09.
+## FLOW-09, ARC-08, ARC-09.
 
 ## A shot sent the ball off with `velocity`.
 signal shot_taken(velocity: Vector3)
@@ -27,6 +27,18 @@ const LEVEL_GROUND: float = 0.9995
 var is_at_rest: bool = true
 ## True while the ball touches the ground.
 var is_grounded: bool = false
+## Whether the ball stands still where it is, with its sounds: let go, it moves on as it did
+## (FLOW-09).
+var is_held: bool = false:
+	set(value):
+		if value == is_held:
+			return
+		is_held = value
+		_feedback.process_mode = PROCESS_MODE_DISABLED if is_held else PROCESS_MODE_INHERIT
+		if is_held:
+			_hold()
+		else:
+			_let_go()
 ## The mesh that shows the ball: what a mirror of the ball draws again.
 var shown: MeshInstance3D:
 	get:
@@ -36,6 +48,9 @@ var _still_point: Vector3 = Vector3.ZERO
 var _still_time: float = 0.0
 var _velocity_before: Vector3 = Vector3.ZERO
 var _was_touching_wall: bool = false
+## How the ball moved when it was held.
+var _held_velocity: Vector3 = Vector3.ZERO
+var _held_spin: Vector3 = Vector3.ZERO
 ## Whether the picture of the ball is somewhere else than the ball.
 var _is_shown_away: bool = false
 ## The body the ball last stood on: what it rolls against, for its feedback.
@@ -61,6 +76,8 @@ func _ready() -> void:
 
 
 func _integrate_forces(ball_physics_state: PhysicsDirectBodyState3D) -> void:
+	if is_held:
+		return
 	if is_at_rest:
 		if _is_held_by_the_ground(ball_physics_state):
 			ball_physics_state.linear_velocity = Vector3.ZERO
@@ -101,6 +118,8 @@ func place_at(point: Vector3) -> void:
 	_was_touching_wall = false
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
+	_held_velocity = Vector3.ZERO
+	_held_spin = Vector3.ZERO
 	global_position = point
 	sleeping = true
 	reset_physics_interpolation()  # no smear from the old position
@@ -170,6 +189,21 @@ func _is_held_by_the_ground(ball_physics_state: PhysicsDirectBodyState3D) -> boo
 		if along_slope * 5.0 / 7.0 <= config.rolling_resistance * normal.y:
 			return true
 	return false
+
+
+## Kinematic, it stays among the bodies of its world: the cup or the water it is in still has it.
+func _hold() -> void:
+	_held_velocity = linear_velocity
+	_held_spin = angular_velocity
+	freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+	freeze = true
+
+
+func _let_go() -> void:
+	freeze = false
+	linear_velocity = _held_velocity
+	angular_velocity = _held_spin
+	sleeping = is_at_rest
 
 
 func _start_moving(velocity: Vector3) -> void:
@@ -268,7 +302,7 @@ func _update_rest(ball_physics_state: PhysicsDirectBodyState3D) -> void:
 
 ## The engine can put a still ball to sleep before the rest rule does: that is rest too.
 func _on_sleeping_state_changed() -> void:
-	if sleeping and not is_at_rest:
+	if sleeping and not is_at_rest and not is_held:
 		is_at_rest = true
 		came_to_rest.emit()
 
