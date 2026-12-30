@@ -19,7 +19,7 @@ func before_test() -> void:
 func test_the_x_of_the_settings_leads_back() -> void:
 	_menu.show_page(NotebookStack.SETTINGS)
 
-	_stack.get_page(NotebookStack.SETTINGS).close.pressed.emit()
+	_stack.get_page(NotebookStack.SETTINGS).close_sticker.pressed.emit()
 
 	assert_str(_stack.page).is_equal(NotebookStack.LANDING)
 

@@ -163,7 +163,7 @@ func test_a_pressed_sticker_is_heard_and_heard_again_as_it_peels() -> void:
 	_stack.show_page(NotebookStack.JOURNEY)
 	_run(SETTLED)
 	_heard.clear()
-	var sticker: PaperSticker = _stack.get_page(NotebookStack.JOURNEY).close
+	var sticker: PaperSticker = _stack.get_page(NotebookStack.JOURNEY).close_sticker
 
 	sticker.stuck_down.emit()
 	_run(FRAME)

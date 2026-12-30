@@ -1,7 +1,7 @@
 class_name NotebookPage
 extends Node3D
-## What lies on the page of a notebook of the menu. The NotebookStack tells it when to come and
-## when to leave, and it says when it leads back. Its X, if it has one, does. A page with more on
+## What lies on the page of a notebook of the menu. The NotebookStack tells it when to open and
+## when to close, and it says when it leads back. Its X, if it has one, does. A page with more on
 ## it extends this one. FRONT-02, ARC-31.
 
 ## It leads back to the landing page.
@@ -11,7 +11,7 @@ signal touched(at: Vector2)
 signal let_go
 
 ## The sticker that leads back.
-@export var close: PaperSticker
+@export var close_sticker: PaperSticker
 ## How far down from the top of its notebook a tap closes it. 0: a tap never does.
 @export_range(0.0, 300.0, 1.0, "suffix:px") var head: float = 0.0
 
@@ -25,9 +25,9 @@ var _stickers: Array[PaperSticker] = []
 func _ready() -> void:
 	for sticker: PaperSticker in find_children("*", "PaperSticker", true, false):
 		_stickers.append(sticker)
-	if close:
-		close.is_enabled = false
-		close.pressed.connect(close_requested.emit)
+	if close_sticker:
+		close_sticker.is_enabled = false
+		close_sticker.pressed.connect(close_requested.emit)
 
 
 ## Fits it to a notebook that lies [param _open_height] down the screen when it is open.
@@ -35,21 +35,21 @@ func fit_to(_open_height: float) -> void:
 	pass
 
 
-## Its notebook opens, [param _later] seconds later than usual when another has to close first.
+## Its notebook opens, [param _delay] seconds later than usual when another has to close first.
 ## [param _is_from_level] says that the player comes back from a level.
-func come(_later: float, _is_from_level: bool) -> void:
-	if close:
-		close.is_enabled = true
+func open(_delay: float, _is_from_level: bool) -> void:
+	if close_sticker:
+		close_sticker.is_enabled = true
 
 
 ## Its notebook closes, or drops away when [param _is_to_level].
-func leave(_is_to_level: bool) -> void:
-	if close:
-		close.is_enabled = false
+func close(_is_to_level: bool) -> void:
+	if close_sticker:
+		close_sticker.is_enabled = false
 
 
 ## Is at once where it was going.
-func arrive() -> void:
+func finish_moving() -> void:
 	pass
 
 

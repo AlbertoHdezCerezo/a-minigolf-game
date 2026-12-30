@@ -130,7 +130,7 @@ func test_a_notebook_stands_back_as_the_mouse_leaves() -> void:
 func test_the_mouse_lets_down_the_corner_of_a_sticker_on_the_open_page() -> void:
 	_stack.show_page(NotebookStack.JOURNEY)
 	_run(SETTLED)
-	var close: PaperSticker = _stack.get_page(NotebookStack.JOURNEY).close
+	var close: PaperSticker = _stack.get_page(NotebookStack.JOURNEY).close_sticker
 
 	_stack.hover(_where_shows(close))
 	for frame: int in 60:
