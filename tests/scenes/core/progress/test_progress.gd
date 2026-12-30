@@ -70,6 +70,16 @@ func test_what_is_unlocked_and_the_results_outlive_the_run() -> void:
 	assert_int(record.best.size()).is_equal(1)
 
 
+func test_a_course_reset_has_no_run_and_keeps_its_results() -> void:
+	_end_the_first(true)
+
+	_progress.course_reset(JOURNEY)
+
+	var again := Progress.new(FOLDER)
+	assert_object(again.of_course(JOURNEY).current()).is_null()
+	assert_int(again.of_level(STAIR).best.size()).is_equal(1)
+
+
 func test_a_file_that_cannot_be_read_counts_as_no_progress() -> void:
 	_put(COURSE_FILE, "not this")
 	_put(LEVEL_FILE, "not this")
@@ -87,6 +97,15 @@ func test_a_file_that_cannot_be_read_is_set_aside_for_the_new_one() -> void:
 	var aside: String = COURSE_FILE + FileLibrary.SET_ASIDE
 	assert_str(FileAccess.get_file_as_string(aside)).is_equal("not this")
 	assert_object(Progress.new(FOLDER).of_course(JOURNEY).current()).is_not_null()
+
+
+func test_a_reset_sets_aside_a_file_that_cannot_be_read_too() -> void:
+	_put(COURSE_FILE, "not this")
+
+	await assert_error(_progress.course_reset.bind(JOURNEY)).is_push_warning(any())
+
+	var aside: String = COURSE_FILE + FileLibrary.SET_ASIDE
+	assert_str(FileAccess.get_file_as_string(aside)).is_equal("not this")
 
 
 func test_a_file_that_cannot_be_set_aside_is_never_written_over() -> void:

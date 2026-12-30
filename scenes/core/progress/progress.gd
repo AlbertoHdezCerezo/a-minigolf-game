@@ -76,6 +76,14 @@ func course_level_ended(
 	_save(_course_files, id, of_course(id))
 
 
+## Drops the run of the course [param id]. The records of its levels, and what is unlocked, stay.
+func course_reset(id: StringName) -> void:
+	# Read first: a file that cannot be read is set aside before it is written over.
+	of_course(id)
+	_courses[id] = CourseProgress.new()
+	_save(_course_files, id, of_course(id))
+
+
 ## Opens the level [param id] for good (MODE-04).
 func unlock(id: StringName) -> void:
 	_record_to_change(id).is_unlocked = true
