@@ -19,6 +19,9 @@ const PHOTO: Vector2 = Vector2(125.0, 374.0)
 const NEXT_PHOTO: Vector2 = Vector2(107.0, 227.0)
 const STICKER: Vector2 = Vector2(-91.0, 284.0)
 const BARE_PAGE: Vector2 = Vector2(-100.0, 210.0)
+## The strip, and the roll its paper is bent over.
+const STRIP_HALF_LENGTH: float = 750.0
+const STRIP_RADIUS: float = 1412.0
 
 var _stack: NotebookStack
 var _page: SingleHolePage
@@ -66,6 +69,48 @@ func test_the_strip_waits_out_of_sight_until_its_notebook_opens() -> void:
 	_open()
 
 	assert_bool(_page.is_visible_in_tree()).is_true()
+
+
+func test_the_strip_comes_up_from_below_and_goes_back_down() -> void:
+	_open()
+	var in_place: Vector3 = _page.global_position
+
+	_stack.show_page(NotebookStack.LANDING)
+	_run(0.3)
+	assert_float(_page.global_position.y).is_less(in_place.y - 100.0)
+
+	_run(SETTLED)
+	_open()
+	assert_vector(_page.global_position).is_equal_approx(in_place, Vector3.ONE)
+
+
+func test_the_strip_is_all_under_the_screen_when_it_first_shows_and_last_shows() -> void:
+	var foot: float = -get_tree().root.get_visible_rect().size.y / 2.0
+	_stack.show_page(NotebookStack.SINGLE_HOLE)
+	assert_bool(_run_until_visible(true)).is_true()
+	assert_float(_get_upper_end()).is_less(foot)
+
+	_run(SETTLED)
+	assert_float(_get_upper_end()).is_greater(foot)
+
+	_stack.show_page(NotebookStack.LANDING)
+	assert_bool(_run_until_visible(false)).is_true()
+	assert_float(_get_upper_end()).is_less(foot)
+
+
+func test_closed_just_before_it_lands_the_strip_still_lies_somewhere() -> void:
+	_page.config = _page.config.duplicate()
+	_page.config.come = Vector2(0.0, 0.5)
+	_page.config.leave = Vector2(0.0, 0.5)
+	_page.open(0.0, false)
+	for frame: int in 28:
+		_page.step(FRAME)
+
+	_page.close(false)
+
+	for frame: int in 10:
+		_page.step(FRAME)
+		assert_bool(_page.transform.is_finite()).is_true()
 
 
 func test_the_note_of_the_first_level_comes_out_once_the_strip_is_in() -> void:
@@ -258,6 +303,22 @@ func _listen() -> Array[String]:
 func _run(seconds: float) -> void:
 	for frame: int in roundi(seconds / FRAME):
 		_stack._process(FRAME)
+
+
+## Runs until the strip shows, or no longer does. False when that never comes.
+func _run_until_visible(is_visible: bool) -> bool:
+	for frame: int in roundi(SETTLED / FRAME):
+		_run(FRAME)
+		if _page.visible == is_visible:
+			return true
+	return false
+
+
+## How far up the upper end of the strip is, from the middle of the screen.
+func _get_upper_end() -> float:
+	var turn: float = STRIP_HALF_LENGTH / STRIP_RADIUS
+	var end := Vector3(0.0, sin(turn) * STRIP_RADIUS, (cos(turn) - 1.0) * STRIP_RADIUS)
+	return (_page.global_transform * end).y
 
 
 func _on(place: Vector2) -> Vector2:

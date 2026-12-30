@@ -40,9 +40,12 @@ extends EditableConfig
 @export_range(0.05, 3.0, 0.05) var note_in_time: float = 0.3
 
 @export_group("Coming and going")
-## How far to the side the strip waits, and how it comes.
-@export_range(0.0, 600.0, 5.0) var aside: float = 260.0
-@export var come: Vector2 = Vector2(2.0, 1.0)
+## The strip comes up from under the screen: how much further it is turned there, and how it comes.
+@export_range(-45.0, 45.0, 0.5) var swing: float = 9.0
+## It comes after the notebooks around it have set off, and takes longer, so it moves on its own.
+@export var come: Vector2 = Vector2(2.3, 1.7)
+## How much it slides ahead at first and glides at the end: 1 moves it as evenly as a notebook.
+@export_range(1.0, 4.0, 0.1) var glide: float = 1.6
 ## How it leaves, and how it leaves for a level.
 @export var leave: Vector2 = Vector2(0.0, 0.5)
 @export var leave_to_play: Vector2 = Vector2(0.0, 0.8)

@@ -9,6 +9,11 @@ const _IN_SIGHT: float = 700.0
 ## How thick the paper is.
 const _THICKNESS: float = 3.0
 const _HINT_LIFT: float = 0.3
+## The radius of the roll it is bent over, as strip.gdshaderinc has it, and half its length.
+const _ROLL_RADIUS: float = 1412.0
+const _HALF_LENGTH: float = 750.0
+## How much further than out of sight it goes, for its shadow and its corners.
+const _SPARE: float = 90.0
 ## The box the engine draws it by: the shaders bend it out of its own.
 const _BOUNDS := AABB(Vector3(-100.0, -800.0, -400.0), Vector3(200.0, 1600.0, 500.0))
 
@@ -21,6 +26,17 @@ var _photos: Array[StripPhoto] = []
 ## What is printed on every flag.
 @onready var _flag_print: PaperPrint = %NewFlagPrint
 @onready var _photo_place: Node3D = %Photos
+
+
+## Returns how it lies when it has slid down over its roll, so it turns as its paper bends: with
+## [param share] at 0 it is in its place, and at 1 it is all under a line [param above] pixels
+## below its middle.
+static func rolled_down(share: float, above: float) -> Transform3D:
+	var under: float = asin(clampf((above + _SPARE) / _ROLL_RADIUS, 0.0, 1.0))
+	var turn: float = (under + _HALF_LENGTH / _ROLL_RADIUS) * share
+	var axis := Vector3(0.0, 0.0, -_ROLL_RADIUS)
+	var basis_there := Basis(Vector3.RIGHT, turn)
+	return Transform3D(basis_there, axis - basis_there * axis)
 
 
 func _ready() -> void:

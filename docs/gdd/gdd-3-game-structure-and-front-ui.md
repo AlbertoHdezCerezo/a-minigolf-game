@@ -235,6 +235,8 @@ An instant photo of the level reached, with its name, and two actions: continue,
 
 A strip of photos, one for each level, slides under the finger. When it slows down, the note of the level in the middle slides out from behind it: its name, its three best scores, and the action to play. Levels passed on the way show no note, so nothing flickers.
 
+The strip comes up from under the screen, turning as its paper bends, and goes back down the same way: the same on a phone and in a wide window. It keeps its own pace, apart from the notebooks: it only lies on the page.
+
 New, played and locked levels (MODE-04) are told apart at a glance.
 
 #### FRONT-05 · Between two levels · *Later*

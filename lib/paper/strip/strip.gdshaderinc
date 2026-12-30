@@ -4,7 +4,8 @@
 
 // Where the middle of the piece lies: across the strip, how far down it, and how high over it.
 uniform vec3 strip_place = vec3(0.0);
-// The radius of the roll, and how far the strip bows sideways STRIP_REACH from its middle.
+// The radius of the roll, which a script that slides the strip round it has to share, and how far
+// the strip bows sideways STRIP_REACH from its middle.
 uniform float strip_radius = 1412.0;
 uniform float strip_bow = 4.0;
 
