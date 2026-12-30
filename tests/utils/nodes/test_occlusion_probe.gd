@@ -1,11 +1,14 @@
 extends GdUnitTestSuite
 ## OcclusionProbe: it takes its size from its target, and says the target is hidden when a
 ## body on its mask stands between the camera and its centre or rim, higher than its top;
-## not in full view, behind something low, or without a camera. SCN-07, ARC-07.
+## not in full view, behind something low or a wall on a low floor, or without a camera.
+## SCN-07, ARC-07.
 
 ## A bar across the ray from the camera of these specs to the origin, 1 m above the ground.
 const BAR_AT := Vector3(0.0, 1.0, 1.0)
 const BAR_SIZE := Vector3(1.0, 0.2, 0.2)
+const FLOOR_LAYER: int = 1 << 0
+const WALL_LAYER: int = 1 << 1
 
 
 func test_a_body_between_the_camera_and_the_target_hides_it() -> void:
@@ -71,6 +74,55 @@ func test_a_body_off_the_occluder_mask_does_not_hide_the_target() -> void:
 	await _settle()
 
 	assert_bool(probe.is_hidden).is_false()
+
+
+func test_a_low_wall_over_the_rim_alone_does_not_hide_the_target() -> void:
+	_add_camera()
+	_add_box(Vector3(0.0, -0.3, 0.0), Vector3(4.0, 0.1, 4.0))
+	# The wall covers the view from 0.1 m to the right of the centre.
+	_add_wall(BAR_AT + Vector3(0.6, 0.0, 0.0), BAR_SIZE)
+	var probe: OcclusionProbe = _add_probe(0.2)
+	probe.floor_mask = FLOOR_LAYER
+
+	await _settle()
+
+	assert_bool(probe.is_hidden).is_false()
+
+
+func test_a_low_wall_over_the_centre_hides_the_target() -> void:
+	_add_camera()
+	_add_box(Vector3(0.0, -0.3, 0.0), Vector3(4.0, 0.1, 4.0))
+	_add_wall(BAR_AT, BAR_SIZE)
+	var probe: OcclusionProbe = _add_probe()
+	probe.floor_mask = FLOOR_LAYER
+
+	await _settle()
+
+	assert_bool(probe.is_hidden).is_true()
+
+
+func test_a_wall_on_a_higher_floor_hides_the_target_over_its_rim_alone() -> void:
+	_add_camera()
+	_add_box(Vector3(0.6, 0.6, 1.0), Vector3(1.0, 0.2, 0.2))
+	_add_wall(BAR_AT + Vector3(0.6, 0.0, 0.0), BAR_SIZE)
+	var probe: OcclusionProbe = _add_probe(0.2)
+	probe.floor_mask = FLOOR_LAYER
+
+	await _settle()
+
+	assert_bool(probe.is_hidden).is_true()
+
+
+func test_a_block_behind_a_low_wall_hides_the_target() -> void:
+	_add_camera()
+	_add_wall(Vector3(0.6, 2.0, 2.0), BAR_SIZE)
+	_add_box(BAR_AT + Vector3(0.6, 0.0, 0.0), BAR_SIZE)
+	var probe: OcclusionProbe = _add_probe(0.2)
+	probe.floor_mask = FLOOR_LAYER
+
+	await _settle()
+
+	assert_bool(probe.is_hidden).is_true()
 
 
 func test_a_perspective_camera_finds_what_hides_the_target() -> void:
@@ -153,6 +205,10 @@ func _add_camera(projection: Camera3D.ProjectionType = Camera3D.PROJECTION_ORTHO
 	add_child(camera)
 	camera.look_at_from_position(Vector3(0.0, 5.0, 5.0), Vector3.ZERO)
 	camera.make_current()
+
+
+func _add_wall(at: Vector3, size: Vector3) -> void:
+	_add_box(at, size).collision_layer = WALL_LAYER
 
 
 func _add_box(at: Vector3, size: Vector3) -> StaticBody3D:

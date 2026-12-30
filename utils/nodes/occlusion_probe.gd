@@ -7,8 +7,9 @@ extends Node3D
 ## It takes its size from [member target], what the player must see, as a sphere round it:
 ## the parent needs to know nothing about the probe. Each physics step it casts rays from the
 ## camera to the sphere's centre, where the probe is, and to four points of its rim, against
-## the physics bodies on [member occluder_mask]. Only what is higher than
-## the top of the target hides it: the floor it stands on and the low kerbs beside it do not.
+## the physics bodies on [member occluder_mask]. Only what is higher than the top of the
+## target hides it, so the floor under the target does not. Nor does a low wall beside it, one
+## that stands on a floor no higher than that, unless it covers the target's centre.
 ## Without a camera nothing looks at the target, so it is not hidden.
 
 ## The target got hidden from the camera, or shows again.
@@ -18,12 +19,17 @@ signal hidden_changed(is_hidden: bool)
 const _SAMPLES: Array[Vector2] = [
 	Vector2.ZERO, Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN
 ]
+# How far past the face of a wall a ray is taken up again: inside the wall, over its floor.
+const _PAST_FACE: float = 0.001
 
 ## What must stay visible: the probe takes its size from it. Without one, the target is a
 ## point where the probe is.
 @export var target: VisualInstance3D
 ## The physics layers of what can hide the target. Leave out the target's own body.
 @export_flags_3d_physics var occluder_mask: int = 0xFFFFFFFF
+## The physics layers of the floors and the blocks under them. What is on none of them is a
+## wall that stands on a floor.
+@export_flags_3d_physics var floor_mask: int = 0xFFFFFFFF
 
 ## Whether something hides the target from the camera now. Read it; the probe writes it.
 var is_hidden: bool = false:
@@ -53,22 +59,48 @@ func _find_is_hidden() -> bool:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera == null:
 		return false
-	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var view: Basis = camera.global_basis
 	var centre: Vector3 = global_position
 	var radius: float = get_target_radius()
 	var top: float = centre.y + radius
-	_ray.collision_mask = occluder_mask
 	for sample: Vector2 in _SAMPLES:
 		var point: Vector3 = centre + (view.x * sample.x + view.y * sample.y) * radius
-		_ray.to = point
-		_ray.from = _ray_start(camera, point)
-		var hit: Dictionary = space.intersect_ray(_ray)
-		if not hit.is_empty():
-			var at: Vector3 = hit["position"]
-			if at.y > top:
-				return true
+		if _is_covered(_ray_start(camera, point), point, top, sample == Vector2.ZERO):
+			return true
 	return false
+
+
+# Whether something higher than [param top] stands on the way from [param start] to
+# [param point]. Unless [param with_low_walls], the way goes on through a wall whose floor is
+# not that high.
+func _is_covered(start: Vector3, point: Vector3, top: float, with_low_walls: bool) -> bool:
+	var from: Vector3 = start
+	while true:
+		var hit: Dictionary = _cast(from, point, occluder_mask)
+		if hit.is_empty():
+			return false
+		var at: Vector3 = hit["position"]
+		if at.y <= top:
+			return false
+		var body: RID = hit["rid"]
+		var is_floor: bool = PhysicsServer3D.body_get_collision_layer(body) & floor_mask != 0
+		from = at.move_toward(point, _PAST_FACE)
+		if with_low_walls or is_floor or _is_floor_over(from, top):
+			return true
+	return false
+
+
+# Whether there is a floor under [param place] that is higher than [param height].
+func _is_floor_over(place: Vector3, height: float) -> bool:
+	return not _cast(place, Vector3(place.x, height, place.z), floor_mask).is_empty()
+
+
+# What a ray meets first between two points on the layers of [param mask].
+func _cast(from: Vector3, to: Vector3, mask: int) -> Dictionary:
+	_ray.from = from
+	_ray.to = to
+	_ray.collision_mask = mask
+	return get_world_3d().direct_space_state.intersect_ray(_ray)
 
 
 # Where the camera's ray to [param point] starts.
