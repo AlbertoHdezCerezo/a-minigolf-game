@@ -1,13 +1,13 @@
-class_name MenuController
+class_name PaperController
 extends LoopController
-## The input of the menu: its DragInputRouter feeds the notebooks, what lies on them, and the
-## level behind them. It also says where a mouse hovers; a finger never does.
-## ARC-11, ARC-17, ARC-31.
+## The input of a part of the game made of paper, as the menu: its DragInputRouter feeds what lies
+## there and the level behind it. It also says where a mouse hovers; a finger never does.
+## ARC-11, ARC-17, ARC-31, ARC-38.
 
 ## A mouse with no button down is at [param at], or out of the window: [constant Vector2.INF].
 signal hovered(at: Vector2)
 
-## Reads the drags of the menu: its Draggables connect to it.
+## Reads the drags: the Draggables on the paper connect to it.
 @onready var drag_input_router: DragInputRouter = %DragInputRouter
 
 

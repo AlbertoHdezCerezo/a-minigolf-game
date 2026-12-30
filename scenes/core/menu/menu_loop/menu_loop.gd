@@ -53,7 +53,7 @@ var is_motion_reduced: bool = DeviceMotion.is_reduced():
 ## The page the menu is on: the present one, but for the moment it changes.
 var _page: StringName = NotebookStack.LANDING
 
-@onready var _controller: MenuController = %MenuController
+@onready var _controller: PaperController = %PaperController
 @onready var _level_pull: LevelPull = %LevelPull
 @onready var _text_layer: CanvasLayer = %TextLayer
 @onready var _title: LandingTitle = %LandingTitle

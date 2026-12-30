@@ -2,11 +2,11 @@
 
 [ext_resource type="Script" path="res://scenes/core/menu/menu_loop/menu_loop.gd" id="1_loop"]
 [ext_resource type="Resource" path="res://resources/core/ui/ui_theme.tres" id="2_theme"]
-[ext_resource type="Script" path="res://scenes/core/menu/menu_loop/menu_controller.gd" id="3_controller"]
+[ext_resource type="Script" path="res://lib/paper/paper_controller.gd" id="3_controller"]
 [ext_resource type="Script" path="res://lib/drag_input/drag_input_router.gd" id="4_router"]
 [ext_resource type="Resource" path="res://resources/core/input/input_config.tres" id="5_input"]
 [ext_resource type="PackedScene" path="res://scenes/core/menu/menu_loop/landing_title/landing_title.tscn" id="6_title"]
-[ext_resource type="Script" path="res://scenes/core/menu/menu_loop/level_pull.gd" id="7_pull"]
+[ext_resource type="Script" path="res://scenes/core/play/level_pull/level_pull.gd" id="7_pull"]
 [ext_resource type="PackedScene" path="res://lib/paper/paper_stage.tscn" id="8_stage"]
 [ext_resource type="PackedScene" path="res://scenes/core/menu/notebook_stack/notebook_stack.tscn" id="9_stack"]
 [ext_resource type="PackedScene" path="res://lib/paper/paper_picture.tscn" id="10_picture"]
@@ -143,13 +143,13 @@ _data = {
 [node name="MenuLoop" type="Node" node_paths=PackedStringArray("controller")]
 script = ExtResource("1_loop")
 ui_theme = ExtResource("2_theme")
-controller = NodePath("MenuController")
+controller = NodePath("PaperController")
 
-[node name="MenuController" type="Node" parent="."]
+[node name="PaperController" type="Node" parent="."]
 unique_name_in_owner = true
 script = ExtResource("3_controller")
 
-[node name="DragInputRouter" type="Node" parent="MenuController"]
+[node name="DragInputRouter" type="Node" parent="PaperController"]
 unique_name_in_owner = true
 script = ExtResource("4_router")
 config = ExtResource("5_input")

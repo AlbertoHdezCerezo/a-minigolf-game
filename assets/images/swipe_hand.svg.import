@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c7sok05d3h2px"
-path="res://.godot/imported/swipe_hand.svg-d92f7c4dbb7aa5a250b7c17b6773a074.ctex"
+path="res://.godot/imported/swipe_hand.svg-35ad47761f94a47c0060832af2393a7e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://scenes/core/menu/single_hole_page/swipe_hand.svg"
-dest_files=["res://.godot/imported/swipe_hand.svg-d92f7c4dbb7aa5a250b7c17b6773a074.ctex"]
+source_file="res://assets/images/swipe_hand.svg"
+dest_files=["res://.godot/imported/swipe_hand.svg-35ad47761f94a47c0060832af2393a7e.ctex"]
 
 [params]
 

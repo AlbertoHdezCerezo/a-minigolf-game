@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://lib/paper/paper_print.gd" id="1_print"]
-[ext_resource type="Texture2D" path="res://scenes/core/menu/single_hole_page/swipe_hand.svg" id="2_hand"]
+[ext_resource type="Texture2D" path="res://assets/images/swipe_hand.svg" id="2_hand"]
 [ext_resource type="FontFile" path="res://assets/fonts/gochi_hand/gochi_hand.ttf" id="font_hand"]
 
 [node name="SwipeHintPrint" type="SubViewport"]
