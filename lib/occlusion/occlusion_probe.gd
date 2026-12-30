@@ -1,16 +1,17 @@
 class_name OcclusionProbe
 extends Node3D
-## Tells whether its parent is hidden from the camera, even in part. Add it as a child of
-## anything that must know it: an OcclusionCutout opens while its probe says so. SCN-07,
-## ARC-07.
+## Tells whether its target is hidden from the camera, even in part: an OcclusionCutout opens
+## while its probe says so. SCN-07, ARC-07.
 ##
-## It takes its size from [member target], what the player must see, as a sphere round it:
-## the parent needs to know nothing about the probe. Each physics step it casts rays from the
-## camera to the sphere's centre, where the probe is, and to four points of its rim, against
-## the physics bodies on [member occluder_mask]. Only what is higher than the top of the
-## target hides it, so the floor under the target does not. Nor does a low wall beside it, one
-## that stands on a floor no higher than that, unless it covers the target's centre.
-## Without a camera nothing looks at the target, so it is not hidden.
+## It can be anywhere in the tree: it takes its place and its size from [member target], what
+## the player must see, as a sphere round it, and the target needs to know nothing about the
+## probe. Each physics step it casts rays from the camera to the sphere's centre and to four
+## points of its rim, against the physics bodies on [member occluder_mask]. Only what is
+## higher than the top of the target hides it, so the floor under the target does not. Nor
+## does a low wall beside it, one that stands on a floor no higher than that, unless it covers
+## the target's centre.
+## Without a camera nothing looks at the target, so it is not hidden; nor is one that is not
+## shown. A target shown away from its [member place] is still watched there.
 
 ## The target got hidden from the camera, or shows again.
 signal hidden_changed(is_hidden: bool)
@@ -22,9 +23,12 @@ const _SAMPLES: Array[Vector2] = [
 # How far past the face of a wall a ray is taken up again: inside the wall, over its floor.
 const _PAST_FACE: float = 0.001
 
-## What must stay visible: the probe takes its size from it. Without one, the target is a
-## point where the probe is.
+## What must stay visible: nothing hides it while it is not shown itself. Without one, the
+## target is a point where the probe is.
 @export var target: VisualInstance3D
+## What the target belongs to, when it may be shown away from its place for a while: the probe
+## watches that place. Without one, it watches where the target is.
+@export var place: Node3D
 ## The physics layers of what can hide the target. Leave out the target's own body.
 @export_flags_3d_physics var occluder_mask: int = 0xFFFFFFFF
 ## The physics layers of the floors and the blocks under them. What is on none of them is a
@@ -55,12 +59,24 @@ func get_target_radius() -> float:
 	return size[size.max_axis_index()] * 0.5
 
 
+## Where the centre of the target is drawn, which under physics interpolation is behind where
+## it is.
+func get_drawn_centre() -> Vector3:
+	return _get_watched().get_global_transform_interpolated().origin
+
+
+func _get_watched() -> Node3D:
+	if place != null:
+		return place
+	return target if target != null else self
+
+
 func _find_is_hidden() -> bool:
 	var camera: Camera3D = get_viewport().get_camera_3d()
-	if camera == null:
+	if camera == null or (target != null and not target.is_visible_in_tree()):
 		return false
 	var view: Basis = camera.global_basis
-	var centre: Vector3 = global_position
+	var centre: Vector3 = _get_watched().global_position
 	var radius: float = get_target_radius()
 	var top: float = centre.y + radius
 	for sample: Vector2 in _SAMPLES:

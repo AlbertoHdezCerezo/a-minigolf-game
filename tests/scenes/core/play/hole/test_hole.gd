@@ -2,7 +2,7 @@ extends GdUnitTestSuite
 ## Hole: opens any hole with the ball resting on the tee, in its biome and under its own sun
 ## and wind, which no biome changes, framed by the camera;
 ## reset() puts the ball back on the tee; it says once when the ball has fallen out of the
-## hole; and the ball's occlusion cutout is off while the ball is in the cup. LVL-01, FLOW-01,
+## hole; and the occlusion cutout is off while the ball is in the cup. LVL-01, FLOW-01,
 ## FLOW-03, FLOW-04, SCN-05, SCN-07, ARC-10.
 
 const HOLE_SCENE: PackedScene = preload("res://scenes/core/play/hole/hole.tscn")
@@ -154,9 +154,10 @@ func test_a_ball_just_above_the_out_of_bounds_height_has_not_fallen_out() -> voi
 	assert_array(_falls).is_empty()
 
 
-func test_the_cutout_is_on_with_the_ball_on_the_tee() -> void:
+func test_the_cutout_is_on_for_the_ball_on_the_tee() -> void:
 	await _wait_for_the_sensors()
 
+	assert_object(_cutout().probe.target).is_same(_hole.ball.shown)
 	assert_bool(_cutout().is_enabled).is_true()
 
 
@@ -214,7 +215,7 @@ func _on_the_tee() -> Vector3:
 
 
 func _cutout() -> OcclusionCutout:
-	return _hole.ball.get_node("%OcclusionCutout")
+	return _hole.get_node("HoleCutout/OcclusionCutout")
 
 
 ## Where the centre of the ball is when it lies on the bottom of the cup.

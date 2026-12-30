@@ -21,7 +21,7 @@ func test_it_takes_its_colours_and_opacities_from_the_config() -> void:
 
 func test_it_lies_flat_at_the_centre_of_the_circle() -> void:
 	var ring: OcclusionCutoutRing = _add_ring()
-	# The ball its cutout follows rolls: the ring must not roll with it.
+	# Whatever its cutout is a child of may turn: the ring must not turn with it.
 	var cutout: Node3D = ring.get_parent()
 	cutout.rotation = Vector3(0.5, 0.0, 0.5)
 
