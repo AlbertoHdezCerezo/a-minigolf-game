@@ -1175,7 +1175,7 @@ The parameters and their owners:
 | `ambient_top_tint` `ambient_light_side_tint`<br>`ambient_shade_side_tint` `ambient_shadow_tint` | `BiomeAmbient` | every world shader |
 | `depth_strength` `depth_tint`<br>`depth_top_height` `depth_distance` | `BiomeDepth` | every world shader |
 | `fog_strength` `fog_top` `fog_bottom` | `BiomeFog` | every world shader |
-| `sky_top_color` `sky_center_color`<br>`sky_bottom_color` `sky_center_height` | `BiomeSky` | every world shader |
+| `sky_top_color` `sky_center_color`<br>`sky_bottom_color` `sky_center_height` | `BiomeSky` | every world shader, the title's sky veil |
 | `sun_direction` `sun_shadow_strength` | `LevelSun` | every world shader |
 | `wind_direction` `wind_strength` | `LevelWind` | flag |
 | `cutout` `cutout_min_height` | `OcclusionCutoutParameters` | course (floor, walls, cup, tee) |

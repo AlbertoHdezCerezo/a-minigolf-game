@@ -45,6 +45,41 @@ func test_the_title_says_the_name_and_the_limits_before_the_ball_comes() -> void
 	assert_bool(_ball.shown.visible).is_false()
 
 
+func test_a_veil_lies_over_the_hole_while_the_title_shows(
+	is_motion_reduced: bool, _test_parameters := [[false], [true]]
+) -> void:
+	_loop.is_motion_reduced = is_motion_reduced
+	var veil: CanvasItem = _title.get_node(^"%Veil")
+
+	_title.show_at(_title.open_time, _title.open_time + 1.0)
+	assert_float(veil.modulate.a).is_equal_approx(1.0, NEAR)
+
+	_title.show_at(_title.open_time + 1.0 + _title.close_time - NEAR, _title.open_time + 1.0)
+	assert_float(veil.modulate.a).is_equal_approx(0.0, 0.01)
+
+
+func test_the_title_is_written_in_the_ink_that_reads_over_the_sky_behind_it(
+	top: Color,
+	centre: Color,
+	is_dark: bool,
+	_test_parameters := [
+		[Color.BLACK, Color.BLACK, false],
+		[Color.WHITE, Color.WHITE, true],
+		[Color.BLACK, Color.WHITE, true],
+	]
+) -> void:
+	var biome: BiomeConfig = _loop.hole.biome
+	biome.sky.top_color = top
+	biome.sky.center_color = centre
+	# The title is right at the centre of this sky.
+	biome.sky_shape.center_height = _introduction.title_height
+	_loop.hole.build_changed.emit()
+
+	assert_bool((_title.get_node(^"%Body") as CanvasItem).modulate.get_luminance() < 0.5).is_equal(
+		is_dark
+	)
+
+
 func test_a_level_without_limits_says_only_its_name() -> void:
 	_loop.start({LevelGameLoop.LEVEL: _level([])})
 	_loop.show_introduction(READING)
