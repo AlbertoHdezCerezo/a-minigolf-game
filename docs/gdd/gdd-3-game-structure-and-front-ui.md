@@ -457,19 +457,35 @@ A course that cannot go on ends, and the reason goes to the log. One with no fir
 
 #### ARC-30 · Game modes and the main loop · *New*
 
-A game mode is the code that knows which course to hand to the course loop and what to keep when a level ends. It plays nothing itself. The Journey is the first one: it has its course and its progress (ARC-32), and says what the course loop starts with.
+A game mode is the code that knows which course to hand to the course loop and what to keep when a level ends. It plays nothing itself. The modes share one base, so `Game` tells the one being played what happened, whichever it is.
 
 ```gdscript
-class_name Journey extends RefCounted
+@abstract class_name GameMode extends RefCounted
+func is_played_by(course_loop: CourseLoop) -> bool  # is its course the one in place?
+func level_progressed(played: CourseLevel, progress: LevelProgress) -> void
+func level_ended(played: CourseLevel, result: LevelResult) -> void
+```
+
+The Journey has its course and its progress (ARC-32), and says what the course loop starts with.
+
+```gdscript
+class_name Journey extends GameMode
 func is_under_way() -> bool
 func level() -> Level              # the one reached, or the first when none is under way
 func resume() -> Dictionary        # to go on from where it stands
 func reset() -> void               # drops the run; records and what is unlocked stay
 func start() -> Dictionary         # reset, then from the first level
-func is_played_by(course_loop: CourseLoop) -> bool  # the Journey, or a level of Single Hole?
 ```
 
 A level reached that no longer exists, or cannot be read, leaves the journey at its first level, with none under way.
+
+Single Hole plays the level picked as a course of one level, so it fails, starts again and ends as in any course. It keeps the results and no run. It lists every level of the game, those of the Journey first and in its order, then the rest by name.
+
+```gdscript
+class_name SingleHole extends GameMode
+func listings() -> Array[LevelListing]       # each level, its record, and whether it is new, played or locked
+func start(level: StringName) -> Dictionary  # a course of one level
+```
 
 ARC-17 has one main loop that plays one loop at a time and frees the one before. `Game` no longer works that way: the level behind the menu is the one that is played, so the menu and the course both exist all the time, and only one of them has the focus.
 
@@ -497,10 +513,10 @@ class_name MenuLoop extends Loop
 signal play_requested(drag: DragInputRouter)   # from the landing page: the drag under way is the first shot (ARC-34)
 signal journey_requested                     # start the journey, or go on with it
 signal new_journey_requested                 # in place of the one under way, once the player confirmed
-signal level_requested(index: int)           # one of Single Hole
+signal level_requested(level: StringName)    # one of Single Hole
 signal level_focused(level: StringName)      # the page is now about this level: have it ready behind
 func show_page(page: StringName) -> void     # the landing page, or a mode's
-func set_up(journey: Journey, pictures: LevelPictures) -> void  # the Journey's page reads them each time it opens
+func set_up(journey: Journey, single_hole: SingleHole, pictures: LevelPictures) -> void  # the pages read them each time they open
 ```
 
 `NotebookStack` holds the notebooks. Where each one lies and when it moves follows from its place in the stack, so one more notebook needs no moves of its own. `NotebookPage` is what the pages share: how a page opens, closes and leads back. Each mode's page extends it with its own content.
@@ -582,13 +598,13 @@ class_name FadeTransition extends LevelTransition   # one hole fades into the ne
 - **The focus goes first.** The level has it as the finger starts to pull, and takes over the drag under way (ARC-11).
 - **From where things are.** Every value eases from its present place, so turning round is never a jump.
 - **The hole does not move.** The camera slides its picture and the fog's heights shift with it, so the physics never notice. The ball fades into the fog as the course does.
-- **Another level** is built behind the open notebook, before its turn: as the Single Hole page settles on it, or as a new journey is confirmed. When Single Hole closes, the journey's level is put back before the notebook leaves.
+- **Another level** is built behind the open notebook, before its turn: once the Single Hole page has settled on it and its note is out, or as a new journey is confirmed. When Single Hole closes, the journey's level is put back before the notebook leaves.
 
 #### ARC-35 · Ready before it shows · *New*
 
 The first time something is drawn, its shader is compiled, and the game stops for a moment. So before its first picture, `Game` draws everything it holds once, hidden or not, in a frame that never reaches the screen (`ShaderWarmUp`). The player waits a little longer for the game to open, and never in the middle of it.
 
-The pictures of the levels (FRONT-07) do not hold up the opening. `LevelPictures` draws them once the game is open, at most one a frame and none while a level is played, each in a small world of its own and in a frame that never reaches the screen. A picture that is not drawn yet is blank paper. When the hole or the biome of a level changes, its picture is drawn again.
+The pictures of the levels (FRONT-07) do not hold up the opening. `LevelPictures` draws them once the game is open, at most one a frame and none while a level is played, each in a small world of its own and in a frame that never reaches the screen. A picture that is not drawn yet is blank paper. When the hole or the biome of a level changes, its picture is drawn again. Only the pictures used last are kept, so a long list never fills the memory of a phone: one that was dropped is drawn again when it is needed.
 
 #### ARC-36 · Soundscapes · *New*
 
