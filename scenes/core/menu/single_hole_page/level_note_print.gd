@@ -1,7 +1,7 @@
 class_name LevelNotePrint
 extends PaperPrint
-## What is written on the note of a level: its name, underlined, and its three best results, or why
-## there are none. FRONT-04.
+## What is written on the note of a level: its name, underlined, and its three best results, each
+## with its score, its shots and its time, or why there are none. FRONT-04, RULE-08.
 
 const _SHOTS: StringName = &"menu.shots"
 ## The underline is this much longer than the name.
@@ -34,6 +34,7 @@ func show_level(listing: LevelListing) -> void:
 		var result: Control = _results.get_child(row)
 		result.visible = row < listing.best.size()
 		if result.visible:
+			(result.get_node(^"Score") as Label).text = listing.best[row].written_score()
 			var shots: int = listing.best[row].shots
 			var words: String = tr_n(_SHOTS, _SHOTS, shots).format({count = shots})
 			(result.get_node(^"Shots") as Label).text = words

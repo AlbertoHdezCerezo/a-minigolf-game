@@ -105,26 +105,37 @@ text = "1"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Shots" type="Label" parent="Results/Result1"]
+[node name="Score" type="Label" parent="Results/Result1"]
 auto_translate_mode = 2
 offset_left = 31
 offset_top = 0
-offset_right = 109
+offset_right = 88
 offset_bottom = 28
 theme_override_colors/font_color = Color(0.761, 0.2, 0.11, 0.94)
 theme_override_fonts/font = ExtResource("font_hand")
 theme_override_font_sizes/font_size = 21
 vertical_alignment = 1
 
-[node name="Time" type="Label" parent="Results/Result1"]
+[node name="Shots" type="Label" parent="Results/Result1"]
 auto_translate_mode = 2
-offset_left = 111
+offset_left = 92
 offset_top = 0
-offset_right = 191
-offset_bottom = 28
+offset_right = 146
+offset_bottom = 30
 theme_override_colors/font_color = Color(0.369, 0.349, 0.42, 0.94)
 theme_override_fonts/font = ExtResource("font_hand")
-theme_override_font_sizes/font_size = 21
+theme_override_font_sizes/font_size = 15
+vertical_alignment = 1
+
+[node name="Time" type="Label" parent="Results/Result1"]
+auto_translate_mode = 2
+offset_left = 150
+offset_top = 0
+offset_right = 191
+offset_bottom = 30
+theme_override_colors/font_color = Color(0.369, 0.349, 0.42, 0.94)
+theme_override_fonts/font = ExtResource("font_hand")
+theme_override_font_sizes/font_size = 15
 vertical_alignment = 1
 
 [node name="Result2" type="Control" parent="Results"]
@@ -151,26 +162,37 @@ text = "2"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Shots" type="Label" parent="Results/Result2"]
+[node name="Score" type="Label" parent="Results/Result2"]
 auto_translate_mode = 2
 offset_left = 31
 offset_top = 0
-offset_right = 109
+offset_right = 88
 offset_bottom = 28
 theme_override_colors/font_color = Color(0.761, 0.2, 0.11, 0.94)
 theme_override_fonts/font = ExtResource("font_hand")
 theme_override_font_sizes/font_size = 21
 vertical_alignment = 1
 
-[node name="Time" type="Label" parent="Results/Result2"]
+[node name="Shots" type="Label" parent="Results/Result2"]
 auto_translate_mode = 2
-offset_left = 111
+offset_left = 92
 offset_top = 0
-offset_right = 191
-offset_bottom = 28
+offset_right = 146
+offset_bottom = 30
 theme_override_colors/font_color = Color(0.369, 0.349, 0.42, 0.94)
 theme_override_fonts/font = ExtResource("font_hand")
-theme_override_font_sizes/font_size = 21
+theme_override_font_sizes/font_size = 15
+vertical_alignment = 1
+
+[node name="Time" type="Label" parent="Results/Result2"]
+auto_translate_mode = 2
+offset_left = 150
+offset_top = 0
+offset_right = 191
+offset_bottom = 30
+theme_override_colors/font_color = Color(0.369, 0.349, 0.42, 0.94)
+theme_override_fonts/font = ExtResource("font_hand")
+theme_override_font_sizes/font_size = 15
 vertical_alignment = 1
 
 [node name="Result3" type="Control" parent="Results"]
@@ -197,24 +219,35 @@ text = "3"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Shots" type="Label" parent="Results/Result3"]
+[node name="Score" type="Label" parent="Results/Result3"]
 auto_translate_mode = 2
 offset_left = 31
 offset_top = 0
-offset_right = 109
+offset_right = 88
 offset_bottom = 28
 theme_override_colors/font_color = Color(0.761, 0.2, 0.11, 0.94)
 theme_override_fonts/font = ExtResource("font_hand")
 theme_override_font_sizes/font_size = 21
 vertical_alignment = 1
 
-[node name="Time" type="Label" parent="Results/Result3"]
+[node name="Shots" type="Label" parent="Results/Result3"]
 auto_translate_mode = 2
-offset_left = 111
+offset_left = 92
 offset_top = 0
-offset_right = 191
-offset_bottom = 28
+offset_right = 146
+offset_bottom = 30
 theme_override_colors/font_color = Color(0.369, 0.349, 0.42, 0.94)
 theme_override_fonts/font = ExtResource("font_hand")
-theme_override_font_sizes/font_size = 21
+theme_override_font_sizes/font_size = 15
+vertical_alignment = 1
+
+[node name="Time" type="Label" parent="Results/Result3"]
+auto_translate_mode = 2
+offset_left = 150
+offset_top = 0
+offset_right = 191
+offset_bottom = 30
+theme_override_colors/font_color = Color(0.369, 0.349, 0.42, 0.94)
+theme_override_fonts/font = ExtResource("font_hand")
+theme_override_font_sizes/font_size = 15
 vertical_alignment = 1
