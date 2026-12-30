@@ -21,6 +21,41 @@ func test_a_body_between_the_camera_and_the_target_hides_it() -> void:
 	assert_bool(probe.is_hidden).is_true()
 
 
+func test_the_target_is_watched_where_it_is_and_not_where_the_probe_is() -> void:
+	_add_camera()
+	_add_box(BAR_AT, BAR_SIZE)
+	var probe: OcclusionProbe = _add_probe()
+
+	probe.global_position = Vector3(3.0, 0.0, 0.0)
+	await _settle()
+
+	assert_bool(probe.is_hidden).is_true()
+
+
+func test_a_target_shown_away_from_its_place_is_watched_in_its_place() -> void:
+	_add_camera()
+	_add_box(BAR_AT, BAR_SIZE)
+	var probe: OcclusionProbe = _add_probe()
+	probe.place = auto_free(Node3D.new())
+	add_child(probe.place)
+
+	probe.target.global_position = Vector3(3.0, 0.0, 0.0)
+	await _settle()
+
+	assert_bool(probe.is_hidden).is_true()
+
+
+func test_nothing_hides_a_target_that_is_not_shown() -> void:
+	_add_camera()
+	_add_box(BAR_AT, BAR_SIZE)
+	var probe: OcclusionProbe = _add_probe()
+
+	probe.target.visible = false
+	await _settle()
+
+	assert_bool(probe.is_hidden).is_false()
+
+
 func test_a_body_over_the_rim_alone_hides_the_target() -> void:
 	_add_camera()
 	# The bar covers the view from 0.1 m to the right of the centre.

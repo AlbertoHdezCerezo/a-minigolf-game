@@ -27,7 +27,8 @@ const LEVEL_GROUND: float = 0.9995
 var is_at_rest: bool = true
 ## True while the ball touches the ground.
 var is_grounded: bool = false
-## The mesh that shows the ball: what a mirror of the ball draws again.
+## The mesh that shows the ball: what a mirror of the ball draws again, and what a cutout keeps
+## visible.
 var shown: MeshInstance3D:
 	get:
 		return _mesh
@@ -44,7 +45,6 @@ var _ground_body: Object
 @onready var _shape: CollisionShape3D = %CollisionShape3D
 @onready var _mesh: MeshInstance3D = %Mesh
 @onready var _feedback: BallFeedback = %Feedback
-@onready var _cutout: OcclusionCutout = %OcclusionCutout
 
 
 func _ready() -> void:
@@ -135,7 +135,6 @@ func show_away(offset: Vector3, size: float = 1.0) -> void:
 		# It is moved on screen frames, not on physics ticks.
 		_mesh.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_mesh.visible = size > 0.0
-	_cutout.is_enabled = _mesh.visible
 	if _mesh.visible:
 		_mesh.global_transform = Transform3D(Basis.from_scale(Vector3.ONE * size), global_position)
 		_mesh.global_position += offset
@@ -150,12 +149,6 @@ func show_in_place() -> void:
 	_mesh.visible = true
 	_mesh.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_INHERIT
 	_mesh.reset_physics_interpolation()
-	_cutout.is_enabled = true
-
-
-## Lets what hides the ball be cut away, or not: off, the cutout closes with its fade (SCN-07).
-func set_cutout_enabled(is_enabled: bool) -> void:
-	_cutout.is_enabled = is_enabled
 
 
 ## Whether a ball at rest stays where it is: it stands on ground gentle enough for rolling

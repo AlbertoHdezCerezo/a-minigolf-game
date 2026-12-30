@@ -1,10 +1,10 @@
 class_name Hole
 extends Node3D
-## One hole in play: places its model, its biome, its sun and wind, the ball, the camera,
-## the shot and its HUD, and wires them. A wide sensor below the model says when the ball has
-## fallen out. The model is baked from tiles when the hole is opened; another hole can take
-## its place. No rules of its own: what the hole's status is and what happens
-## next belong to LevelGameLoop. A ball in the cup gets no occlusion cutout. LVL-01, FLOW-01,
+## One hole in play: places its model, its biome, its sun and wind, the ball and its cutout,
+## the camera, the shot and its HUD, and wires them. A wide sensor below the model says when
+## the ball has fallen out. The model is baked from tiles when the hole is opened; another hole
+## can take its place. No rules of its own: what the hole's status is and what happens next
+## belong to LevelGameLoop. A ball in the cup gets no occlusion cutout. LVL-01, FLOW-01,
 ## FLOW-03, FLOW-04, SCN-05, SCN-07, SCN-08, ARC-10, FLOW-07, FLOW-08.
 
 ## The ball dropped below the model's out-of-bounds height, or fell into its water (FLOW-04).
@@ -45,6 +45,7 @@ var _build: HoleBuild
 @onready var _environment: LevelEnvironment = %LevelEnvironment
 @onready var _biome_watcher: BiomeFileWatcher = %BiomeFileWatcher
 @onready var _ball: Ball = %Ball
+@onready var _cutout: HoleCutout = %HoleCutout
 @onready var _camera_rig: CameraRig = %CameraRig
 @onready var _shot_controller: ShotController = %ShotController
 @onready var _out_of_bounds: Area3D = %OutOfBounds
@@ -56,6 +57,7 @@ func _ready() -> void:
 	_biome_watcher.biome_refused.connect(_on_biome_watcher_biome_refused)
 	_out_of_bounds.body_entered.connect(_on_out_of_bounds_body_entered)
 	_camera_rig.subject = _ball
+	_cutout.ball = _ball
 	apply_environment(environment)
 
 
@@ -152,7 +154,7 @@ func _open(another: HoleBuild) -> void:
 	add_child(_build)
 	_camera_rig.frame(_build.playing_bounds)
 	_place_out_of_bounds()
-	_ball.set_cutout_enabled(true)
+	_cutout.is_enabled = true
 	if _build.cup != null:
 		_build.cup.ball_entered.connect(_on_cup_ball_entered.unbind(1))
 		_build.cup.ball_left.connect(_on_cup_ball_left.unbind(1))
@@ -189,8 +191,8 @@ func _on_water_ball_fell_in() -> void:
 
 ## The cup hides a ball inside it, but nobody has to follow that ball: no cutout there (SCN-07).
 func _on_cup_ball_entered() -> void:
-	_ball.set_cutout_enabled(false)
+	_cutout.is_enabled = false
 
 
 func _on_cup_ball_left() -> void:
-	_ball.set_cutout_enabled(true)
+	_cutout.is_enabled = true

@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scenes/core/world/biome/biome_file_watcher.gd" id="3_watcher"]
 [ext_resource type="PackedScene" path="res://scenes/core/world/biome/biome.tscn" id="4_biome"]
 [ext_resource type="PackedScene" path="res://scenes/core/world/ball/ball.tscn" id="5_ball"]
+[ext_resource type="PackedScene" path="res://scenes/core/play/hole_cutout/hole_cutout.tscn" id="11_cutout"]
 [ext_resource type="PackedScene" path="res://scenes/core/world/camera_rig/camera_rig.tscn" id="6_rig"]
 [ext_resource type="PackedScene" path="res://scenes/core/play/shot_controller/shot_controller.tscn" id="7_shot"]
 [ext_resource type="PackedScene" path="res://scenes/core/play/shot_hud/shot_hud.tscn" id="8_hud"]
@@ -28,6 +29,9 @@ unique_name_in_owner = true
 script = ExtResource("3_watcher")
 
 [node name="Ball" parent="." instance=ExtResource("5_ball")]
+unique_name_in_owner = true
+
+[node name="HoleCutout" parent="." instance=ExtResource("11_cutout")]
 unique_name_in_owner = true
 
 [node name="CameraRig" parent="." instance=ExtResource("6_rig")]
