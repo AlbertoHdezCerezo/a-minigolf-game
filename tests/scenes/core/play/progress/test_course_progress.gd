@@ -84,6 +84,33 @@ func test_a_finished_run_starts_anew_with_the_next_level_played() -> void:
 	assert_str(_progress.current().course_level).is_equal("second")
 
 
+func test_a_level_played_again_keeps_the_way_taken() -> void:
+	_end(&"first", true)
+	_progress.level_replayed(_course, _course.find(&"first"), LevelResult.new(1, 9.0, true))
+
+	assert_array(_way()).is_equal(["first", "second"])
+	assert_int(_progress.levels[0].shots).is_equal(1)
+	assert_str(_progress.current().course_level).is_equal("second")
+
+
+func test_a_level_played_again_can_open_another_way() -> void:
+	_end(&"first", true)
+	_end(&"second", false)
+	_progress.level_replayed(_course, _course.find(&"second"), LevelResult.new(1, 9.0, true))
+
+	assert_array(_way()).is_equal(["first", "second"])
+	assert_object(_progress.current()).is_null()
+
+
+func test_the_last_level_played_again_leaves_the_run_over() -> void:
+	_end(&"first", true)
+	_end(&"second", true)
+	_progress.level_replayed(_course, _course.find(&"second"), LevelResult.new(1, 9.0, true))
+
+	assert_array(_way()).is_equal(["first", "second"])
+	assert_object(_progress.current()).is_null()
+
+
 func _end(id: StringName, is_completed: bool) -> void:
 	_progress.level_ended(_course, _course.find(id), LevelResult.new(3, 20.0, is_completed))
 

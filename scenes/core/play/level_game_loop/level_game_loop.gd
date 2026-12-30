@@ -46,6 +46,8 @@ const SCORE: StringName = &"score"
 ## The key of the ShotRecording to show at the end of the level in the data the loop ends with: the
 ## best shot of a completed one, the last of a failed one. Null when none was recorded.
 const SHOT: StringName = &"shot"
+## The key of the translation key of what ran out in the data a failed level ends with.
+const FAILED_WORDS: StringName = &"failed_words"
 ## The key of the Level to play in the data the loop starts with. It says its own hole and mode,
 ## so nothing else is read (LVL-06).
 const LEVEL: StringName = &"level"
@@ -88,6 +90,10 @@ var is_motion_reduced: bool:
 		_pause.is_motion_reduced = value
 	get:
 		return _introduction.is_motion_reduced
+## How much of the HUD shows, from 0 to 1, for whoever takes it from there.
+var hud_presence: float:
+	get:
+		return _hud.presence
 ## How long the introduction takes between two levels, in seconds.
 var introduction_time: float:
 	get:
@@ -361,7 +367,8 @@ func _end_level() -> void:
 	if last_shot == null:
 		last_shot = _best_shot
 	var failed := LevelResult.new(_state.shots, _state.elapsed, false)
-	end(FAILED, {RESULT: failed, SHOT: last_shot})
+	var words: String = _mode.broken_constraints(_state)[0].broken_text()
+	end(FAILED, {RESULT: failed, SHOT: last_shot, FAILED_WORDS: words})
 
 
 ## The HUD's ink reads over the sky at the top of the screen, and the title's over the sky where the

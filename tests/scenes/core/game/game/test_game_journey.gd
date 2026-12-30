@@ -116,6 +116,45 @@ func test_at_the_end_of_the_journey_its_page_offers_to_start_another() -> void:
 	assert_str(_written_on_the_journey(^"%NamePrint")).is_equal("Tower Stair")
 
 
+func test_left_at_the_end_of_a_level_the_journey_stands_at_the_next_one() -> void:
+	_menu_loop.show_page(NotebookStack.JOURNEY)
+	_journey_page().play_pressed.emit()
+
+	_end_the_level()
+
+	assert_str(_stack.page).is_equal(NotebookStack.JOURNEY)
+	assert_str(_level_loop.hole.data.biome).is_equal(DUSK)
+	assert_str(_written_on_play()).is_equal("menu.journey.continue")
+	assert_str(_written_on_the_journey(^"%NamePrint")).is_equal("Stair at dusk")
+
+
+func test_a_level_completed_and_played_again_leaves_the_journey_at_the_next_one() -> void:
+	_menu_loop.show_page(NotebookStack.JOURNEY)
+	_journey_page().play_pressed.emit()
+	_end_the_level(ResultLoop.RETRY)
+	assert_bool(_level_loop.controller.enabled).is_true()
+	_assert_ready_on_the_tee()
+
+	_end_the_level(ResultLoop.RETRY)
+
+	var saved := Progress.new(PROGRESS)
+	assert_str(saved.of_course(Journey.ID).current().course_level).is_equal("stair_at_dusk")
+	assert_int(saved.of_course(Journey.ID).levels.size()).is_equal(2)
+	assert_int(saved.of_level(PICKED).best.size()).is_equal(2)
+
+
+func test_left_from_the_pause_while_played_again_the_journey_stands_at_the_next_level() -> void:
+	_menu_loop.show_page(NotebookStack.JOURNEY)
+	_journey_page().play_pressed.emit()
+	_end_the_level(ResultLoop.RETRY)
+	(_level_loop.get_node(^"%LevelGameHud") as LevelGameHud).pause_pressed.emit()
+	var pause: PauseLoop = _level_loop.get_node(^"%PauseLoop")
+	(pause.get_node(^"%PauseSheet") as PauseSheet).leave_pressed.emit()
+
+	assert_str(_stack.page).is_equal(NotebookStack.JOURNEY)
+	assert_str(_written_on_the_journey(^"%NamePrint")).is_equal("Stair at dusk")
+
+
 func test_a_level_of_single_hole_leaves_the_journey_where_it_was() -> void:
 	var at: Vector3 = await _leave_half_way()
 	_pick_level(PICKED)
@@ -134,7 +173,7 @@ func test_a_level_of_single_hole_leaves_the_journey_where_it_was() -> void:
 ## Leaves the second level of the Journey after a shot, and opens the game again. Returns where the
 ## ball lay.
 func _leave_half_way() -> Vector3:
-	_end_the_level()
+	_end_the_level(ResultLoop.NEXT)
 	await _course_loop.transition.arrived
 	_level_loop.controller.enabled = true
 	_level_loop.hole.ball.shoot(Vector3.FORWARD * SHORT)
@@ -178,9 +217,15 @@ func _pick_level(level: StringName) -> void:
 	(_stack.get_page(NotebookStack.SINGLE_HOLE) as SingleHolePage).play_requested.emit(level)
 
 
-## Completes the level at once, without playing it.
-func _end_the_level() -> void:
+## Completes the level at once, without playing it, and answers its result with [param then].
+func _end_the_level(then: StringName = ResultLoop.LEFT) -> void:
 	_level_loop.end(LevelGameLoop.COMPLETED, {LevelGameLoop.RESULT: LevelResult.new(1, 1.0, true)})
+	_answer(then)
+
+
+## Answers the result of the level, as its stickers do.
+func _answer(outcome: StringName) -> void:
+	(_course_loop.get_node(^"%ResultLoop") as ResultLoop).end(outcome)
 
 
 func _assert_ready_on_the_tee() -> void:

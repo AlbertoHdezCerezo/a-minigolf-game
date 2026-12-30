@@ -1,24 +1,28 @@
 class_name CourseLoop
 extends Loop
-## Plays a course level by level: when a level ends, its LevelTransition leads to the one the course
-## says, which gets the focus once it is in place, until none follows and the course is finished. A
-## press hurries that way. A level played again is there at once. It can start at any of its course
-## levels. Started over a level in place, it fades from that one to the new one, which can be played
-## at once. Before the player has the focus it shows the level it stands at. It says how that level
+## Plays a course level by level: when a level ends, its ResultLoop shows how it went, and the
+## player goes on, plays it again or leaves. A LevelTransition leads to the level the course says
+## follows, which gets the focus once it is in place; left where none follows, the course is
+## finished. A press hurries that way. A level played again is there at once, and one that was
+## completed stays completed: the way on stays open. It can start at any of its course levels.
+## Started over a level in place, it fades from that one to the new one, which can be played at
+## once. Before the player has the focus it shows the level it stands at. It says how that level
 ## stands each time the ball lies ready for another shot, and can go on from there. A level that is
 ## left ends the course, and nothing is said of how it went. A course that cannot go on is finished
-## there, with the reason in the log. CRS-02, CRS-03, FLOW-02, FLOW-06, FLOW-07, FLOW-08, SAVE-01,
-## ARC-25, ARC-29, ARC-34.
+## there, with the reason in the log. CRS-02, CRS-03, FLOW-02, FLOW-06, FLOW-07, FLOW-08, FRONT-05,
+## SAVE-01, ARC-25, ARC-29, ARC-34, ARC-40.
 ##
 ## [codeblock]
 ## course_loop.start({CourseLoop.COURSE: journey, CourseLoop.COURSE_LEVEL: &"stair_at_dusk"})
 ## [/codeblock]
 
-## The level played at [param course_level] ended with [param result]. Sent before the next one
-## starts.
+## The level played at [param course_level] ended with [param result]. Sent before the result shows.
 signal level_ended(course_level: CourseLevel, result: LevelResult)
+## The level at [param course_level], which was over, was played again and ended with
+## [param result]. The course goes on from [param way_on], this result or an earlier one.
+signal level_replayed(course_level: CourseLevel, result: LevelResult, way_on: LevelResult)
 ## The ball lies ready for the next shot at [param course_level], which now stands as
-## [param progress] says.
+## [param progress] says. Not sent for a level that was over and is played again.
 signal level_progressed(course_level: CourseLevel, progress: LevelProgress)
 
 ## How the loop ends: no level follows the last one played (CRS-03).
@@ -34,6 +38,9 @@ const COURSE_LEVEL: StringName = &"course_level"
 ## The key of the LevelProgress to go on from at the course level it starts at, in the data the loop
 ## starts with. Without one that level starts from its tee.
 const LEVEL_PROGRESS: StringName = &"level_progress"
+## The key of the NotebookData the levels end on, in the data the loop starts with. Without one it
+## stays the same.
+const NOTEBOOK: StringName = &"notebook"
 
 ## The name of the level loop in the nested GameLoop.
 const _LEVEL: StringName = &"level"
@@ -50,6 +57,9 @@ const _LEVEL_GAME_LOOP: PackedScene = preload(
 ## How long that picture takes to fade out.
 @export_range(0.01, 2.0, 0.01, "suffix:s") var start_fade_time: float = 0.35
 
+## How far up the hole slides at the end of a level, to leave room for the notebook (FRONT-05).
+@export_range(0.0, 300.0, 1.0, "suffix:px") var result_lift: float = 138.0
+
 ## The loop that plays the levels, the same one from level to level; null until a level starts.
 var level_loop: LevelGameLoop:
 	get:
@@ -58,11 +68,13 @@ var level_loop: LevelGameLoop:
 var course: Course:
 	get:
 		return _course
-## Whether the change is the calm one, and the introduction of a level too. The device says so until
-## someone else does.
+## Whether the change is the calm one, and the introduction and the end of a level too. The device
+## says so until someone else does.
 var is_motion_reduced: bool = DeviceMotion.is_reduced():
 	set(value):
 		is_motion_reduced = value
+		if _result:
+			_result.is_motion_reduced = value
 		if level_loop:
 			level_loop.is_motion_reduced = value
 
@@ -75,9 +87,17 @@ var _course: Course
 var _playing: CourseLevel
 ## The id of the level in place.
 var _level_in_place: StringName
+## The result the course goes on from once the level in place is over; null until it is. Playing it
+## again takes nothing of it away (CRS-03).
+var _way_on: LevelResult
+## Whether the HUD comes back as the notebook leaves. It does not before another level or the menu.
+var _is_hud_coming_back: bool = true
 var _library := LevelLibrary.new()
 ## The transition on its way, or the last one that was; null before the first.
 var _last_transition: LevelTransition
+
+## What shows how a level ended.
+@onready var _result: ResultLoop = %ResultLoop
 
 
 func _ready() -> void:
@@ -86,13 +106,21 @@ func _ready() -> void:
 	nested_loop.finished.connect(_on_nested_loop_finished)
 	transition.arrived.connect(_pass_focus)
 	calm_transition.arrived.connect(_pass_focus)
+	_result.is_motion_reduced = is_motion_reduced
+	_result.presence_changed.connect(_on_result_presence_changed)
+	_result.ended.connect(_on_result_ended.unbind(1))
 	(controller as CourseController).hurry_requested.connect(_hurry)
 
 
 func _start(data: Dictionary) -> void:
 	_stop_transition()
+	_result.end(ResultLoop.CLOSED)
+	_pass_focus()
+	_way_on = null
 	if data.has(COURSE):
 		_course = data[COURSE]
+	if data.has(NOTEBOOK):
+		_result.notebook = data[NOTEBOOK]
 	var from: CourseLevel = _course_level_to_start_at(data)
 	if from == null:
 		push_error("CourseLoop: there is no course, or it has no first level.")
@@ -123,11 +151,17 @@ func _hurry() -> void:
 	_last_transition.hurry()
 
 
-## Nobody plays while one level gives way to the next: a press then only hurries it (FLOW-07).
+## Nobody plays while the result of a level shows, nor while one level gives way to the next, which
+## a press only hurries (FLOW-07).
 func _pass_focus() -> void:
+	if _result:
+		_result.has_focus = has_focus and _result.is_running
 	if _last_transition and _last_transition.is_under_way:
 		nested_loop.has_focus = false
 		controller.enabled = has_focus
+	elif _result and _result.is_running:
+		nested_loop.has_focus = false
+		controller.enabled = false
 	else:
 		super()
 
@@ -170,7 +204,9 @@ func _play(course_level: CourseLevel, progress: LevelProgress = null) -> void:
 func _on_nested_loop_loop_changed(_loop: Loop) -> void:
 	level_loop.is_motion_reduced = is_motion_reduced
 	level_loop.progressed.connect(
-		func(progress: LevelProgress) -> void: level_progressed.emit(_playing, progress)
+		func(progress: LevelProgress) -> void:
+			if _way_on == null:
+				level_progressed.emit(_playing, progress)
 	)
 
 
@@ -179,13 +215,72 @@ func _on_nested_loop_finished(outcome: StringName, data: Dictionary) -> void:
 		end(LEFT)
 		return
 	var result: LevelResult = data[LevelGameLoop.RESULT]
+	var record: LevelRecord = records.of_level(_playing.level) if records != null else null
+	# Asked before the result is among the best ones.
+	var is_new_best: bool = record != null and record.is_beaten_by(result)
+	_keep(result)
+	_is_hud_coming_back = true
+	(
+		_result
+		. start(
+			{
+				ResultLoop.SCORE: data.get(LevelGameLoop.SCORE),
+				ResultLoop.SHOT: data.get(LevelGameLoop.SHOT),
+				ResultLoop.FAILED_WORDS: data.get(LevelGameLoop.FAILED_WORDS, ""),
+				ResultLoop.IS_NEW_BEST: is_new_best,
+				ResultLoop.HAS_NEXT: _next() != null,
+			}
+		)
+	)
+	_pass_focus()
+
+
+## Says how the level ended, before the player is asked: a game closed there loses nothing.
+func _keep(result: LevelResult) -> void:
+	if _way_on != null:
+		_way_on = _course.result_to_go_on_from(_playing, _way_on, result)
+		level_replayed.emit(_playing, result, _way_on)
+		return
+	if _course.next_after(_playing, result) != _playing:
+		_way_on = result
 	level_ended.emit(_playing, result)
-	var next: CourseLevel = _course.next_after(_playing, result)
-	if next == null:
-		end(FINISHED)
-	elif next.level == _level_in_place:
+
+
+## Returns the course level that follows the one in place, or null: none does, or it is not over.
+func _next() -> CourseLevel:
+	return _course.next_after(_playing, _way_on) if _way_on != null else null
+
+
+## The hole makes room for the notebook, and the HUD leaves meanwhile.
+func _on_result_presence_changed(presence: float) -> void:
+	if level_loop == null:
+		return
+	# Paused as the notebook goes down, the hole makes room for the pause.
+	if not level_loop.hole.is_held:
+		level_loop.hole.lift_picture(0.0 if is_motion_reduced else presence * result_lift)
+	if _is_hud_coming_back:
+		level_loop.show_hud(1.0 - presence)
+
+
+func _on_result_ended(outcome: StringName) -> void:
+	_is_hud_coming_back = outcome == ResultLoop.RETRY or outcome == ResultLoop.CLOSED
+	match outcome:
+		ResultLoop.NEXT:
+			_go_on_to(_next())
+		ResultLoop.RETRY:
+			_play(_playing)
+			_pass_focus()
+		ResultLoop.LEFT:
+			var is_over: bool = _way_on != null and _next() == null
+			end(FINISHED if is_over else LEFT)
+
+
+func _go_on_to(next: CourseLevel) -> void:
+	_way_on = null
+	if next.level == _level_in_place:
+		_is_hud_coming_back = true
 		_play(next)
 	else:
 		_last_transition = calm_transition if is_motion_reduced else transition
 		_last_transition.go(level_loop, _play.bind(next))
-		_pass_focus()
+	_pass_focus()

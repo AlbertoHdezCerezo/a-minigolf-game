@@ -15,6 +15,8 @@ extends GameMode
 const COURSE: String = "res://resources/core/courses/journey.json"
 ## What its progress is known by.
 const ID: StringName = &"journey"
+## The notebook its levels end on.
+const _NOTEBOOK: NotebookData = preload("res://resources/core/notebooks/journey.tres")
 
 var _progress: Progress
 var _levels := LevelLibrary.new()
@@ -46,7 +48,7 @@ func level() -> Level:
 
 ## Returns what a CourseLoop starts with to go on from where the journey stands.
 func resume() -> Dictionary:
-	var data: Dictionary = {CourseLoop.COURSE: _course}
+	var data: Dictionary = {CourseLoop.COURSE: _course, CourseLoop.NOTEBOOK: _NOTEBOOK}
 	var reached: LevelProgress = _reached()
 	if reached != null:
 		data[CourseLoop.COURSE_LEVEL] = reached.course_level
@@ -86,6 +88,14 @@ func level_ended(played: CourseLevel, result: LevelResult) -> void:
 	if result.is_completed:
 		_progress.unlock(played.level)
 	_progress.course_level_ended(ID, _course, played, result)
+
+
+## Keeps the new result of [param played], which was over. The journey goes on from
+## [param way_on].
+func level_replayed(played: CourseLevel, result: LevelResult, way_on: LevelResult) -> void:
+	if result.is_completed:
+		_progress.unlock(played.level)
+	_progress.course_level_replayed(ID, _course, played, result, way_on)
 
 
 ## Returns how the level the player is at stands, or null when no journey is under way or its level

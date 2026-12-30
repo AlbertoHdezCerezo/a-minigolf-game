@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://scenes/core/play/course_loop/course_controller.gd" id="8_controller"]
 [ext_resource type="Script" path="res://lib/drag_input/drag_input_router.gd" id="9_router"]
 [ext_resource type="Resource" path="res://resources/core/input/input_config.tres" id="10_input"]
+[ext_resource type="PackedScene" path="res://scenes/core/play/result_loop/result_loop.tscn" id="11_result"]
 
 [node name="CourseLoop" type="Node" node_paths=PackedStringArray("transition", "calm_transition", "snapshot", "controller", "nested_loop")]
 script = ExtResource("1_loop")
@@ -29,6 +30,9 @@ config = ExtResource("10_input")
 
 [node name="Levels" type="Node" parent="."]
 script = ExtResource("2_levels")
+
+[node name="ResultLoop" parent="." instance=ExtResource("11_result")]
+unique_name_in_owner = true
 
 [node name="LevelSnapshot" parent="." instance=ExtResource("7_snapshot")]
 

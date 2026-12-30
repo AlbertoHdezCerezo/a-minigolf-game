@@ -21,6 +21,8 @@ const NEXT: StringName = &"next"
 const RETRY: StringName = &"retry"
 ## How the loop ends: the player leaves the level. The page is blank then.
 const LEFT: StringName = &"left"
+## How the loop ends when whoever holds it goes on without the player.
+const CLOSED: StringName = &"closed"
 ## The key of the LevelScore in the data the loop starts with. Without one the level was failed.
 const SCORE: StringName = &"score"
 ## The key of the ShotRecording to show, in the data the loop starts with. It may be null.

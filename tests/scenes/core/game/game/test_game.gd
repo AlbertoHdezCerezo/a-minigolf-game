@@ -130,14 +130,14 @@ func test_the_journey_is_played_level_by_level_and_leads_back_to_its_page() -> v
 	_touch.cancel(0)
 	await get_tree().physics_frame
 
-	await _complete_the_level()
+	await _complete_the_level(ResultLoop.NEXT)
 
 	assert_str(_level_loop.hole.data.biome).is_not_equal(first)
 	assert_str(_stack.page).is_equal(NotebookStack.AWAY)
 	assert_bool(_level_loop.controller.enabled).is_true()
 	_assert_ready_on_the_tee()
 
-	await _complete_the_level()
+	await _complete_the_level(ResultLoop.LEFT)
 
 	assert_str(_level_loop.hole.data.biome).is_equal(first)
 	assert_str(_stack.page).is_equal(NotebookStack.JOURNEY)
@@ -147,7 +147,7 @@ func test_the_journey_is_played_level_by_level_and_leads_back_to_its_page() -> v
 
 
 func test_the_journey_is_kept_level_by_level_and_its_levels_open_for_good() -> void:
-	_end_the_level()
+	_end_the_level(ResultLoop.NEXT)
 
 	var saved := Progress.new(PROGRESS)
 	assert_str(saved.of_course(Journey.ID).current().course_level).is_equal("stair_at_dusk")
@@ -200,6 +200,7 @@ func test_a_failed_level_starts_again_without_going_back_to_the_menu() -> void:
 	for attempt: int in 2:
 		_level_loop.hole.ball.shoot(Vector3.LEFT * SLOW)
 		await _step_until_ended(ends, attempt + 1)
+		_answer(ResultLoop.RETRY)
 
 		assert_str(_stack.page).is_equal(NotebookStack.AWAY)
 		assert_bool(_level_loop.controller.enabled).is_true()
@@ -279,14 +280,21 @@ func _pick_level(level: StringName) -> void:
 	(_stack.get_page(NotebookStack.SINGLE_HOLE) as SingleHolePage).play_requested.emit(level)
 
 
-## Completes the level at once, without playing it.
-func _end_the_level() -> void:
+## Completes the level at once, without playing it, and answers its result with [param then].
+func _end_the_level(then: StringName = ResultLoop.LEFT) -> void:
 	_level_loop.end(LevelGameLoop.COMPLETED, {LevelGameLoop.RESULT: LevelResult.new(1, 1.0, true)})
+	_answer(then)
 
 
-func _complete_the_level() -> void:
+## Answers the result of the level, as its stickers do.
+func _answer(outcome: StringName) -> void:
+	(_course_loop.get_node(^"%ResultLoop") as ResultLoop).end(outcome)
+
+
+func _complete_the_level(then: StringName) -> void:
 	await _hole_out()
 	await get_tree().create_timer(_level_loop.hole_out_delay * 2.0).timeout
+	_answer(then)
 	if _course_loop.transition.is_under_way:
 		await _course_loop.transition.arrived
 

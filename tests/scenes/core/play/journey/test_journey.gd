@@ -37,6 +37,16 @@ func test_a_level_completed_leads_to_the_next_one() -> void:
 	assert_str(_journey.resume()[CourseLoop.COURSE_LEVEL]).is_equal(SECOND)
 
 
+func test_a_level_played_again_keeps_every_result_and_the_way_on() -> void:
+	_end(FIRST, true)
+	var way_on := LevelResult.new(3, 20.0, true)
+	_journey.level_replayed(_course.find(FIRST), LevelResult.new(9, 90.0, false), way_on)
+	_journey.level_replayed(_course.find(FIRST), LevelResult.new(1, 9.0, true), way_on)
+
+	assert_str(_journey.level().id).is_equal(SECOND)
+	assert_int(Progress.new(FOLDER).of_level(FIRST).best.size()).is_equal(2)
+
+
 func test_it_goes_on_the_next_time_with_what_was_played() -> void:
 	_play_a_shot()
 

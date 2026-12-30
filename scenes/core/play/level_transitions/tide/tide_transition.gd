@@ -11,7 +11,8 @@ extends LevelTransition
 
 
 func _leave(tween: Tween) -> void:
-	tween.tween_method(_level_loop.show_hud, 1.0, 0.0, config.hud_out_time)
+	# It may have left already, with the level that ended.
+	tween.tween_method(_level_loop.show_hud, _level_loop.hud_presence, 0.0, config.hud_out_time)
 	var depth: float = _depth_to_hide(_level_loop.hole)
 	if depth > 0.0:
 		(

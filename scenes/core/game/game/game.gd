@@ -38,6 +38,7 @@ func _ready() -> void:
 	_course_loop.records = progress
 	_course_loop.level_progressed.connect(_on_course_loop_level_progressed)
 	_course_loop.level_ended.connect(_on_course_loop_level_ended)
+	_course_loop.level_replayed.connect(_on_course_loop_level_replayed)
 	_open_the_journey()
 	_menu_loop.play_requested.connect(_on_menu_loop_play_requested)
 	_menu_loop.journey_requested.connect(_play)
@@ -168,6 +169,12 @@ func _on_course_loop_level_progressed(played: CourseLevel, level_progress: Level
 
 func _on_course_loop_level_ended(played: CourseLevel, result: LevelResult) -> void:
 	_mode_in_place().level_ended(played, result)
+
+
+func _on_course_loop_level_replayed(
+	played: CourseLevel, result: LevelResult, way_on: LevelResult
+) -> void:
+	_mode_in_place().level_replayed(played, result, way_on)
 
 
 ## Back to the page of its game mode (FLOW-06, FLOW-08). The Journey stands at its first level
