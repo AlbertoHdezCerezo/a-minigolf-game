@@ -1,0 +1,57 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://lib/paper/paper_print.gd" id="1_print"]
+[ext_resource type="Texture2D" path="res://scenes/core/play/pause_loop/leave.svg" id="2_icon"]
+[ext_resource type="FontFile" path="res://assets/fonts/josefin_sans/josefin_sans.ttf" id="font_josefin"]
+
+[sub_resource type="FontVariation" id="font_word"]
+base_font = ExtResource("font_josefin")
+variation_opentype = {
+2003265652: 460
+}
+spacing_glyph = 2
+
+[sub_resource type="StyleBoxFlat" id="box_color"]
+bg_color = Color(0.969, 0.729, 0.678, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+corner_detail = 12
+
+[node name="LeavePrint" type="SubViewport"]
+script = ExtResource("1_print")
+design_size = Vector2i(138, 48)
+
+[node name="Paper" type="ColorRect" parent="."]
+offset_right = 138.0
+offset_bottom = 48.0
+
+[node name="Color" type="Panel" parent="."]
+offset_left = 4.0
+offset_top = 4.0
+offset_right = 134.0
+offset_bottom = 44.0
+theme_override_styles/panel = SubResource("box_color")
+
+[node name="Row" type="HBoxContainer" parent="."]
+offset_right = 138.0
+offset_bottom = 48.0
+theme_override_constants/separation = 5
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Row"]
+custom_minimum_size = Vector2(20, 20)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("2_icon")
+expand_mode = 1
+
+[node name="Word" type="Label" parent="Row"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.149, 0.137, 0.18, 0.94)
+theme_override_fonts/font = SubResource("font_word")
+theme_override_font_sizes/font_size = 11
+text = "pause.leave"
+uppercase = true

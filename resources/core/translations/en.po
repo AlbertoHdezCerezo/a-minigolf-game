@@ -84,6 +84,22 @@ msgstr[1] "{count} shots"
 msgid "menu.play"
 msgstr "Play"
 
+# The pause of a level.
+msgid "pause.best_scores"
+msgstr "Best scores"
+
+msgid "pause.leave"
+msgstr "Leave"
+
+msgid "pause.start_again"
+msgstr "Start again"
+
+msgid "pause.swipe"
+msgstr "Swipe to keep playing"
+
+msgid "pause.title"
+msgstr "Pause"
+
 # The panel that browses items: its search, its filters and the item picked.
 msgid "ui.browser.search"
 msgstr "Search"

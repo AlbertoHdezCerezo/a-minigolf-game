@@ -1,0 +1,200 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/play/pause_loop/score_note_print.gd" id="1_print"]
+[ext_resource type="FontFile" path="res://assets/fonts/gochi_hand/gochi_hand.ttf" id="font_hand"]
+
+[sub_resource type="StyleBoxFlat" id="medal_0"]
+bg_color = Color(1, 0.796, 0.271, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+corner_detail = 12
+
+[sub_resource type="StyleBoxFlat" id="medal_1"]
+bg_color = Color(0.827, 0.824, 0.886, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+corner_detail = 12
+
+[sub_resource type="StyleBoxFlat" id="medal_2"]
+bg_color = Color(0.922, 0.663, 0.467, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+corner_detail = 12
+
+[node name="ScoreNotePrint" type="SubViewport"]
+script = ExtResource("1_print")
+design_size = Vector2i(204, 198)
+
+[node name="Paper" type="ColorRect" parent="."]
+offset_right = 204.0
+offset_bottom = 198.0
+color = Color(0.9647, 0.898, 0.5529, 1)
+
+[node name="Title" type="Label" parent="."]
+offset_left = 18
+offset_top = 10
+offset_right = 188
+offset_bottom = 36
+theme_override_colors/font_color = Color(0.149, 0.137, 0.18, 0.94)
+theme_override_fonts/font = ExtResource("font_hand")
+theme_override_font_sizes/font_size = 21
+text = "pause.best_scores"
+
+[node name="Rows" type="Control" parent="."]
+unique_name_in_owner = true
+offset_top = 42.0
+offset_right = 204.0
+offset_bottom = 141.0
+
+[node name="Row1" type="Control" parent="Rows"]
+offset_left = 0
+offset_top = 0
+offset_right = 204
+offset_bottom = 33
+
+[node name="Medal" type="Panel" parent="Rows/Row1"]
+offset_left = 18
+offset_top = 5
+offset_right = 38
+offset_bottom = 25
+theme_override_styles/panel = SubResource("medal_0")
+
+[node name="Place" type="Label" parent="Rows/Row1"]
+auto_translate_mode = 2
+offset_left = 18
+offset_top = 4
+offset_right = 38
+offset_bottom = 25
+theme_override_colors/font_color = Color(0.149, 0.137, 0.18, 0.94)
+theme_override_fonts/font = ExtResource("font_hand")
+theme_override_font_sizes/font_size = 13
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Shots" type="Label" parent="Rows/Row1"]
+auto_translate_mode = 2
+offset_left = 48
+offset_top = 0
+offset_right = 138
+offset_bottom = 30
+theme_override_colors/font_color = Color(0.761, 0.2, 0.11, 0.94)
+theme_override_fonts/font = ExtResource("font_hand")
+theme_override_font_sizes/font_size = 24
+vertical_alignment = 1
+
+[node name="Time" type="Label" parent="Rows/Row1"]
+auto_translate_mode = 2
+offset_left = 126
+offset_top = 0
+offset_right = 186
+offset_bottom = 30
+theme_override_colors/font_color = Color(0.369, 0.349, 0.42, 0.94)
+theme_override_fonts/font = ExtResource("font_hand")
+theme_override_font_sizes/font_size = 21
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="Row2" type="Control" parent="Rows"]
+offset_left = 0
+offset_top = 33
+offset_right = 204
+offset_bottom = 66
+
+[node name="Medal" type="Panel" parent="Rows/Row2"]
+offset_left = 18
+offset_top = 5
+offset_right = 38
+offset_bottom = 25
+theme_override_styles/panel = SubResource("medal_1")
+
+[node name="Place" type="Label" parent="Rows/Row2"]
+auto_translate_mode = 2
+offset_left = 18
+offset_top = 4
+offset_right = 38
+offset_bottom = 25
+theme_override_colors/font_color = Color(0.149, 0.137, 0.18, 0.94)
+theme_override_fonts/font = ExtResource("font_hand")
+theme_override_font_sizes/font_size = 13
+text = "2"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Shots" type="Label" parent="Rows/Row2"]
+auto_translate_mode = 2
+offset_left = 48
+offset_top = 0
+offset_right = 138
+offset_bottom = 30
+theme_override_colors/font_color = Color(0.761, 0.2, 0.11, 0.94)
+theme_override_fonts/font = ExtResource("font_hand")
+theme_override_font_sizes/font_size = 24
+vertical_alignment = 1
+
+[node name="Time" type="Label" parent="Rows/Row2"]
+auto_translate_mode = 2
+offset_left = 126
+offset_top = 0
+offset_right = 186
+offset_bottom = 30
+theme_override_colors/font_color = Color(0.369, 0.349, 0.42, 0.94)
+theme_override_fonts/font = ExtResource("font_hand")
+theme_override_font_sizes/font_size = 21
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="Row3" type="Control" parent="Rows"]
+offset_left = 0
+offset_top = 66
+offset_right = 204
+offset_bottom = 99
+
+[node name="Medal" type="Panel" parent="Rows/Row3"]
+offset_left = 18
+offset_top = 5
+offset_right = 38
+offset_bottom = 25
+theme_override_styles/panel = SubResource("medal_2")
+
+[node name="Place" type="Label" parent="Rows/Row3"]
+auto_translate_mode = 2
+offset_left = 18
+offset_top = 4
+offset_right = 38
+offset_bottom = 25
+theme_override_colors/font_color = Color(0.149, 0.137, 0.18, 0.94)
+theme_override_fonts/font = ExtResource("font_hand")
+theme_override_font_sizes/font_size = 13
+text = "3"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Shots" type="Label" parent="Rows/Row3"]
+auto_translate_mode = 2
+offset_left = 48
+offset_top = 0
+offset_right = 138
+offset_bottom = 30
+theme_override_colors/font_color = Color(0.761, 0.2, 0.11, 0.94)
+theme_override_fonts/font = ExtResource("font_hand")
+theme_override_font_sizes/font_size = 24
+vertical_alignment = 1
+
+[node name="Time" type="Label" parent="Rows/Row3"]
+auto_translate_mode = 2
+offset_left = 126
+offset_top = 0
+offset_right = 186
+offset_bottom = 30
+theme_override_colors/font_color = Color(0.369, 0.349, 0.42, 0.94)
+theme_override_fonts/font = ExtResource("font_hand")
+theme_override_font_sizes/font_size = 21
+horizontal_alignment = 2
+vertical_alignment = 1

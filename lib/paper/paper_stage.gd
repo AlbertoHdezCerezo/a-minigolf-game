@@ -11,12 +11,23 @@ const USUAL_DISTANCE: float = 2200.0
 ## The near and far ends of what the camera sees.
 const _NEAR: float = 100.0
 const _FAR: float = 4000.0
+## The smallest picture a viewport can have.
+const _SMALLEST: Vector2i = Vector2i(2, 2)
 
 ## How far back the camera stands: the closer, the stronger the perspective.
 @export_range(500.0, 3500.0, 10.0) var camera_distance: float = USUAL_DISTANCE
 ## Where the camera stands, right of the middle and up. It looks straight ahead from there, so
 ## thick things show their foot and their right side, while what lies at z = 0 stays in place.
 @export var eye: Vector2 = Vector2(520.0, -1050.0)
+
+## Whether it is out of sight: it then draws nothing, and gives back the memory of its picture, as
+## large as the screen.
+var is_away: bool = false:
+	set(value):
+		is_away = value
+		render_target_update_mode = UPDATE_DISABLED if is_away else UPDATE_ALWAYS
+		if is_node_ready():
+			_fit_the_window()
 
 var _is_order_stale: bool = false
 
@@ -76,7 +87,9 @@ func order_pieces() -> void:
 func _fit_the_window() -> void:
 	var window: Window = get_tree().root
 	var shown: Vector2 = window.get_visible_rect().size
-	size = Vector2i((shown * pixels_per_unit(window)).round()).maxi(1)
+	size = (
+		Vector2i.ONE if is_away else Vector2i((shown * pixels_per_unit(window)).round()).maxi(1)
+	)
 	_camera.position = Vector3(eye.x, eye.y, camera_distance)
 	# Sizes at the near end, seen from the camera, for what lies at z = 0.
 	var closer: float = _NEAR / camera_distance

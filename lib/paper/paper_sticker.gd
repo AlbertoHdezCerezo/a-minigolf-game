@@ -34,6 +34,8 @@ const _STUCK_BELOW: float = 0.05
 ## How far and how high it peels, as shares of the usual: no two stickers peel the same.
 @export_range(0.0, 2.0, 0.05) var reach_share: float = 1.0
 @export_range(0.0, 2.0, 0.05) var height_share: float = 1.0
+## How glossy it is, and how much its bend shows, as a share of the usual.
+@export_range(0.0, 3.0, 0.05) var gloss_share: float = 1.0
 
 ## Off, it does not sink nor act.
 var is_enabled: bool = true:
@@ -89,9 +91,9 @@ func _enter_tree() -> void:
 	face.side_color = LOOK.sticker_side_color
 	face.printed = printed
 	face.curl = PaperCurl.of_corner(size, corner, reach * reach_share, height * height_share)
-	face.crease = LOOK.crease
-	face.bend_shading = LOOK.bend_shading
-	face.sheen = LOOK.sheen
+	face.crease = LOOK.crease * gloss_share
+	face.bend_shading = LOOK.bend_shading * gloss_share
+	face.sheen = LOOK.sheen * gloss_share
 	face.ground = ground
 	if ground_shadow:
 		ground_shadow.hanging = face
