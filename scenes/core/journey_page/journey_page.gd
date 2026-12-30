@@ -1,9 +1,9 @@
 class_name JourneyPage
 extends NotebookPage
-## What lies on the page of the Journey: a photo of the level the journey stands at with its name, a
-## sticker to start it or to go on, and one for a new journey, which asks first. What refuses lies
-## where that one was, so a second quick tap never drops a journey. It shows what it is given and
-## says what was pressed. FRONT-02, FRONT-03, MODE-02.
+## What lies on the page of the Journey: a polaroid of the level the journey stands at, with its
+## name, a sticker to start it or to go on, and one for a new journey, which asks first. What
+## refuses lies where that one was, so a second quick tap never drops a journey. It shows what it is
+## given and says what was pressed. FRONT-02, FRONT-03, FRONT-06, MODE-02.
 
 ## The player wants to start the journey, or to go on with the one under way.
 signal play_pressed
