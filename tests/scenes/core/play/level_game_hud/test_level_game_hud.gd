@@ -33,16 +33,6 @@ func before_test() -> void:
 	_shot_icon = _hud.get_node("%ShotIcon")
 
 
-func test_seconds_are_written_as_minutes_and_seconds() -> void:
-	assert_str(LevelGameHud.format_time(67)).is_equal("1:07")
-	assert_str(LevelGameHud.format_time(600)).is_equal("10:00")
-
-
-func test_less_than_a_minute_is_written_with_a_zero_minute() -> void:
-	assert_str(LevelGameHud.format_time(0)).is_equal("0:00")
-	assert_str(LevelGameHud.format_time(5)).is_equal("0:05")
-
-
 func test_the_hud_starts_with_no_shot_and_no_time() -> void:
 	assert_str(_shots.text).is_equal("0")
 	assert_str(_time.text).is_equal("0:00")

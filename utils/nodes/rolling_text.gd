@@ -14,7 +14,11 @@ const SEPARATION: StringName = &"separation"
 ## A text as long as the longest one expected, such as 00:00: the node always keeps that
 ## much room, and a shorter text sits on the right of it. Which digits it is made of does not
 ## matter.
-@export var longest_text: String = ""
+@export var longest_text: String = "":
+	set(value):
+		longest_text = value
+		if is_node_ready():
+			_reserve()
 
 ## The text shown.
 var text: String:
@@ -53,6 +57,16 @@ func show_text(new_text: String, is_animated: bool = true) -> void:
 	for index: int in _cells.size():
 		_cells[index].slide_time = slide_time
 		_cells[index].show_text(new_text[index], is_animated)
+
+
+## Swells each character by up to [param amount] of its size, as a wave that rolls through them from
+## left to right: [param phase] is how far it has come, from 0 to 1 and round again, and each
+## character is [param lag] of a wave behind the one before it.
+func show_wave(amount: float, phase: float, lag: float) -> void:
+	for index: int in _cells.size():
+		var height: float = 0.5 - 0.5 * cos((phase - lag * index) * TAU)
+		_cells[index].pivot_offset = _cells[index].size / 2.0
+		_cells[index].scale = Vector2.ONE * (1.0 + amount * height)
 
 
 ## Keeps the room of the longest text, measured in a label's font.

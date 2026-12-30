@@ -31,6 +31,18 @@ class UnknownConstraint:
 	func is_broken(_state: LevelGameState) -> bool:
 		return false
 
+	func text(_state: LevelGameState) -> String:
+		return ""
+
+	func longest_text() -> String:
+		return ""
+
+	func is_close(_state: LevelGameState) -> bool:
+		return false
+
+	func icon() -> Texture2D:
+		return null
+
 
 var _format := LevelGameModeFormat.new()
 

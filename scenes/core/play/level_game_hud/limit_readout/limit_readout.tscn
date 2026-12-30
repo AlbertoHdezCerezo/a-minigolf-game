@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/play/level_game_hud/limit_readout/limit_readout.gd" id="1_readout"]
+[ext_resource type="Script" path="res://utils/nodes/rolling_text.gd" id="2_text"]
+[ext_resource type="Resource" path="res://resources/core/level_game_hud.tres" id="3_config"]
+
+[node name="LimitReadout" type="HBoxContainer"]
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 7
+script = ExtResource("1_readout")
+config = ExtResource("3_config")
+
+[node name="Divider" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(1, 12)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="Icon" type="TextureRect" parent="."]
+unique_name_in_owner = true
+texture_filter = 4
+custom_minimum_size = Vector2(14, 14)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Text" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("2_text")

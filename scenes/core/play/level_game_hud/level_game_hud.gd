@@ -10,12 +10,12 @@ extends UiRoot
 ## Its ink follows the background it is over, so it reads on a dark sky and on a light one.
 ## The pill's digits change at once, without sliding, and the zoom comes and goes without
 ## fading, when the player's device asks for less motion.
+## In a level with limits the pill shows what is left of each of them instead, and nothing else.
 ## As the menu gives way to the level it comes in from the top of the screen.
-## FLOW-05, HUD-01, HUD-02, HUD-03, PLAT-07, PLAT-11, ART-01, ARC-19, ARC-20,
+## FLOW-05, RULE-07, HUD-01, HUD-02, HUD-03, PLAT-07, PLAT-11, ART-01, ARC-19, ARC-20,
 ## FLOW-08.
 
 const HOLED_ICON: Texture2D = preload("res://scenes/core/play/level_game_hud/icons/holed.svg")
-const SECONDS_PER_MINUTE: int = 60
 const GLASS_SIZE: StringName = &"size"
 const GLASS_BLUR: StringName = &"blur"
 const GLASS_SATURATION: StringName = &"saturation"
@@ -28,11 +28,22 @@ const PERCENT_SIGN: String = "%"
 ## The zoom at the whole hole, which is not shown.
 const WHOLE_HOLE_PERCENT: int = 100
 
+const LIMIT_READOUT: PackedScene = preload(
+	"res://scenes/core/play/level_game_hud/limit_readout/limit_readout.tscn"
+)
+
 ## The look of the HUD.
 @export var config: LevelGameHudConfig
 
+## The ink that reads over the sky of the level.
+var ink: Color:
+	get:
+		return config.ink_on(background)
+
 var _shots: int = 0
 var _is_holed: bool = false
+## One for each limit of the level, in the order the level has them.
+var _limit_readouts: Array[LimitReadout] = []
 var _is_zoom_shown: bool = false
 ## How much of the zoom shows: 0 away, 1 fully there.
 var _zoom_presence: float = 0.0
@@ -48,6 +59,7 @@ var _safe_area: Rect2
 @onready var _shot_icon: TextureRect = %ShotIcon
 @onready var _shots_text: RollingText = %Shots
 @onready var _divider: ColorRect = %Divider
+@onready var _limits: Control = %Limits
 @onready var _clock_icon: TextureRect = %ClockIcon
 @onready var _time_text: RollingText = %Time
 @onready var _readout: Control = %ZoomReadout
@@ -57,12 +69,6 @@ var _safe_area: Rect2
 @onready var _zoom_text: RollingText = %Zoom
 @onready var _guide: GestureGuide = %GestureGuide
 @onready var _shot_texture: Texture2D = _shot_icon.texture
-
-
-## Returns [param seconds] as minutes and seconds, such as 1:07.
-static func format_time(seconds: int) -> String:
-	@warning_ignore("integer_division")  # Whole minutes are wanted.
-	return "%d:%02d" % [seconds / SECONDS_PER_MINUTE, seconds % SECONDS_PER_MINUTE]
 
 
 func _ready() -> void:
@@ -83,7 +89,7 @@ func _ready() -> void:
 	_readout.resized.connect(_place_zoom)
 	_zoom_text.show_text(_zoom_label(WHOLE_HOLE_PERCENT), false)
 	_shots_text.show_text(str(_shots), false)
-	_time_text.show_text(format_time(0), false)
+	_time_text.show_text(ClockText.of(0), false)
 	_apply_config()
 	_on_glass_resized()
 
@@ -107,14 +113,44 @@ func show_shots(shots: int) -> void:
 
 ## Shows [param seconds] as the time of the hole.
 func show_time(seconds: int) -> void:
-	_time_text.show_text(format_time(seconds), not settings.reduces_motion)
+	_time_text.show_text(ClockText.of(seconds), not settings.reduces_motion)
 
 
 ## Shows the hole as holed, with a mark in place of the shot icon, or as still in play.
 func show_holed(is_holed: bool) -> void:
 	_is_holed = is_holed
 	_shot_icon.texture = HOLED_ICON if is_holed else _shot_texture
+	for readout: LimitReadout in _limit_readouts:
+		readout.show_holed(is_holed, readout == _limit_readouts[0])
 	_apply_ink()
+
+
+## Shows [param constraints] in place of the shots and the time, as they stand in [param state].
+## Without any, the shots and the time are back (HUD-01).
+func show_limits(constraints: Array[GameConstraint], state: LevelGameState) -> void:
+	for readout: LimitReadout in _limit_readouts:
+		_limits.remove_child(readout)
+		readout.queue_free()
+	_limit_readouts.clear()
+	for constraint: GameConstraint in constraints:
+		var readout: LimitReadout = LIMIT_READOUT.instantiate()
+		readout.config = config
+		readout.has_divider = not _limit_readouts.is_empty()
+		readout.is_motion_reduced = settings.reduces_motion
+		_limits.add_child(readout)
+		_limit_readouts.append(readout)
+		readout.show_limit(constraint, state)
+	var has_limits: bool = not constraints.is_empty()
+	_limits.visible = has_limits
+	for item: Control in [_shot_icon, _shots_text, _divider, _clock_icon, _time_text]:
+		item.visible = not has_limits
+	_apply_ink()
+
+
+## Shows how the limits stand in [param state].
+func update_limits(state: LevelGameState) -> void:
+	for readout: LimitReadout in _limit_readouts:
+		readout.update(state)
 
 
 ## Shows [param zoom] as a percentage right of the pill, where 1 is the whole hole. Its
@@ -235,13 +271,14 @@ func _apply_config() -> void:
 
 
 func _apply_ink() -> void:
-	var ink: Color = config.ink_on(background)
 	for glass: ShaderMaterial in [_glass.material, _zoom_glass.material]:
 		glass.set_shader_parameter(GLASS_TINT, config.tint_on(background))
 		glass.set_shader_parameter(GLASS_RIM_COLOR, Color(ink, config.rim_opacity))
 	_shot_icon.modulate = config.accent_on(background) if _is_holed else ink
 	_shots_text.modulate = ink
 	_divider.color = Color(ink, config.divider_opacity)
+	for readout: LimitReadout in _limit_readouts:
+		readout.show_ink(ink, config.accent_on(background))
 	_clock_icon.modulate = Color(ink, config.clock_opacity)
 	_time_text.modulate = Color(ink, config.waiting_time_opacity if _shots == 0 else 1.0)
 	_zoom_row.modulate = Color(ink, config.zoom_opacity)

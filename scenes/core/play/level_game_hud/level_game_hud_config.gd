@@ -17,13 +17,13 @@ const BLUR_REACH: float = 8.0
 @export var light_ink: Color = Color.WHITE
 ## Colour of the icons and the numbers over a light background.
 @export var dark_ink: Color = Color("#23283F")
-## Colour of the holed mark over a dark background.
+## Colour of the holed mark, and of a limit that is close, over a dark background.
 @export var light_accent: Color = Color("#FF7A52")
-## Colour of the holed mark over a light background.
+## Colour of the holed mark, and of a limit that is close, over a light background.
 @export var dark_accent: Color = Color("#A64B00")
 ## A background brighter than this gets the dark ink.
 @export_range(0.0, 1.0, 0.01) var light_background_luminance: float = 0.5
-## Opacity of the line between the shots and the time.
+## Opacity of the line between the shots and the time, and between the limits.
 @export_range(0.0, 1.0, 0.01) var divider_opacity: float = 0.22
 ## Opacity of the clock icon, so the numbers stand out next to it.
 @export_range(0.0, 1.0, 0.01) var clock_opacity: float = 0.75
@@ -60,6 +60,18 @@ const BLUR_REACH: float = 8.0
 ## Under a second, so a second of the time lands before the next one comes.
 @export_range(0.0, 0.9, 0.01, "suffix:s") var slide_time: float = 0.5
 
+@export_group("Limits")
+## Time the colour of a limit takes to change as it gets close.
+@export_range(0.0, 10.0, 0.1, "suffix:s") var limit_warm_time: float = 2.0
+## Time the colour of a limit takes to go back once the limit is far again.
+@export_range(0.0, 5.0, 0.05, "suffix:s") var limit_cool_time: float = 0.6
+## Time one wave of the pulse takes.
+@export_range(0.2, 10.0, 0.1, "suffix:s") var pulse_time: float = 2.0
+## How much larger the pulse makes a digit, as a share of its size.
+@export_range(0.0, 0.5, 0.005) var pulse_size: float = 0.055
+## How far each digit is behind the one before it, as a share of the wave.
+@export_range(0.0, 0.5, 0.01) var pulse_lag: float = 0.1
+
 @export_group("Zoom")
 ## Space between the pill and the zoom's own glass.
 @export_range(0.0, 32.0, 1.0, "suffix:px") var zoom_gap: float = 8.0
@@ -82,7 +94,7 @@ func ink_on(background: Color) -> Color:
 	return dark_ink if _is_light(background) else light_ink
 
 
-## Returns the colour of the holed mark over [param background].
+## Returns the colour of the holed mark, and of a limit that is close, over [param background].
 func accent_on(background: Color) -> Color:
 	return dark_accent if _is_light(background) else light_accent
 

@@ -1,5 +1,6 @@
 // A line along the middle of its rect, as thin as it is told, also when that is less than a pixel:
-// it is then as faint as the share of the pixel it covers, and never comes and goes (FRONT-01).
+// it is then as faint as the share of the pixel it covers, and never comes and goes (FRONT-01,
+// RULE-07).
 shader_type canvas_item;
 
 // How thick the line is, and how high its rect, in the rect's own pixels.
