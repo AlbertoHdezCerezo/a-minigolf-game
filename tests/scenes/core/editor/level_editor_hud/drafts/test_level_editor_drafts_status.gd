@@ -1,18 +1,18 @@
 extends GdUnitTestSuite
-## LevelEditorPalettesPanelStatus: it keeps the changes not saved of each palette, and
+## LevelEditorDraftsStatus: it keeps the changes not saved of each file, and
 ## announces every one of them. EDIT-13, ARC-21.
 
-var _status: LevelEditorPalettesPanelStatus
+var _status: LevelEditorDraftsStatus
 var _changes: Array[bool] = []
 
 
 func before_test() -> void:
-	_status = LevelEditorPalettesPanelStatus.new()
+	_status = LevelEditorDraftsStatus.new()
 	_changes = []
 	_status.changed.connect(func() -> void: _changes.append(true))
 
 
-func test_it_keeps_a_draft_for_each_palette() -> void:
+func test_it_keeps_a_draft_for_each_file() -> void:
 	var dusk := ColourPalette.new()
 	var dawn := ColourPalette.new()
 

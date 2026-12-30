@@ -34,7 +34,7 @@ func test_a_copy_asked_in_the_list_starts_a_palette_from_that_one() -> void:
 	await _stage.settle()
 
 	assert_str(_stage.status.picked_id).is_equal("moon_copy")
-	assert_that(_stage.status.drafts[&"moon_copy"].colours[Stage.FLAG]).is_equal(Stage.MOON_FLAG)
+	assert_that(_stage.draft(&"moon_copy").colours[Stage.FLAG]).is_equal(Stage.MOON_FLAG)
 
 
 func test_only_a_palette_of_the_player_can_be_deleted_in_the_list() -> void:
@@ -95,7 +95,7 @@ func test_a_copy_of_a_palette_with_no_name_is_called_as_a_new_one() -> void:
 	_stage.panel.get_browser().nothing_picked_action_pressed.emit()
 	await _stage.settle()
 	var id: StringName = _stage.status.picked_id
-	_stage.status.drafts[id].resource_name = ""
+	_stage.draft(id).resource_name = ""
 
 	_stage.panel.get_browser().item_copy_requested.emit(id)
 

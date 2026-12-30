@@ -23,11 +23,8 @@ signal palettes_requested
 const DETAILS: PackedScene = preload(
 	"res://scenes/core/editor/level_editor_hud/biomes_panel/level_editor_biome_details.tscn"
 )
-## What a new biome is called, and a copy of one.
+## What a new biome is called, and a copy of one with no name.
 const NEW_NAME: StringName = &"editor.biomes.new"
-const COPY_NAME: StringName = &"editor.details.copy_name"
-const NOT_SAVED: StringName = &"editor.details.not_kept"
-const NOT_DELETED: StringName = &"editor.details.not_deleted"
 
 ## The id of the biome the level has: the one in use, and the one a new biome starts as.
 @export var used_id: StringName = &"":
@@ -37,10 +34,8 @@ const NOT_DELETED: StringName = &"editor.details.not_deleted"
 ## What it shows. Given none, it makes its own, open.
 @export var status: LevelEditorBiomesPanelStatus:
 	set(value):
-		if status != null:
-			status.changed.disconnect(_show_biomes)
 		status = value if value != null else _make_own_status()
-		status.changed.connect(_show_biomes)
+		_drafts.status = status
 		_show_status()
 
 ## Where its biomes are kept. Given none, the biomes of this device and of the game.
@@ -55,17 +50,15 @@ var sky_designs: SkyShapeLibrary:
 		sky_designs = value
 		_read_designs()
 
-## The biomes as they are kept, by id, and the item of each biome listed.
-var _kept: Dictionary[StringName, BiomeConfig] = {}
+## The biomes as they are kept, with the changes made to them here.
+var _drafts := LevelEditorDrafts.new()
+## The item of each biome listed, by its id.
 var _items: Dictionary[StringName, LevelEditorBiomeBrowserItem] = {}
 ## The sky designs, by id.
 var _designs: Dictionary[StringName, SkyShapeConfig] = {}
 ## The biome it last said the level has, and what it was called then.
 var _level_biome: BiomeConfig
 var _level_title: String = ""
-## Why the last save or delete failed, and of which biome.
-var _problem: String = ""
-var _problem_id: StringName = &""
 ## Whether the pictures are about to be drawn.
 var _is_drawing: bool = false
 ## The picture of the picked biome in the shape of the game's screen, and the biome and
@@ -80,12 +73,13 @@ var _screen_drawn: Dictionary = {}
 
 
 func _ready() -> void:
+	_drafts.changed.connect(_show_biomes)
 	_browser.get_details().add_child(_details)
 	_details.screen = _screen
 	_browser.nothing_picked_action_pressed.connect(_on_new_requested)
 	_browser.item_copy_requested.connect(_on_item_copy_requested)
 	_browser.item_delete_requested.connect(_on_item_delete_requested)
-	_browser.picked_name_typed.connect(_on_name_typed)
+	_browser.picked_name_typed.connect(_drafts.rename)
 	_details.new_requested.connect(_on_new_requested)
 	_details.use_requested.connect(_on_use_requested)
 	_details.delete_requested.connect(_on_delete_requested)
@@ -95,7 +89,7 @@ func _ready() -> void:
 	_details.section_picked.connect(_on_section_picked)
 	_details.colour_picked.connect(_on_colour_picked)
 	_details.colour_changed.connect(_on_colour_changed)
-	_details.setting_changed.connect(_on_setting_changed)
+	_details.setting_changed.connect(_change_setting)
 	_details.sky_kind_picked.connect(_on_sky_kind_picked)
 	_details.sky_design_picked.connect(_on_sky_design_picked)
 	if sky_designs == null:
@@ -137,26 +131,15 @@ func get_picked_biome() -> BiomeConfig:
 
 ## Gives the picked biome the colours of [param palette], as a change not saved.
 func apply_palette(palette: ColourPalette) -> void:
-	var id: StringName = status.picked_id
-	if id not in _items:
-		return
-	var draft: BiomeConfig = _draft_of(id)
-	palette.apply_to(draft)
-	_keep_draft(id, draft)
+	_drafts.change(status.picked_id, palette.apply_to)
 
 
 ## Reads the biomes of its library again: after one was saved or deleted elsewhere.
 func refresh() -> void:
 	if not is_node_ready() or library == null:
 		return
-	_kept.clear()
-	for id: StringName in library.ids():
-		var parsed: Parsed = library.read(id)
-		if parsed.value == null:
-			push_warning("The biome %s is left out: %s" % [id, parsed.error])
-			continue
-		_kept[id] = parsed.value
-	_show_biomes()
+	_drafts.library = library
+	_drafts.refresh()
 
 
 func _read_designs() -> void:
@@ -186,20 +169,18 @@ func _show_biomes() -> void:
 	if not is_node_ready() or status == null or library == null:
 		return
 	visible = status.is_open
-	var ids: Array[StringName] = _kept.keys()
-	for id: StringName in status.drafts:
-		if id not in ids:
-			ids.append(id)
 	var listed: Array[UiBrowserItem] = []
 	var items: Dictionary[StringName, LevelEditorBiomeBrowserItem] = {}
-	for id: StringName in ids:
+	for id: StringName in _drafts.ids():
 		var item: LevelEditorBiomeBrowserItem = _items.get(id)
 		if item == null:
 			item = LevelEditorBiomeBrowserItem.new(id)
-		var kept: BiomeConfig = _kept.get(id)
-		var changed_count: int = _shown(id).differs_at(kept).size() if kept != null else 0
 		item.show_biome(
-			_shown(id), _can_delete(id), id in status.drafts, id == used_id, changed_count
+			_shown(id),
+			_can_delete(id),
+			_drafts.is_changed(id),
+			id == used_id,
+			_drafts.count_changes(id)
 		)
 		items[id] = item
 		listed.append(item)
@@ -219,12 +200,12 @@ func _show_picked() -> void:
 	if id not in _items:
 		_details.biome = null
 		return
-	_details.saved = _kept.get(id)
-	_details.is_changed = id in status.drafts
+	_details.saved = _drafts.kept(id)
+	_details.is_changed = _drafts.is_changed(id)
 	_details.is_in_use = id == used_id
 	_details.picked_section = status.picked_section as LevelEditorBiomeDetails.Section
 	_details.picked_colour = status.picked_colour
-	_details.problem = _problem if _problem_id == id else ""
+	_details.problem = _drafts.problem_of(id)
 	_details.biome = _shown(id)
 
 
@@ -278,9 +259,7 @@ func _draw_screen() -> bool:
 
 ## Returns the biome called [param id] as it is shown: with its changes not saved.
 func _shown(id: StringName) -> BiomeConfig:
-	if status == null:
-		return _kept.get(id)
-	return status.drafts.get(id, _kept.get(id))
+	return _drafts.shown(id)
 
 
 func _make_own_status() -> LevelEditorBiomesPanelStatus:
@@ -289,69 +268,30 @@ func _make_own_status() -> LevelEditorBiomesPanelStatus:
 	return own
 
 
-## Starts [param draft] as a biome of its own: a draft, until it is first saved.
-func _start(draft: BiomeConfig) -> void:
-	var making: Array[StringName] = status.drafts.keys()
-	var id: StringName = library.free_id(draft.resource_name, making)
-	status.set_draft(id, draft)
-	status.picked_id = id
-
-
-## Whether the biome called [param id] can be deleted: it is saved on this device, or was
-## never saved and is only its changes. One that comes with the game stays, and so does
-## the one the level has.
+## Whether the biome called [param id] can be deleted: not the one the level has.
 func _can_delete(id: StringName) -> bool:
-	return id != used_id and (library.is_saved(id) or id not in _kept)
-
-
-## Returns the biome called [param id] to change: its changes not saved, or a copy of it
-## as it is kept, for its first change.
-func _draft_of(id: StringName) -> BiomeConfig:
-	if id in status.drafts:
-		return status.drafts[id]
-	return _kept[id].copy()
-
-
-## Keeps [param draft] as the changes of the biome called [param id]. One changed back to
-## what is kept has no changes left.
-func _keep_draft(id: StringName, draft: BiomeConfig) -> void:
-	var kept: BiomeConfig = _kept.get(id)
-	var is_as_kept: bool = (
-		kept != null
-		and kept.resource_name == draft.resource_name
-		and draft.differs_at(kept).is_empty()
-	)
-	if is_as_kept:
-		status.drop_draft(id)
-	else:
-		status.set_draft(id, draft)
+	return id != used_id and _drafts.can_delete(id)
 
 
 ## Gives the picked biome [param shape] as the shape of its sky, as a change not saved.
 func _reshape(shape: SkyShapeConfig) -> void:
-	var id: StringName = status.picked_id
-	var draft: BiomeConfig = _draft_of(id)
 	# A design's name is its own, not the biome's sky's.
 	shape.resource_name = ""
-	draft.set_value(BiomeFormat.SKY_SHAPE, shape)
-	_keep_draft(id, draft)
+	_drafts.change(
+		status.picked_id,
+		func(biome: BiomeConfig) -> void: biome.set_value(BiomeFormat.SKY_SHAPE, shape)
+	)
 
 
 func _on_new_requested() -> void:
 	var level: BiomeConfig = get_level_biome()
 	var draft: BiomeConfig = (level if level != null else BiomeConfig.new()).copy()
 	draft.resource_name = tr(NEW_NAME)
-	_start(draft)
+	_drafts.start(draft)
 
 
 func _on_use_requested() -> void:
 	biome_used.emit(status.picked_id)
-
-
-func _on_name_typed(id: StringName, text: String) -> void:
-	var draft: BiomeConfig = _draft_of(id)
-	draft.resource_name = text
-	_keep_draft(id, draft)
 
 
 func _on_section_picked(section: LevelEditorBiomeDetails.Section) -> void:
@@ -363,19 +303,14 @@ func _on_colour_picked(key: StringName) -> void:
 
 
 func _on_colour_changed(key: StringName, colour: Color) -> void:
-	var id: StringName = status.picked_id
-	var draft: BiomeConfig = _draft_of(id)
-	var part: EditableConfig = draft.get(ColourPalette.section_of(key))
-	part.set_value(ColourPalette.setting_of(key), colour)
-	_keep_draft(id, draft)
+	_change_setting(ColourPalette.section_of(key), ColourPalette.setting_of(key), colour)
 
 
-func _on_setting_changed(section: StringName, setting: StringName, value: float) -> void:
-	var id: StringName = status.picked_id
-	var draft: BiomeConfig = _draft_of(id)
-	var part: EditableConfig = draft.get(section)
-	part.set_value(setting, value)
-	_keep_draft(id, draft)
+func _change_setting(section: StringName, setting: StringName, value: Variant) -> void:
+	var edit := func(biome: BiomeConfig) -> void:
+		var part: EditableConfig = biome.get(section)
+		part.set_value(setting, value)
+	_drafts.change(status.picked_id, edit)
 
 
 ## The sky keeps what its new kind of shape shares with the old one.
@@ -392,50 +327,20 @@ func _on_sky_design_picked(id: StringName) -> void:
 	_reshape(design)
 
 
-## Returns the words of [param failure], one of the NOT texts, with why it happened.
-func _why(failure: StringName, error: Error) -> String:
-	return tr(failure).format({reason = error_string(error)})
-
-
 func _on_save_requested() -> void:
-	var id: StringName = status.picked_id
-	var error: Error = library.save(id, status.drafts[id])
-	_problem_id = id
-	_problem = "" if error == OK else _why(NOT_SAVED, error)
-	if error == OK:
-		_kept[id] = status.drafts[id]
-		status.drop_draft(id)
-	else:
-		_show_biomes()
+	_drafts.save(status.picked_id)
 
 
-## A biome that was never saved is gone with its changes.
 func _on_cancel_requested() -> void:
-	var id: StringName = status.picked_id
-	_problem = ""
-	if id not in _kept:
-		status.picked_id = &""
-	status.drop_draft(id)
+	_drafts.discard(status.picked_id)
 
 
 func _on_delete_requested() -> void:
-	var id: StringName = status.picked_id
-	# One never saved is only its changes.
-	var error: Error = library.delete(id) if library.is_saved(id) else OK
-	_problem_id = id
-	_problem = "" if error == OK else _why(NOT_DELETED, error)
-	if error != OK:
-		_show_biomes()
-		return
-	status.picked_id = &""
-	status.drop_draft(id)
-	refresh()
+	_drafts.delete(status.picked_id)
 
 
-## A copy from the list is of the biome as it shows there, with its changes not saved.
 func _on_item_copy_requested(id: StringName) -> void:
-	var draft: BiomeConfig = library.copy_of(_shown(id), tr(COPY_NAME), tr(NEW_NAME))
-	_start(draft)
+	_drafts.copy(id, tr(NEW_NAME))
 
 
 ## A delete from the list picks the biome, so the question is asked beside it.
