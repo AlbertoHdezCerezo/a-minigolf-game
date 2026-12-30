@@ -4,7 +4,7 @@ extends GdUnitTestSuite
 ## the time of the way left.
 ## The probe of these specs is set by hand. SCN-07, ARC-07, DBG-01.
 
-const CUTOUT: PackedScene = preload("res://utils/nodes/occlusion_cutout.tscn")
+const CUTOUT: PackedScene = preload("res://lib/occlusion/occlusion_cutout.tscn")
 
 
 func test_the_circle_takes_its_fade_time_to_open() -> void:

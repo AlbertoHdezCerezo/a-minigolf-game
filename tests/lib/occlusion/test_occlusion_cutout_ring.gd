@@ -2,7 +2,7 @@ extends GdUnitTestSuite
 ## OcclusionCutoutRing: it takes its look from a config, lies flat round the circle it is
 ## shown at, and hides at a radius of 0. SCN-07, ARC-07.
 
-const CUTOUT: PackedScene = preload("res://utils/nodes/occlusion_cutout.tscn")
+const CUTOUT: PackedScene = preload("res://lib/occlusion/occlusion_cutout.tscn")
 
 
 func test_it_takes_its_colours_and_opacities_from_the_config() -> void:

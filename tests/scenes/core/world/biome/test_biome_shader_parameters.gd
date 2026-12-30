@@ -12,7 +12,7 @@ const GLOBAL_UNIFORM_PATTERN: String = "(?m)^\\s*global\\s+uniform\\s+\\w+\\s+(\
 const RAW_WRITE: String = "global_shader_parameter_set"
 const GATE: String = "res://scenes/core/world/biome/biome_shader_parameters.gd"
 ## The other scripts that may write global shader parameters: each one writes only its own.
-const OTHER_WRITERS: Array[String] = ["res://utils/scripts/occlusion_cutout_parameters.gd"]
+const OTHER_WRITERS: Array[String] = ["res://lib/occlusion/occlusion_cutout_parameters.gd"]
 
 
 func test_write_remembers_the_value_it_gave_to_the_shaders() -> void:
