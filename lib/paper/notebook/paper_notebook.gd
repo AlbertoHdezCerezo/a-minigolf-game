@@ -1,9 +1,9 @@
 class_name PaperNotebook
 extends Node3D
-## A hardcover notebook on a PaperStage: its cover turns over the wire, a page lies under it
-## with room for more, a pen lies loose in the wire, and it leans towards a finger. Its origin is
-## the middle of its wire. Whoever holds it says where it goes and when its cover turns.
-## FRONT-02, FRONT-06.
+## A hardcover notebook on a PaperStage: its cover turns over the wire, a page lies under it with
+## room for more and sometimes a blank leaf over it that turns too, a pen lies loose in the wire,
+## and it leans towards a finger. Its origin is the middle of its wire. Whoever holds it says where
+## it goes and when its cover turns. FRONT-02, FRONT-06.
 
 const LOOK: PaperLookConfig = preload("res://lib/paper/paper_look.tres")
 const CONFIG: NotebookConfig = preload("res://lib/paper/notebook/notebook.tres")
@@ -12,7 +12,10 @@ const _PAGE_GAP: float = 0.6
 const _LABEL_GAP: float = 0.4
 ## How far behind the page's back the turned cover lies.
 const _BEHIND_GAP: float = 6.0
-## From how far turned the cover shows what is on the page.
+## How thick the loose leaf is, and how far in front of the turned cover it goes behind.
+const _LEAF_THICKNESS: float = 0.4
+const _LEAF_GAP: float = 3.0
+## From how far turned the cover, or the leaf, shows what is on the page.
 const _PEEP: float = 0.004
 ## Where the corner of the page starts to rise.
 const _PAGE_CURL := Vector3(0.42, 0.58, 0.84)
@@ -29,6 +32,8 @@ const _PAGE_CURL := Vector3(0.42, 0.58, 0.84)
 var height := PlannedMove.new(0.0)
 ## How far its cover has turned: 0 closed, 1 behind the pages.
 var cover := PlannedMove.new(0.0)
+## How far the blank leaf over the page has turned: 0 it covers the page, 1 it is gone.
+var leaf := PlannedMove.new(1.0)
 ## How much further down it still is, before it first comes in.
 var drop := Spring.new(0.0, CONFIG.lean_rate)
 ## Whether it lies and leans as an open one.
@@ -48,6 +53,7 @@ var _twist := Spring.new(0.0, CONFIG.lean_rate, CONFIG.lean_damping)
 var _rise := Spring.new(0.0, CONFIG.lean_rate, CONFIG.lean_damping)
 var _swing: Spring
 var _shown_turn: float = -1.0
+var _shown_leaf_turn: float = -1.0
 
 ## What lies on the page.
 @onready var content: Node3D = %Content
@@ -55,6 +61,7 @@ var _shown_turn: float = -1.0
 @onready var drag: NotebookDrag = %NotebookDrag
 @onready var _back: Node3D = %Back
 @onready var _page: PaperSheet = %Page
+@onready var _leaf_sheet: PaperSheet = %Leaf
 @onready var _cover_sheet: PaperSheet = %Cover
 @onready var _label: PaperSheet = %Label
 @onready var _label_shadow: PaperShadow = %LabelShadow
@@ -118,11 +125,17 @@ func get_lean_target() -> Vector2:
 	return Vector2(_lean_x.target, _lean_y.target)
 
 
+## Lies at once as straight as it does now that it is open, or closed.
+func settle() -> void:
+	_swing.jump_to(_turn_at_rest())
+
+
 ## Goes at once to where it was going.
 func arrive() -> void:
 	height.hold(height.target)
 	cover.hold(cover.target)
-	_swing.jump_to(_turn_at_rest())
+	leaf.hold(leaf.target)
+	settle()
 
 
 ## Whether [param screen_position] is on it.
@@ -141,6 +154,7 @@ func step(delta: float) -> void:
 	drop.step(delta)
 	var speed: float = height.velocity + drop.velocity
 	cover.step(delta)
+	leaf.step(delta)
 	_lean_x.step(delta)
 	_lean_y.step(delta)
 	_twist.step(delta)
@@ -197,19 +211,22 @@ func _turn_at_rest() -> float:
 	return data.open_turn if is_open else data.closed_turn
 
 
-## Shows how far the cover has turned, when it changed.
+## Shows how far the cover and the leaf have turned, when it changed.
 func _show_turn() -> void:
 	var turn: float = cover.value
-	if turn == _shown_turn:
+	if turn == _shown_turn and leaf.value == _shown_leaf_turn:
 		return
 	_shown_turn = turn
+	_shown_leaf_turn = leaf.value
+	_leaf_sheet.visible = leaf.value < 1.0
+	_leaf_sheet.set_parameter(&"turned", leaf.value)
 	for sheet: PaperSheet in [_cover_sheet, _label, _page]:
 		sheet.set_parameter(&"turned", turn)
 	_label_shadow.set_parameter(&"turned", turn)
 	_page.curl.height = CONFIG.page_curl * smoothstep(0.0, 1.0, turn * 2.0 - 1.0)
 	_page.set_parameter(&"curl", _page.curl.to_vector())
 	_corner_shadow.visible = turn > 0.5
-	content.visible = turn > _PEEP
+	content.visible = turn > _PEEP and leaf.value > _PEEP
 
 
 func _shape_boards() -> void:
@@ -246,6 +263,11 @@ func _shape_pages() -> void:
 	page.curl = PaperCurl.new()
 	page.curl.direction = Vector2(_PAGE_CURL.x, _PAGE_CURL.y)
 	page.curl.start = _PAGE_CURL.z
+	var loose: PaperSheet = %Leaf
+	loose.size = size
+	loose.thickness = _LEAF_THICKNESS
+	loose.side_color = CONFIG.pages_side_color
+	loose.grain = CONFIG.page_grain
 	# What throws the shadow under the page's lifted corner. It is not drawn itself.
 	under.size = size - Vector2(8.0, 12.0)
 	under.position = Vector3(0.0, middle + 3.0, _PAGE_GAP + 0.1)
@@ -283,12 +305,10 @@ func _set_up_shaders() -> void:
 	_cover_sheet.set_parameter(
 		&"holes", Vector4(CONFIG.ring_inset, step_between, CONFIG.hole_depth, 0.35)
 	)
-	_page.set_parameter(
-		&"holes",
-		Vector4(
-			CONFIG.ring_inset - CONFIG.rim, step_between, CONFIG.hole_depth - CONFIG.top_rim, 0.35
-		)
+	var page_holes := Vector4(
+		CONFIG.ring_inset - CONFIG.rim, step_between, CONFIG.hole_depth - CONFIG.top_rim, 0.35
 	)
+	_page.set_parameter(&"holes", page_holes)
 	_page.set_parameter(&"page_tint", _tone(CONFIG.page_tint))
 	_page.set_parameter(&"cover_length", CONFIG.size.y)
 	var corner := Vector2(-CONFIG.size.x / 2.0, 0.0)
@@ -305,6 +325,17 @@ func _set_up_shaders() -> void:
 		_cover_sheet.set_parameter(parameter, turning[parameter])
 		_label.set_parameter(parameter, turning[parameter])
 		_label_shadow.set_parameter(parameter, turning[parameter])
+	# As the page it covers: the same place, the same holes, and the same tint away from the light.
+	_leaf_sheet.set_parameter(&"holes", page_holes)
+	_leaf_sheet.set_parameter(&"cover_place", Vector3(0.0, _page.position.y, 0.0))
+	_leaf_sheet.set_parameter(&"back_color", CONFIG.page_color)
+	_leaf_sheet.set_parameter(&"light_tone", _tone(CONFIG.page_color))
+	var deep: Color = CONFIG.page_color * CONFIG.page_tint
+	_leaf_sheet.set_parameter(&"middle_tone", _tone(CONFIG.page_color.lerp(deep, 0.5)))
+	_leaf_sheet.set_parameter(&"deep_tone", _tone(deep))
+	for parameter: StringName in turning:
+		_leaf_sheet.set_parameter(parameter, turning[parameter])
+	_leaf_sheet.set_parameter(&"behind_height", behind + _LEAF_GAP)
 	var angle := Vector2.from_angle(deg_to_rad(data.label_turn))
 	_label.set_parameter(&"cover_place", on_cover)
 	_label.set_parameter(&"cover_angle", angle)

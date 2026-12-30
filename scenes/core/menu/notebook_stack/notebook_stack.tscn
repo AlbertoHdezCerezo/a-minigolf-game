@@ -13,10 +13,12 @@
 [ext_resource type="PackedScene" path="res://scenes/core/menu/journey_page/journey_page.tscn" id="13_journey"]
 [ext_resource type="PackedScene" path="res://scenes/core/menu/notebook_stack/feedback/menu_feedback.tscn" id="11_feedback"]
 [ext_resource type="PackedScene" path="res://scenes/core/world/notebook_feedback/notebook_feedback.tscn" id="12_notebook"]
+[ext_resource type="Resource" path="res://resources/core/result.tres" id="14_result"]
 
 [node name="NotebookStack" type="Node3D"]
 script = ExtResource("1_stack")
 config = ExtResource("2_moves")
+result = ExtResource("14_result")
 
 [node name="Journey" parent="." node_paths=PackedStringArray("page_print", "label_print") instance=ExtResource("3_notebook")]
 data = ExtResource("4_journey")

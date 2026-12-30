@@ -21,6 +21,8 @@ const AWAY: StringName = &"away"
 const _FADED := Color(0.0, 0.0, 0.0, 0.0)
 
 @export var config: NotebookMovesConfig
+## Where the notebook at the end of a level is, which one of these can take the place of.
+@export var result: ResultConfig
 ## What shows the stage, faded with reduced motion.
 @export var picture: CanvasItem
 
@@ -80,20 +82,39 @@ func _process(delta: float) -> void:
 		if page == AWAY and not _notebooks[id].height.is_moving():
 			# Out of sight, it is closed, for when the menu comes back.
 			_notebooks[id].cover.hold(0.0)
+			_notebooks[id].leaf.hold(1.0)
 	for id: StringName in _pages:
 		_pages[id].step(delta)
 	_place()
 
 
-## Goes to [param to]. Asked again halfway, everything turns from where it is.
-func show_page(to: StringName) -> void:
+## Goes to [param to]. Asked again halfway, everything turns from where it is. From the end of a
+## level, [param is_from_result], its notebook is the one the player already sees: half up and open
+## at a blank leaf, which turns as it rises (FRONT-05).
+func show_page(to: StringName, is_from_result: bool = false) -> void:
 	if to == page or not _send(to):
 		return
+	if is_from_result and not is_motion_reduced:
+		_take_the_place_of_the_result(_notebooks[to])
 	if is_motion_reduced:
 		_fade_over()
 		if to != AWAY:
 			_feedback.rustle()
 	page_changed.emit(to)
+
+
+## Puts [param notebook] where the one at the end of the level is, and plans its way from there.
+func _take_the_place_of_the_result(notebook: PaperNotebook) -> void:
+	var open_height: float = notebook.height.target
+	notebook.height.hold(result.top)
+	notebook.cover.hold(1.0)
+	notebook.leaf.hold(0.0)
+	# One that was never let in is still under its place.
+	notebook.drop.jump_to(0.0)
+	notebook.settle()
+	_plan(notebook.height, open_height, config.rise_from_result)
+	_plan(notebook.leaf, 1.0, config.turn_leaf)
+	_place()
 
 
 ## Is on [param to] at once, without any move.
@@ -107,8 +128,8 @@ func put_on(to: StringName) -> void:
 func is_moving() -> bool:
 	if _fade and _fade.is_running():
 		return true
-	for id: StringName in _notebooks:
-		if _notebooks[id].height.is_moving() or _notebooks[id].cover.is_moving():
+	for notebook: PaperNotebook in _notebooks.values():
+		if notebook.height.is_moving() or notebook.cover.is_moving() or notebook.leaf.is_moving():
 			return true
 	for id: StringName in _pages:
 		if _pages[id].is_moving():
@@ -182,6 +203,7 @@ func _send(to: StringName) -> bool:
 		var notebook: PaperNotebook = _notebooks[ids[index]]
 		notebook.height.clear()
 		notebook.cover.clear()
+		notebook.leaf.clear()
 		notebook.is_open = index == opening
 		notebook.is_coming_in = from == AWAY and (to == LANDING or index == opening)
 		# The mouse may lie still over one that leaves.
@@ -215,7 +237,7 @@ func _send_to_its_place(index: int, is_closing: bool, clear: float, is_from_away
 	var notebook: PaperNotebook = _notebooks.values()[index]
 	var height: float = config.get_closed_height(index, _notebooks.size())
 	if is_closing:
-		_plan(notebook.cover, 0.0, config.turn_closed, clear)
+		_close(notebook, clear)
 		_plan(notebook.height, height, config.sink, clear)
 	elif is_from_away:
 		_plan(notebook.height, height, config.come_back, index * config.stagger)
@@ -234,15 +256,26 @@ func _send_to_open(index: int, opening: int, is_closing: bool, later: float) -> 
 			_plan(notebook.height, config.off_screen, config.step_aside)
 		_plan(notebook.height, config.get_open_height(index), config.rise, later)
 		_plan(notebook.cover, 1.0, config.turn_open, later)
+		if notebook.cover.value <= 0.0:
+			notebook.leaf.hold(1.0)
+		elif notebook.leaf.value < 1.0:
+			_plan(notebook.leaf, 1.0, config.turn_open, later)
 		return
 	if is_closing:
 		var clear: float = later - config.after_closing
-		_plan(notebook.cover, 0.0, config.turn_closed, clear)
+		_close(notebook, clear)
 		_plan(notebook.height, config.off_screen, config.make_way, clear)
 	else:
 		_plan(notebook.height, config.off_screen, config.step_aside)
 	var height: float = config.get_peep_height(index, opening, _notebooks.size())
 	_plan(notebook.height, height, config.peep_out, later + index * config.stagger)
+
+
+## Closes the cover of [param notebook]. A leaf still on its way over goes back under it.
+func _close(notebook: PaperNotebook, later: float) -> void:
+	_plan(notebook.cover, 0.0, config.turn_closed, later)
+	if notebook.leaf.value < 1.0:
+		_plan(notebook.leaf, 0.0, config.turn_closed, later)
 
 
 func _plan(move: PlannedMove, to: float, plan: Vector2, later: float = 0.0) -> void:

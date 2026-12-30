@@ -92,10 +92,11 @@ func _process(_delta: float) -> void:
 
 
 ## Goes to [param page], one of the pages of a NotebookStack: the landing page, the page of a game
-## mode, or away, to leave the level alone on the screen.
-func show_page(page: StringName) -> void:
+## mode, or away, to leave the level alone on the screen. [param is_from_result] says that the
+## notebook at the end of a level is on the screen, for the page to be under its own.
+func show_page(page: StringName, is_from_result: bool = false) -> void:
 	_set_shown(true)
-	_stack.show_page(page)
+	_stack.show_page(page, is_from_result)
 
 
 ## Gives its pages the game modes they are about, and what makes the pictures of the levels.

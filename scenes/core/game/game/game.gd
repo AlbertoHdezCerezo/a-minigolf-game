@@ -72,7 +72,7 @@ func _open_the_journey() -> void:
 	_course_loop.start(_journey.resume())
 	# Only now: a course that cannot start would be started again and again. The Journey that
 	# ships always can, which the tests check.
-	_course_loop.ended.connect(_on_course_loop_ended.unbind(2))
+	_course_loop.ended.connect(_on_course_loop_ended)
 	_level_loop = _course_loop.level_loop
 	_transition.level_loop = _level_loop
 	_level_loop.hole.build_changed.connect(_take_in_the_place)
@@ -180,7 +180,7 @@ func _on_course_loop_level_replayed(
 ## Back to the page of its game mode (FLOW-06, FLOW-08). The Journey stands at its first level
 ## again, or as it was left; a level of Single Hole stays behind the list, ready to be played once
 ## more.
-func _on_course_loop_ended() -> void:
+func _on_course_loop_ended(_outcome: StringName, data: Dictionary) -> void:
 	_give_focus_to(_menu_loop)
 	var page: StringName = NotebookStack.SINGLE_HOLE
 	if _journey.is_played_by(_course_loop):
@@ -189,7 +189,8 @@ func _on_course_loop_ended() -> void:
 	else:
 		_course_loop.start()
 	_transition.go_to_menu()
-	_menu_loop.show_page(page)
+	var is_from_result: bool = data.get(CourseLoop.IS_FROM_RESULT, false)
+	_menu_loop.show_page(page, is_from_result)
 
 
 ## Lets the soundscape sound, or holds it where it is, to go on from there. One held from the

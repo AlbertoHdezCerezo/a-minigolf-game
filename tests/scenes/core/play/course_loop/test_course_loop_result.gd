@@ -15,6 +15,7 @@ var _loop: CourseLoop
 var _result: ResultLoop
 var _ended: Array[StringName] = []
 var _outcomes: Array[StringName] = []
+var _data: Dictionary = {}
 
 
 func before_test() -> void:
@@ -29,7 +30,9 @@ func before_test() -> void:
 		func(played: CourseLevel, _how: LevelResult) -> void: _ended.append(played.id)
 	)
 	_loop.ended.connect(
-		func(outcome: StringName, _data: Dictionary) -> void: _outcomes.append(outcome)
+		func(outcome: StringName, data: Dictionary) -> void:
+			_outcomes.append(outcome)
+			_data = data
 	)
 
 
@@ -81,6 +84,7 @@ func test_a_level_left_at_its_end_ends_the_course_there() -> void:
 
 	assert_array(_ended).is_equal([&"first"])
 	assert_array(_outcomes).is_equal([CourseLoop.LEFT])
+	assert_bool(_data[CourseLoop.IS_FROM_RESULT]).is_true()
 	assert_bool(_loop.transition.is_under_way).is_false()
 
 
