@@ -27,7 +27,12 @@ func length() -> int:
 ## Returns the middle of the joined side, in tiles: a cell's centre is at its coordinates.
 func middle() -> Vector2:
 	var centre: Vector2 = Vector2(cells.position) + Vector2(cells.size - Vector2i.ONE) * 0.5
-	return centre + Vector2(GridSide.offset(side) * cells.size) * 0.5
+	return centre + outward() * Vector2(cells.size) * 0.5
+
+
+## Returns the way out of the tiles across the joined side, as a step on the grid.
+func outward() -> Vector2:
+	return Vector2(GridSide.offset(side))
 
 
 ## Whether [param other] is the same side of the same tiles.

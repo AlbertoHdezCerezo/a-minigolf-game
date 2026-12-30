@@ -3,8 +3,7 @@ extends RefCounted
 ## A hole as data: layers of tiles on the grid, the flexible ramps between them, where the
 ## ground under them is left out, how deep the ground goes, and the hole's name and biome. One
 ## layer is one height step: a tile on layer 3 has its floor three steps up. Its
-## [member store] saves it; the hole builder turns it into a model, for now without its
-## flexible ramps.
+## [member store] saves it; the hole builder turns it into a model.
 
 ## Where holes are kept on the disk.
 static var store := HoleStore.new()

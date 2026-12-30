@@ -113,6 +113,17 @@ func add_triangle(
 	_append(_whole, tag, first, second, third, outward)
 
 
+## Adds a standing face of its own to [param tag], from [param from] to [param to] on the
+## ground (x, z), each end with its bottom (x) and top (y) heights. It is seen from the left
+## of the way it runs, and on a grid line it is clipped as the sides of blocks are. For the
+## shapes that are no prism.
+func add_side(
+	from: Vector2, to: Vector2, from_heights: Vector2, to_heights: Vector2, tag: StringName
+) -> void:
+	_is_clipped = false
+	_add_side(from, to, from_heights, to_heights, tag)
+
+
 ## Adds the outline at [param heights], drawn from the side [param outward] points to.
 func _add_face(
 	outline: PackedVector2Array, heights: PackedFloat64Array, tag: StringName, outward: Vector3
@@ -127,8 +138,8 @@ func _add_face(
 
 
 ## Keeps one side of a block, from [param from] to [param to] on the ground, each end with
-## its bottom (x) and top (y) heights. The outline runs anticlockwise, so outside is to the
-## right of the way it runs.
+## its bottom (x) and top (y) heights. The outline runs clockwise seen from above, so outside is to
+## the left of the way it runs.
 func _add_side(
 	from: Vector2, to: Vector2, from_heights: Vector2, to_heights: Vector2, tag: StringName
 ) -> void:
