@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scenes/core/menu/notebook_stack/feedback/notebook_feedback.gd" id="feedback"]
+[ext_resource type="Script" path="res://scenes/core/world/notebook_feedback/notebook_feedback.gd" id="feedback"]
 [ext_resource type="Script" path="res://lib/feedback/core/feedback_event.gd" id="event"]
 [ext_resource type="Script" path="res://lib/feedback/sound/continuous_sound_feedback_channel.gd" id="continuous"]
 [ext_resource type="Script" path="res://lib/feedback/sound/burst_sound_feedback_channel.gd" id="burst"]

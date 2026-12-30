@@ -1,6 +1,6 @@
 class_name NotebookFeedback
 extends Feedback
-## What a notebook of the menu gives back for its own moves: it slides into view, its cover opens,
+## What a notebook gives back for its own moves: it slides into view, its cover opens,
 ## and it lands on the page. The first two are played every frame, as loud as it moves fast, as
 ## the ball's roll is. The landing plays to its end when the menu leaves the screen. Its subject is
 ## a PaperNotebook. FRONT-08, ARC-18.

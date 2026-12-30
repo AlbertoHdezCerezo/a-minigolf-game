@@ -202,6 +202,9 @@ class _Bounces:
 	func longest_text() -> String:
 		return "10"
 
+	func broken_text() -> String:
+		return ""
+
 	func is_close(_level_state: LevelGameState) -> bool:
 		return false
 

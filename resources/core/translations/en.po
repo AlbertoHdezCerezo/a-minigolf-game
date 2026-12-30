@@ -84,6 +84,37 @@ msgstr[1] "{count} shots"
 msgid "menu.play"
 msgstr "Play"
 
+# The end of a level.
+msgid "result.next"
+msgstr "Next"
+
+msgid "result.retry"
+msgstr "Retry"
+
+msgid "result.leave"
+msgstr "Leave"
+
+msgid "result.new_best"
+msgstr "New best"
+
+msgid "result.out_of_shots"
+msgstr "Out of shots"
+
+msgid "result.out_of_time"
+msgstr "Out of time"
+
+msgid "result.hole_in_one"
+msgstr "hole in one"
+
+msgid "result.bump"
+msgstr "bump"
+
+msgid "result.flight"
+msgstr "{seconds} s air"
+
+msgid "result.time"
+msgstr "{seconds} s"
+
 # The pause of a level.
 msgid "pause.best_scores"
 msgstr "Best scores"

@@ -5,7 +5,7 @@ extends GdUnitTestSuite
 const STAGE: PackedScene = preload("res://lib/paper/paper_stage.tscn")
 const NOTEBOOK: PackedScene = preload("res://lib/paper/notebook/paper_notebook.tscn")
 const FEEDBACK: PackedScene = preload(
-	"res://scenes/core/menu/notebook_stack/feedback/notebook_feedback.tscn"
+	"res://scenes/core/world/notebook_feedback/notebook_feedback.tscn"
 )
 const FRAME: float = 1.0 / 60.0
 ## The most a sound may lose in one frame, as a share of its loudest.

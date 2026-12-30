@@ -57,6 +57,21 @@ static func point_on(node: Node3D, screen_position: Vector2) -> Vector2:
 	return Vector2(point.x, point.y)
 
 
+## Returns where on the screen [param place], in [param node]'s own space, shows: the way back of
+## [method point_on].
+static func shown_at(node: Node3D, place: Vector3) -> Vector2:
+	var camera: Camera3D = node.get_viewport().get_camera_3d()
+	if camera == null:
+		return Vector2.INF
+	var from: Vector3 = camera.global_position
+	var along: Vector3 = node.global_transform * place - from
+	if is_zero_approx(along.z):
+		return Vector2.INF
+	var shown: Vector3 = from - along * (from.z / along.z)
+	var middle: Vector2 = node.get_tree().root.get_visible_rect().size / 2.0
+	return middle + Vector2(shown.x, -shown.y)
+
+
 func _ready() -> void:
 	own_world_3d = true
 	# Paper moves every frame, not every physics tick.
