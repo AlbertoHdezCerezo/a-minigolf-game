@@ -13,7 +13,7 @@ const LANGUAGE_FILE: String = "po"
 const FOLDERS: Array[String] = ["res://scenes/", "res://lib/", "res://utils/", "res://resources/"]
 const KINDS: Array[String] = ["gd", "tscn", "tres", "json"]
 ## The first word of a key: the part of the game its text is read in.
-const AREAS: Array[String] = ["editor", "hud", "menu", "sky", "tile", "ui"]
+const AREAS: Array[String] = ["editor", "hud", "menu", "pause", "sky", "tile", "ui"]
 ## The folders and files that can hold words. Every other one holds keys, a new one too:
 ## one is added here only when no player reads its words, and says why.
 const EXEMPT: Array[String] = [
