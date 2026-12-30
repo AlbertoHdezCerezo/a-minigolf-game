@@ -1,0 +1,64 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/menu/notebook_stack/feedback/menu_feedback.gd" id="feedback"]
+[ext_resource type="Script" path="res://lib/feedback/core/feedback_event.gd" id="event"]
+[ext_resource type="Script" path="res://lib/feedback/sound/burst_sound_feedback_channel.gd" id="burst"]
+[ext_resource type="Script" path="res://lib/contact_sound/material_contact_sound_tones.gd" id="tones"]
+[ext_resource type="Script" path="res://lib/contact_sound/contact_sound.gd" id="sound"]
+[ext_resource type="Resource" path="res://resources/core/sound/sounds/menu_photo_rustle.tres" id="photo_rustle"]
+[ext_resource type="Resource" path="res://resources/core/sound/sounds/menu_strip_settle.tres" id="strip_settle"]
+[ext_resource type="Resource" path="res://resources/core/sound/sounds/menu_sticker_press.tres" id="sticker_press"]
+[ext_resource type="Resource" path="res://resources/core/sound/sounds/menu_sticker_peel.tres" id="sticker_peel"]
+
+[sub_resource type="Resource" id="PhotoPasses"]
+script = ExtResource("tones")
+sounds = Array[ExtResource("sound")]([ExtResource("photo_rustle")])
+full_contact_speed = 20.0
+
+[sub_resource type="Resource" id="Rustles"]
+script = ExtResource("tones")
+sounds = Array[ExtResource("sound")]([ExtResource("strip_settle")])
+
+[sub_resource type="Resource" id="Sticks"]
+script = ExtResource("tones")
+sounds = Array[ExtResource("sound")]([ExtResource("sticker_press")])
+
+[sub_resource type="Resource" id="Peels"]
+script = ExtResource("tones")
+sounds = Array[ExtResource("sound")]([ExtResource("sticker_peel")])
+
+[node name="MenuFeedback" type="Node3D"]
+process_mode = 3
+script = ExtResource("feedback")
+
+[node name="PhotoPasses" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("event")
+
+[node name="Sound" type="Node3D" parent="PhotoPasses"]
+script = ExtResource("burst")
+tones = SubResource("PhotoPasses")
+
+[node name="Rustles" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("event")
+
+[node name="Sound" type="Node3D" parent="Rustles"]
+script = ExtResource("burst")
+tones = SubResource("Rustles")
+
+[node name="Sticks" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("event")
+
+[node name="Sound" type="Node3D" parent="Sticks"]
+script = ExtResource("burst")
+tones = SubResource("Sticks")
+
+[node name="Peels" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("event")
+
+[node name="Sound" type="Node3D" parent="Peels"]
+script = ExtResource("burst")
+tones = SubResource("Peels")

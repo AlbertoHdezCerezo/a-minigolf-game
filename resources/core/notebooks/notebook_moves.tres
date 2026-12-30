@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="NotebookMovesConfig" format=3]
 
-[ext_resource type="Script" path="res://scenes/core/notebook_stack/notebook_moves_config.gd" id="1_config"]
+[ext_resource type="Script" path="res://scenes/core/menu/notebook_stack/notebook_moves_config.gd" id="1_config"]
 
 [resource]
 script = ExtResource("1_config")

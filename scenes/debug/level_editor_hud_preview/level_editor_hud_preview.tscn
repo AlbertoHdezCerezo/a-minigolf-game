@@ -1,10 +1,10 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://scenes/core/level_editor_tabs/level_editor_tabs.tscn" id="tabs"]
-[ext_resource type="PackedScene" path="res://scenes/core/biome/biome.tscn" id="biome"]
+[ext_resource type="PackedScene" path="res://scenes/core/editor/level_editor_tabs/level_editor_tabs.tscn" id="tabs"]
+[ext_resource type="PackedScene" path="res://scenes/core/world/biome/biome.tscn" id="biome"]
 
 [ext_resource type="Script" path="res://scenes/debug/level_editor_hud_preview/level_editor_hud_preview.gd" id="script"]
-[ext_resource type="Script" path="res://scenes/core/level_editor/level_editor_window.gd" id="window"]
+[ext_resource type="Script" path="res://scenes/core/editor/level_editor/level_editor_window.gd" id="window"]
 
 [node name="LevelEditorHudPreview" type="Control"]
 layout_mode = 3

@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="LevelList" format=3]
 
-[ext_resource type="Script" path="res://scenes/core/single_hole_page/level_list.gd" id="1_list"]
-[ext_resource type="Script" path="res://scenes/core/single_hole_page/level_listing.gd" id="2_listing"]
+[ext_resource type="Script" path="res://scenes/core/menu/single_hole_page/level_list.gd" id="1_list"]
+[ext_resource type="Script" path="res://scenes/core/menu/single_hole_page/level_listing.gd" id="2_listing"]
 
 [sub_resource type="Resource" id="level_0"]
 script = ExtResource("2_listing")

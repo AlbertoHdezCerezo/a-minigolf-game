@@ -1,0 +1,41 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/game/game/game.gd" id="1_game"]
+[ext_resource type="PackedScene" path="res://scenes/core/play/course_loop/course_loop.tscn" id="2_course"]
+[ext_resource type="PackedScene" path="res://scenes/core/menu/menu_loop/menu_loop.tscn" id="3_menu"]
+[ext_resource type="Script" path="res://scenes/core/menu/menu_transition/menu_transition.gd" id="4_transition"]
+[ext_resource type="Resource" path="res://resources/core/menu/menu_transition.tres" id="5_config"]
+[ext_resource type="Script" path="res://scenes/core/menu/level_pictures/level_pictures.gd" id="6_pictures"]
+[ext_resource type="Script" path="res://scenes/core/game/game_cursor/game_cursor.gd" id="7_cursor"]
+[ext_resource type="Script" path="res://lib/soundscape/soundscape_player.gd" id="8_soundscape"]
+[ext_resource type="Script" path="res://utils/nodes/audibility.gd" id="9_audibility"]
+
+[node name="Game" type="Node"]
+script = ExtResource("1_game")
+
+[node name="CourseLoop" parent="." instance=ExtResource("2_course")]
+unique_name_in_owner = true
+
+[node name="MenuLoop" parent="." instance=ExtResource("3_menu")]
+unique_name_in_owner = true
+
+[node name="MenuTransition" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("4_transition")
+config = ExtResource("5_config")
+
+[node name="LevelPictures" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("6_pictures")
+
+[node name="GameCursor" type="Node" parent="."]
+script = ExtResource("7_cursor")
+
+[node name="SoundscapePlayer" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("8_soundscape")
+has_music = false
+
+[node name="Audibility" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("9_audibility")

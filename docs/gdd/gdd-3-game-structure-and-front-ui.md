@@ -536,7 +536,7 @@ class_name FadeTransition extends LevelTransition   # one hole fades into the ne
 - **Leave, change, arrive, focus.** The next level is opened once the old one is out of sight, and the course gives it the focus when it is in place.
 - **One picture hides the change.** `LevelSnapshot` holds a picture of the screen over the level, and the transition lets it fade out. The next hole is built behind it, so a short wait is not seen, and two skies blend whatever their shapes.
 - **Every change of level is the course's.** A course loop started again over a level in place, as for a new journey or a level of Single Hole, fades from one to the other with the same picture. The next one is there at once, so the player can already play it.
-- **A library of transitions.** They live together in `scenes/core/level_transitions/`, each with its own times. The order and the clock are the base's: a transition only says how a hole leaves and how the next one arrives, so a new one is one class and one node in the course loop's scene.
+- **A library of transitions.** They live together in `scenes/core/play/level_transitions/`, each with its own times. The order and the clock are the base's: a transition only says how a hole leaves and how the next one arrives, so a new one is one class and one node in the course loop's scene.
 - **The course picks.** The course loop has one transition for every day, `TideTransition`, and a calm one for reduced motion, `FadeTransition`. Either can be swapped in its scene.
 
 **Between the menu and the level** (FLOW-08) both are there, so both move at once. `MenuTransition` belongs to `Game` and has one clock, from the menu to the level and back.

@@ -1,0 +1,65 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/editor/level_editor_hud/level_name/level_editor_name.gd" id="script"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_text_field.tscn" id="field"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_icon_button.tscn" id="icon_button"]
+[ext_resource type="Texture2D" path="res://assets/icons/ui/pencil.svg" id="pencil"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_button.tscn" id="button"]
+[ext_resource type="Texture2D" path="res://lib/ui/components/icons/check.svg" id="check"]
+[ext_resource type="Texture2D" path="res://lib/ui/components/icons/close.svg" id="cross"]
+
+[node name="LevelEditorName" type="HBoxContainer"]
+mouse_filter = 2
+alignment = 1
+script = ExtResource("script")
+
+[node name="Title" type="Label" parent="."]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_type_variation = &"Body"
+vertical_alignment = 1
+
+[node name="Field" parent="." instance=ExtResource("field")]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(190, 0)
+layout_mode = 2
+placeholder = "editor.level_name.placeholder"
+max_length = 40
+
+[node name="Rename" parent="." instance=ExtResource("icon_button")]
+unique_name_in_owner = true
+layout_mode = 2
+kind = 2
+hint = "editor.level_name.rename"
+icon = ExtResource("pencil")
+size_step = 0
+
+[node name="Keep" parent="." instance=ExtResource("icon_button")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+kind = 2
+hint = "editor.rename.keep"
+hint_key = "Enter"
+icon = ExtResource("check")
+size_step = 0
+
+[node name="GiveUp" parent="." instance=ExtResource("icon_button")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+kind = 2
+hint = "editor.rename.keep_old"
+hint_key = "Esc"
+icon = ExtResource("cross")
+size_step = 0
+
+[node name="Levels" parent="." instance=ExtResource("button")]
+unique_name_in_owner = true
+layout_mode = 2
+hint = "editor.level_name.open_another"
+hint_key = "Ctrl O"
+text = "editor.level_name.levels"
+size_step = 0

@@ -1,0 +1,36 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://lib/paper/paper_print.gd" id="1_print"]
+[ext_resource type="Texture2D" path="res://scenes/core/menu/notebook_page/cross.svg" id="2_cross"]
+
+[sub_resource type="StyleBoxFlat" id="box_dark"]
+bg_color = Color(0.149, 0.1373, 0.1804, 1)
+corner_radius_top_left = 17
+corner_radius_top_right = 17
+corner_radius_bottom_right = 17
+corner_radius_bottom_left = 17
+corner_detail = 12
+
+[node name="ClosePrint" type="SubViewport"]
+script = ExtResource("1_print")
+design_size = Vector2i(39, 39)
+
+[node name="Paper" type="ColorRect" parent="."]
+offset_right = 39.0
+offset_bottom = 39.0
+color = Color(0.9843, 0.9804, 0.9608, 1)
+
+[node name="Body" type="Panel" parent="."]
+offset_left = 3.0
+offset_top = 3.0
+offset_right = 36.0
+offset_bottom = 36.0
+theme_override_styles/panel = SubResource("box_dark")
+
+[node name="Cross" type="TextureRect" parent="."]
+offset_left = -2.5
+offset_top = -2.5
+offset_right = 41.5
+offset_bottom = 41.5
+texture = ExtResource("2_cross")
+expand_mode = 1

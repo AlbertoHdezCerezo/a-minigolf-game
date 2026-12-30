@@ -1,0 +1,219 @@
+extends GdUnitTestSuite
+## MenuFeedback and the NotebookFeedback of each notebook in their NotebookStack, moved by the
+## tests: what is heard as the pages change, the strip rolls and a sticker is pressed.
+## FRONT-08, ARC-18.
+
+const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
+const STAGE: PackedScene = preload("res://lib/paper/paper_stage.tscn")
+const STACK: PackedScene = preload("res://scenes/core/menu/notebook_stack/notebook_stack.tscn")
+const FRAME: float = 1.0 / 60.0
+## Longer than any change takes.
+const SETTLED: float = 6.0
+## Right of the middle of the screen and up from its foot.
+const PHOTO: Vector2 = Vector2(125.0, 374.0)
+
+var _stack: NotebookStack
+var _screen: FakeTouchScreen
+var _feedbacks: Array[Feedback] = []
+## How many times each sound was heard to start.
+var _heard: Dictionary[StringName, int] = {}
+## The followed sounds that are heard now.
+var _going_on: Array[ContactSoundPlayer] = []
+
+
+func before_test() -> void:
+	_heard = {}
+	_going_on = []
+	var router: DragInputRouter = auto_free(DragInputRouter.new())
+	router.config = InputConfig.new()
+	add_child(router)
+	var stage: PaperStage = auto_free(STAGE.instantiate())
+	_stack = STACK.instantiate()
+	_stack.is_motion_reduced = false
+	_stack.picture = auto_free(ColorRect.new())
+	add_child(_stack.picture)
+	stage.add_child(_stack)
+	add_child(stage)
+	Draggable.connect_all_in(stage, router)
+	# The tests move the time themselves.
+	_stack.set_process(false)
+	_feedbacks.assign(_stack.find_children("*", "Feedback", true, false))
+	for feedback: Feedback in _feedbacks:
+		feedback.process_mode = Node.PROCESS_MODE_DISABLED
+	_screen = FakeTouchScreen.new(get_viewport())
+
+
+func test_put_on_a_page_nothing_is_heard() -> void:
+	_stack.put_on(NotebookStack.SINGLE_HOLE)
+	_run(SETTLED)
+
+	assert_dict(_heard).is_empty()
+
+
+func test_let_in_each_notebook_is_heard_once() -> void:
+	_stack.wait_below()
+	_stack.let_in()
+	_run(SETTLED)
+
+	assert_dict(_heard).is_equal({&"Slides": 3})
+
+
+func test_from_one_notebook_to_another_the_first_closes_and_the_second_opens() -> void:
+	_stack.show_page(NotebookStack.JOURNEY)
+	_run(SETTLED)
+	var at_first: Dictionary[StringName, int] = _heard.duplicate()
+	_stack.show_page(NotebookStack.SETTINGS)
+	_run(SETTLED)
+
+	assert_dict(at_first).is_equal({&"Opens": 1})
+	assert_dict(_heard).is_equal({&"Opens": 2, &"Lands": 1})
+
+
+func test_opened_again_while_its_cover_falls_it_lands_and_opens() -> void:
+	_stack.show_page(NotebookStack.JOURNEY)
+	_run(SETTLED)
+	_heard.clear()
+
+	_stack.show_page(NotebookStack.LANDING)
+	_run(0.5)
+	_stack.show_page(NotebookStack.JOURNEY)
+	_run(SETTLED)
+
+	assert_dict(_heard).is_equal({&"Lands": 1, &"Opens": 1})
+
+
+func test_back_from_a_level_the_notebooks_are_heard_coming_in() -> void:
+	_stack.show_page(NotebookStack.AWAY)
+	_run(SETTLED)
+	var leaving: Array[StringName] = _heard.keys()
+	_stack.show_page(NotebookStack.LANDING)
+	_run(SETTLED)
+
+	assert_array(leaving).is_empty()
+	assert_int(_heard.get(&"Slides", 0)).is_equal(3)
+
+
+func test_an_open_notebook_leaves_for_a_level_in_silence() -> void:
+	_open_single_hole()
+
+	_stack.show_page(NotebookStack.AWAY)
+	_run(SETTLED)
+
+	assert_dict(_heard).is_empty()
+
+
+func test_back_from_a_level_to_its_page_only_its_notebook_is_heard() -> void:
+	_open_single_hole()
+	_stack.show_page(NotebookStack.AWAY)
+	_run(SETTLED)
+
+	_stack.show_page(NotebookStack.SINGLE_HOLE)
+	_run(0.5)
+	var at_first: Array[StringName] = _heard.keys()
+	_run(SETTLED)
+
+	assert_array(at_first).contains_exactly([&"Slides"])
+	assert_dict(_heard).is_equal({&"Slides": 1, &"Opens": 1})
+
+
+func test_opened_again_before_its_cover_closes_nothing_is_heard() -> void:
+	_stack.show_page(NotebookStack.JOURNEY)
+	_run(SETTLED)
+	_heard.clear()
+
+	_stack.show_page(NotebookStack.LANDING)
+	_run(0.05)
+	_stack.show_page(NotebookStack.JOURNEY)
+	_run(SETTLED)
+
+	assert_dict(_heard).is_empty()
+
+
+func test_with_reduced_motion_the_page_rustles_and_no_cover_is_heard() -> void:
+	_stack.is_motion_reduced = true
+	_stack.wait_below()
+	_stack.let_in()
+	_run(2.0)
+	_stack.show_page(NotebookStack.JOURNEY)
+	_run(1.0)
+
+	assert_dict(_heard).is_equal({&"Rustles": 1})
+
+
+func test_with_reduced_motion_it_leaves_for_a_level_in_silence() -> void:
+	_stack.is_motion_reduced = true
+	_stack.show_page(NotebookStack.AWAY)
+	_run(1.0)
+
+	assert_dict(_heard).is_empty()
+
+
+func test_a_flicked_strip_is_heard_photo_by_photo_and_once_as_it_settles() -> void:
+	_open_single_hole()
+	_screen.press(0, _on(PHOTO))
+	_screen.drag(0, _on(PHOTO + Vector2(0.0, 160.0)))
+	_screen.release(0)
+	_run(SETTLED)
+
+	assert_int(_heard.get(&"PhotoPasses", 0)).is_greater(0)
+	assert_int(_heard.get(&"Rustles", 0)).is_equal(1)
+
+
+func test_a_pressed_sticker_is_heard_and_heard_again_as_it_peels() -> void:
+	_stack.show_page(NotebookStack.JOURNEY)
+	_run(SETTLED)
+	_heard.clear()
+	var sticker: PaperSticker = _stack.get_page(NotebookStack.JOURNEY).close_sticker
+
+	sticker.stuck_down.emit()
+	_run(FRAME)
+	var pressed: Array[StringName] = _heard.keys()
+	sticker.peeled.emit()
+	_run(FRAME)
+
+	assert_array(pressed).contains_exactly([&"Sticks"])
+	assert_array(_heard.keys()).contains([&"Peels"])
+
+
+func _open_single_hole() -> void:
+	var levels: Array[LevelListing] = []
+	for index: int in 12:
+		levels.append(LevelListing.new())
+	(_stack.get_page(NotebookStack.SINGLE_HOLE) as SingleHolePage).show_levels(levels)
+	_stack.show_page(NotebookStack.SINGLE_HOLE)
+	_run(SETTLED)
+	_heard.clear()
+
+
+## Moves the notebooks and their sounds, and listens.
+func _run(seconds: float) -> void:
+	for frame: int in roundi(seconds / FRAME):
+		_stack._process(FRAME)
+		for feedback: Feedback in _feedbacks:
+			if feedback is NotebookFeedback:
+				(feedback as NotebookFeedback)._process(FRAME)
+			for event: Node in feedback.get_children():
+				_listen_to(event.name, event.get_node(^"Sound/Player") as ContactSoundPlayer)
+
+
+func _listen_to(event: StringName, player: ContactSoundPlayer) -> void:
+	if player.state == ContactSoundPlayer.State.BURST:
+		player.state = ContactSoundPlayer.State.SILENT
+		_count(event)
+		return
+	player._process(FRAME)
+	if player.get_volume() <= 0.0:
+		_going_on.erase(player)
+	elif player not in _going_on:
+		_going_on.append(player)
+		_count(event)
+
+
+func _count(event: StringName) -> void:
+	var so_far: int = _heard.get(event, 0)
+	_heard[event] = so_far + 1
+
+
+func _on(place: Vector2) -> Vector2:
+	var screen: Vector2 = get_viewport().get_visible_rect().size
+	return Vector2(screen.x / 2.0 + place.x, screen.y - place.y)

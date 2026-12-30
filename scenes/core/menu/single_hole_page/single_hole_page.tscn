@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/menu/single_hole_page/single_hole_page.gd" id="1_page"]
+[ext_resource type="Resource" path="res://resources/core/menu/single_hole_page.tres" id="2_config"]
+[ext_resource type="PackedScene" path="res://scenes/core/menu/single_hole_page/level_note.tscn" id="3_note"]
+[ext_resource type="PackedScene" path="res://scenes/core/menu/single_hole_page/photo_strip.tscn" id="4_strip"]
+[ext_resource type="Script" path="res://lib/paper/paper_drag.gd" id="5_drag"]
+
+[node name="SingleHolePage" type="Node3D"]
+script = ExtResource("1_page")
+config = ExtResource("2_config")
+head = 128.0
+
+[node name="LevelNote" parent="." instance=ExtResource("3_note")]
+unique_name_in_owner = true
+
+[node name="PhotoStrip" parent="." instance=ExtResource("4_strip")]
+unique_name_in_owner = true
+
+[node name="PageDrag" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("5_drag")
+priority = 2
+
+[node name="StripDrag" type="Node" parent="." node_paths=PackedStringArray("piece")]
+unique_name_in_owner = true
+script = ExtResource("5_drag")
+piece = NodePath("..")
+area = Rect2(-74, -750, 148, 1500)
+priority = 3

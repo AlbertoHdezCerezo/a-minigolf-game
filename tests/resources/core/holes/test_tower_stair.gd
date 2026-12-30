@@ -5,7 +5,7 @@ extends GdUnitTestSuite
 
 const PATH: String = "res://resources/core/holes/tower_stair.json"
 const TILES: CourseTileLibrary = preload("res://resources/core/tile_libraries/course_tiles.tres")
-const HOLE_SCENE: PackedScene = preload("res://scenes/core/hole/hole.tscn")
+const HOLE_SCENE: PackedScene = preload("res://scenes/core/play/hole/hole.tscn")
 ## How much faster than real time the shots run; the steps per second go up with it, so a
 ## step stays 1/60 s.
 const TIME_SCALE: int = 20
