@@ -32,3 +32,7 @@ func text(state: LevelGameState) -> String:
 
 func longest_text() -> String:
 	return "%d/%d" % [shots, shots]
+
+
+func broken_text() -> String:
+	return "result.out_of_shots"

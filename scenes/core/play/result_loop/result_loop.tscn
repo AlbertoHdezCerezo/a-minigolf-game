@@ -1,0 +1,66 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/play/result_loop/result_loop.gd" id="1_loop"]
+[ext_resource type="Script" path="res://lib/paper/paper_controller.gd" id="2_controller"]
+[ext_resource type="Script" path="res://lib/drag_input/drag_input_router.gd" id="3_router"]
+[ext_resource type="Resource" path="res://resources/core/input/input_config.tres" id="4_input"]
+[ext_resource type="Script" path="res://scenes/core/play/level_pull/level_pull.gd" id="5_pull"]
+[ext_resource type="PackedScene" path="res://lib/paper/paper_stage.tscn" id="6_stage"]
+[ext_resource type="PackedScene" path="res://scenes/core/play/result_loop/result_notebook.tscn" id="7_notebook"]
+[ext_resource type="PackedScene" path="res://lib/paper/paper_picture.tscn" id="8_picture"]
+[ext_resource type="Resource" path="res://resources/core/result.tres" id="9_config"]
+[ext_resource type="Script" path="res://scenes/core/play/result_loop/shot_trace.gd" id="10_trace"]
+[ext_resource type="Script" path="res://scenes/core/play/result_loop/shot_callouts.gd" id="11_callouts"]
+[ext_resource type="FontFile" path="res://assets/fonts/josefin_sans/josefin_sans.ttf" id="12_josefin"]
+[ext_resource type="FontFile" path="res://assets/fonts/jost/jost.ttf" id="13_jost"]
+
+[sub_resource type="FontVariation" id="font_words"]
+base_font = ExtResource("12_josefin")
+variation_opentype = {
+2003265652: 450
+}
+
+[node name="ResultLoop" type="Node" node_paths=PackedStringArray("controller")]
+script = ExtResource("1_loop")
+config = ExtResource("9_config")
+controller = NodePath("PaperController")
+
+[node name="PaperController" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("2_controller")
+
+[node name="DragInputRouter" type="Node" parent="PaperController"]
+unique_name_in_owner = true
+script = ExtResource("3_router")
+config = ExtResource("4_input")
+
+[node name="LevelPull" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("5_pull")
+priority = -1
+
+[node name="PaperStage" parent="." instance=ExtResource("6_stage")]
+unique_name_in_owner = true
+
+[node name="ResultNotebook" parent="PaperStage" instance=ExtResource("7_notebook")]
+unique_name_in_owner = true
+
+[node name="PaperLayer" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+layer = 2
+
+[node name="PaperPicture" parent="PaperLayer" node_paths=PackedStringArray("stage") instance=ExtResource("8_picture")]
+unique_name_in_owner = true
+stage = NodePath("../../PaperStage")
+
+[node name="ShotTrace" type="Node2D" parent="PaperLayer"]
+unique_name_in_owner = true
+script = ExtResource("10_trace")
+config = ExtResource("9_config")
+
+[node name="ShotCallouts" type="Node2D" parent="PaperLayer"]
+unique_name_in_owner = true
+script = ExtResource("11_callouts")
+config = ExtResource("9_config")
+number_font = ExtResource("13_jost")
+words_font = SubResource("font_words")

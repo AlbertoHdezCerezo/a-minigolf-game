@@ -1,0 +1,83 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/play/result_loop/result_notebook.gd" id="1_notebook"]
+[ext_resource type="Resource" path="res://resources/core/notebooks/journey.tres" id="2_journey"]
+[ext_resource type="Resource" path="res://resources/core/result.tres" id="3_config"]
+[ext_resource type="PackedScene" path="res://lib/paper/notebook/paper_notebook.tscn" id="4_paper"]
+[ext_resource type="PackedScene" path="res://scenes/core/play/result_loop/result_page_print.tscn" id="5_page"]
+[ext_resource type="PackedScene" path="res://scenes/core/play/result_loop/sticker_print.tscn" id="6_print"]
+[ext_resource type="PackedScene" path="res://lib/paper/paper_sticker.tscn" id="7_sticker"]
+[ext_resource type="PackedScene" path="res://scenes/core/world/notebook_feedback/notebook_feedback.tscn" id="8_slides"]
+[ext_resource type="PackedScene" path="res://scenes/core/play/result_loop/result_feedback.tscn" id="9_feedback"]
+[ext_resource type="Texture2D" path="res://scenes/core/play/result_loop/next.svg" id="10_flag"]
+[ext_resource type="Texture2D" path="res://scenes/core/play/pause_loop/start_again.svg" id="11_again"]
+[ext_resource type="Texture2D" path="res://scenes/core/play/result_loop/leave.svg" id="12_leave"]
+
+[node name="ResultNotebook" type="Node3D"]
+script = ExtResource("1_notebook")
+data = ExtResource("2_journey")
+config = ExtResource("3_config")
+three = PackedVector2Array(-119, 1.6, -4, -1.2, 110, -2)
+two = PackedVector2Array(-84, 1.6, 88, -2)
+way_on_color = Color(0.9647, 0.898, 0.5529, 1)
+retry_color = Color(0.749, 0.902, 0.784, 1)
+
+[node name="LeavePrint" parent="." instance=ExtResource("6_print")]
+word = "result.leave"
+icon = ExtResource("12_leave")
+color = Color(0.984, 0.969, 0.918, 1)
+
+[node name="RetryPrint" parent="." instance=ExtResource("6_print")]
+unique_name_in_owner = true
+word = "result.retry"
+icon = ExtResource("11_again")
+
+[node name="NextPrint" parent="." instance=ExtResource("6_print")]
+word = "result.next"
+icon = ExtResource("10_flag")
+color = Color(0.9647, 0.898, 0.5529, 1)
+design_size = Vector2i(114, 56)
+
+[node name="ResultFeedback" parent="." node_paths=PackedStringArray("subject") instance=ExtResource("9_feedback")]
+unique_name_in_owner = true
+subject = NodePath("../Notebook")
+
+[node name="Notebook" parent="." node_paths=PackedStringArray("page_print") instance=ExtResource("4_paper")]
+unique_name_in_owner = true
+page_print = NodePath("ResultPagePrint")
+
+[node name="ResultPagePrint" parent="Notebook" instance=ExtResource("5_page")]
+unique_name_in_owner = true
+
+[node name="NotebookFeedback" parent="Notebook" node_paths=PackedStringArray("subject") instance=ExtResource("8_slides")]
+subject = NodePath("..")
+
+[node name="Leave" parent="Notebook/Content" node_paths=PackedStringArray("printed") instance=ExtResource("7_sticker")]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -119, -240, 2)
+printed = NodePath("../../../LeavePrint")
+size = Vector2(124, 56)
+priority = 1
+corner = 3
+reach_share = 0.9
+height_share = 0.9
+
+[node name="Retry" parent="Notebook/Content" node_paths=PackedStringArray("printed") instance=ExtResource("7_sticker")]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, -240, 2)
+printed = NodePath("../../../RetryPrint")
+size = Vector2(124, 56)
+priority = 1
+corner = 2
+reach_share = 0.9
+height_share = 0.9
+
+[node name="Next" parent="Notebook/Content" node_paths=PackedStringArray("printed") instance=ExtResource("7_sticker")]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 110, -240, 2)
+printed = NodePath("../../../NextPrint")
+size = Vector2(114, 56)
+priority = 1
+corner = 1
+reach_share = 0.9
+height_share = 0.9

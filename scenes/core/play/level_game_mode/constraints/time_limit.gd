@@ -35,6 +35,10 @@ func longest_text() -> String:
 	return ClockText.of(ceili(seconds))
 
 
+func broken_text() -> String:
+	return "result.out_of_time"
+
+
 ## Its clock never waits for the player.
 func is_running_out(state: LevelGameState) -> bool:
 	return is_close(state)

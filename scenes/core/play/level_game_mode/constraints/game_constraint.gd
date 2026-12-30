@@ -19,6 +19,9 @@ extends RefCounted
 ## Returns the longest it ever reads, so whoever shows it keeps the room.
 @abstract func longest_text() -> String
 
+## Returns the translation key of what ran out when it is broken (FRONT-05).
+@abstract func broken_text() -> String
+
 
 ## Whether it is close in [param state] and gets closer by itself, whatever the player does.
 ## It changes together with [method is_close].

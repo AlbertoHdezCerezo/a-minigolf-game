@@ -37,6 +37,9 @@ class UnknownConstraint:
 	func longest_text() -> String:
 		return ""
 
+	func broken_text() -> String:
+		return ""
+
 	func is_close(_state: LevelGameState) -> bool:
 		return false
 

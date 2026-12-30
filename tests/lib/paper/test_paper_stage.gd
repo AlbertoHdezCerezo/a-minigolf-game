@@ -41,6 +41,19 @@ func test_a_finger_finds_its_place_on_a_piece_that_leans() -> void:
 	assert_vector(PaperStage.point_on(piece, on_screen)).is_equal_approx(on_piece, TOLERANCE)
 
 
+func test_a_place_on_a_piece_shows_where_a_finger_finds_it() -> void:
+	var piece := Node3D.new()
+	piece.position = Vector3(40.0, -90.0, 30.0)
+	piece.rotation_degrees = Vector3(12.0, -20.0, 35.0)
+	_stage.add_child(piece)
+	add_child(_stage)
+	var on_piece := Vector2(25.0, 60.0)
+
+	var shown: Vector2 = PaperStage.shown_at(piece, Vector3(on_piece.x, on_piece.y, 0.0))
+
+	assert_vector(PaperStage.point_on(piece, shown)).is_equal_approx(on_piece, TOLERANCE)
+
+
 func test_pieces_cover_each_other_in_the_order_of_the_tree() -> void:
 	var under := PaperSheet.new()
 	var group := Node3D.new()

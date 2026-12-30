@@ -1,0 +1,62 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/play/result_loop/sticker_print.gd" id="1_print"]
+[ext_resource type="FontFile" path="res://assets/fonts/josefin_sans/josefin_sans.ttf" id="font_josefin"]
+
+[sub_resource type="FontVariation" id="font_word"]
+base_font = ExtResource("font_josefin")
+variation_opentype = {
+2003265652: 440
+}
+spacing_glyph = 2
+
+[sub_resource type="StyleBoxFlat" id="box_color"]
+bg_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 12
+
+[node name="StickerPrint" type="SubViewport"]
+script = ExtResource("1_print")
+design_size = Vector2i(124, 56)
+
+[node name="Paper" type="ColorRect" parent="."]
+unique_name_in_owner = true
+offset_right = 124.0
+offset_bottom = 56.0
+
+[node name="Color" type="Panel" parent="Paper"]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = -4.0
+offset_bottom = -4.0
+theme_override_styles/panel = SubResource("box_color")
+
+[node name="Row" type="HBoxContainer" parent="Paper"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Paper/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+size_flags_vertical = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Word" type="Label" parent="Paper/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.149, 0.137, 0.18, 1)
+theme_override_fonts/font = SubResource("font_word")
+theme_override_font_sizes/font_size = 15
+text = "result.retry"
+uppercase = true

@@ -12,7 +12,7 @@
 [ext_resource type="PackedScene" path="res://scenes/core/menu/single_hole_page/single_hole_page.tscn" id="10_page"]
 [ext_resource type="PackedScene" path="res://scenes/core/menu/journey_page/journey_page.tscn" id="13_journey"]
 [ext_resource type="PackedScene" path="res://scenes/core/menu/notebook_stack/feedback/menu_feedback.tscn" id="11_feedback"]
-[ext_resource type="PackedScene" path="res://scenes/core/menu/notebook_stack/feedback/notebook_feedback.tscn" id="12_notebook"]
+[ext_resource type="PackedScene" path="res://scenes/core/world/notebook_feedback/notebook_feedback.tscn" id="12_notebook"]
 
 [node name="NotebookStack" type="Node3D"]
 script = ExtResource("1_stack")
