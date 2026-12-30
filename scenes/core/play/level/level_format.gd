@@ -27,8 +27,6 @@ extends JsonFormat
 
 ## The version of the format this code writes and reads.
 const VERSION: int = 1
-## The longest name of a level.
-const MAX_NAME_LENGTH: int = 64
 ## How hard the hardest level is; the easiest is 1.
 const MAX_DIFFICULTY: int = 5
 

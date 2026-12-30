@@ -21,8 +21,6 @@ const MAX_TILES: int = 4096
 const MAX_COORDINATE: int = 512
 ## The deepest the ground may go, in height steps.
 const MAX_GROUND_DEPTH: int = 64
-## The longest name of a hole.
-const MAX_NAME_LENGTH: int = 64
 ## The most cells a hole may leave without ground.
 const MAX_OPEN_CELLS: int = 4096
 

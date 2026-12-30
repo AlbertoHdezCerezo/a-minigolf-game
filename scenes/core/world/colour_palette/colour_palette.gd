@@ -91,7 +91,4 @@ func differs_at(other: ColourPalette) -> Array[StringName]:
 
 ## Returns a palette with its name and its colours, to change apart from it.
 func copy() -> ColourPalette:
-	var palette := ColourPalette.new()
-	palette.resource_name = resource_name
-	palette.colours = colours.duplicate()
-	return palette
+	return Duplicator.duplicate_of(self)

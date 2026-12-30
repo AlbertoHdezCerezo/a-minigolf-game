@@ -18,7 +18,6 @@ extends JsonFormat
 ## It knows nothing of the disk: [ColourPaletteStore] loads and saves. EDIT-13.
 
 const VERSION: int = 1
-const MAX_NAME_LENGTH: int = 64
 const _KEYS: Array[String] = ["version", "name"]
 
 

@@ -97,18 +97,5 @@ func test_a_palette_of_the_game_is_not_deleted() -> void:
 	assert_array(_library.ids()).is_equal([&"moon"])
 
 
-func test_a_free_id_is_made_from_a_name() -> void:
-	assert_str(_library.free_id("Dusk & Dawn!")).is_equal("dusk___dawn")
-	assert_str(_library.free_id("¡!")).is_equal("palette")
-
-
-func test_a_free_id_is_not_one_a_palette_has_nor_one_that_is_taken() -> void:
+func test_a_free_id_is_not_one_of_a_biome() -> void:
 	assert_str(_library.free_id("Moon")).is_equal("moon_2")
-	assert_str(_library.free_id("Moon", [&"moon_2"])).is_equal("moon_3")
-
-
-func test_a_free_id_is_never_longer_than_an_id_can_be() -> void:
-	var id: StringName = _library.free_id("a".repeat(200), [StringName("a".repeat(64))])
-
-	assert_bool(StorageId.is_valid(id)).is_true()
-	assert_str(id).ends_with("_2")

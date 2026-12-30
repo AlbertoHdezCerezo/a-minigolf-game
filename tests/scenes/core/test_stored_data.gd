@@ -1,11 +1,16 @@
 extends GdUnitTestSuite
 ## Everything the game keeps in files follows one convention: the data class names its store
 ## as a static [code]store[/code], a FileStore of its own; what the store saves it loads back
-## the same; and a text that is not its kind of data is refused with a reason.
+## the same; and a text that is not its kind of data is refused with a reason. A library of
+## such files leaves to FileLibrary what every library does.
 
 const FOLDERS: Array[String] = ["res://scenes/", "res://lib/", "res://utils/"]
 const STORE: StringName = &"store"
 const SAVED: String = "user://test_stored_data/saved.txt"
+## What FileLibrary does for every library.
+const SHARED: Array[String] = [
+	"save", "delete", "set_aside", "is_saved", "saved_at", "path_of", "free_id", "copy_of"
+]
 
 
 func after_test() -> void:
@@ -77,12 +82,55 @@ func test_a_text_that_is_not_its_kind_of_data_is_refused_with_a_reason() -> void
 			assert_str(parsed.error).is_not_empty()
 
 
+func test_a_copy_of_what_can_be_copied_is_saved_the_same() -> void:
+	var copied: Array[String] = []
+	for kind: GDScript in _stored_kinds():
+		var original: Object = _new_of(kind)
+		if not original.has_method(&"copy"):
+			continue
+		copied.append(kind.get_global_name())
+		var store: FileStore = kind.get(STORE)
+		var copies: Array[Object] = []
+
+		await (
+			assert_error(func() -> void: copies.append(Duplicator.duplicate_of(original)))
+			. is_success()
+		)
+
+		# A biome's copy has the parts it leaves empty, so it is a copy of that one that is the same.
+		var again: Object = Duplicator.duplicate_of(copies[0])
+		assert_str(store.format.to_text(again)).is_equal(store.format.to_text(copies[0]))
+	assert_array(copied).contains(["BiomeConfig", "ColourPalette", "HoleData"])
+
+
+func test_no_library_writes_again_what_the_shared_one_does() -> void:
+	var checked: Array[String] = []
+	for entry: Dictionary in ProjectSettings.get_global_class_list():
+		var name: String = entry["class"]
+		var path: String = entry["path"]
+		if not name.ends_with("Library") or name == "FileLibrary" or not _is_ours(path):
+			continue
+		checked.append(name)
+		var text: String = FileAccess.get_file_as_string(path)
+		for method: String in SHARED:
+			(
+				assert_bool(text.contains("\nfunc %s(" % method))
+				. override_failure_message("%s has a %s of its own" % [name, method])
+				. is_false()
+			)
+	assert_array(checked).contains(["HoleLibrary", "ColourPaletteLibrary"])
+
+
+func _is_ours(path: String) -> bool:
+	return FOLDERS.any(path.begins_with)
+
+
 ## The classes of the game that name a store.
 func _stored_kinds() -> Array[GDScript]:
 	var kinds: Array[GDScript] = []
 	for entry: Dictionary in ProjectSettings.get_global_class_list():
 		var path: String = entry["path"]
-		if not FOLDERS.any(path.begins_with):
+		if not _is_ours(path):
 			continue
 		# Only a script that says "store" is loaded: loading every script would be slow.
 		if not FileAccess.get_file_as_string(path).contains("static var %s" % STORE):

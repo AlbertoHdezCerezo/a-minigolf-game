@@ -4,6 +4,9 @@ extends RefCounted
 ## [FileStore] loads and saves with it. A kind of data extends this (or [JsonFormat]) and
 ## overrides [method _parse] and [method _to_text].
 
+## The longest name of anything kept in a file.
+const MAX_NAME_LENGTH: int = 64
+
 
 ## Reads [param text]. The result holds the value, or the reason the text was refused.
 func parse(text: String) -> Parsed:

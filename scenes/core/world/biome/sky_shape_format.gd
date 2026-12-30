@@ -19,7 +19,6 @@ extends JsonFormat
 ## It knows nothing of the disk: [SkyShapeStore] loads and saves. EDIT-13.
 
 const VERSION: int = 1
-const MAX_NAME_LENGTH: int = 64
 ## The key that names the kind of a shape among its settings.
 const KIND: String = "kind"
 ## The kind of a shape whose file names none.

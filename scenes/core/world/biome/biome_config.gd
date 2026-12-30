@@ -7,6 +7,8 @@ extends EditableConfig
 
 ## Where biomes are kept on the disk.
 static var store := BiomeStore.new()
+## How a copy gets what is not simply duplicated: a new part for one that is empty.
+static var copied_by: Dictionary[StringName, Callable] = _parts_copied_by()
 
 ## The colours of the background behind the hole.
 @export var sky: SkyConfig
@@ -24,6 +26,15 @@ static var store := BiomeStore.new()
 @export var soundscape: StringName
 
 
+static func _parts_copied_by() -> Dictionary[StringName, Callable]:
+	var made: Dictionary[StringName, Callable] = {}
+	for section: StringName in BiomeFormat.SECTIONS:
+		made[section] = func(biome: BiomeConfig) -> EditableConfig:
+			var part: EditableConfig = biome.get(section)
+			return part.duplicate() if part != null else BiomeFormat.new_part(section)
+	return made
+
+
 ## Returns its sky as a gradient from the top colour down to the bottom one, with the
 ## centre colour at its height: what a sample of the sky shows. None, without a sky or
 ## its shape.
@@ -39,13 +50,7 @@ func sky_gradient() -> Gradient:
 ## Returns a biome like this one that shares nothing with it: its name, its soundscape,
 ## and a copy of each of its parts. A part it leaves empty is a new one in the copy.
 func copy() -> BiomeConfig:
-	var made := BiomeConfig.new()
-	made.resource_name = resource_name
-	made.soundscape = soundscape
-	for section: StringName in BiomeFormat.SECTIONS:
-		var part: EditableConfig = get(section)
-		made.set(section, part.duplicate() if part != null else BiomeFormat.new_part(section))
-	return made
+	return Duplicator.duplicate_of(self)
 
 
 ## Returns the settings [param other] has another value for, each as "part/setting", as a
