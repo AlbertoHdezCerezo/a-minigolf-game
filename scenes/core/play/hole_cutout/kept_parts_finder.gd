@@ -4,43 +4,38 @@ extends RefCounted
 ## to, as far as it shows in the circle, with the ground under it and its walls. SCN-07.
 ##
 ## [codeblock]
-## var finder := KeptPartsFinder.new(build.tiles, hole, grid)
+## var finder := KeptPartsFinder.new(build, hole, grid)
 ## cutout.kept_parts = finder.find(ball, points, top, view_ray, radius)
 ## [/codeblock]
 ##
 ## It goes from the tile under the ball to those the ball reaches from it
-## (ReachableTilesFinder). A tile whose ground hides the ball is cut and ends the way; walls
-## that hide the ball are cut without their tile.
+## (ReachableTilesFinder), stretches of flexible ramps among them. One whose ground hides the
+## ball is cut and ends the way; walls that hide the ball are cut without the floor they are on.
 ##
 ## Everything is measured on the ground, as the cutout's shader does: a point of the hole is
 ## slid along the camera's view until it is as high as the ball.
 
 var _reachable: ReachableTilesFinder
-var _grounds: Dictionary[PlacedTile, Array] = {}
-var _walls: Dictionary[PlacedTile, Array] = {}
+var _grounds: Dictionary[HolePiece, Array] = {}
+var _walls: Dictionary[HolePiece, Array] = {}
 
 
-## Takes the tiles of a build and the hole they are from.
-func _init(tiles: Array[PlacedTile], hole: HoleData, grid: CourseGridData) -> void:
-	_reachable = ReachableTilesFinder.new(tiles, grid)
-	var half: float = grid.tile_size * 0.5
-	var square: PackedVector2Array = [
-		Vector2(-half, -half), Vector2(half, -half), Vector2(half, half), Vector2(-half, half)
-	]
-	for tile: PlacedTile in tiles:
+## Takes a build and the hole it is made from.
+func _init(build: HoleBuild, hole: HoleData, grid: CourseGridData) -> void:
+	_reachable = ReachableTilesFinder.new(build.tiles, build.ramps, grid)
+	var pieces: Array[HolePiece] = []
+	pieces.assign(build.tiles)
+	pieces.append_array(build.ramps)
+	for piece: HolePiece in pieces:
 		var grounds: Array[_Block] = []
-		for cell: Vector2i in tile.cells:
-			var outline: PackedVector2Array = (
-				Transform2D(0.0, Vector2(cell) * grid.tile_size) * square
-			)
+		for cell: Vector2i in piece.cells:
 			var depth: float = INF if hole.has_ground(cell) else grid.height_step
-			grounds.append(_Block.new(tile, outline, 0.0, depth))
-		_grounds[tile] = grounds
+			grounds.append(_Block.new(piece, piece.floor_over(cell), 0.0, depth))
+		_grounds[piece] = grounds
 		var walls: Array[_Block] = []
-		for outline: PackedVector2Array in tile.walls:
-			for piece: PackedVector2Array in Geometry2D.decompose_polygon_in_convex(outline):
-				walls.append(_Block.new(tile, piece, grid.wall_height, grid.wall_height))
-		_walls[tile] = walls
+		for outline: PackedVector2Array in piece.walls:
+			walls.append(_Block.new(piece, outline, grid.wall_height, grid.wall_height))
+		_walls[piece] = walls
 
 
 ## Returns the numbers of the parts that stay whole for a ball at [param ball], seen along
@@ -51,7 +46,7 @@ func find(
 ) -> Array[int]:
 	var parts: Array[int] = []
 	# By its top, so a ball that drops into the cup is on the cup's tile until it is all in.
-	var start: PlacedTile = _reachable.find_under(Vector3(ball.x, top, ball.z))
+	var start: HolePiece = _reachable.find_under(Vector3(ball.x, top, ball.z))
 	# A camera that doesn't look down sees no circle on the ground.
 	if start == null or view_ray.y >= 0.0:
 		return parts
@@ -62,12 +57,12 @@ func find(
 	var hides: Callable = func(block: _Block) -> bool: return block.hides(seen, top, view_ray)
 	var shows: Callable = func(block: _Block) -> bool:
 		return block.shows_near(ball, view_ray, radius)
-	var can_enter: Callable = func(tile: PlacedTile) -> bool:
-		return _grounds[tile].any(shows) and not _grounds[tile].any(hides)
-	for tile: PlacedTile in _reachable.find_from(start, can_enter):
-		parts.append(tile.ground_part)
-		if not _walls[tile].any(hides):
-			parts.append(tile.walls_part)
+	var can_enter: Callable = func(piece: HolePiece) -> bool:
+		return _grounds[piece].any(shows) and not _grounds[piece].any(hides)
+	for piece: HolePiece in _reachable.find_from(start, can_enter):
+		parts.append(piece.ground_part)
+		if not _walls[piece].any(hides):
+			parts.append(piece.walls_part)
 	return parts
 
 
@@ -77,19 +72,19 @@ static func _slide(point: Vector3, height: float, view_ray: Vector3) -> Vector2:
 	return Vector2(slid.x, slid.z)
 
 
-## A piece of a tile, with a convex outline: ground under a floor, or a wall on it.
+## A block of a piece of the hole, with a convex outline: ground under a floor, or a wall on it.
 class _Block:
 	extends RefCounted
 	var _outline: PackedVector2Array
 	var _tops := PackedFloat64Array()
 	var _depth: float
 
-	## Its top is [param rise] above the floor of [param tile], and it is [param depth] deep.
-	func _init(tile: PlacedTile, outline: PackedVector2Array, rise: float, depth: float) -> void:
+	## Its top is [param rise] above the floor of [param piece], and it is [param depth] deep.
+	func _init(piece: HolePiece, outline: PackedVector2Array, rise: float, depth: float) -> void:
 		_outline = outline
 		_depth = depth
 		for corner: Vector2 in outline:
-			_tops.append(tile.floor_at(corner) + rise)
+			_tops.append(piece.floor_at(corner) + rise)
 
 	## Whether the part of the block above [param height] stands between the camera and one of
 	## [param places], which are on the ground at that height.

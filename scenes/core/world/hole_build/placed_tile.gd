@@ -1,5 +1,5 @@
 class_name PlacedTile
-extends RefCounted
+extends HolePiece
 ## One tile where a hole puts it: turns points of the tile into places in the world, and says
 ## how high its floor is there. ARC-05, LVL-04.
 
@@ -14,30 +14,18 @@ var turns: int
 ## The sides of the world whose edge carries a wall: those the hole switched on that
 ## the tile can carry.
 var walled: int
-## The cells of the hole the tile covers.
-var cells: Array[Vector2i] = []
-## Its place among the tiles of a build, from 1. 0 while it is in none.
-var number: int = 0
-## The number of its ground, with the floor on it, among the parts of a build.
-var ground_part: int:
-	get:
-		return number * 2 - 1
-## The number of its border walls and its own blocks among the parts of a build.
-var walls_part: int:
-	get:
-		return number * 2
-## The outlines of its border walls and its own blocks, on the ground of the world, as built.
-var walls: Array[PackedVector2Array] = []
 
 var _origin: Vector3
 var _length: float
 var _climb: float
+var _tile_size: float
 
 
 func _init(
 	course_tile: CourseTile, placed: HoleTile, at: Vector2i, on_layer: int, grid: CourseGridData
 ) -> void:
 	tile = course_tile
+	_tile_size = grid.tile_size
 	cell = at
 	layer = on_layer
 	turns = posmod(placed.turns, GridSide.TURNS)
@@ -76,9 +64,21 @@ func outline(points: PackedVector2Array) -> PackedVector2Array:
 	return result
 
 
-## The height of the tile's floor at [param place], a place on the ground of the world.
 func floor_at(place: Vector2) -> float:
 	return height(in_tile(PackedVector2Array([place]))[0])
+
+
+func floor_over(covered: Vector2i) -> PackedVector2Array:
+	var half: float = _tile_size * 0.5
+	var centre: Vector2 = Vector2(covered) * _tile_size
+	return PackedVector2Array(
+		[
+			centre + Vector2(-half, -half),
+			centre + Vector2(half, -half),
+			centre + Vector2(half, half),
+			centre + Vector2(-half, half),
+		]
+	)
 
 
 ## [param places] on the ground of the world (x, z) as points of the tile.

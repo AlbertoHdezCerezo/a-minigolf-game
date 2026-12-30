@@ -39,9 +39,9 @@ func _process(_delta: float) -> void:
 	)
 
 
-## Takes the hole the ball is on: the tiles of its build, and what they were built from.
-func show_hole(tiles: Array[PlacedTile], hole: HoleData, grid: CourseGridData) -> void:
-	_kept_parts = KeptPartsFinder.new(tiles, hole, grid)
+## Takes the hole the ball is on: its build, and what it was built from.
+func show_hole(build: HoleBuild, hole: HoleData, grid: CourseGridData) -> void:
+	_kept_parts = KeptPartsFinder.new(build, hole, grid)
 
 
 ## Closes the circle at once, for a ball that was put somewhere else, and lets it open there.

@@ -7,13 +7,13 @@ const TILE: float = 0.25
 
 func test_the_tile_under_a_place_is_the_highest_one_below_it() -> void:
 	var tiles: Array[PlacedTile] = [_floor_on(0), _floor_on(2), _floor_on(1), _floor_on(6)]
-	var finder := ReachableTilesFinder.new(tiles, LIBRARY.grid)
+	var finder := ReachableTilesFinder.new(tiles, [], LIBRARY.grid)
 
 	assert_object(finder.find_under(Vector3(TILE + 0.1, 0.2, 0.1))).is_same(tiles[1])
 
 
 func test_no_tile_is_under_a_place_beside_the_hole() -> void:
-	var finder := ReachableTilesFinder.new([_floor_on(0)], LIBRARY.grid)
+	var finder := ReachableTilesFinder.new([_floor_on(0)], [], LIBRARY.grid)
 
 	assert_object(finder.find_under(Vector3(0.0, 0.2, 0.0))).is_null()
 

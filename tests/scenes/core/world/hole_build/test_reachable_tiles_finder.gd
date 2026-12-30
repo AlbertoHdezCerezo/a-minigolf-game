@@ -146,8 +146,8 @@ func test_it_does_not_go_through_a_tile_it_may_not_enter() -> void:
 	var closed: PlacedTile = _add(&"floor", 1)
 	_add(&"floor", 2)
 
-	var found: Array[PlacedTile] = _finder().find_from(
-		start, func(tile: PlacedTile) -> bool: return tile != closed
+	var found: Array[HolePiece] = _finder().find_from(
+		start, func(tile: HolePiece) -> bool: return tile != closed
 	)
 
 	assert_array(found).contains_exactly([start])
@@ -161,20 +161,20 @@ func test_it_goes_round_what_it_may_not_enter() -> void:
 	for column: int in 3:
 		way_round.append(_add_at(&"floor", Vector2i(column, 1)))
 
-	var found: Array[PlacedTile] = _finder().find_from(
-		start, func(tile: PlacedTile) -> bool: return tile != closed
+	var found: Array[HolePiece] = _finder().find_from(
+		start, func(tile: HolePiece) -> bool: return tile != closed
 	)
 
 	assert_array(found).contains_exactly_in_any_order([start, end] + way_round)
 
 
 ## Every tile the ball reaches from [param start], wherever it is.
-func _find_from(start: PlacedTile) -> Array[PlacedTile]:
-	return _finder().find_from(start, func(_tile: PlacedTile) -> bool: return true)
+func _find_from(start: PlacedTile) -> Array[HolePiece]:
+	return _finder().find_from(start, func(_tile: HolePiece) -> bool: return true)
 
 
 func _finder() -> ReachableTilesFinder:
-	return ReachableTilesFinder.new(_tiles, LIBRARY.grid)
+	return ReachableTilesFinder.new(_tiles, [], LIBRARY.grid)
 
 
 ## Puts a tile in the row the specs go along, from west to east.
