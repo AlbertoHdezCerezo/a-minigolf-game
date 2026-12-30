@@ -5,9 +5,10 @@ extends Loop
 ## press hurries that way. A level played again is there at once. It can start at any of its course
 ## levels. Started over a level in place, it fades from that one to the new one, which can be played
 ## at once. Before the player has the focus it shows the level it stands at. It says how that level
-## stands each time the ball lies ready for another shot, and can go on from there. A course that
-## cannot go on is finished there, with the reason in the log. CRS-02, CRS-03, FLOW-02, FLOW-07,
-## FLOW-08, SAVE-01, ARC-25, ARC-29, ARC-34.
+## stands each time the ball lies ready for another shot, and can go on from there. A level that is
+## left ends the course, and nothing is said of how it went. A course that cannot go on is finished
+## there, with the reason in the log. CRS-02, CRS-03, FLOW-02, FLOW-06, FLOW-07, FLOW-08, SAVE-01,
+## ARC-25, ARC-29, ARC-34.
 ##
 ## [codeblock]
 ## course_loop.start({CourseLoop.COURSE: journey, CourseLoop.COURSE_LEVEL: &"stair_at_dusk"})
@@ -22,6 +23,8 @@ signal level_progressed(course_level: CourseLevel, progress: LevelProgress)
 
 ## How the loop ends: no level follows the last one played (CRS-03).
 const FINISHED: StringName = &"finished"
+## How the loop ends: the player left the level (FLOW-06).
+const LEFT: StringName = &"left"
 ## The key of the Course to play in the data the loop starts with. Without one it plays the same
 ## course again.
 const COURSE: StringName = &"course"
@@ -62,6 +65,10 @@ var is_motion_reduced: bool = DeviceMotion.is_reduced():
 		is_motion_reduced = value
 		if level_loop:
 			level_loop.is_motion_reduced = value
+
+## Where the records of the levels are, for each level to show its own when it is paused. Null for
+## none (FLOW-09).
+var records: Progress
 
 var _course: Course
 ## Where in the course the player is.
@@ -144,6 +151,8 @@ func _play(course_level: CourseLevel, progress: LevelProgress = null) -> void:
 	var data: Dictionary = {}
 	if progress != null and progress.course_level == course_level.id:
 		data[LevelGameLoop.PROGRESS] = progress
+	if records != null:
+		data[LevelGameLoop.RECORD] = records.of_level(course_level.level)
 	if course_level.level == _level_in_place:
 		nested_loop.start(_LEVEL, data)
 		return
@@ -165,7 +174,10 @@ func _on_nested_loop_loop_changed(_loop: Loop) -> void:
 	)
 
 
-func _on_nested_loop_finished(_outcome: StringName, data: Dictionary) -> void:
+func _on_nested_loop_finished(outcome: StringName, data: Dictionary) -> void:
+	if outcome == LevelGameLoop.LEFT:
+		end(LEFT)
+		return
 	var result: LevelResult = data[LevelGameLoop.RESULT]
 	level_ended.emit(_playing, result)
 	var next: CourseLevel = _course.next_after(_playing, result)
