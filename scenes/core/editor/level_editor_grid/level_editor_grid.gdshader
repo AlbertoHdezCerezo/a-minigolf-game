@@ -1,7 +1,8 @@
 // The level editor's grid: the lines between the cells of one layer, and a frame round the
-// area it covers. It is quiet on purpose: thin lines that fade out past the area, so the
-// level stands out and the grid has no edge. Drawn on a flat mesh one unit wide, which
-// LevelEditorGrid stretches over the area and the fade. EDIT-02.
+// area it covers. It is quiet on purpose: thin lines that fade out past the area and
+// towards the edges of the screen, so the level stands out and the controls stay clear.
+// Drawn on a flat mesh one unit wide, which LevelEditorGrid stretches over the area and the
+// fade. EDIT-02.
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never, fog_disabled;
 
@@ -12,6 +13,8 @@ uniform vec2 area_center = vec2(0.0);
 uniform vec2 area_size = vec2(4.0);
 // How far past the area the lines take to fade out.
 uniform float fade_distance = 1.5;
+// How far from the edges of the screen all of it starts to fade, as a share of its size.
+uniform float edge_fade = 0.25;
 uniform vec4 line_color : source_color = vec4(1.0);
 uniform vec4 frame_color : source_color = vec4(1.0);
 // In pixels of the screen.
@@ -39,14 +42,17 @@ void fragment() {
 	// How far past the area the fragment is, each way: below zero inside it.
 	vec2 past = abs(place - area_center) - area_size * 0.5;
 	float fade = 1.0 - smoothstep(0.0, max(fade_distance, 0.00001), length(max(past, vec2(0.0))));
+	vec2 from_screen_edge = min(SCREEN_UV, 1.0 - SCREEN_UV);
+	vec2 in_screen = smoothstep(vec2(0.0), vec2(max(edge_fade, 0.00001)), from_screen_edge);
+	float clear_of_controls = in_screen.x * in_screen.y;
 
 	// Pixels from the edge of the area, on either side of it.
 	vec2 past_pixels = past / tile_size * pixels_per_cell;
 	float from_edge = abs(max(past_pixels.x, past_pixels.y));
 	float frame = 1.0 - clamp(from_edge - (frame_width - 1.0) * 0.5, 0.0, 1.0);
 
-	float line_alpha = line * fade * line_color.a;
-	float frame_alpha = frame * frame_color.a;
+	float line_alpha = line * fade * clear_of_controls * line_color.a;
+	float frame_alpha = frame * clear_of_controls * frame_color.a;
 	ALPHA = max(line_alpha, frame_alpha);
 	ALBEDO = frame_alpha > line_alpha ? frame_color.rgb : line_color.rgb;
 }

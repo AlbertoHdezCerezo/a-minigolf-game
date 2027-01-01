@@ -1,15 +1,17 @@
 class_name LevelEditorGrid
 extends Node3D
 ## The grid the level editor draws on the layer being edited, so a person sees where tiles
-## go: the lines between cells, a frame round the area, and a mark on one cell. It also says
-## which cell a point is over. Cells are counted from the node's place: a cell's middle is a
-## whole number of tiles from it. It reads no input: it is given what to show. Hide it as
-## any node. TILE-01, TILE-02, EDIT-02, EDIT-04, ARC-23.
+## go: the lines between cells, a frame round the area, a mark on one cell, and a pane of glass
+## over what is below the layer. It also says which cell a point is over. Cells are counted
+## from the node's place: a cell's middle is a whole number of tiles from it. It reads no
+## input: it is given what to show. Hide it as any node. TILE-01, TILE-02, EDIT-02, EDIT-04,
+## EDIT-05, ARC-23.
 
 const _TILE_SIZE: StringName = &"tile_size"
 const _AREA_CENTER: StringName = &"area_center"
 const _AREA_SIZE: StringName = &"area_size"
 const _FADE_DISTANCE: StringName = &"fade_distance"
+const _EDGE_FADE: StringName = &"edge_fade"
 const _LINE_COLOR: StringName = &"line_color"
 const _LINE_WIDTH: StringName = &"line_width"
 const _FRAME_COLOR: StringName = &"frame_color"
@@ -44,6 +46,8 @@ var _highlight_height: float = 0.0
 
 @onready var _plane: MeshInstance3D = %Plane
 @onready var _material: ShaderMaterial = _plane.material_override as ShaderMaterial
+@onready var _glass: MeshInstance3D = %Glass
+@onready var _glass_material: StandardMaterial3D = _glass.material_override as StandardMaterial3D
 @onready var _highlight: MeshInstance3D = %Highlight
 @onready var _highlight_material: ShaderMaterial = _highlight.material_override as ShaderMaterial
 
@@ -108,6 +112,7 @@ func _refresh() -> void:
 		return
 	_refresh_highlight()
 	_plane.visible = config != null and grid != null
+	_glass.visible = _plane.visible
 	if not _plane.visible:
 		return
 	var area_size: Vector2 = Vector2(area.size) * grid.tile_size
@@ -118,10 +123,17 @@ func _refresh() -> void:
 	_plane.position = Vector3(area_center.x, _layer_height() + config.lift, area_center.y)
 	_plane.scale = Vector3(reach.x, 1.0, reach.y)
 	_plane.reset_physics_interpolation()  # it jumps to its new place, it does not slide
+	# Under the water of the layer, so all that is on the layer shows clear.
+	var glass_height: float = _layer_height() - grid.water_depth - config.lift
+	_glass.position = Vector3(area_center.x, glass_height, area_center.y)
+	_glass.scale = Vector3(area_size.x, 1.0, area_size.y)
+	_glass.reset_physics_interpolation()
+	_glass_material.albedo_color = Color(config.glass_color, config.glass_opacity)
 	_material.set_shader_parameter(_TILE_SIZE, grid.tile_size)
 	_material.set_shader_parameter(_AREA_CENTER, area_center)
 	_material.set_shader_parameter(_AREA_SIZE, area_size)
 	_material.set_shader_parameter(_FADE_DISTANCE, config.fade_distance)
+	_material.set_shader_parameter(_EDGE_FADE, config.edge_fade)
 	_material.set_shader_parameter(_LINE_COLOR, Color(config.line_color, config.line_opacity))
 	_material.set_shader_parameter(_LINE_WIDTH, config.line_width)
 	_material.set_shader_parameter(_FRAME_COLOR, Color(config.line_color, config.frame_opacity))

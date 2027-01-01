@@ -20,6 +20,8 @@ var _outline: PackedVector2Array
 
 func _init(ramp: HoleRamp, ramp_shape: HoleRampShape, first_section: int, tile_size: float) -> void:
 	shape = ramp_shape
+	lowest_layer = mini(ramp.from.layer, ramp.to.layer)
+	highest_layer = maxi(ramp.from.layer, ramp.to.layer)
 	section = first_section
 	if section == 0:
 		end = ramp.from

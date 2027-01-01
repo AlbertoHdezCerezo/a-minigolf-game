@@ -28,6 +28,7 @@ render_mode unshaded;
 #include "res://scenes/core/world/biome/painted_light.gdshaderinc"
 #include "res://scenes/core/world/sun_shadow/sun_shadow.gdshaderinc"
 #include "res://lib/occlusion/occlusion_cutout.gdshaderinc"
+#include "res://scenes/core/world/hole_build/layer_focus.gdshaderinc"
 
 global uniform vec4 water_color : source_color;
 global uniform vec4 water_deep_color : source_color;
@@ -87,6 +88,8 @@ uniform float ring_shore_end = 0.12;
 
 // The side of a tile, in the hole.
 instance uniform float tile_size = 0.25;
+// The layer of the hole the water is on.
+instance uniform float layer = 0.0;
 // The swell of a splash, in tiles: how high the wave under a ring is and how wide, how
 // high the surface bobs where the thing fell in, how wide, how fast and how soon it stops.
 uniform float wave_height = 0.035;
@@ -328,6 +331,10 @@ void fragment() {
 	Wash wash = Wash(band * max(cover, band), lit, shown_rings * foam_opacity);
 	sunlit = washed_over(sunlit, wash);
 	in_shadow = washed_over(in_shadow, wash);
+	if (is_out_of_focus(layer, layer)) {
+		sunlit = muted(sunlit);
+		in_shadow = muted(in_shadow);
+	}
 	if (occlusion_cutout_covers(world, view_ray)) {
 		sunlit = occlusion_cutout_shaded(sunlit);
 		in_shadow = occlusion_cutout_shaded(in_shadow);

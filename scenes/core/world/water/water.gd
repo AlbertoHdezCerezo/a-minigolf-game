@@ -24,6 +24,8 @@ const _REFLECTION_MATERIAL: ShaderMaterial = preload(
 const _WATER_HEIGHT: StringName = &"water_height"
 const _MIRROR: StringName = &"mirror"
 const _TILE_SIZE: StringName = &"tile_size"
+const _LAYER: StringName = &"layer"
+const _FOCUSED_LAYER: StringName = &"focused_layer"
 const _MOVED: StringName = &"moved"
 ## Far enough for a reflection never to be left out as off screen: turned over, its mesh
 ## is not where its own box says.
@@ -36,6 +38,8 @@ const _REFLECTION_CULL_MARGIN: float = 16384.0
 var mesh: ArrayMesh
 ## The side of a tile of the hole.
 var tile_size: float = 0.25
+## The layer of the hole it is on.
+var layer: int = 0
 ## The boxes the sensor is made of, in the hole: under the surface, over every cell.
 var sensor_boxes: Array[AABB] = []
 ## The meshes of the hole the water reflects.
@@ -58,6 +62,7 @@ var _moving: Dictionary[MeshInstance3D, MeshInstance3D] = {}
 func _ready() -> void:
 	_surface.mesh = mesh
 	_surface.set_instance_shader_parameter(_TILE_SIZE, tile_size)
+	_surface.set_instance_shader_parameter(_LAYER, float(layer))
 	# The surface's material is this water's own: it shows the picture of its mirror.
 	var surface: ShaderMaterial = _surface.material_override.duplicate()
 	surface.set_shader_parameter(_MIRROR, _mirror.get_texture())
@@ -97,6 +102,12 @@ func _process(_delta: float) -> void:
 ## The height of the water, in the hole.
 func height() -> float:
 	return mesh.get_aabb().position.y if mesh != null else 0.0
+
+
+## Greys it out unless it is on [param focused], the layer in focus. Below 0 there is none.
+## For a water in the tree. EDIT-05.
+func focus_layer(focused: int) -> void:
+	_surface.set_instance_shader_parameter(_FOCUSED_LAYER, float(focused))
 
 
 ## Reflects [param shown], a thing that moves over the hole, as the hole is reflected: its

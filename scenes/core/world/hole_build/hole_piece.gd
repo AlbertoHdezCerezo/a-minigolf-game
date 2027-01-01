@@ -8,6 +8,10 @@ extends RefCounted
 var cells: Array[Vector2i] = []
 ## Its place among the pieces of a build, from 1. 0 while it is in none.
 var number: int = 0
+## The layer of the hole it stands on, or that of its low end.
+var lowest_layer: int = 0
+## The layer of its high end, for a flexible ramp: the same as the lowest for a tile.
+var highest_layer: int = 0
 ## The number of its ground, with the floor on it, among the parts of a build.
 var ground_part: int:
 	get:

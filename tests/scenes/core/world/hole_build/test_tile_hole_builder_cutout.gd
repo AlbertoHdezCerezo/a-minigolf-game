@@ -2,7 +2,7 @@ extends GdUnitTestSuite
 ## TileHoleBuilder, what an occlusion cutout shows of a block it opens: every block and wall
 ## has an underside, which the ball never meets, so nothing is seen through it, and no tile
 ## is built inside the block of a higher one. What it builds of each tile carries the number of
-## its ground or of its walls. SCN-07, ARC-07.
+## its ground or of its walls, and the layers it stands on. SCN-07, ARC-07, EDIT-05.
 
 const LIBRARY: CourseTileLibrary = preload("res://resources/core/tile_libraries/course_tiles.tres")
 const STEP: float = 0.0625
@@ -117,6 +117,19 @@ func test_every_corner_of_a_ramp_carries_the_number_of_its_stretch() -> void:
 	assert_array(_parts_of(build, ^"Underside", 1)).is_equal(walls)
 
 
+func test_every_corner_carries_the_layers_its_part_stands_on() -> void:
+	_place(0)
+	_hole.set_tile(2, Vector2i(3, 0), HoleTile.new(&"floor", 0, GridSide.NORTH))
+	var low := HoleRampEnd.new(0, Rect2i(CELL, Vector2i.ONE), GridSide.EAST)
+	var high := HoleRampEnd.new(2, Rect2i(3, 0, 1, 1), GridSide.WEST)
+	_hole.ramps.append(HoleRamp.new(low, high))
+	var build: HoleBuild = _bake()
+
+	assert_that(_layers_of(build, ^"Floor", build.tiles[0].ground_part)).is_equal(Vector2i(0, 0))
+	assert_that(_layers_of(build, ^"Walls", build.tiles[1].walls_part)).is_equal(Vector2i(2, 2))
+	assert_that(_layers_of(build, ^"Floor", build.ramps[0].ground_part)).is_equal(Vector2i(0, 2))
+
+
 func test_the_shaders_have_room_for_the_parts_of_the_largest_hole() -> void:
 	var stretches: int = HoleFormat.MAX_RAMPS * HoleRampShape.SEGMENTS
 
@@ -126,13 +139,25 @@ func test_the_shaders_have_room_for_the_parts_of_the_largest_hole() -> void:
 ## The numbers on one surface of a mesh of [param build], each once, in order.
 func _parts_of(build: HoleBuild, mesh: NodePath, surface: int) -> Array[int]:
 	var instance: MeshInstance3D = build.get_node(mesh)
-	var numbers: PackedFloat32Array = instance.mesh.surface_get_arrays(surface)[Mesh.ARRAY_CUSTOM0]
+	var carried: PackedFloat32Array = instance.mesh.surface_get_arrays(surface)[Mesh.ARRAY_CUSTOM0]
 	var parts: Array[int] = []
-	for number: float in numbers:
-		if not parts.has(int(number)):
-			parts.append(int(number))
+	# Each corner carries the number of its part and its two layers.
+	for index: int in range(0, carried.size(), 3):
+		if not parts.has(int(carried[index])):
+			parts.append(int(carried[index]))
 	parts.sort()
 	return parts
+
+
+## The lowest and the highest layer carried by the first corner of a part, on the first surface
+## of a mesh of [param build].
+func _layers_of(build: HoleBuild, mesh: NodePath, part: int) -> Vector2i:
+	var instance: MeshInstance3D = build.get_node(mesh)
+	var carried: PackedFloat32Array = instance.mesh.surface_get_arrays(0)[Mesh.ARRAY_CUSTOM0]
+	for index: int in range(0, carried.size(), 3):
+		if int(carried[index]) == part:
+			return Vector2i(int(carried[index + 1]), int(carried[index + 2]))
+	return -Vector2i.ONE
 
 
 func _place(layer: int) -> void:
