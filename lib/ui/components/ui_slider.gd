@@ -72,8 +72,7 @@ const END_STRIP: float = 0.25
 
 var _value_before: float = 0.0
 ## How far the knob has grown under a finger: 0 at rest, 1 held.
-var _grip: float = 0.0
-var _gripping: Tween
+var _grip := Glide.new(self, _show_grip, Tween.TRANS_SINE, Tween.EASE_IN_OUT)
 
 var _press: UiPress = UiPress.new()
 
@@ -102,7 +101,7 @@ func _draw() -> void:
 	var ink: Color = _ink(UiThemeConfig.INK_FAINT if is_disabled else UiThemeConfig.INK_MAIN)
 	var middle: float = size.y / 2.0
 	var knob_at := Vector2(get_knob_x(), middle)
-	var grown: float = lerpf(1.0, held_knob_scale, _grip)
+	var grown: float = lerpf(1.0, held_knob_scale, _grip.value)
 	if track == null:
 		var line: Color = _ink(UiThemeConfig.INK_FAINT if is_disabled else UiThemeConfig.INK_QUIET)
 		# A box on whole pixels: a smoothed line is soft along its whole length.
@@ -185,19 +184,12 @@ func _ink(role: StringName) -> Color:
 
 
 func _grip_knob(is_held: bool) -> void:
-	if _gripping:
-		_gripping.kill()
-	var grip: float = 1.0 if is_held else 0.0
-	var time: float = UiThemeConfig.duration_in(self, UiThemeConfig.MOTION_FAST)
-	if time <= 0.0:
-		_show_grip(grip)
-		return
-	_gripping = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_gripping.tween_method(_show_grip, _grip, grip, time)
+	_grip.animate_value(
+		1.0 if is_held else 0.0, UiThemeConfig.duration_in(self, UiThemeConfig.MOTION_FAST)
+	)
 
 
-func _show_grip(grip: float) -> void:
-	_grip = grip
+func _show_grip(_value: float) -> void:
 	queue_redraw()
 
 

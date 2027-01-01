@@ -79,10 +79,9 @@ enum Kind {
 var _is_hovered: bool = false
 var _is_pressed: bool = false
 ## How lit it is: 0 at rest, 1 under the pointer or a finger.
-var _light: float = 0.0
-var _lighting: Tween
-var _held: float = 0.0
-var _filling: Tween
+var _light := Glide.new(self, _show_light, Tween.TRANS_SINE, Tween.EASE_IN_OUT)
+## How far it is held: 0 not at all, 1 under a finger.
+var _held := Glide.new(self, _show_held, Tween.TRANS_SINE, Tween.EASE_OUT)
 
 var _press: UiPress = UiPress.new()
 
@@ -126,7 +125,7 @@ func is_filled() -> bool:
 func get_fill() -> float:
 	if is_filled():
 		return 1.0
-	return maxf(hover_fill * _light, held_fill * _held)
+	return maxf(hover_fill * _light.value, held_fill * _held.value)
 
 
 ## Returns the colour of what is written or drawn on it, the way it is now. At rest that is
@@ -136,7 +135,7 @@ func get_content_color(rest: StringName = UiThemeConfig.INK_MAIN) -> Color:
 		return _ink(UiThemeConfig.INK_INVERSE)
 	if is_disabled:
 		return _ink(UiThemeConfig.INK_FAINT)
-	var lit: Color = _ink(rest).lerp(_ink(UiThemeConfig.INK_MAIN), _light)
+	var lit: Color = _ink(rest).lerp(_ink(UiThemeConfig.INK_MAIN), _light.value)
 	return lit.lerp(_ink(UiThemeConfig.INK_INVERSE), get_fill())
 
 
@@ -147,7 +146,7 @@ func _border_color() -> Color:
 		return Color(_ink(UiThemeConfig.INK_MAIN), 0.0)
 	if is_disabled:
 		return _ink(UiThemeConfig.INK_FAINT)
-	return super().lerp(_ink(UiThemeConfig.INK_MAIN), _light)
+	return super().lerp(_ink(UiThemeConfig.INK_MAIN), _light.value)
 
 
 func _background_color() -> Color:
@@ -158,8 +157,8 @@ func _background_color() -> Color:
 		)
 		if is_disabled:
 			return _ink(UiThemeConfig.INK_FAINT)
-		var lit: Color = fill.lerp(_ink(UiThemeConfig.INK_INVERSE), hover.a * _light)
-		return lit.lerp(_ink(UiThemeConfig.INK_INVERSE), held_dim * _held)
+		var lit: Color = fill.lerp(_ink(UiThemeConfig.INK_INVERSE), hover.a * _light.value)
+		return lit.lerp(_ink(UiThemeConfig.INK_INVERSE), held_dim * _held.value)
 	var rest: Color = super()
 	match kind:
 		Kind.BARE:
@@ -168,7 +167,7 @@ func _background_color() -> Color:
 			rest = _ink(UiThemeConfig.INK_INVERSE)
 		_:
 			pass
-	var lit: Color = rest.blend(Color(hover, hover.a * _light))
+	var lit: Color = rest.blend(Color(hover, hover.a * _light.value))
 	return lit.lerp(_ink(UiThemeConfig.INK_MAIN), get_fill())
 
 
@@ -226,41 +225,25 @@ func _hold(is_held: bool) -> void:
 
 ## Lights it up under the pointer or a finger, or lets it rest, from wherever it was left.
 func _light_up() -> void:
-	if _lighting:
-		_lighting.kill()
-	var light: float = 1.0 if (_is_hovered or _is_pressed) and not is_disabled else 0.0
+	var is_shown_lit: bool = is_lit() and not is_disabled
 	var time: float = UiThemeConfig.duration_in(self, UiThemeConfig.MOTION_FAST)
-	if time <= 0.0:
-		_show_light(light)
-		return
-	_lighting = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_lighting.tween_method(_show_light, _light, light, time)
+	_light.animate_value(1.0 if is_shown_lit else 0.0, time)
 
 
 ## Fills it with the ink while a finger is down on it, and lets the fill go after. With
 ## less motion it changes at once.
 func _fill_up() -> void:
-	if _filling:
-		_filling.kill()
-	var held: float = 1.0 if _is_pressed and not is_disabled else 0.0
+	var is_filling: bool = _is_pressed and not is_disabled
 	var time: float = UiThemeConfig.duration_in(self, UiThemeConfig.MOTION_FAST)
-	if time <= 0.0:
-		_show_held(held)
-		return
-	_filling = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	# It fills fast, so a quick tap is seen, and lets go slower.
-	_filling.tween_method(_show_held, _held, held, time / 2.0 if held > 0.0 else time * 1.5)
+	_held.animate_value(1.0 if is_filling else 0.0, time / 2.0 if is_filling else time * 1.5)
 
 
-## Shows it [param held] of its way from not held, 0, to held, 1.
-func _show_held(held: float) -> void:
-	_held = held
+func _show_held(_value: float) -> void:
 	_show()
 	fill_changed.emit()
 
 
-## Shows it [param light] of its way from rest, 0, to lit, 1.
-func _show_light(light: float) -> void:
-	_light = light
+func _show_light(_value: float) -> void:
 	_show()
 	fill_changed.emit()

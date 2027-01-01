@@ -26,8 +26,7 @@ const QUARTER_TURN: float = PI / 2.0
 		_show()
 
 ## How far the next icon has taken the place of the current one: 0 not at all, 1 fully.
-var _turn: float = 0.0
-var _turning: Tween
+var _turn := Glide.new(self, _show_turn, Tween.TRANS_CUBIC, Tween.EASE_OUT)
 
 @onready var _icon: UiIcon = %Icon
 @onready var _next_icon: UiIcon = %NextIcon
@@ -46,23 +45,17 @@ func _ready() -> void:
 ## its way, it goes on from where it is.
 func show_icon(texture: Texture2D, is_animated: bool = true) -> void:
 	var turn: float = 0.0
+	var from: float = _turn.value
 	if texture != _icon.picture:
-		if texture != _next_icon.picture and _turn > 0.0:
+		if texture != _next_icon.picture and from > 0.0:
 			# A third icon asked for on the way: the turn under way is taken as done.
 			_icon.picture = _next_icon.picture
-			_turn = 0.0
+			from = 0.0
 		_next_icon.picture = texture
 		turn = 1.0
-	if _turning:
-		_turning.kill()
 	var time: float = UiThemeConfig.duration_in(self, UiThemeConfig.MOTION_NORMAL)
-	if not is_animated or time <= 0.0:
-		_show_turn(turn)
-		_settle_turn()
-		return
-	_turning = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_turning.tween_method(_show_turn, _turn, turn, time * absf(turn - _turn))
-	_turning.tween_callback(_settle_turn)
+	# Part of the way takes only its part of the time.
+	_turn.animate_value(turn, time * absf(turn - from) if is_animated else 0.0, from)
 
 
 func _show() -> void:
@@ -84,19 +77,21 @@ func _show() -> void:
 
 ## Shows the next icon [param turn] of its way into the place of the current one.
 func _show_turn(turn: float) -> void:
-	_turn = turn
 	_icon.modulate.a = 1.0 - turn
 	_icon.rotation = turn * QUARTER_TURN
 	_next_icon.modulate.a = turn
 	_next_icon.rotation = (turn - 1.0) * QUARTER_TURN
+	# Only as it arrives: settling puts the turn back at its start, which ends here too.
+	if turn == _turn.target:
+		_settle_turn()
 
 
 ## The turn is over: the next icon is now the one it shows.
 func _settle_turn() -> void:
-	if _turn >= 1.0:
+	if _turn.target > 0.0:
 		_icon.picture = _next_icon.picture
-		_show_turn(0.0)
-	if _turn <= 0.0:
+		_turn.animate_value(0.0)
+	else:
 		_next_icon.picture = null
 
 

@@ -79,3 +79,12 @@ func test_it_is_wider_than_it_is_tall() -> void:
 
 	assert_float(_switch.size.y).is_equal(height)
 	assert_float(_switch.size.x).is_equal(roundf(height * _switch.width_share))
+
+
+func test_one_that_starts_on_does_not_slide_there() -> void:
+	var on: UiSwitch = SWITCH.instantiate()
+	on.is_on = true
+	UiStage.new(self, true).add(on, AT, true)
+	await get_tree().process_frame
+
+	assert_object(on.get_fill_rect()).is_equal(Rect2(Vector2.ZERO, on.size))

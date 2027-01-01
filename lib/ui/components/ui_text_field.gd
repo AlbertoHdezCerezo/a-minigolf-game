@@ -52,9 +52,8 @@ var _text_before: String = ""
 ## Whether the focus is being let go by Enter or Esc, which already said what happened.
 var _is_settled: bool = false
 var _press: UiPress = UiPress.new()
-## How much of the focus line shows, from 0 to 1, and the tween that moves it.
-var _focus: float = 0.0
-var _focusing: Tween
+## How much of the focus line shows, from 0 to 1.
+var _focus := Glide.new(self, _show_focus, Tween.TRANS_CUBIC, Tween.EASE_OUT)
 ## What the line is drawn in: nothing.
 var _no_box := StyleBoxEmpty.new()
 
@@ -103,11 +102,11 @@ func _draw() -> void:
 	var middle: float = size.y - width / 2.0
 	var ink: Color = UiThemeConfig.ink_in(self, role)
 	draw_line(Vector2(0.0, middle), Vector2(size.x, middle), ink, width, true)
-	if _focus <= 0.0:
+	if _focus.value <= 0.0:
 		return
 	var focus_role: StringName = UiThemeConfig.INK_DANGER if is_refused else UiThemeConfig.INK_MAIN
 	var heavy: float = width * focus_weight
-	var half: float = size.x / 2.0 * _focus
+	var half: float = size.x / 2.0 * _focus.value
 	var y: float = size.y - heavy / 2.0
 	var focus_ink: Color = UiThemeConfig.ink_in(self, focus_role)
 	draw_line(Vector2(size.x / 2.0 - half, y), Vector2(size.x / 2.0 + half, y), focus_ink, heavy)
@@ -120,7 +119,7 @@ func _underline_role() -> StringName:
 
 ## Returns how much of the line of the focus shows, from 0 to 1.
 func get_focus_shown() -> float:
-	return _focus
+	return _focus.value
 
 
 ## Whether the player is typing in it.
@@ -164,20 +163,14 @@ func _is_on(control: Control, screen_position: Vector2) -> bool:
 
 
 ## Grows the line of the focus, or draws it back, in the time of the theme.
-func _show_focus(is_focused: bool) -> void:
-	if _focusing != null:
-		_focusing.kill()
-	var target: float = 1.0 if is_focused else 0.0
+func _grow_focus(is_focused: bool) -> void:
+	var focus: float = 1.0 if is_focused else 0.0
 	var time: float = UiThemeConfig.duration_in(self, UiThemeConfig.MOTION_NORMAL)
-	if time <= 0.0:
-		_set_focus(target)
-		return
-	_focusing = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_focusing.tween_method(_set_focus, _focus, target, time * absf(target - _focus))
+	# Part of the way takes only its part of the time.
+	_focus.animate_value(focus, time * absf(focus - _focus.value))
 
 
-func _set_focus(shown: float) -> void:
-	_focus = shown
+func _show_focus(_value: float) -> void:
 	queue_redraw()
 
 
@@ -221,11 +214,11 @@ func _on_line_text_submitted(typed: String) -> void:
 func _on_line_focus_entered() -> void:
 	_text_before = text
 	_is_settled = false
-	_show_focus(true)
+	_grow_focus(true)
 
 
 func _on_line_focus_exited() -> void:
-	_show_focus(false)
+	_grow_focus(false)
 	if not _is_settled:
 		submitted.emit(text)
 

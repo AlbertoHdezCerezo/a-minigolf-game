@@ -34,8 +34,7 @@ var content_theme: Theme:
 
 var _is_open: bool = false
 ## How much of it shows: 0 away, 1 fully there.
-var _presence: float = 0.0
-var _reveal: Tween
+var _presence := Glide.new(self, _show_presence, Tween.TRANS_CUBIC, Tween.EASE_OUT)
 var _press: UiPress = UiPress.new()
 
 @onready var _card: UiPanel = %Card
@@ -72,7 +71,7 @@ func _ready() -> void:
 
 func _draw() -> void:
 	if is_modal:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(shade, shade.a * _presence))
+		draw_rect(Rect2(Vector2.ZERO, size), Color(shade, shade.a * _presence.value))
 
 
 ## Esc when it leaves the keys alone, and what stands for Esc on something with no keys.
@@ -129,24 +128,20 @@ func _show() -> void:
 
 func _place_card() -> void:
 	_card.reset_size()
-	_card.position = ((size - _card.size) / 2.0).floor() + Vector2(0.0, rise * (1.0 - _presence))
+	_card.position = (
+		((size - _card.size) / 2.0).floor() + Vector2(0.0, rise * (1.0 - _presence.value))
+	)
 
 
 ## Brings the card in or takes it away, from wherever it is.
 func _reveal_card() -> void:
-	if _reveal:
-		_reveal.kill()
 	var presence: float = 1.0 if _is_open else 0.0
 	var time: float = UiThemeConfig.duration_in(self, UiThemeConfig.MOTION_NORMAL)
-	if time <= 0.0:
-		_show_presence(presence)
-		return
-	_reveal = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_reveal.tween_method(_show_presence, _presence, presence, time * absf(presence - _presence))
+	# Part of the way takes only its part of the time.
+	_presence.animate_value(presence, time * absf(presence - _presence.value))
 
 
 func _show_presence(presence: float) -> void:
-	_presence = presence
 	visible = presence > 0.0
 	_content.modulate.a = presence
 	_card.opacity = presence

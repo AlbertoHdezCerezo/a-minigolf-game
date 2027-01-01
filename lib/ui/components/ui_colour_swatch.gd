@@ -42,7 +42,7 @@ func _draw() -> void:
 	draw_circle(centre, inner, Color(colour, 1.0))
 	draw_arc(centre, inner - ring_width / 2.0, 0.0, TAU, points, ink, ring_width, true)
 	if is_picked or is_lit():
-		var strength: float = 1.0 if is_picked else _light
+		var strength: float = 1.0 if is_picked else _light.value
 		var ring := Color(ink, ink.a * strength)
 		draw_arc(centre, outer - ring_width / 2.0, 0.0, TAU, points, ring, ring_width, true)
 	if is_changed:

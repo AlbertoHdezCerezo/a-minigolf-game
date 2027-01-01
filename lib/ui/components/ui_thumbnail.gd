@@ -132,7 +132,7 @@ func _show() -> void:
 	_note.visible = not note.is_empty()
 	_note.add_theme_color_override(UiThemeConfig.FONT_COLOR, _ink(UiThemeConfig.INK_QUIET))
 	_title.add_theme_color_override(UiThemeConfig.FONT_COLOR, _ink(UiThemeConfig.INK_MAIN))
-	_picture.self_modulate.a = 1.0 if is_on else lerpf(rest_strength, 1.0, _light)
+	_picture.self_modulate.a = 1.0 if is_on else lerpf(rest_strength, 1.0, _light.value)
 	_star.icon = STAR_MARKED if is_marked else STAR
 	_star.visible = (
 		can_be_marked and not can_be_removed and (is_marked or _is_hovered or _star.is_lit())
@@ -189,7 +189,7 @@ func get_ring_color() -> Color:
 ## card has no fill of its own while picked: its ring says it.
 func _background_color() -> Color:
 	var hover: Color = _ink(UiThemeConfig.INK_HOVER)
-	return Color(hover, picked_fill if is_on and not is_card() else hover.a * _light)
+	return Color(hover, picked_fill if is_on and not is_card() else hover.a * _light.value)
 
 
 ## A card's ring is drawn round its picture, so its box has no outline.
