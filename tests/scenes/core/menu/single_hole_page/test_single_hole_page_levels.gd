@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
 ## SingleHolePage, for the levels it shows: it says which one it is about once its note is out, but
-## for a locked one; the scores and the locks are up to date each time it opens; and only the photos
-## near the middle have pictures. FRONT-04, MODE-03, MODE-04, SAVE-02, ARC-34, ARC-35.
+## for a locked one; the scores and the locks are up to date each time it opens; and only the
+## photos near the middle have level pictures, until unloaded. FRONT-04, MODE-03, MODE-04,
+## SAVE-02, ARC-34, ARC-35.
 
 const SavedFolder := preload("res://tests/utils/scripts/saved_folder.gd")
 const MadeLevels := preload("res://tests/utils/scripts/made_levels.gd")
@@ -21,7 +22,7 @@ var _page: SingleHolePage
 var _note: LevelNote
 var _screen: FakeTouchScreen
 var _progress: Progress
-var _pictures: LevelPictures
+var _level_picture_library: LevelPictureLibrary
 var _played: Array[StringName] = []
 var _focused: Array[StringName] = []
 
@@ -46,8 +47,11 @@ func before_test() -> void:
 	_note = _page.get_node(^"%LevelNote")
 	_page.play_requested.connect(func(level: StringName) -> void: _played.append(level))
 	_page.level_focused.connect(func(level: StringName) -> void: _focused.append(level))
-	_pictures = auto_free(LevelPictures.new())
-	add_child(_pictures)
+	_level_picture_library = auto_free(LevelPictureLibrary.new())
+	_level_picture_library.store = LevelPictureStore.new(
+		create_temp_dir("shipped"), create_temp_dir("saved")
+	)
+	add_child(_level_picture_library)
 	_progress = Progress.new(FOLDER)
 	_progress.level_ended(&"first", LevelResult.new(1, 9.4, true))
 	_progress.level_ended(&"first", LevelResult.new(4, 65.9, true))
@@ -155,22 +159,47 @@ func test_a_locked_level_can_be_played_once_the_journey_completed_it() -> void:
 	assert_array(_played).is_equal([&"third"] as Array[StringName])
 
 
-func test_only_the_photos_near_the_middle_have_a_picture() -> void:
+func test_only_the_photos_near_the_middle_have_a_level_picture() -> void:
 	var many: Array[Level] = []
 	for index: int in 20:
 		many.append(MadeLevels.level(StringName("level_%02d" % index), "Level %02d" % index))
 	_offer(many)
+	_run(SETTLED)
 
-	assert_object(_picture_on(0)).is_not_null()
-	assert_object(_picture_on(19)).is_null()
+	assert_object(_level_picture_on(0)).is_not_null()
+	assert_object(_level_picture_on(19)).is_null()
 
 	_open()
 	for pull: int in 8:
 		_pull_to_next()
 		_run(1.0)
 
-	assert_object(_picture_on(0)).is_null()
-	assert_object(_picture_on(8)).is_not_null()
+	assert_object(_level_picture_on(0)).is_null()
+	assert_object(_level_picture_on(8)).is_not_null()
+
+
+func test_the_photos_get_their_level_pictures_one_a_frame_from_the_middle_out() -> void:
+	_run(FRAME)
+	assert_object(_level_picture_on(0)).is_not_null()
+	assert_object(_level_picture_on(1)).is_null()
+
+	_run(FRAME)
+
+	assert_object(_level_picture_on(1)).is_not_null()
+
+
+func test_its_level_pictures_go_when_unloaded_and_come_back_when_loaded() -> void:
+	_run(SETTLED)
+
+	_page.unload_level_pictures()
+	_run(SETTLED)
+	for photo: int in 3:
+		assert_object(_level_picture_on(photo)).is_null()
+
+	_page.load_level_pictures()
+	_run(SETTLED)
+	for photo: int in 3:
+		assert_object(_level_picture_on(photo)).is_not_null()
 
 
 func test_with_no_levels_the_page_is_bare() -> void:
@@ -218,7 +247,7 @@ func _is_written(path: NodePath) -> bool:
 	return written.visible
 
 
-func _picture_on(index: int) -> Texture2D:
+func _level_picture_on(index: int) -> Texture2D:
 	var photos: Node = _page.get_node(^"%PhotoStrip").get_node(^"%Photos")
 	return (photos.get_child(index).get_node(^"%Photo") as PaperSheet).picture
 
@@ -239,4 +268,4 @@ func _offer(levels: Array[Level]) -> void:
 	# Apart from the ones a test offered before.
 	var folder: String = FOLDER.path_join("made_%d" % levels.size())
 	var library: LevelLibrary = MadeLevels.library_of(levels, folder)
-	_page.set_up(SingleHole.new(_progress, ids, library), _pictures)
+	_page.set_up(SingleHole.new(_progress, ids, library), _level_picture_library)

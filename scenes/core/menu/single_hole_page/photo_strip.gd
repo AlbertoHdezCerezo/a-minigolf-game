@@ -46,7 +46,7 @@ func _ready() -> void:
 	_widen_bounds()
 
 
-## Shows a photo for each of [param levels], empty until it is given its picture.
+## Shows a photo for each of [param levels], empty until it is given its level picture.
 func show_levels(levels: Array[LevelListing], config: SingleHolePageConfig) -> void:
 	var difficulty_prints: Array[PaperPrint] = []
 	difficulty_prints.assign(_difficulty_sticker_prints.get_children())
@@ -68,9 +68,9 @@ func show_levels(levels: Array[LevelListing], config: SingleHolePageConfig) -> v
 		stage.order_pieces()
 
 
-## Shows [param picture] on the photo at [param index]; null leaves it empty.
-func show_picture(index: int, picture: Texture2D) -> void:
-	_photos[index].show_picture(picture)
+## Shows [param level_picture] on the photo at [param index]; null leaves it empty.
+func show_level_picture(index: int, level_picture: Texture2D) -> void:
+	_photos[index].show_level_picture(level_picture)
 
 
 ## Stands with the photo at [param index] in the middle, [param pitch] pixels from the next.

@@ -20,9 +20,8 @@ const _TOUCHABLE: float = 0.06
 const _ARRIVED: float = 0.03
 ## How far out the note is before its sticker can be pressed.
 const _READY: float = 0.9
-## Photos up to this far from the middle have their pictures: a few more than are in sight. All of
-## them, and the Journey's, have to fit in LevelPictures.MAX_KEPT.
-const _PICTURED: int = 7
+## How many photos each way from the middle have their level picture: a few more than are in sight.
+const _LEVEL_PICTURES_EACH_WAY: int = 7
 ## How far the strip's shadow slides for each degree it leans.
 const _SHADOW_SLIDE: float = 1.5
 
@@ -34,10 +33,15 @@ const _SHADOW_SLIDE: float = 1.5
 var _open_height: float = 0.0
 var _scroll: StripScroll
 var _single_hole: SingleHole
-var _pictures: LevelPictures
+var _level_picture_library: LevelPictureLibrary
 var _levels: Array[LevelListing] = []
-## The photo the ones with pictures are around.
-var _pictured: int = 0
+## Whether its photos may have their level pictures, the ones that do, and whether one near the
+## middle still waits for its own.
+var _can_load_level_pictures: bool = false
+var _photos_with_level_picture: Array[int] = []
+var _is_level_picture_missing: bool = false
+## The photo in the middle when they were last looked at.
+var _middle: int = 0
 ## How far down its roll the strip still is: 1 out of sight under the screen, 0 in its place.
 var _away := PlannedMove.new(1.0)
 var _is_leaving_to_play: bool = false
@@ -87,12 +91,28 @@ func _ready() -> void:
 	_show()
 
 
-## Gives it the game mode it is about, and what makes the pictures of its levels. It shows them at
-## once, so the first pictures are there before the page opens.
-func set_up(single_hole: SingleHole, pictures: LevelPictures) -> void:
+## Gives it the game mode it is about, and the library of level pictures.
+func set_up(single_hole: SingleHole, level_picture_library: LevelPictureLibrary) -> void:
+	unload_level_pictures()
 	_single_hole = single_hole
-	_pictures = pictures
+	_level_picture_library = level_picture_library
 	_refresh()
+	load_level_pictures()
+
+
+## Lets the photos near the middle load their level pictures, one a frame: all of them at once
+## would make the game stutter.
+func load_level_pictures() -> void:
+	_can_load_level_pictures = true
+	_is_level_picture_missing = true
+
+
+## Removes the level pictures from all its photos, so their memory is freed.
+func unload_level_pictures() -> void:
+	_can_load_level_pictures = false
+	for index: int in _photos_with_level_picture:
+		_strip.show_level_picture(index, null)
+	_photos_with_level_picture.clear()
 
 
 ## The head of the page is left to the notebook: a finger closes it there (FRONT-02).
@@ -139,6 +159,7 @@ func is_moving() -> bool:
 ## Moves it by [param delta] seconds.
 func step(delta: float) -> void:
 	_away.step(delta)
+	_step_level_pictures()
 	if _away.value >= 1.0 and not _away.is_moving():
 		visible = false
 		return
@@ -157,29 +178,39 @@ func _refresh() -> void:
 	_levels = _single_hole.listings()
 	_scroll.count = _levels.size()
 	_strip.show_levels(_levels, config)
-	_show_pictures()
 	_noted = -1
 	_slid = 0.0
 	_show()
 
 
-## Gives the photos around the middle their pictures, and takes those of the ones left behind: a
-## long list never holds them all. The one in the middle is asked for last, so it is drawn first.
-func _show_pictures() -> void:
+## Removes the level pictures from the photos left behind, as a long list never holds them all, and
+## loads the one of the photo nearest to the middle that has none.
+func _step_level_pictures() -> void:
+	if not _can_load_level_pictures or _single_hole == null:
+		return
 	var middle: int = roundi(_scroll.value)
-	for index: int in range(_pictured - _PICTURED, _pictured + _PICTURED + 1):
-		if _has_level(index) and absi(index - middle) > _PICTURED:
-			_strip.show_picture(index, null)
-	_pictured = middle
-	for distance: int in range(_PICTURED, -1, -1):
-		_show_picture(middle + distance)
-		if distance > 0:
-			_show_picture(middle - distance)
+	if middle != _middle:
+		_middle = middle
+		_is_level_picture_missing = true
+		for index: int in range(_photos_with_level_picture.size() - 1, -1, -1):
+			if absi(_photos_with_level_picture[index] - middle) > _LEVEL_PICTURES_EACH_WAY:
+				_strip.show_level_picture(_photos_with_level_picture[index], null)
+				_photos_with_level_picture.remove_at(index)
+	if not _is_level_picture_missing:
+		return
+	for distance: int in _LEVEL_PICTURES_EACH_WAY + 1:
+		if _load_level_picture(middle + distance) or _load_level_picture(middle - distance):
+			return
+	_is_level_picture_missing = false
 
 
-func _show_picture(index: int) -> void:
-	if _has_level(index):
-		_strip.show_picture(index, _pictures.picture_of(_levels[index].level))
+## Loads the level picture of the photo at [param index], if it has none. Returns whether it did.
+func _load_level_picture(index: int) -> bool:
+	if not _has_level(index) or index in _photos_with_level_picture:
+		return false
+	_photos_with_level_picture.append(index)
+	_strip.show_level_picture(index, _level_picture_library.picture_of(_levels[index].level))
+	return true
 
 
 func _has_level(index: int) -> bool:
@@ -195,8 +226,6 @@ func _send(to: float, move: Vector2) -> void:
 ## says nothing.
 func _tell_roll(delta: float) -> void:
 	var middle: int = roundi(_scroll.value)
-	if middle != _pictured:
-		_show_pictures()
 	var is_heard: bool = _away.value < _TOUCHABLE
 	_since_passed += delta
 	if middle != _passed:

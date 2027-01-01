@@ -27,7 +27,7 @@ var _soundscapes := FileLibrary.new(Soundscape.store, PackedStringArray([SOUNDSC
 @onready var _course_loop: CourseLoop = %CourseLoop
 @onready var _menu_loop: MenuLoop = %MenuLoop
 @onready var _transition: MenuTransition = %MenuTransition
-@onready var _pictures: LevelPictures = %LevelPictures
+@onready var _level_picture_library: LevelPictureLibrary = %LevelPictureLibrary
 @onready var _soundscape_player: SoundscapePlayer = %SoundscapePlayer
 @onready var _audibility: Audibility = %Audibility
 
@@ -51,10 +51,10 @@ func _ready() -> void:
 	_let_sound(_audibility.is_audible)
 	_transition.hold_menu()
 	_menu_loop.start()
-	_pictures.hole = _level_loop.hole
-	_pictures.set_process(false)
+	_level_picture_library.hole = _level_loop.hole
+	_level_picture_library.set_process(false)
 	_single_hole = SingleHole.new(progress, _journey.level_ids())
-	_menu_loop.set_up(_journey, _single_hole, _pictures)
+	_menu_loop.set_up(_journey, _single_hole, _level_picture_library)
 	_give_focus_to(_menu_loop)
 	# Nothing shows until everything is ready. What is drawn has to be in the world first, which it
 	# is one frame later.
@@ -93,8 +93,10 @@ func _put_in_place(id: StringName) -> void:
 func _warm_up() -> void:
 	ShaderWarmUp.draw_all_in(self)
 	RenderingServer.render_loop_enabled = true
-	# The first picture waits until the game shows.
-	RenderingServer.frame_post_draw.connect(_pictures.set_process.bind(true), CONNECT_ONE_SHOT)
+	# The first level picture waits until the game shows.
+	RenderingServer.frame_post_draw.connect(
+		_level_picture_library.set_process.bind(true), CONNECT_ONE_SHOT
+	)
 
 
 ## The page is written, and the place sounds, as the biome around the level asks.
@@ -118,14 +120,14 @@ func _play_soundscape() -> void:
 
 
 ## Only one loop answers the player (ARC-17). The music belongs to the level: behind the menu only
-## nature is heard (SND-03). Pictures wait while a level is played (ARC-35).
+## nature is heard (SND-03). Level pictures wait while a level is played (ARC-35).
 func _give_focus_to(loop: Loop) -> void:
 	for other: Loop in [_course_loop, _menu_loop]:
 		if other != loop:
 			other.has_focus = false
 	loop.has_focus = true
 	_soundscape_player.has_music = loop == _course_loop
-	_pictures.is_paused = loop == _course_loop
+	_level_picture_library.is_paused = loop == _course_loop
 
 
 ## The menu gets out of the way of the level in place, which the player can play at once, and which

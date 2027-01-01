@@ -14,7 +14,7 @@ const SETTLED: float = 6.0
 
 var _stack: NotebookStack
 var _page: JourneyPage
-var _pictures: LevelPictures
+var _level_picture_library: LevelPictureLibrary
 var _screen: FakeTouchScreen
 var _plays: Array[bool] = []
 var _resets: Array[bool] = []
@@ -36,8 +36,11 @@ func before_test() -> void:
 	Draggable.connect_all_in(stage, router)
 	# The tests move the time themselves.
 	_stack.set_process(false)
-	_pictures = auto_free(LevelPictures.new())
-	add_child(_pictures)
+	_level_picture_library = auto_free(LevelPictureLibrary.new())
+	_level_picture_library.store = LevelPictureStore.new(
+		create_temp_dir("shipped"), create_temp_dir("saved")
+	)
+	add_child(_level_picture_library)
 	_page = _stack.get_page(NotebookStack.JOURNEY)
 	_page.play_pressed.connect(func() -> void: _plays.append(true))
 	_page.journey_reset_confirmed.connect(func() -> void: _resets.append(true))
@@ -116,7 +119,7 @@ func test_a_question_left_open_is_gone_the_next_time() -> void:
 
 func test_it_shows_where_the_journey_stands_each_time_it_opens() -> void:
 	var journey: Journey = _a_journey(false)
-	_page.set_up(journey, _pictures)
+	_page.set_up(journey, _level_picture_library)
 	assert_str(_written_on(^"%NamePrint")).is_equal("Tower Stair")
 
 	_complete_the_first_level_of(journey)
@@ -128,8 +131,20 @@ func test_it_shows_where_the_journey_stands_each_time_it_opens() -> void:
 	assert_bool(_sticker(^"%New").is_visible_in_tree()).is_true()
 
 
+func test_its_level_picture_goes_when_unloaded_and_comes_back_when_loaded() -> void:
+	var photo: PaperSheet = _page.get_node(^"%Photo")
+	_page.set_up(_a_journey(false), _level_picture_library)
+	assert_object(photo.picture).is_not_null()
+
+	_page.unload_level_picture()
+	assert_object(photo.picture).is_null()
+
+	_page.load_level_picture()
+	assert_object(photo.picture).is_not_null()
+
+
 func test_nothing_on_a_closed_page_can_be_pressed() -> void:
-	_page.set_up(_a_journey(true), _pictures)
+	_page.set_up(_a_journey(true), _level_picture_library)
 
 	_tap(^"%Play")
 
@@ -137,7 +152,7 @@ func test_nothing_on_a_closed_page_can_be_pressed() -> void:
 
 
 func _open(is_under_way: bool) -> void:
-	_page.set_up(_a_journey(is_under_way), _pictures)
+	_page.set_up(_a_journey(is_under_way), _level_picture_library)
 	_stack.show_page(NotebookStack.JOURNEY)
 	_run(SETTLED)
 

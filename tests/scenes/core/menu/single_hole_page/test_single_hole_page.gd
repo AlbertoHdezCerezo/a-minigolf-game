@@ -28,7 +28,7 @@ var _page: SingleHolePage
 var _note: LevelNote
 var _screen: FakeTouchScreen
 var _progress: Progress
-var _pictures: LevelPictures
+var _level_picture_library: LevelPictureLibrary
 var _played: Array[StringName] = []
 
 
@@ -50,8 +50,11 @@ func before_test() -> void:
 	_page = _stack.get_page(NotebookStack.SINGLE_HOLE)
 	_note = _page.get_node(^"%LevelNote")
 	_page.play_requested.connect(func(level: StringName) -> void: _played.append(level))
-	_pictures = auto_free(LevelPictures.new())
-	add_child(_pictures)
+	_level_picture_library = auto_free(LevelPictureLibrary.new())
+	_level_picture_library.store = LevelPictureStore.new(
+		create_temp_dir("shipped"), create_temp_dir("saved")
+	)
+	add_child(_level_picture_library)
 	_progress = Progress.new(FOLDER)
 	_progress.level_ended(&"first", LevelResult.new(1, 9.4, true, 1250))
 	_progress.level_ended(&"first", LevelResult.new(4, 65.9, true))
@@ -350,4 +353,4 @@ func _offer(levels: Array[Level]) -> void:
 	# Apart from the ones a test offered before.
 	var folder: String = FOLDER.path_join("made_%d" % levels.size())
 	var library: LevelLibrary = MadeLevels.library_of(levels, folder)
-	_page.set_up(SingleHole.new(_progress, ids, library), _pictures)
+	_page.set_up(SingleHole.new(_progress, ids, library), _level_picture_library)

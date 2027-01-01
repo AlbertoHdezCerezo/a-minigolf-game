@@ -4,8 +4,8 @@ extends Loop
 ## of the game modes. How the page opens and how it leaves are animations of the scene, and it
 ## comes back as it left. Which page is open is a state inside it. It never touches the level: it
 ## says when to play it, and how deep in the fog it still lies while the page opens. Out of sight,
-## it draws nothing and costs nothing.
-## FLOW-01, FRONT-01, FRONT-02, FRONT-03, FRONT-04, ARC-31.
+## it draws nothing, has no level pictures in memory and costs nothing.
+## FLOW-01, FRONT-01, FRONT-02, FRONT-03, FRONT-04, ARC-31, ARC-35.
 
 ## The player wants to play the level behind the menu. The drag of [param drag], if there is one
 ## under way, is already a shot.
@@ -99,11 +99,12 @@ func show_page(page: StringName, is_from_result: bool = false) -> void:
 	_stack.show_page(page, is_from_result)
 
 
-## Gives its pages the game modes they are about, and what makes the pictures of the levels.
-func set_up(journey: Journey, single_hole: SingleHole, pictures: LevelPictures) -> void:
-	_single_hole_page.set_up(single_hole, pictures)
-	# Asked for last, its picture is drawn first.
-	_journey_page.set_up(journey, pictures)
+## Gives its pages the game modes they are about, and the library of level pictures.
+func set_up(
+	journey: Journey, single_hole: SingleHole, level_picture_library: LevelPictureLibrary
+) -> void:
+	_single_hole_page.set_up(single_hole, level_picture_library)
+	_journey_page.set_up(journey, level_picture_library)
 
 
 ## Writes the title and the hint in the ink that reads over [param sky], which lies behind them.
@@ -165,6 +166,12 @@ func _set_shown(is_shown: bool) -> void:
 	_text_layer.process_mode = mode
 	_stage.process_mode = mode
 	_stage.is_away = not is_shown
+	if is_shown:
+		_journey_page.load_level_picture()
+		_single_hole_page.load_level_pictures()
+	else:
+		_journey_page.unload_level_picture()
+		_single_hole_page.unload_level_pictures()
 
 
 func _on_stack_page_changed(page: StringName) -> void:

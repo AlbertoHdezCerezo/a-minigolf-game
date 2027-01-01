@@ -578,11 +578,11 @@ scenes/                 one folder per scene, holding its scripts, shaders and m
   core/                 the game, in six groups
     game/               starts everything, and joins the menu and play: game, game_cursor
     menu/               everything in front of the level: menu_loop, menu_transition,
-                        notebook_stack, notebook_page, journey_page, single_hole_page,
-                        level_pictures
+                        notebook_stack, notebook_page, journey_page, single_hole_page
     play/               playing courses and levels: course, course_loop, level, level_game_loop,
                         level_game_mode, level_game_hud, level_introduction, level_transitions,
-                        level_snapshot, hole, hole_cutout, shot_controller, shot_hud, journey,
+                        level_snapshot, level_picture_library, hole, hole_cutout,
+                        shot_controller, shot_hud, journey,
                         progress (reads and saves it, and asks the course what follows),
                         pause_loop, level_pull
     world/              what a hole is made of: ball, tee, cup, flag, water, tile_library,
