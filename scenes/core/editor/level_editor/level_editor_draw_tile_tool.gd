@@ -76,13 +76,22 @@ func turn() -> void:
 	status.quarter_turns = (status.quarter_turns + 1) % GridSide.TURNS
 
 
-## Returns the tile that covers [param cell] of the layer being edited in [param tab], or
-## null.
-func tile_over(tab: LevelEditorTabData, cell: Vector2i) -> CourseTile:
+## Returns the tile that covers [param cell] of the layer being edited in [param tab], or null.
+## One the library does not have covers its own cell.
+func tile_over(tab: LevelEditorTabData, cell: Vector2i) -> PlacedTile:
 	var anchors: Array[Vector2i] = _anchors_over(tab, [cell])
 	if anchors.is_empty():
 		return null
-	return _library.find(tab.hole.tile_at(tab.active_layer, anchors[0]).tile)
+	var placed: HoleTile = tab.hole.tile_at(tab.active_layer, anchors[0])
+	var tile: CourseTile = _library.find(placed.tile)
+	if tile == null:
+		tile = CourseTile.new()
+	return PlacedTile.new(tile, placed, anchors[0], tab.active_layer, _library.grid)
+
+
+## Returns the picked tile, turned as it is, to be placed.
+func next_tile() -> HoleTile:
+	return HoleTile.new(status.picked_id, status.quarter_turns)
 
 
 func _apply(cell: Vector2i, is_erasing: bool) -> void:
@@ -99,7 +108,7 @@ func _apply(cell: Vector2i, is_erasing: bool) -> void:
 	var replaced: Array[Vector2i] = _anchors_over(_tab, cells)
 	replaced.erase(cell)
 	# The new tile first: the step is known by its first command.
-	var placed := HoleTile.new(tile.id, status.quarter_turns)
+	var placed: HoleTile = next_tile()
 	_tab.history.run(LevelCommandLibrary.place_tile(_tab.active_layer, cell, placed))
 	if _tab.hole.tile_at(_tab.active_layer, cell) != placed:
 		# A full level took no more: what is there stays.

@@ -399,6 +399,9 @@ msgstr "Show the layer of each tile"
 msgid "editor.layers.set_apart"
 msgstr "Set apart what is below the layer"
 
+msgid "editor.layers.height"
+msgstr "Show how high a tile will be placed"
+
 msgid "editor.layers.add_above"
 msgstr "Add a layer above"
 

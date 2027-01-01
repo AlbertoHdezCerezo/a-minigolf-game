@@ -22,3 +22,8 @@ static var store := LevelEditorLayerHintsStore.new()
 	set(value):
 		are_layers_below_set_apart = value
 		emit_changed()
+## Tells how far above what is below it a tile will be placed, and on which layer.
+@export var is_placement_height_shown: bool = true:
+	set(value):
+		is_placement_height_shown = value
+		emit_changed()

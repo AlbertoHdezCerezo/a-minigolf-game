@@ -170,7 +170,7 @@ func _show_layers() -> void:
 	_view.active_layer = tab.active_layer
 	var heights: Array = range(tab.hole.layers.size() - 1, -1, -1)
 	_hud.get_layers().show_layers(PackedInt32Array(heights), _from_the_other_end(tab.active_layer))
-	_show_mark()
+	_show_cursor()
 
 
 ## Turns a place in the stack into a layer of the level shown, and back.
@@ -201,6 +201,7 @@ func _show_tool() -> void:
 	tools.icons = [TOOL_ICON]
 	tools.hints = [TOOL_HINT]
 	_tiles_panel.status = _tool.status
+	_tool.status.changed.connect(_show_cursor)
 	_tiles_panel.tiles = LevelEditorView.TILES.tiles
 	_tiles_panel.shortcuts = [
 		_shortcut("editor.tiles.erase_key", "editor.tiles.erase", LevelEditorController.ERASE),
@@ -217,11 +218,13 @@ func _shortcut(key: String, words: String, action: StringName) -> UiShortcut:
 	return shortcut
 
 
-## Marks the cell under the pointer, once it has been over the level.
-func _show_mark() -> void:
+## Shows the cursor on the cell under the pointer, once it has been over the level: with the
+## tile to be placed, or with none while the key that erases is held.
+func _show_cursor() -> void:
 	if _pointer.is_finite():
 		var cell: Vector2i = _view.cell_at(_pointer)
-		_view.mark(cell, _tool.tile_over(_tabs.get_shown(), cell))
+		var next: HoleTile = null if _is_held(LevelEditorController.ERASE) else _tool.next_tile()
+		_view.point_at(cell, _tool.tile_over(_tabs.get_shown(), cell), next)
 
 
 ## Shows the HUD all it needs of the level shown.
@@ -252,9 +255,15 @@ func _on_controller_pointer_pressed(at: Vector2, is_erasing: bool) -> void:
 
 
 func _on_controller_pointer_moved(at: Vector2, is_erasing: bool) -> void:
+	var cell: Vector2i = _view.cell_at(at)
+	var is_elsewhere: bool = not _pointer.is_finite() or cell != _view.cell_at(_pointer)
 	_pointer = at
-	_tool.drag(_view.cell_at(at), is_erasing)
-	_show_mark()
+	_tool.drag(cell, is_erasing)
+	if is_erasing != _is_held(LevelEditorController.ERASE):
+		# The key went up or down while another window had the keyboard.
+		_hold(LevelEditorController.ERASE, is_erasing)
+	elif is_elsewhere:
+		_show_cursor()
 
 
 func _on_controller_tiles_requested() -> void:
@@ -272,11 +281,20 @@ func _on_controller_cancel_requested() -> void:
 func _on_controller_action_held(action: StringName, is_held: bool) -> void:
 	if is_held and action == LevelEditorController.TURN:
 		_tool.turn()
+	_hold(action, is_held)
+
+
+func _is_held(action: StringName) -> bool:
+	return action in _tiles_panel.held_actions
+
+
+func _hold(action: StringName, is_held: bool) -> void:
 	var held: Array[StringName] = _tiles_panel.held_actions.duplicate()
 	held.erase(action)
 	if is_held:
 		held.append(action)
 	_tiles_panel.held_actions = held
+	_show_cursor()
 
 
 ## Only the level shown is ever changed. A command can change nothing: then there is no step.

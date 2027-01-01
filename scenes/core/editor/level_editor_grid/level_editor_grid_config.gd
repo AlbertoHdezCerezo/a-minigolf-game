@@ -3,8 +3,8 @@ extends EditableConfig
 ## The look of the level editor's grid, read by LevelEditorGrid. EDIT-02.
 
 @export_group("Layer")
-## How far above its layer the grid and the mark are drawn, so they show over the floors
-## that stand there.
+## How far above its layer the grid is drawn, so it shows over the floors that
+## stand there.
 @export_range(0.0, 0.01, 0.0005, "suffix:m") var lift: float = 0.002
 
 @export_group("Lines")
@@ -33,15 +33,3 @@ extends EditableConfig
 @export var glass_color: Color = Color.WHITE
 ## Opacity of the glass. At 0 there is none.
 @export_range(0.0, 1.0, 0.01) var glass_opacity: float = 0.3
-
-@export_group("Highlight")
-## Colour of the highlight on an empty cell.
-@export var highlight_color: Color = Color("#23212d")
-## Colour of the highlight on a cell that is taken.
-@export var highlight_taken_color: Color = Color(1.0, 0.72, 0.38)
-## Opacity of the outline of the highlight.
-@export_range(0.0, 1.0, 0.01) var highlight_opacity: float = 0.9
-## Opacity of the fill inside the outline.
-@export_range(0.0, 1.0, 0.01) var highlight_fill_opacity: float = 0.16
-## Width of the outline on the screen, at any zoom.
-@export_range(0.5, 6.0, 0.1, "suffix:px") var highlight_width: float = 2.0

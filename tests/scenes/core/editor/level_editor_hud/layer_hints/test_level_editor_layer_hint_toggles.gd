@@ -31,6 +31,7 @@ func test_a_button_shows_whether_its_hint_is_on(
 		[^"%Grey", &"is_active_layer_highlighted"],
 		[^"%Numbers", &"are_layers_numbered"],
 		[^"%Glass", &"are_layers_below_set_apart"],
+		[^"%Height", &"is_placement_height_shown"],
 	]
 ) -> void:
 	assert_bool(_button(button).is_on).is_true()
@@ -47,6 +48,7 @@ func test_a_press_turns_its_hint_off_and_on_again(
 		[^"%Grey", &"is_active_layer_highlighted"],
 		[^"%Numbers", &"are_layers_numbered"],
 		[^"%Glass", &"are_layers_below_set_apart"],
+		[^"%Height", &"is_placement_height_shown"],
 	]
 ) -> void:
 	var screen := FakeTouchScreen.new(get_viewport())

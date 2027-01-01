@@ -1,0 +1,111 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/editor/level_editor_cursor/level_editor_cursor.gd" id="1_cursor"]
+[ext_resource type="Shader" path="res://scenes/core/editor/level_editor_cursor/level_editor_cursor_mark.gdshader" id="2_mark"]
+[ext_resource type="Shader" path="res://scenes/core/editor/level_editor_cursor/level_editor_cursor_drop.gdshader" id="3_drop"]
+[ext_resource type="PackedScene" path="res://scenes/core/editor/level_editor_layer_numbers/level_editor_layer_badge.tscn" id="4_badge"]
+[ext_resource type="Shader" path="res://scenes/core/editor/level_editor_layer_numbers/level_editor_layer_badge.gdshader" id="5_disc"]
+[ext_resource type="Resource" path="res://resources/core/ui/editor/ui_editor_on_light.tres" id="6_scheme"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_mark"]
+size = Vector2(1, 1)
+
+[sub_resource type="QuadMesh" id="QuadMesh_drop"]
+center_offset = Vector3(0, -0.5, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_taken"]
+render_priority = 2
+shader = ExtResource("2_mark")
+shader_parameter/fill_opacity = 0.28
+shader_parameter/outline_width = 3.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_outline"]
+render_priority = 2
+shader = ExtResource("2_mark")
+shader_parameter/fill_opacity = 0.0
+shader_parameter/outline_width = 2.5
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_footprint"]
+render_priority = 1
+shader = ExtResource("2_mark")
+shader_parameter/fill_opacity = 0.3
+shader_parameter/outline_width = 1.5
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_drop"]
+render_priority = 1
+shader = ExtResource("3_drop")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_disc"]
+render_priority = 3
+shader = ExtResource("5_disc")
+
+[node name="LevelEditorCursor" type="Node3D"]
+script = ExtResource("1_cursor")
+scheme = ExtResource("6_scheme")
+
+[node name="Taken" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+visible = false
+material_override = SubResource("ShaderMaterial_taken")
+cast_shadow = 0
+extra_cull_margin = 0.05
+mesh = SubResource("PlaneMesh_mark")
+
+[node name="Outline" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+visible = false
+material_override = SubResource("ShaderMaterial_outline")
+cast_shadow = 0
+extra_cull_margin = 0.05
+mesh = SubResource("PlaneMesh_mark")
+
+[node name="Height" type="Node3D" parent="."]
+unique_name_in_owner = true
+visible = false
+
+[node name="Footprints" type="Node3D" parent="Height"]
+unique_name_in_owner = true
+
+[node name="Footprint" type="MeshInstance3D" parent="Height/Footprints"]
+material_override = SubResource("ShaderMaterial_footprint")
+cast_shadow = 0
+extra_cull_margin = 0.05
+mesh = SubResource("PlaneMesh_mark")
+
+[node name="Drops" type="Node3D" parent="Height"]
+unique_name_in_owner = true
+
+[node name="Drop1" type="MeshInstance3D" parent="Height/Drops"]
+material_override = SubResource("ShaderMaterial_drop")
+cast_shadow = 0
+extra_cull_margin = 0.05
+mesh = SubResource("QuadMesh_drop")
+
+[node name="Drop2" type="MeshInstance3D" parent="Height/Drops"]
+material_override = SubResource("ShaderMaterial_drop")
+cast_shadow = 0
+extra_cull_margin = 0.05
+mesh = SubResource("QuadMesh_drop")
+
+[node name="Drop3" type="MeshInstance3D" parent="Height/Drops"]
+material_override = SubResource("ShaderMaterial_drop")
+cast_shadow = 0
+extra_cull_margin = 0.05
+mesh = SubResource("QuadMesh_drop")
+
+[node name="Drop4" type="MeshInstance3D" parent="Height/Drops"]
+material_override = SubResource("ShaderMaterial_drop")
+cast_shadow = 0
+extra_cull_margin = 0.05
+mesh = SubResource("QuadMesh_drop")
+
+[node name="Badge" parent="Height" instance=ExtResource("4_badge")]
+unique_name_in_owner = true
+
+[node name="Disc" parent="Height/Badge" index="0"]
+material_override = SubResource("ShaderMaterial_disc")
+
+[node name="Number" parent="Height/Badge" index="1"]
+render_priority = 4
+
+[editable path="Height/Badge"]

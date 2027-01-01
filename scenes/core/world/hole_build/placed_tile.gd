@@ -19,6 +19,8 @@ var _origin: Vector3
 var _length: float
 var _climb: float
 var _tile_size: float
+## How far under its floor its water is.
+var _depth: float
 
 
 func _init(
@@ -26,6 +28,7 @@ func _init(
 ) -> void:
 	tile = course_tile
 	_tile_size = grid.tile_size
+	_depth = grid.water_depth if tile.kind == CourseTile.Kind.WATER else 0.0
 	cell = at
 	layer = on_layer
 	lowest_layer = layer
@@ -68,6 +71,11 @@ func outline(points: PackedVector2Array) -> PackedVector2Array:
 
 func floor_at(place: Vector2) -> float:
 	return height(in_tile(PackedVector2Array([place]))[0])
+
+
+## The height of its top at [param place], on the ground of the world: its floor, or its water.
+func top_at(place: Vector2) -> float:
+	return floor_at(place) - _depth
 
 
 func floor_over(covered: Vector2i) -> PackedVector2Array:
