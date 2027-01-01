@@ -1,0 +1,30 @@
+class_name PlayerSettings
+extends RefCounted
+## What the player chose in the settings, as plain data: how loud each kind of sound is. It starts
+## as a new player has it. SND-05, ARC-42.
+
+## The kinds of sound the player sets, each on its own.
+enum Sound { EFFECTS, NATURE, MUSIC }
+
+## The volume of a sound in full. 0 is off.
+const FULL_VOLUME: int = 5
+
+## Loads and saves the settings of a player.
+static var store := PlayerSettingsStore.new()
+
+var _volumes: Dictionary[Sound, int] = {}
+
+
+func _init() -> void:
+	for sound: Sound in Sound.values():
+		_volumes[sound] = FULL_VOLUME
+
+
+## Returns how loud [param sound] is, from 0 to [constant FULL_VOLUME].
+func get_volume(sound: Sound) -> int:
+	return _volumes[sound]
+
+
+## Makes [param sound] as loud as [param volume], from 0 to [constant FULL_VOLUME].
+func set_volume(sound: Sound, volume: int) -> void:
+	_volumes[sound] = clampi(volume, 0, FULL_VOLUME)

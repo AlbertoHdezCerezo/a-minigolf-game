@@ -4,10 +4,12 @@ extends GdUnitTestSuite
 ## FLOW-08.
 
 const PretendDevice := preload("res://tests/scenes/core/data/settings/pretend_device.gd")
+const PretendSettings := preload("res://tests/scenes/core/data/settings/pretend_settings.gd")
 const SavedFolder := preload("res://tests/utils/scripts/saved_folder.gd")
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
 const MAIN_SCENE: PackedScene = preload("res://scenes/core/game/game/game.tscn")
 const PROGRESS: String = "user://test_game_introduction"
+const SETTINGS: String = "user://test_game_introduction_settings"
 const ON_THE_LEVEL: Vector2 = Vector2(200.0, 400.0)
 const PULLED: Vector2 = Vector2(200.0, 520.0)
 ## Long enough for the title to begin to open.
@@ -21,6 +23,7 @@ var _title: LevelTitle
 
 func before_test() -> void:
 	_device = PretendDevice.put_in_place(self)
+	PretendSettings.put_in_place(self, SETTINGS)
 	var game: Game = auto_free(MAIN_SCENE.instantiate())
 	game.progress = Progress.new(PROGRESS)
 	add_child(game)

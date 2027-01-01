@@ -9,6 +9,7 @@ extends GdUnitTestSuite
 ## ARC-17, ARC-29, ARC-30, ARC-32, ARC-37.
 
 const PretendDevice := preload("res://tests/scenes/core/data/settings/pretend_device.gd")
+const PretendSettings := preload("res://tests/scenes/core/data/settings/pretend_settings.gd")
 const SavedFolder := preload("res://tests/utils/scripts/saved_folder.gd")
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
 const MAIN_SCENE: PackedScene = preload("res://scenes/core/game/game/game.tscn")
@@ -34,6 +35,7 @@ const PICKED: StringName = &"stair_at_dusk"
 ## A place that is silent.
 const SILENT_BIOME: StringName = &"coral_cliff"
 const PROGRESS: String = "user://test_game"
+const SETTINGS: String = "user://test_game_settings"
 
 var _device: PretendDevice
 var _course_loop: CourseLoop
@@ -49,6 +51,7 @@ var _level_picture_drawer: LevelPictureDrawer
 
 func before_test() -> void:
 	_device = PretendDevice.put_in_place(self)
+	PretendSettings.put_in_place(self, SETTINGS)
 	Engine.time_scale = TIME_SCALE
 	Engine.physics_ticks_per_second = STEPS_PER_SECOND * TIME_SCALE
 	_game = auto_free(MAIN_SCENE.instantiate())
