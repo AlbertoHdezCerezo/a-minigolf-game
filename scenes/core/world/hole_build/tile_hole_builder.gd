@@ -21,8 +21,9 @@ extends RefCounted
 ## whichever tiles carry it. A tile the library does not know is left out: the hole's checks
 ## report it. ARC-05, LVL-04, SCN-03, FLOW-01, BALL-05.
 ##
-## Every corner of the meshes carries the number of the part of a HolePiece it belongs to, as
-## CUSTOM0: a cutout tells by it what stays whole (SCN-07).
+## Every corner of the meshes carries, as CUSTOM0, the number of the part of a HolePiece it
+## belongs to, by which a cutout tells what stays whole (SCN-07), and the layers that piece
+## stands on, by which the editor shows one layer over the others (EDIT-05).
 ##
 ## A water tile has no floor: its cell gets the ground alone, up to the height of the water,
 ## and TileWaterBaker makes the water of each layer from its cells.
@@ -56,8 +57,8 @@ const _CUP: StringName = &"cup"
 const _WALLS: StringName = &"walls"
 ## The tops of the cells of water: part of no surface, kept for the bounds.
 const _WATER: StringName = &"water"
-## The number of the part each corner belongs to is one float.
-const _PARTS_FORMAT: int = Mesh.ARRAY_CUSTOM_R_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+## What a corner carries of its part is three floats: see [member _Surface.parts].
+const _PARTS_FORMAT: int = Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 
 var _library: CourseTileLibrary
 var _grid: CourseGridData
@@ -450,10 +451,11 @@ func _gather(mesher: PrismMesher, surface: StringName, pieces: Array[HolePiece])
 	var result := _Surface.new()
 	for piece: HolePiece in pieces:
 		result.corners.append_array(mesher.triangles(_tag(surface, piece)))
-		var numbers := PackedFloat32Array()
-		numbers.resize(result.corners.size() - result.parts.size())
-		numbers.fill(piece.walls_part if mesher == _walls else piece.ground_part)
-		result.parts.append_array(numbers)
+		var number: int = piece.walls_part if mesher == _walls else piece.ground_part
+		var parts := PackedVector3Array()
+		parts.resize(result.corners.size() - result.parts.size())
+		parts.fill(Vector3(number, piece.lowest_layer, piece.highest_layer))
+		result.parts.append_array(parts)
 	return result
 
 
@@ -468,7 +470,7 @@ func _mesh(surfaces: Array[_Surface], materials: Array[Material]) -> ArrayMesh:
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = corners
 		arrays[Mesh.ARRAY_NORMAL] = PrismMesher.normals(corners)
-		arrays[Mesh.ARRAY_CUSTOM0] = surfaces[index].parts
+		arrays[Mesh.ARRAY_CUSTOM0] = surfaces[index].parts.to_byte_array().to_float32_array()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, _PARTS_FORMAT)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, materials[index])
 	return mesh
@@ -532,4 +534,5 @@ func _has_wall_ending_at(cell: Vector2i, side: int, place: Vector2, height: floa
 class _Surface:
 	extends RefCounted
 	var corners := PackedVector3Array()
-	var parts := PackedFloat32Array()
+	## The part each corner belongs to: its number, and its lowest and its highest layer.
+	var parts := PackedVector3Array()

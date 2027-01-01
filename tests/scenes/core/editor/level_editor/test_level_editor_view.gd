@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
 ## LevelEditorView: it shows a level baked as the game bakes it, bakes it again once a frame
 ## however often it changed, keeps the view still while it is edited, frames an empty level by
-## the grid, and lays the grid on the layer being edited. EDIT-01, EDIT-02, ARC-24.
+## the grid, lays the grid on the layer being edited and greys out the others. EDIT-01,
+## EDIT-02, EDIT-05, ARC-24.
 
 const VIEW: PackedScene = preload("res://scenes/core/editor/level_editor/level_editor_view.tscn")
 const FLOOR: StringName = &"floor"
@@ -80,9 +81,41 @@ func test_the_grid_lies_on_the_layer_being_edited() -> void:
 	assert_int((_view.get_node("%Grid") as LevelEditorGrid).layer).is_equal(2)
 
 
+func test_the_layer_being_edited_is_in_focus_in_a_level_opened_later() -> void:
+	_view.active_layer = 2
+
+	_view.open(_hole)
+
+	assert_float(_focused_layer()).is_equal(2.0)
+
+
+func test_the_focus_goes_to_the_layer_picked() -> void:
+	_view.open(_hole)
+
+	_view.active_layer = 1
+
+	assert_float(_focused_layer()).is_equal(1.0)
+
+
+func test_the_focus_stays_when_the_level_is_baked_again() -> void:
+	_view.open(_hole)
+	_view.active_layer = 1
+
+	_view.refresh()
+	await get_tree().process_frame
+
+	assert_float(_focused_layer()).is_equal(1.0)
+
+
 func test_the_biome_is_shown_around_the_level() -> void:
 	var biome := BiomeConfig.new()
 
 	_view.show_biome(biome)
 
 	assert_object((_view.get_node("%Biome") as Biome).config).is_same(biome)
+
+
+## The layer the shaders of the level's floor show in its colours.
+func _focused_layer() -> float:
+	var floor_mesh: MeshInstance3D = _view.get_build().get_node(^"Floor")
+	return floor_mesh.get_instance_shader_parameter(&"focused_layer")

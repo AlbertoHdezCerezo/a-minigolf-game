@@ -81,6 +81,7 @@ func bake(reflected: Array[Mesh]) -> Array[Water]:
 		var water: Water = _WATER_SCENE.instantiate()
 		water.name = &"Water%d" % layer
 		water.tile_size = _grid.tile_size
+		water.layer = layer
 		water.mesh = _mesh(layer, cells)
 		water.sensor_boxes = _sensor_boxes(layer, cells)
 		water.reflected = reflected

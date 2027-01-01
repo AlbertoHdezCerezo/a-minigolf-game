@@ -10,6 +10,8 @@ const GROUND_LAYER: int = 1 << 0
 ## The physics layer of the walls the ball bounces off.
 const WALLS_LAYER: int = 1 << 1
 
+const _FOCUSED_LAYER: StringName = &"focused_layer"
+
 ## Where the ball starts and comes back to (FLOW-01, FLOW-03).
 @export var tee: Tee
 ## The cup the ball must drop into (BALL-05).
@@ -30,3 +32,16 @@ var tiles: Array[PlacedTile] = []
 ## The stretches of the flexible ramps, each ramp's in order from its start. Their numbers go on
 ## from those of the tiles.
 var ramps: Array[HoleRampPiece] = []
+
+
+## Shows what stands on [param layer] in its colours and greys out the rest, but for
+## the tee and the flag: they are where the hole starts and ends, whatever the layer. A
+## flexible ramp stands on the layers of its two ends. Below 0, all of the hole has its
+## colours. For a build in the tree. EDIT-05.
+func focus_layer(layer: int) -> void:
+	for child: Node in get_children():
+		var shown := child as GeometryInstance3D
+		if shown != null:
+			shown.set_instance_shader_parameter(_FOCUSED_LAYER, float(layer))
+	for water: Water in waters:
+		water.focus_layer(layer)

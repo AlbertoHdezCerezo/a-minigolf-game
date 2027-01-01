@@ -25,6 +25,18 @@ func test_a_water_tile_has_no_floor_and_its_layer_gets_a_water() -> void:
 	)
 
 
+func test_the_layer_in_focus_reaches_the_waters() -> void:
+	var hole: HoleData = _row(2)
+	hole.set_tile(0, Vector2i(1, 0), HoleTile.new(&"water"))
+	var build: HoleBuild = _bake(hole)
+	add_child(build)
+
+	build.focus_layer(3)
+
+	var surface: MeshInstance3D = build.waters[0].get_node("%Surface")
+	assert_float(surface.get_instance_shader_parameter(&"focused_layer")).is_equal(3.0)
+
+
 func test_a_hole_without_water_tiles_has_no_water() -> void:
 	assert_array(_bake(_row(2)).waters).is_empty()
 

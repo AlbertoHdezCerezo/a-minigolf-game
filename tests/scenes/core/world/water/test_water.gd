@@ -37,6 +37,19 @@ func test_its_height_is_the_height_of_its_mesh() -> void:
 	assert_float(_water.height()).is_equal_approx(HEIGHT, TOLERANCE)
 
 
+func test_the_surface_knows_its_layer_and_the_one_in_focus() -> void:
+	var baker := TileWaterBaker.new(CourseGridData.new())
+	baker.add(2, Vector2i.ZERO, UNDERSIDE)
+	var water: Water = auto_free(baker.bake([BoxMesh.new()])[0])
+	add_child(water)
+
+	water.focus_layer(3)
+
+	var surface: MeshInstance3D = water.get_node("%Surface")
+	assert_float(surface.get_instance_shader_parameter(&"layer")).is_equal(2.0)
+	assert_float(surface.get_instance_shader_parameter(&"focused_layer")).is_equal(3.0)
+
+
 func test_the_sensor_has_a_shape_for_each_of_its_boxes() -> void:
 	var sensor: Area3D = _water.get_node("%Sensor")
 

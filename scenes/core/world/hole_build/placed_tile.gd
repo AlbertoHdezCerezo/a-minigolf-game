@@ -28,6 +28,8 @@ func _init(
 	_tile_size = grid.tile_size
 	cell = at
 	layer = on_layer
+	lowest_layer = layer
+	highest_layer = layer
 	turns = posmod(placed.turns, GridSide.TURNS)
 	walled = placed.walls & course_tile.wall_sides_at(turns)
 	for step: Vector2i in course_tile.cells_at(turns):

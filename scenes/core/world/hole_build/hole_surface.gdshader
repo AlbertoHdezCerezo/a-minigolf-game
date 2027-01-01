@@ -9,6 +9,7 @@ render_mode unshaded, cull_disabled;
 #include "res://scenes/core/world/biome/painted_light.gdshaderinc"
 #include "res://scenes/core/world/sun_shadow/sun_shadow.gdshaderinc"
 #include "res://lib/occlusion/occlusion_cutout.gdshaderinc"
+#include "res://scenes/core/world/hole_build/layer_focus.gdshaderinc"
 
 global uniform vec4 ground_top_color : source_color;
 global uniform vec4 ground_lit_color : source_color;
@@ -34,13 +35,16 @@ uniform int surface : hint_enum("Floor", "Wall", "Cup", "Tee", "Ground") = 0;
 // How much nearer the camera the back of a face counts while a cutout is open, in metres.
 const float FILL_STEP = 0.00002;
 
-// How whole this part of the hole stays in the cutout: CUSTOM0 holds the number of the part.
+// How whole this part of the hole stays in the cutout: CUSTOM0.x holds the number of the part.
 varying flat float kept;
+// The lowest and the highest layer the part stands on, from the rest of CUSTOM0.
+varying flat vec2 on_layers;
 
 // The inside of a block stands exactly where the border walls beside it do: counted a little
 // nearer, along the view, the filling hides them and moves nowhere on the screen.
 void vertex() {
 	kept = occlusion_cutout_kept(CUSTOM0.x);
+	on_layers = CUSTOM0.yz;
 	vec3 seen = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 to_camera = PROJECTION_MATRIX[3][3] == 1.0 ? vec3(0.0, 0.0, 1.0) : normalize(-seen);
 	bool is_back = dot(mat3(MODELVIEW_MATRIX) * NORMAL, to_camera) < 0.0;
@@ -82,6 +86,9 @@ void fragment() {
 	}
 	if (is_filled) {
 		color = surface == WALL ? wall_shade_color.rgb : ground_shade_color.rgb;
+	}
+	if (is_out_of_focus(on_layers.x, on_layers.y)) {
+		color = muted(color);
 	}
 	if (is_in_opening) {
 		color = occlusion_cutout_shaded(color);

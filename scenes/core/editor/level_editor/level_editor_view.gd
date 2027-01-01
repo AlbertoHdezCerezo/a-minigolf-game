@@ -1,9 +1,10 @@
 class_name LevelEditorView
 extends Node3D
 ## The level being edited, as the game shows it: baked as the game bakes it, under the same
-## sun, in its biome, seen by the game's camera, with the grid on the layer being edited. It
-## bakes again after a change, once a frame however many there are. The view frames a level
-## when it opens and stays there while it is edited. EDIT-01, EDIT-02, ARC-24.
+## sun, in its biome, seen by the game's camera, with the grid on the layer being edited and
+## what is on the others greyed out. It bakes again after a change, once a frame however many
+## there are. The view frames a level when it opens and stays there while it is edited.
+## EDIT-01, EDIT-02, EDIT-05, ARC-24.
 
 const TILES: CourseTileLibrary = preload("res://resources/core/tile_libraries/course_tiles.tres")
 
@@ -12,6 +13,7 @@ var active_layer: int = 0:
 	set(value):
 		active_layer = value
 		_grid.layer = value
+		_focus_layer()
 
 var _hole: HoleData
 var _build: HoleBuild
@@ -74,6 +76,12 @@ func _bake() -> void:
 	_build = TileHoleBuilder.new(TILES).bake(_hole)
 	add_child(_build)
 	_environment.sun_shadow.show_hole(_build)
+	_focus_layer()
+
+
+func _focus_layer() -> void:
+	if _build != null:
+		_build.focus_layer(active_layer)
 
 
 func _grid_bounds() -> AABB:
