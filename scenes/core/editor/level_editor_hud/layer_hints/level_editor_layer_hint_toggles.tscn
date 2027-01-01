@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/core/editor/level_editor_hud/layer_hints/level_editor_layer_hint_toggles.gd" id="script"]
-[ext_resource type="PackedScene" path="res://lib/ui/components/ui_icon_button.tscn" id="icon_button"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_toolbar.tscn" id="toolbar"]
 [ext_resource type="Texture2D" path="res://scenes/core/editor/level_editor_hud/icons/hint_grey.svg" id="grey"]
 [ext_resource type="Texture2D" path="res://scenes/core/editor/level_editor_hud/icons/hint_numbers.svg" id="numbers"]
 [ext_resource type="Texture2D" path="res://scenes/core/editor/level_editor_hud/icons/hint_glass.svg" id="glass"]
@@ -9,37 +9,12 @@
 
 [node name="LevelEditorLayerHintToggles" type="HBoxContainer"]
 mouse_filter = 2
-theme_override_constants/separation = 8
 script = ExtResource("script")
 
-[node name="Grey" parent="." instance=ExtResource("icon_button")]
+[node name="Toolbar" parent="." instance=ExtResource("toolbar")]
 unique_name_in_owner = true
 layout_mode = 2
-is_toggle = true
-is_on = true
-hint = "editor.layers.highlight"
-icon = ExtResource("grey")
-
-[node name="Numbers" parent="." instance=ExtResource("icon_button")]
-unique_name_in_owner = true
-layout_mode = 2
-is_toggle = true
-is_on = true
-hint = "editor.layers.numbers"
-icon = ExtResource("numbers")
-
-[node name="Glass" parent="." instance=ExtResource("icon_button")]
-unique_name_in_owner = true
-layout_mode = 2
-is_toggle = true
-is_on = true
-hint = "editor.layers.set_apart"
-icon = ExtResource("glass")
-
-[node name="Height" parent="." instance=ExtResource("icon_button")]
-unique_name_in_owner = true
-layout_mode = 2
-is_toggle = true
-is_on = true
-hint = "editor.layers.height"
-icon = ExtResource("height")
+icons = Array[Texture2D]([ExtResource("grey"), ExtResource("numbers"), ExtResource("glass"), ExtResource("height")])
+hints = PackedStringArray("editor.layers.highlight", "editor.layers.numbers", "editor.layers.set_apart", "editor.layers.height")
+is_joined = false
+gap = 8

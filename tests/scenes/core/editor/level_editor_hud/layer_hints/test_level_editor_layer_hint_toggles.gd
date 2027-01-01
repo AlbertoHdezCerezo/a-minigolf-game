@@ -25,15 +25,17 @@ func before_test() -> void:
 
 
 func test_a_button_shows_whether_its_hint_is_on(
-	button: NodePath,
+	button: int,
 	hint: StringName,
+	tip: String,
 	_test_parameters: Array = [
-		[^"%Grey", &"is_active_layer_highlighted"],
-		[^"%Numbers", &"are_layers_numbered"],
-		[^"%Glass", &"are_layers_below_set_apart"],
-		[^"%Height", &"is_placement_height_shown"],
+		[0, &"is_active_layer_highlighted", "editor.layers.highlight"],
+		[1, &"are_layers_numbered", "editor.layers.numbers"],
+		[2, &"are_layers_below_set_apart", "editor.layers.set_apart"],
+		[3, &"is_placement_height_shown", "editor.layers.height"],
 	]
 ) -> void:
+	assert_str(_button(button).hint).is_equal(tip)
 	assert_bool(_button(button).is_on).is_true()
 
 	_hints.set(hint, false)
@@ -42,13 +44,13 @@ func test_a_button_shows_whether_its_hint_is_on(
 
 
 func test_a_press_turns_its_hint_off_and_on_again(
-	button: NodePath,
+	button: int,
 	hint: StringName,
 	_test_parameters: Array = [
-		[^"%Grey", &"is_active_layer_highlighted"],
-		[^"%Numbers", &"are_layers_numbered"],
-		[^"%Glass", &"are_layers_below_set_apart"],
-		[^"%Height", &"is_placement_height_shown"],
+		[0, &"is_active_layer_highlighted"],
+		[1, &"are_layers_numbered"],
+		[2, &"are_layers_below_set_apart"],
+		[3, &"is_placement_height_shown"],
 	]
 ) -> void:
 	var screen := FakeTouchScreen.new(get_viewport())
@@ -61,5 +63,5 @@ func test_a_press_turns_its_hint_off_and_on_again(
 	assert_bool(_hints.get(hint)).is_true()
 
 
-func _button(path: NodePath) -> UiIconButton:
-	return _toggles.get_node(path)
+func _button(index: int) -> UiPressable:
+	return (_toggles.get_node("%Toolbar") as UiToolbar).get_button(index)
