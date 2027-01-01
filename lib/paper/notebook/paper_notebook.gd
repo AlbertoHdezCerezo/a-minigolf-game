@@ -241,7 +241,8 @@ func _show_turn() -> void:
 	for sheet: PaperSheet in [_cover_sheet, _label, _page]:
 		sheet.set_parameter(&"turned", turn)
 	_label_shadow.set_parameter(&"turned", turn)
-	_page.curl.height = CONFIG.page_curl * smoothstep(0.0, 1.0, turn * 2.0 - 1.0)
+	var curled: float = smoothstep(0.0, 1.0, turn * 2.0 - 1.0)
+	_page.curl.height = CONFIG.page_curl * data.page_curl_share * curled
 	_page.set_parameter(&"curl", _page.curl.to_vector())
 	_corner_shadow.visible = turn > 0.5
 	content.visible = turn > _PEEP and leaf.value > _PEEP
@@ -280,7 +281,7 @@ func _shape_pages() -> void:
 	page.printed = page_print
 	page.curl = PaperCurl.new()
 	page.curl.direction = Vector2(_PAGE_CURL.x, _PAGE_CURL.y)
-	page.curl.start = _PAGE_CURL.z
+	page.curl.start = lerpf(1.0, _PAGE_CURL.z, data.page_curl_share)
 	var loose: PaperSheet = %Leaf
 	loose.size = size
 	loose.thickness = _LEAF_THICKNESS

@@ -7,6 +7,9 @@ extends PaperSticker
 
 const CONFIG: StickerConfig = preload("res://lib/ui/components/in_game/sticker/sticker.tres")
 
+## What is free on each side of its icons and its word.
+const _MARGIN: float = 9.0
+
 ## Its shape, its letters and its relief.
 @export var look: StickerConfig.LabelLook = StickerConfig.LabelLook.LARGE
 ## Its colour.
@@ -18,13 +21,13 @@ const CONFIG: StickerConfig = preload("res://lib/ui/components/in_game/sticker/s
 			return
 		word = value
 		if is_node_ready():
-			_word.text = word
+			_word.write(word)
 			printed.refresh()
 ## The icons before and after its word, if any.
 @export var leading_icon: Texture2D
 @export var trailing_icon: Texture2D
 
-@onready var _word: Label = %Word
+@onready var _word: FittedLabel = %Word
 
 
 ## It is shaped and drawn before the sheet and the print enter, as they take it from there.
@@ -49,10 +52,14 @@ func _lay_out_row(measures: StickerLookConfig) -> void:
 
 
 func _write_word(measures: StickerLookConfig) -> void:
-	var label: Label = %Word
-	label.text = word
+	var label: FittedLabel = %Word
+	label.full_size = measures.font_size
+	label.room = measures.size.x - 2.0 * _MARGIN - absf(2.0 * measures.shift)
+	for icon: Texture2D in [leading_icon, trailing_icon]:
+		if icon != null:
+			label.room -= measures.icon_size + measures.icon_gap
+	label.write(word)
 	label.add_theme_font_override(&"font", measures.font)
-	label.add_theme_font_size_override(&"font_size", measures.font_size)
 	label.add_theme_color_override(&"font_color", measures.ink)
 	# Alone it fills the row, so it lies in the very middle and not on the nearest whole pixel.
 	var is_alone: bool = leading_icon == null and trailing_icon == null

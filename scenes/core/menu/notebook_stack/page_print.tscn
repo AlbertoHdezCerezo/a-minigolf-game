@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://utils/nodes/fitted_label.gd" id="fitted"]
 [ext_resource type="Script" path="res://scenes/core/menu/notebook_stack/page_print.gd" id="1_print"]
 [ext_resource type="Shader" path="res://lib/paper/paper_dots.gdshader" id="2_dots"]
 [ext_resource type="FontFile" path="res://assets/fonts/josefin_sans/josefin_sans.ttf" id="font_josefin"]
@@ -42,6 +43,9 @@ theme_override_font_sizes/font_size = 29
 text = "menu.journey.title"
 uppercase = true
 vertical_alignment = 1
+script = ExtResource("fitted")
+full_size = 29
+room = 275.0
 
 [node name="About" type="Label" parent="."]
 unique_name_in_owner = true

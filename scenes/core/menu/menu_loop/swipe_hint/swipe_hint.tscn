@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://utils/nodes/fitted_label.gd" id="fitted"]
 [ext_resource type="Script" path="res://scenes/core/menu/menu_loop/swipe_hint/swipe_hint.gd" id="1_hint"]
 [ext_resource type="FontFile" path="res://assets/fonts/josefin_sans/josefin_sans.ttf" id="2_font"]
 [ext_resource type="Shader" path="res://scenes/core/play/level_game_hud/gesture_guide/aim.gdshader" id="3_aim"]
@@ -182,6 +183,9 @@ theme_override_font_sizes/font_size = 30
 text = "menu.landing.swipe"
 vertical_alignment = 1
 uppercase = true
+script = ExtResource("fitted")
+full_size = 30
+room = 582.0
 
 [node name="Line" type="ColorRect" parent="."]
 material = SubResource("ShaderMaterial_line")
@@ -216,6 +220,9 @@ text = "menu.landing.modes"
 horizontal_alignment = 1
 vertical_alignment = 1
 uppercase = true
+script = ExtResource("fitted")
+full_size = 24
+room = 695.0
 
 [node name="Opening" type="AnimationPlayer" parent="."]
 unique_name_in_owner = true

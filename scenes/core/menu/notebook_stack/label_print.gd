@@ -3,12 +3,15 @@ extends PaperPrint
 ## What is printed on a label, as the name of a game mode on its notebook or that of a level under
 ## its photo: one line on a colour, with a white rim. FRONT-01, FRONT-06.
 
+## What is free on each side of its word.
+const _MARGIN: float = 9.0
+
 ## The translation key of its word, or a name.
 @export var word: String:
 	set(value):
 		word = value
 		if is_node_ready():
-			(%Word as Label).text = word
+			(%Word as FittedLabel).write(word)
 			refresh()
 @export var color: Color = Color.WHITE
 ## How big its letters are.
@@ -16,7 +19,9 @@ extends PaperPrint
 
 
 func _enter_tree() -> void:
-	(%Word as Label).text = word
-	(%Word as Label).add_theme_font_size_override(&"font_size", font_size)
+	var label: FittedLabel = %Word
+	label.full_size = font_size
+	label.room = design_size.x - 2.0 * _MARGIN
+	label.write(word)
 	(%Color as Panel).self_modulate = color
 	(%Paper as ColorRect).size = design_size

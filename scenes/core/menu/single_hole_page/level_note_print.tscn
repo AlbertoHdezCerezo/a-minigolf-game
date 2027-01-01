@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://utils/nodes/fitted_label.gd" id="fitted"]
 [ext_resource type="Script" path="res://scenes/core/menu/single_hole_page/level_note_print.gd" id="1_print"]
 [ext_resource type="Texture2D" path="res://scenes/core/menu/single_hole_page/torn_paper.svg" id="2_torn"]
 [ext_resource type="Texture2D" path="res://scenes/core/menu/single_hole_page/underline.svg" id="3_line"]
@@ -73,6 +74,9 @@ theme_override_fonts/font = ExtResource("font_hand")
 theme_override_font_sizes/font_size = 21
 text = "menu.single_hole.no_scores"
 theme_override_constants/line_spacing = 4
+script = ExtResource("fitted")
+full_size = 21
+room = 196.0
 
 [node name="Results" type="Control" parent="."]
 unique_name_in_owner = true
@@ -126,6 +130,9 @@ theme_override_colors/font_color = Color(0.369, 0.349, 0.42, 0.94)
 theme_override_fonts/font = ExtResource("font_hand")
 theme_override_font_sizes/font_size = 15
 vertical_alignment = 1
+script = ExtResource("fitted")
+full_size = 15
+room = 54.0
 
 [node name="Time" type="Label" parent="Results/Result1"]
 auto_translate_mode = 2
@@ -183,6 +190,9 @@ theme_override_colors/font_color = Color(0.369, 0.349, 0.42, 0.94)
 theme_override_fonts/font = ExtResource("font_hand")
 theme_override_font_sizes/font_size = 15
 vertical_alignment = 1
+script = ExtResource("fitted")
+full_size = 15
+room = 54.0
 
 [node name="Time" type="Label" parent="Results/Result2"]
 auto_translate_mode = 2
@@ -240,6 +250,9 @@ theme_override_colors/font_color = Color(0.369, 0.349, 0.42, 0.94)
 theme_override_fonts/font = ExtResource("font_hand")
 theme_override_font_sizes/font_size = 15
 vertical_alignment = 1
+script = ExtResource("fitted")
+full_size = 15
+room = 54.0
 
 [node name="Time" type="Label" parent="Results/Result3"]
 auto_translate_mode = 2

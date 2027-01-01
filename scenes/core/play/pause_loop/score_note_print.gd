@@ -25,6 +25,6 @@ func show_results(best: Array[LevelResult]) -> void:
 			(row.get_node(^"Score") as Label).text = best[place].written_score()
 			var shots: int = best[place].shots
 			var words: String = tr_n(_SHOTS, _SHOTS, shots).format({count = shots})
-			(row.get_node(^"Shots") as Label).text = words
+			(row.get_node(^"Shots") as FittedLabel).write(words)
 			(row.get_node(^"Time") as Label).text = ClockText.of(int(best[place].seconds))
 	refresh()

@@ -21,6 +21,11 @@ extends Resource
 @export_range(0.0, 2.0, 0.05) var label_reach_share: float = 0.9
 @export_range(0.0, 2.0, 0.05) var label_height_share: float = 0.8
 
+@export_group("Page")
+## How much of the page's corner stands up, as a share of the usual: less for a page with something
+## in that corner, which has to lie flat there.
+@export_range(0.05, 1.0, 0.05) var page_curl_share: float = 1.0
+
 @export_group("Wire")
 @export var pen: PenData
 
