@@ -101,7 +101,7 @@ func level_replayed(played: CourseLevel, result: LevelResult, way_on: LevelResul
 ## Returns how the level the player is at stands, or null when no journey is under way or its level
 ## cannot be played any more.
 func _reached() -> LevelProgress:
-	var reached: LevelProgress = _progress.of_course(ID).current()
+	var reached: LevelProgress = _progress.of_course(ID).current
 	if reached == null:
 		return null
 	var course_level: CourseLevel = _course.find(reached.course_level)

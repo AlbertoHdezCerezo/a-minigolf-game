@@ -290,7 +290,7 @@ func _progress_beside_the_tee(id: StringName) -> LevelProgress:
 	progress.shots = 2
 	progress.seconds = 9.0
 	progress.ball_position = hole.ball.global_position + Vector3(0.02, 0.0, 0.0)
-	progress.hole_fingerprint = hole.data.fingerprint()
+	progress.replay = LevelReplay.new(hole.data.fingerprint())
 	return progress
 
 

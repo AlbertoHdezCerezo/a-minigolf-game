@@ -105,7 +105,7 @@ func test_a_new_journey_is_played_from_the_first_level_and_keeps_what_is_open() 
 	assert_bool(_level_loop.controller.enabled).is_true()
 	_assert_ready_on_the_tee()
 	var saved := Progress.new(PROGRESS)
-	assert_object(saved.of_course(Journey.ID).current()).is_null()
+	assert_object(saved.of_course(Journey.ID).current).is_null()
 	assert_bool(saved.of_level(&"tower_stair").is_unlocked).is_true()
 
 
@@ -141,8 +141,8 @@ func test_a_level_completed_and_played_again_leaves_the_journey_at_the_next_one(
 	_end_the_level(ResultLoop.RETRY)
 
 	var saved := Progress.new(PROGRESS)
-	assert_str(saved.of_course(Journey.ID).current().course_level).is_equal("stair_at_dusk")
-	assert_int(saved.of_course(Journey.ID).levels.size()).is_equal(2)
+	assert_str(saved.of_course(Journey.ID).current.course_level).is_equal("stair_at_dusk")
+	assert_array(saved.of_course(Journey.ID).results.levels.keys()).is_equal([PICKED])
 	assert_int(saved.of_level(PICKED).best.size()).is_equal(2)
 
 

@@ -2,7 +2,8 @@ extends GdUnitTestSuite
 ## ShotRecorder: shots fired without a screen on small pieces of a hole. It writes down the way of
 ## the ball, its bumps and its flights; a corner is one bump, a tiny hop no flight and the cup's
 ## side no wall; the same shot gives the same recording; a ball that is picked up, or that was not
-## shot, leaves none; a held one is waited for. RULE-08, ARC-39.
+## shot, leaves none; a held one is waited for; a shot cut short is sent as far as it got. RULE-08,
+## RULE-09, ARC-39.
 
 const Fixture := preload("res://tests/scenes/core/world/ball/test_ball_fixture.gd")
 const BALL_SCENE: PackedScene = preload("res://scenes/core/world/ball/ball.tscn")
@@ -150,13 +151,12 @@ func test_a_ball_picked_up_on_its_way_leaves_no_recording() -> void:
 	_put(Vector3(-2.0, 0.0, 0.0))
 	_ball.shoot(Vector3.RIGHT)
 	await _step(10)
-	assert_object(_recorder.recording).is_not_null()
 
 	_put(Vector3.ZERO)
 	await _step(10)
+	_recorder.cut_short()
 
 	assert_array(_recordings).is_empty()
-	assert_object(_recorder.recording).is_null()
 
 
 func test_a_held_ball_is_waited_for() -> void:
@@ -176,14 +176,42 @@ func test_a_held_ball_is_waited_for() -> void:
 	assert_float(_recordings[1].times[-1]).is_equal_approx(usual, 0.2)
 
 
-func test_cleared_it_forgets_the_last_shot() -> void:
+func test_cleared_it_drops_the_shot_under_way() -> void:
+	_hole.add_floor(Vector3.ZERO, Vector2(6.0, 2.0))
+	_put(Vector3(-2.0, 0.0, 0.0))
+	_ball.shoot(Vector3.RIGHT * 0.5)
+	await _step(10)
+
+	_recorder.clear()
+	_recorder.cut_short()
+	await _step_until_rest()
+
+	assert_array(_recordings).is_empty()
+
+
+func test_a_shot_cut_short_is_sent_as_far_as_it_got() -> void:
+	_hole.add_floor(Vector3.ZERO, Vector2(6.0, 2.0))
+	_put(Vector3(-2.0, 0.0, 0.0))
+	_ball.shoot(Vector3.RIGHT * 0.8)
+	await _step(10)
+
+	_recorder.cut_short()
+	var reached: Vector3 = _ball.global_position
+	await _step_until_rest()
+
+	assert_int(_recordings.size()).is_equal(1)
+	assert_vector(_recordings[0].points[-1]).is_equal_approx(reached, WITHIN)
+	assert_float(_recordings[0].times[-1]).is_equal_approx(10 * STEP, STEP * 1.5)
+
+
+func test_cut_short_at_rest_it_sends_nothing_more() -> void:
 	_hole.add_floor(Vector3.ZERO, Vector2(6.0, 2.0))
 	_put(Vector3(-2.0, 0.0, 0.0))
 	await _shoot(Vector3.RIGHT * 0.5)
 
-	_recorder.clear()
+	_recorder.cut_short()
 
-	assert_object(_recorder.recording).is_null()
+	assert_int(_recordings.size()).is_equal(1)
 
 
 ## Puts the ball down on [param ground], and returns where it lies.

@@ -95,7 +95,7 @@ func test_a_level_gone_on_with_says_how_its_limits_stand() -> void:
 	progress.shots = 2
 	progress.seconds = 5.0
 	progress.ball_position = _ball.global_position
-	progress.hole_fingerprint = _loop.hole.data.fingerprint()
+	progress.replay = LevelReplay.new(_loop.hole.data.fingerprint())
 	var level: Level = _level([ShotLimit.new(5), TimeLimit.new(20.0)])
 	_loop.start({LevelGameLoop.LEVEL: level, LevelGameLoop.PROGRESS: progress})
 

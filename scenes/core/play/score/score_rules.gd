@@ -5,7 +5,8 @@ extends RefCounted
 ## ARC-39.
 ##
 ## [codeblock]
-## var score: LevelScore = ScoreRules.new(config).score_of(level, 2, 14.5, best_shot)
+## var rules := ScoreRules.new(config)
+## var score: LevelScore = rules.score_of(level, 2, 14.5, rules.best_of(replay.shots))
 ## [/codeblock]
 
 const _TENTHS_PER_SECOND: float = 10.0
@@ -41,9 +42,17 @@ func score_of(level: Level, shots: int, seconds: float, best_shot: ShotRecording
 	return score
 
 
-## Returns what the bumps and the air of [param shot] are worth: the best shot has the most.
-func style_of(shot: ShotRecording) -> int:
-	return LevelScore.sum_of(_style_parts(shot))
+## Returns the best shot of [param shots]: the one whose bumps and air are worth the most. Of two
+## worth the same it is the later one, which may be the one that was holed. Null when there is none.
+func best_of(shots: Array[ShotRecording]) -> ShotRecording:
+	var best: ShotRecording = null
+	var most: int = -1
+	for shot: ShotRecording in shots:
+		var style: int = LevelScore.sum_of(_style_parts(shot))
+		if style >= most:
+			best = shot
+			most = style
+	return best
 
 
 func _shots_points(level: Level, shots: int) -> int:

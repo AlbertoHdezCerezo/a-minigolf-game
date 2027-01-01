@@ -97,7 +97,7 @@ func test_of_a_level_of_single_hole_only_the_result_is_kept() -> void:
 	var saved := Progress.new(PROGRESS)
 	assert_int(saved.of_level(PICKED).best.size()).is_equal(1)
 	assert_bool(saved.of_level(PICKED).is_unlocked).is_false()
-	assert_array(saved.of_course(Journey.ID).levels).is_empty()
+	assert_dict(saved.of_course(Journey.ID).results.levels).is_empty()
 
 
 func _pick_level(level: StringName) -> void:

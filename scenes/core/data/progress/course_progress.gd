@@ -1,62 +1,47 @@
 class_name CourseProgress
 extends RefCounted
-## How one run of a course goes: the progress of each course level played, in order, which is the
-## way taken. The last one is where the player is, and once it is over the run is too. Its
-## [member store] saves it. SAVE-01, ARC-32.
+## How one run of a course goes: the results of the levels that are over, which is the way taken,
+## and how the one being played stands. It knows no course: it is told which level follows. Its
+## [member store] saves it. SAVE-01, ARC-32, ARC-41.
 
 ## Where the progress of courses is kept on the disk.
 static var store := CourseProgressStore.new()
 
-## The levels played, in order.
-var levels: Array[LevelProgress] = []
+## The levels that are over, in the order played.
+var results := CourseResult.new()
+## The level the player is at; null when no run is under way.
+var current: LevelProgress
 
 
-## Returns the level the player is at, or null when no run is in progress.
-func current() -> LevelProgress:
-	if levels.is_empty() or levels.back().state != LevelProgress.State.PLAYING:
-		return null
-	return levels.back()
-
-
-## The ball came to lie ready for a shot at [param played], which now stands as
+## The ball came to lie ready for a shot at [param course_level], which now stands as
 ## [param level_progress] says.
-func level_progressed(played: CourseLevel, level_progress: LevelProgress) -> void:
-	_go_to(played)
-	level_progress.course_level = played.id
-	levels[-1] = level_progress
+func level_progressed(course_level: StringName, level_progress: LevelProgress) -> void:
+	_go_to(course_level)
+	level_progress.course_level = course_level
+	current = level_progress
 
 
-## [param played] ended with [param result]: the run goes on to the level [param course] says
-## follows, or is over when none does.
-func level_ended(course: Course, played: CourseLevel, result: LevelResult) -> void:
-	_go_to(played)
-	var next: CourseLevel = course.next_after(played, result)
-	if next == played:
-		levels[-1] = LevelProgress.new(played.id)
+## [param course_level] ended with [param result], and [param next] follows: none when it is empty,
+## which ends the run, and the same level when it is played again.
+func level_ended(course_level: StringName, result: LevelResult, next: StringName) -> void:
+	_go_to(course_level)
+	if next == course_level:
+		current = LevelProgress.new(course_level)
 		return
-	var ended := LevelProgress.new(played.id)
-	ended.state = (
-		LevelProgress.State.COMPLETED if result.is_completed else LevelProgress.State.FAILED
-	)
-	ended.shots = result.shots
-	ended.seconds = result.seconds
-	levels[-1] = ended
-	if next != null:
-		levels.append(LevelProgress.new(next.id))
+	results.put(course_level, result)
+	current = null if next.is_empty() else LevelProgress.new(next)
 
 
-## [param played], which was over, was played again: the run goes back to it, and on from there as
-## [param way_on] says, also when that is the result it already went on from.
-func level_replayed(course: Course, played: CourseLevel, way_on: LevelResult) -> void:
-	while not levels.is_empty() and levels.back().course_level != played.id:
-		levels.pop_back()
-	if not levels.is_empty():
-		levels[-1] = LevelProgress.new(played.id)
-	level_ended(course, played, way_on)
+## [param course_level], which was over, was played again: the run goes back to it, and on to
+## [param next] with [param way_on], also when that is the result it already went on from.
+func level_replayed(course_level: StringName, way_on: LevelResult, next: StringName) -> void:
+	if results.levels.has(course_level):
+		current = LevelProgress.new(course_level)
+	level_ended(course_level, way_on, next)
 
 
 ## A level other than the one the player is at starts a new run there.
-func _go_to(played: CourseLevel) -> void:
-	var reached: LevelProgress = current()
-	if reached == null or reached.course_level != played.id:
-		levels = [LevelProgress.new(played.id)]
+func _go_to(course_level: StringName) -> void:
+	if current == null or current.course_level != course_level:
+		results.levels.clear()
+		current = LevelProgress.new(course_level)
