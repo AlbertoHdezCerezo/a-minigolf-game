@@ -5,11 +5,13 @@ extends GdUnitTestSuite
 ## ARC-30, ARC-34.
 
 const PretendDevice := preload("res://tests/scenes/core/data/settings/pretend_device.gd")
+const PretendSettings := preload("res://tests/scenes/core/data/settings/pretend_settings.gd")
 const SavedFolder := preload("res://tests/utils/scripts/saved_folder.gd")
 const MAIN_SCENE: PackedScene = preload("res://scenes/core/game/game/game.tscn")
 ## A level in another place than the one behind the landing page.
 const PICKED: StringName = &"stair_at_dusk"
 const PROGRESS: String = "user://test_game_single_hole"
+const SETTINGS: String = "user://test_game_single_hole_settings"
 
 var _device: PretendDevice
 var _course_loop: CourseLoop
@@ -20,6 +22,7 @@ var _stack: NotebookStack
 
 func before_test() -> void:
 	_device = PretendDevice.put_in_place(self)
+	PretendSettings.put_in_place(self, SETTINGS)
 	var game: Game = auto_free(MAIN_SCENE.instantiate())
 	game.progress = Progress.new(PROGRESS)
 	add_child(game)

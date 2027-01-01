@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/game/sound_volumes/sound_volumes.gd" id="1_volumes"]
+
+[node name="SoundVolumes" type="Node"]
+script = ExtResource("1_volumes")

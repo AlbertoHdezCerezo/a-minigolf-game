@@ -43,6 +43,7 @@ func test_the_game_keeps_its_kinds_of_data_in_files() -> void:
 				"HoleData",
 				"Level",
 				"LevelRecord",
+				"PlayerSettings",
 				"SkyShapeConfig",
 				"Soundscape",
 			]

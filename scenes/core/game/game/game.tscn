@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://scenes/core/game/game_cursor/game_cursor.gd" id="7_cursor"]
 [ext_resource type="Script" path="res://lib/soundscape/soundscape_player.gd" id="8_soundscape"]
 [ext_resource type="Script" path="res://utils/nodes/audibility.gd" id="9_audibility"]
+[ext_resource type="PackedScene" path="res://scenes/core/game/sound_volumes/sound_volumes.tscn" id="10_volumes"]
 
 [node name="Game" type="Node"]
 script = ExtResource("1_game")
@@ -30,6 +31,8 @@ script = ExtResource("6_picture_drawer")
 
 [node name="GameCursor" type="Node" parent="."]
 script = ExtResource("7_cursor")
+
+[node name="SoundVolumes" parent="." instance=ExtResource("10_volumes")]
 
 [node name="SoundscapePlayer" type="Node" parent="."]
 unique_name_in_owner = true

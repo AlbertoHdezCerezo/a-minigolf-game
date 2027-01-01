@@ -4,6 +4,7 @@ extends GdUnitTestSuite
 ## goes back to its page, is dropped and adds no score. FLOW-06, FLOW-09, SAVE-01, SAVE-02.
 
 const PretendDevice := preload("res://tests/scenes/core/data/settings/pretend_device.gd")
+const PretendSettings := preload("res://tests/scenes/core/data/settings/pretend_settings.gd")
 const SavedFolder := preload("res://tests/utils/scripts/saved_folder.gd")
 const MAIN_SCENE: PackedScene = preload("res://scenes/core/game/game/game.tscn")
 const TIME_SCALE: int = 20
@@ -13,6 +14,7 @@ const NEAR: Vector3 = Vector3.ONE * 0.001
 const SHORT: float = 0.1
 const PICKED: StringName = &"tower_stair"
 const PROGRESS: String = "user://test_game_leaving"
+const SETTINGS: String = "user://test_game_leaving_settings"
 
 var _device: PretendDevice
 var _level_loop: LevelGameLoop
@@ -22,6 +24,7 @@ var _stack: NotebookStack
 
 func before_test() -> void:
 	_device = PretendDevice.put_in_place(self)
+	PretendSettings.put_in_place(self, SETTINGS)
 	Engine.time_scale = TIME_SCALE
 	Engine.physics_ticks_per_second = STEPS_PER_SECOND * TIME_SCALE
 	var game: Game = auto_free(MAIN_SCENE.instantiate())

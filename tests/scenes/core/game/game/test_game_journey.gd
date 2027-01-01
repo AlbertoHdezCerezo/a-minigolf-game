@@ -6,6 +6,7 @@ extends GdUnitTestSuite
 ## ARC-30.
 
 const PretendDevice := preload("res://tests/scenes/core/data/settings/pretend_device.gd")
+const PretendSettings := preload("res://tests/scenes/core/data/settings/pretend_settings.gd")
 const SavedFolder := preload("res://tests/utils/scripts/saved_folder.gd")
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
 const MAIN_SCENE: PackedScene = preload("res://scenes/core/game/game/game.tscn")
@@ -26,6 +27,7 @@ const PICKED: StringName = &"tower_stair"
 ## The biome of the second level of the Journey.
 const DUSK: StringName = &"garden_at_dusk"
 const PROGRESS: String = "user://test_game_journey"
+const SETTINGS: String = "user://test_game_journey_settings"
 
 var _device: PretendDevice
 var _game: Game
@@ -38,6 +40,7 @@ var _touch: FakeTouchScreen
 
 func before_test() -> void:
 	_device = PretendDevice.put_in_place(self)
+	PretendSettings.put_in_place(self, SETTINGS)
 	Engine.time_scale = TIME_SCALE
 	Engine.physics_ticks_per_second = STEPS_PER_SECOND * TIME_SCALE
 	_touch = FakeTouchScreen.new(get_viewport())
