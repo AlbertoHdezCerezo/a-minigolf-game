@@ -45,10 +45,10 @@ func print_difficulty_stickers(prints: Array[PaperPrint]) -> void:
 	_difficulty_prints = prints
 
 
-## Shows [param picture], or an empty photo with null.
-func show_picture(picture: Texture2D) -> void:
-	if picture != _photo.picture:
-		_photo.picture = picture
+## Shows [param level_picture], or an empty photo with null.
+func show_level_picture(level_picture: Texture2D) -> void:
+	if level_picture != _photo.picture:
+		_photo.picture = level_picture
 		_photo.refresh()
 
 

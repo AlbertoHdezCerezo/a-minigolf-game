@@ -15,7 +15,7 @@ const _START: String = "menu.journey.start"
 const _CONTINUE: String = "menu.journey.continue"
 
 var _journey: Journey
-var _pictures: LevelPictures
+var _level_picture_library: LevelPictureLibrary
 
 @onready var _photo: PaperSheet = %Photo
 @onready var _name: LabelPrint = %NamePrint
@@ -37,12 +37,24 @@ func _ready() -> void:
 	_hide_journey_reset_confirmation()
 
 
-## Gives it the journey it is about, and what makes the pictures of its levels. It shows them at
-## once, so the first picture is there before the page opens.
-func set_up(journey: Journey, pictures: LevelPictures) -> void:
+## Gives it the journey it is about, and the library of level pictures. It shows that
+## of its level at once, so it is there before the page opens.
+func set_up(journey: Journey, level_picture_library: LevelPictureLibrary) -> void:
 	_journey = journey
-	_pictures = pictures
+	_level_picture_library = level_picture_library
 	_refresh()
+
+
+## Loads the picture of the level it is about, if its photo has none.
+func load_level_picture() -> void:
+	var level: Level = _journey.level() if _journey != null else null
+	if level != null and _photo.picture == null:
+		_show_level_picture(_level_picture_library.picture_of(level))
+
+
+## Removes the level picture from its photo, so its memory is freed.
+func unload_level_picture() -> void:
+	_show_level_picture(null)
 
 
 func open(delay: float, is_from_level: bool) -> void:
@@ -67,8 +79,14 @@ func _refresh() -> void:
 		push_error("JourneyPage: the Journey has no level to stand at.")
 		return
 	_name.word = level.name
-	_photo.picture = _pictures.picture_of(level)
+	_show_level_picture(_level_picture_library.picture_of(level))
 	_play.word = _CONTINUE if _journey.is_under_way() else _START
+
+
+## Shows [param level_picture] on the photo, or an empty photo with null.
+func _show_level_picture(level_picture: Texture2D) -> void:
+	_photo.picture = level_picture
+	_photo.refresh()
 
 
 func _show_journey_reset_confirmation() -> void:
