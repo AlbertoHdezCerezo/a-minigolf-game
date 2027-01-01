@@ -285,7 +285,7 @@ The stickers:
 
 - **Next**, when a level follows, puts the notebook away and brings the next level (FLOW-07).
 - **Retry** puts it away and starts the level again (CRS-03).
-- **Leave** turns the page over the wire. Under it is the page of the game mode, as its notebook rises to its place (FLOW-08).
+- **Leave** turns the page over the wire. What is written fades first, and the blank page rests a moment. Then its notebook rises to its place and the page turns, in the time a notebook of the menu takes to open. Under it is the page of the game mode (FLOW-08).
 
 It is heard on the harp that plays the music, in tune with it: a note for each bump, on top of its knock, a higher one for a flight, the notes again as the line straightens, and a chord with the final score. With reduced motion the shot, the line and the score fade in, and nothing moves.
 

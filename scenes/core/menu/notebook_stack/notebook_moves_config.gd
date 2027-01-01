@@ -57,9 +57,10 @@ extends EditableConfig
 @export_range(0.0, 2.0, 0.01) var come_in_step: float = 0.32
 
 @export_group("From the end of a level")
-## How the notebook already open half-way up rises, and how the leaf over its page turns.
-@export var rise_from_result: Vector2 = Vector2(0.1, 1.0)
-@export var turn_leaf: Vector2 = Vector2(0.05, 1.0)
+## How the notebook already open half-way up rises, and how the leaf over its page turns: as one
+## that opens, after a short rest with its page blank. The others come back as the leaf comes down.
+@export var rise_from_result: Vector2 = Vector2(0.25, 1.2)
+@export var turn_leaf: Vector2 = Vector2(0.75, 1.3)
 
 @export_group("Finger")
 ## A finger that moves less than this taps.
