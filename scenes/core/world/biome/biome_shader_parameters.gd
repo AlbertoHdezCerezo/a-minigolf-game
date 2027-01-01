@@ -67,6 +67,16 @@ const SUN_DIRECTION: StringName = &"sun_direction"
 ## 0 switches the shadows off: no sun, or no visible shadows.
 const SUN_SHADOW_STRENGTH: StringName = &"sun_shadow_strength"
 
+# The shadows of the sun. Written by SunShadow.
+## What the hole shades, as the image of a SunShadowMap.
+const SUN_SHADOW_MAP: StringName = &"sun_shadow_map"
+## Where the image lies: its corner (x, z) and its size, in metres. A size of 0 is no image.
+const SUN_SHADOW_AREA: StringName = &"sun_shadow_area"
+## The height of its lowest value and the reach of them all, in metres.
+const SUN_SHADOW_HEIGHTS: StringName = &"sun_shadow_heights"
+## The ball: its centre and its radius. A radius of 0 is no ball.
+const SUN_SHADOW_BALL: StringName = &"sun_shadow_ball"
+
 # Depth: the blocks' sides blending into a deep colour as they go down. Written by BiomeDepth.
 ## 0 switches the blend off.
 const DEPTH_STRENGTH: StringName = &"depth_strength"
@@ -129,6 +139,10 @@ const ALL: Array[StringName] = [
 	AMBIENT_SHADOW_TINT,
 	SUN_DIRECTION,
 	SUN_SHADOW_STRENGTH,
+	SUN_SHADOW_MAP,
+	SUN_SHADOW_AREA,
+	SUN_SHADOW_HEIGHTS,
+	SUN_SHADOW_BALL,
 	DEPTH_STRENGTH,
 	DEPTH_COLOR,
 	DEPTH_TOP_HEIGHT,

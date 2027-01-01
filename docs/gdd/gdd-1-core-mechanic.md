@@ -122,7 +122,7 @@ The player can rotate the view around the hole to see it from another side. The 
 
 #### SCN-05 · Environment
 
-The scene has lights that cast shadows, so the player can read heights, the drop, and the ball in the air. Behind the hole is a background in the style of Monument Valley. Their exact look is defined in 3.1 · Inspiration and references and 3.2 · Design guidelines.
+The scene has a sun that casts shadows, so the player can read heights, the drop, and the ball in the air. Behind the hole is a background in the style of Monument Valley. Their exact look is defined in 3.1 · Inspiration and references and 3.2 · Design guidelines.
 
 #### SCN-06 · Fog under the hole
 
@@ -432,7 +432,7 @@ The light is painted, as in Monument Valley (REF-01), not computed. Materials ca
 | Side, shade | `#6F7D61` | Walls that face away from the sun |
 | Shadow | `#4E5A45` | Shadows cast on the floors |
 
-The four tones are the biome's. The sun is the level's: where it stands depends on the shape of the hole, so its cup and its heights read well, and it stays the same under any biome (ARC-10). The sun's direction sets both the lit side of the walls and the way the shadows fall, so the two always agree; how strong and how soft the shadows are is the sun's too. On the Tower Stair the sun stands to the right of the screen at the starting view, 45° above the horizon. It is fixed in the world: when the view turns, the tones and the shadows stay where they are on the hole. The shadows are cast, not painted as tones, so the ball, the flag and anything added later throw theirs the same way. When a level's sun turns, the walls slide between the biome's lit and shade tones while the shadows turn with it. The sun has no colour or intensity of its own yet; when it gets them they will multiply the tones, never add light. A tone multiplies the surface's colour: for the targets above the lit side is `#C4C5F5`, the shade side `#99A0E9` and the shadow `#6C73A6`. The darkening of the walls is subtle, and a biome can leave it out: in the references most walls are flat, and only tall walls, or walls that meet the ground, darken towards their base.
+The four tones are the biome's. The sun is the level's: where it stands depends on the shape of the hole, so its cup and its heights read well, and it stays the same under any biome (ARC-10). The sun's direction sets both the lit side of the walls and the way the shadows fall, so the two always agree; how strong the shadows are is the sun's too; their edges are crisp. On the Tower Stair the sun stands to the right of the screen at the starting view, 45° above the horizon. It is fixed in the world: when the view turns, the tones and the shadows stay where they are on the hole. The shadows are cast, not painted as tones: the ones of the hole are worked out from its shape, and the ball's from where the ball is. The flag casts none. When a level's sun turns, the walls slide between the biome's lit and shade tones while the shadows turn with it. The sun has no colour or intensity of its own yet; when it gets them they will multiply the tones, never add light. A tone multiplies the surface's colour: for the targets above the lit side is `#C4C5F5`, the shade side `#99A0E9` and the shadow `#6C73A6`. The darkening of the walls is subtle, and a biome can leave it out: in the references most walls are flat, and only tall walls, or walls that meet the ground, darken towards their base.
 
 </div>
 
@@ -567,7 +567,7 @@ The architecture rests on a few ideas:
 - **Physics apart from drawing.** The ball's physics runs at a fixed number of steps per second (60, Godot's default), separate from how often the screen is drawn. The ball moves the same at 30 or 60 frames per second, and the simulation tests (QA-02) fire the same ball the game plays.
 - **Smooth movement.** Godot's physics interpolation draws the ball between physics steps, so it moves smoothly when frames and steps don't line up.
 - **A fixed cap.** The frame rate is capped at 60, also on 120 Hz screens, to save battery and make every device feel the same. Where a platform cannot hold 60, its cap is set to 30 with a project-setting override for that platform. The rate is never left to swing between the two.
-- **A frame budget.** At 60 frames per second each frame has 16.6 ms. The costs to watch on a phone are the sun's shadows, the particles and the number of draw calls. The painted light is a few multiplications per pixel and no extra pass, so it costs next to nothing during play.
+- **A frame budget.** At 60 frames per second each frame has 16.6 ms. The costs to watch on a phone are the particles and the number of draw calls. The sun's shadows are drawn once for a hole, not in every frame (ARC-10). The painted light is a few multiplications per pixel and no extra pass, so it costs next to nothing during play.
 - **No waste per frame.** Code that runs every frame or every physics step creates no new arrays, objects or strings, and looks up no nodes: it reuses what it made at start. The one exception is the ball's collision records (ARC-08).
 - **Measured, not assumed.** Debug builds show the frame rate, the frame time and the slowest recent frame (ARC-15). Before a prototype is closed, it is profiled on a real phone.
 
@@ -657,7 +657,7 @@ func get_display_name() -> String:
 | `ShotHudConfig` | colour, widths, dashes, arrow, arc, opacities, fades, arming blend, arrow pop, wave, hit pop | `ShotHud` and its parts |
 | `CameraConfig` | elevation, start angle, turning, settling, flick, margin, view depth, closest zoom, zoom easing and overshoot, the zoom the ball is centred by | `CameraRig` |
 | `BiomeConfig` | five small configs: `SkyConfig`, `AmbientConfig`, `DepthConfig`, `PaletteConfig`, `FogConfig` | `Biome` |
-| `LevelEnvironmentConfig` | two small configs: `SunConfig` (direction, height, strength and softness of the shadows) and `WindConfig` (direction, strength) | `LevelEnvironment` |
+| `LevelEnvironmentConfig` | two small configs: `SunConfig` (direction, height and strength of the shadows) and `WindConfig` (direction, strength) | `LevelEnvironment` |
 | `InputConfig` | double-press time and distance, touch size, velocity window, tap time and distance, wheel zoom step and pace | `DragInputRouter`, `TapDetector`, `PinchDetector`, `Draggable3D`, `DraggableControl` |
 | `UiThemeConfig` | the look of the UI, in small configs: `UiScalesConfig` (text sizes, spaces, radii, times), one `UiTextRoleConfig` for each kind of text, two `UiColourSchemeConfig` and one `UiSurfaceConfig` for each kind of surface | the UI (ARC-20) |
 | `OcclusionCutoutConfig` | radius, shade, fade time and curve, ring and glow of the cutout | `OcclusionCutout` |
@@ -706,9 +706,9 @@ func apply(biome: BiomeConfig) -> void:
 - **Colours reach the hole through global shader parameters.** `BiomePalette`, `BiomeAmbient`, `BiomeDepth`, `BiomeFog` and `BiomeSky` write them through `BiomeShaderParameters` (ARC-16); the course, tee, cup, flag and trail shaders read them and never know about the biome.
 - **The light is painted by the surface shaders.** Every world shader includes `painted_light.gdshaderinc`, which gives a surface its tone from the way it points and from its height (ART-01). `BiomeAmbient` writes the tones, the shadow's included, and `BiomeDepth` the darkening of walls towards their base. A biome without the first shows every surface in its plain colour, shadows and all; one without the second has flat walls. Godot's own ambient light is off.
 - **The biome has no sun.** Which walls are the lit side, which way the shadows fall and how strong they are come from the level's sun (ARC-10). The biome only gives the shadow its tone, so swapping the biome recolours the hole and moves nothing.
-- **Shadows show on the floors.** In the shader the sun's light is reduced to "in the open or not", and a surface shows the shadow by how much it points up: all of it on a floor, none on a wall.
+- **Shadows show on the floors.** `in_sun()` tells a world shader how much of the sun reaches a place (ARC-10), and a surface shows the shadow by how much it points up: all of it on a floor, none on a wall.
 - **The fog has no colour of its own.** A block in the fog fades into the sky's colour at its own place on the screen, worked out by the same function the sky shader uses (`sky_gradient.gdshaderinc`), so it ends in exactly what is behind it, whatever the sky's gradient. It looks like the block turning transparent, without the cost and the sorting of real transparency. `BiomeSky` gives its colours to the world shaders for this, and a biome without a sky has no fog.
-- **The camera's far plane stays close.** With the far plane left at Godot's default of 4000 m the sun's shadows fade to almost nothing; at 80 m they are sharp.
+- **No light in the scene.** The world shaders are unshaded: a light would add to the painted colours.
 - **Editor preview.** `Biome` and its parts are tool scripts, so a biome can be tuned in the editor's Inspector and seen at once in the viewport.
 
 #### ARC-05 · Course, tee, cup and flag
@@ -789,7 +789,7 @@ static func nearest_rest_yaw(yaw: float, first: float) -> float:
 - **Turning.** The view follows the pointer directly while dragging; the drag direction "grabs the hole". On release it eases to the nearest of the four views; a flick goes one view further, never more (SCN-04).
 - **Zoom.** `CameraRig.zoom_by(factor)` zooms in or out; `settle_zoom()` brings a zoom that passed an end back to it; `reset_zoom()` eases back to the whole hole, and `zoom_changed(zoom)` says the zoom the view is heading for (SCN-08). Zooming in divides the camera's size, and the pivot leaves the middle of the hole for the rig's `subject`, the ball, which `Hole` gives it. Zoomed in, the pivot glides to the ball on every screen frame, with the easing of the zoom, so the view follows a ball that rolls, never jumps when the ball is put back on the tee, and a turn goes around it. The camera slides back along its own axis by as much as the pivot moved along it, so it sees the same depth of the hole at every zoom.
 - **The zoom's maths is plain code.** `CameraZoom` holds the zoom and its target and eases one to the other: `zoom_by`, `settle`, `reset`, `step(delta)`. It eases how many metres the screen shows rather than the zoom itself, so the hole grows at an even pace, and the easing is exponential, the same at any frame rate. Its `centring` says how much the view has left the middle of the hole: nothing at 100%, all of it from `CameraConfig.zoom_centred_at` on, smooth in between; `ease_weight(delta)` is the share of the way an easing covers in a frame, which the rig uses for the pivot too. The closest zoom, the easing time and how far a pinch may pass an end are in `CameraConfig` too.
-- **A tight depth.** The camera sees only `CameraConfig.view_depth` metres, centred on the hole: the sun's shadows band when it sees much deeper.
+- **A tight depth.** The camera sees only `CameraConfig.view_depth` metres, centred on the hole.
 - **Not interpolated.** The rig turns on screen frames, so physics interpolation is off for it: an interpolated camera would project screen points from where it was a tick ago.
 - **Projection for the shot.** `ScreenProjection.screen_to_world(camera, point, height)` (in `utils/scripts/`) finds where a screen point lands on a horizontal plane, used to measure the pull (ARC-12); `world_to_screen` goes the other way. Neither needs the rig, only its camera.
 
@@ -806,7 +806,7 @@ Keeps the ball visible when part of the hole stands between it and the camera (S
 - **Measured on the ground.** A surface is cut where it hides the ground within the radius of the target, and only if it is in front of the target and higher than its top, so the floor, the low kerbs beside the ball and whatever stands behind it stay. The opening is a circle lying on the floor, which the tilted camera shows as an ellipse. A tall block in front loses only the part that covers the ball's surroundings, not everything above the ball.
 - **Both sides are drawn.** A surface that can be cut draws its inner side too. The blocks of the hole are hollow, so the inside of an opened block is painted in one flat colour: it looks solid, and the sky behind it does not show.
 - **The ring and the glow** are the scene's flat mesh, `OcclusionCutoutRing`, placed round the opening: an intense ring at the edge and a glow just inside it that fades towards the ball, so the eye reads the opening as a window. The mesh is drawn over everything, so the ring is always whole.
-- **No dither, one see-through mesh.** The cut is a plain `discard`, which works the same in every renderer and costs little on phones. The ring's mesh is the only see-through thing it adds. The shadow pass skips the cut, so the shadows of the walls stay whole.
+- **No dither, one see-through mesh.** The cut is a plain `discard`, which works the same in every renderer and costs little on phones. The ring's mesh is the only see-through thing it adds. The sun's shadows are drawn without the cut, so those of the walls stay whole.
 
 ```glsl
 render_mode cull_disabled;
@@ -814,7 +814,7 @@ render_mode cull_disabled;
 void fragment() {
 	vec3 world = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 view_ray = occlusion_cutout_view_ray(INV_VIEW_MATRIX, PROJECTION_MATRIX, world);
-	if (!IN_SHADOW_PASS && occlusion_cutout(world, view_ray, kept)) {  // kept: 0 cut, 1 whole
+	if (occlusion_cutout(world, view_ray, kept)) {  // kept: 0 cut, 1 whole
 		discard;
 	}
 }
@@ -940,8 +940,8 @@ One hole in play: its model, a biome and an environment, with the ball, the came
 Hole (Node3D)                         hole.gd: build_scene, biome and environment as exports
 ├── Biome
 ├── LevelEnvironment                  the level's sun and wind
-│   ├── Sun (LevelSun)                where the sun stands, and its shadows
-│   │   └── ShadowCaster (DirectionalLight3D)
+│   ├── Sun (LevelSun)                where the sun stands
+│   │   └── Shadow (SunShadow)        the shadows of the hole and of the ball
 │   └── Wind (LevelWind)              where the wind blows, and how hard
 ├── (HoleBuild)                       made from build_scene at start
 ├── Ball
@@ -980,7 +980,12 @@ func set_shooting_enabled(is_enabled: bool) -> void   # off: no pull-back aims o
 - **Sensors see the ball.** The ball is on a physics layer of its own, `ball`, which only sensors look at: the cup's (ARC-05) and the level's.
 - **Any hole.** `Hole` gets its model as a scene and its biome and environment as configs, so the same scene plays any hole, and the Biome Lab uses it too.
 - **The level's environment.** The sun and the wind belong to the level, whatever biome it is shown in (ART-01). `LevelEnvironmentConfig` is made of one small config per feature, `SunConfig` and `WindConfig`, and `LevelEnvironment` has one child part for each, built like the biome's (ARC-04): a part applies its config, applies it again when it changes, and is left out when the environment has none. A level without a sun has no cast shadows, and one without a wind has still air. One environment is in the tree at a time, because what it gives the shaders is global; a part that leaves the tree takes what it wrote with it.
-- **The sun.** `LevelSun` gives the world shaders `sun_direction`, which the painted light uses to pick the lit walls, and `sun_shadow_strength`, how much of the biome's shadow tone the shadows show (ARC-16). The shadows come from the one `DirectionalLight3D` under it, the shadow caster, turned to the sun's direction and height and as soft as the sun says. The caster adds no light: the shaders reduce it to "in the open or not" (ARC-04). Any mesh that casts shadows throws one, the ball and the flag included. Without a sun the strength is 0, so no floor waits for a light that never comes.
+- **The sun.** `LevelSun` gives the world shaders `sun_direction`, which the painted light uses to pick the lit walls, and `sun_shadow_strength`, how much of the biome's shadow tone the shadows show (ARC-16). Without a sun the strength is 0, and no shadow shows. There is no light: the colours are painted (ARC-04).
+- **The sun's shadows.** Neither the hole nor the sun moves during play, so `SunShadow`, under `LevelSun`, has the shadows of the hole drawn once, and again only when one of the two changes. A light with a shadow map would draw the same shadows in every frame, and its map was the largest thing in memory (PLAT-08).
+  - **The image.** `SunShadowMap` looks at the hole from straight above, with everything slanted along the sun's rays: all that stands on one ray lands on one texel, which holds the height of the highest thing there. A place is in the shade when its ray holds something higher. A texel is 1 mm, and larger only in a hole that would need more than 2048 along a side.
+  - **The ball** moves, so it is not in the image: the shader works out whether a place's ray to the sun meets the sphere of the ball. `Hole` has `SunShadow` follow the ball.
+  - **What casts.** The meshes of the hole that cast shadows, and one ball. Something else that moves would need a shadow worked out like the ball's, or the image drawn again as it moves, which takes longer than a frame.
+  - **Who shows them.** Only the meshes of the hole the image was drawn for, by a value of their own, `catches_sun_shadow`: the level pictures and the editor's previews are drawn beside the game and read the same global parameters. A `LevelPicture` has shadows of its own and writes them once for its picture.
 - **The wind.** `LevelWind` gives the shaders `wind_direction` and `wind_strength`, which the flag shows (ARC-05, ARC-16).
 - **The wind only shows.** It turns and waves the flag. It does not push the ball in Prototype I.
 
@@ -1066,7 +1071,7 @@ static func power_at(pull_distance: float, shot_config: ShotConfig) -> float:
 The aiming HUD (SHOT-04 to SHOT-07, SHOT-09): cancel circle, drag dot and dashed line, direction arrow and power arc round the ball, and the start gauge where the finger went down.
 
 - **One scene per shape.** `ShotHud` places six parts: `CancelCircle`, `PowerArc`, `DirectionArrow`, `DragLine`, `DragDot` and `StartGauge`. Each is a small scene that extends `ShotHudPart`: one flat quad whose shader draws the shape mathematically, crisp at any resolution. Every width, length and opacity is a shader value set from `ShotHudConfig`.
-- **Shadows.** The sun's shadow map is too coarse for lines a few millimetres wide, so the HUD casts none. Each part but the start gauge has a shadow copy instead: the same scene with `is_shadow` on, drawn dark and with the normal depth test, under a `Shadows` node that `ShotHud` shifts down to the ground and along the rays of the level's light (SHOT-07, ARC-10).
+- **Shadows.** The sun's shadows are drawn once for the hole (ARC-10), and the HUD moves, so it casts none there. Each part but the start gauge has a shadow copy instead: the same scene with `is_shadow` on, drawn dark and with the normal depth test, under a `Shadows` node that `ShotHud` shifts down to the ground and along the rays of the level's light (SHOT-07, ARC-10).
 - **Over everything.** The parts are drawn right in front of the camera's depth, so walls in front never hide the HUD (SHOT-07). The shadow copies are not.
 - **`ShotHudLayout`** works out where every part goes from an `AimData`: whether the shot is armed, the start of the line, the arrow's start and length (its tip mirrors the pointer), and where the arc starts and how far it runs. It is plain code, so tests can check it.
 - **Animated by the parts.** A part animates itself when the shot arms or disarms: the circle and the dot blend between faint and solid, the arrow pops, and the circle's shader runs the wave from the angle where the dot crossed. The dashes flow on the shader's own clock.
@@ -1199,10 +1204,11 @@ The parameters and their owners:
 | `fog_strength` `fog_top` `fog_bottom` | `BiomeFog` | every world shader |
 | `sky_top_color` `sky_center_color`<br>`sky_bottom_color` `sky_center_height` | `BiomeSky` | every world shader, the title's sky veil |
 | `sun_direction` `sun_shadow_strength` | `LevelSun` | every world shader |
+| `sun_shadow_map` `sun_shadow_area`<br>`sun_shadow_heights` `sun_shadow_ball` | `SunShadow` | course (floor, walls, cup, tee), water |
 | `wind_direction` `wind_strength` | `LevelWind` | flag |
 | `cutout` `cutout_min_height`<br>`cutout_kept` `cutout_shade` | `OcclusionCutoutParameters` | course (floor, walls, cup, tee), water |
 
-Before building on them, one small test scene checks four things in the Compatibility renderer: the painted light with the sun's shadows, global shader parameters, the fog fading into the sky, and `IN_SHADOW_PASS`.
+Before building on them, one small test scene checks three things in the Compatibility renderer: the painted light with the sun's shadows, global shader parameters, and the fog fading into the sky.
 
 #### ARC-17 · Loops
 

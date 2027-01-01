@@ -196,6 +196,9 @@ func test_the_game_shows_its_own_biome_fog_and_sun_afterwards() -> void:
 	hole.open_file(HOLE_FILE)
 	hole.show_behind_menu(0.0, FOG_HEIGHTS, 1.0, 0.0)
 	_pictures.hole = hole
+	# The shaders are told where the ball is in every frame, and it was put on the tee in this one.
+	await get_tree().process_frame
+	await get_tree().process_frame
 	var before: Dictionary = _what_the_shaders_were_told()
 	var sunny: Level = _level(&"coral_cliff")
 	sunny.environment = LevelEnvironmentConfig.new()

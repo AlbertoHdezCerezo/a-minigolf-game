@@ -23,9 +23,10 @@
 // and UV2.y how far the shore is, in tiles, at each of its points.
 shader_type spatial;
 // The painted light replaces Godot's own ambient light and highlights, as on the floors.
-render_mode ambient_light_disabled, specular_disabled;
+render_mode unshaded;
 
 #include "res://scenes/core/world/biome/painted_light.gdshaderinc"
+#include "res://scenes/core/world/sun_shadow/sun_shadow.gdshaderinc"
 #include "res://lib/occlusion/occlusion_cutout.gdshaderinc"
 
 global uniform vec4 water_color : source_color;
@@ -259,7 +260,7 @@ void fragment() {
 	vec3 world = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	// Water over a hidden ball opens as the blocks round it do.
 	vec3 view_ray = occlusion_cutout_view_ray(INV_VIEW_MATRIX, PROJECTION_MATRIX, world);
-	if (!IN_SHADOW_PASS && occlusion_cutout(world, view_ray, 0.0)) {
+	if (occlusion_cutout(world, view_ray, 0.0)) {
 		discard;
 	}
 	float shore = shore_distance(cell, shores);
@@ -302,11 +303,11 @@ void fragment() {
 	// The reflections and the sun's shadow are one flat tone, the same wherever they lie and
 	// where they lie over each other.
 	vec3 dark_water = mix(water_reflection_color.rgb, water_color.rgb, cover);
-	vec3 in_sun = mix(open_water, dark_water, seen.r);
+	vec3 sunlit = mix(open_water, dark_water, seen.r);
 	// What sank shows in the dark tone, and darker than it where the water is dark already,
 	// fainter as it goes down.
 	vec3 sunk_in_dark = dark_water * ambient_shadow_tint.rgb;
-	in_sun = mix(in_sun, mix(dark_water, sunk_in_dark, seen.r), seen.g);
+	sunlit = mix(sunlit, mix(dark_water, sunk_in_dark, seen.r), seen.g);
 	vec3 in_shadow = mix(dark_water, sunk_in_dark, seen.g);
 	// The band breathes along the shore, and a wave that reaches it washes further in.
 	float here = swell(from_splash, far_shore);
@@ -325,23 +326,16 @@ void fragment() {
 	float shown_rings = rings * smoothstep(ring_shore_start, ring_shore_end, shore);
 	// The band counts twice, so its foam thins out softly towards the open water.
 	Wash wash = Wash(band * max(cover, band), lit, shown_rings * foam_opacity);
-	in_sun = washed_over(in_sun, wash);
+	sunlit = washed_over(sunlit, wash);
 	in_shadow = washed_over(in_shadow, wash);
 	if (occlusion_cutout_covers(world, view_ray)) {
-		in_sun = occlusion_cutout_shaded(in_sun);
+		sunlit = occlusion_cutout_shaded(sunlit);
 		in_shadow = occlusion_cutout_shaded(in_shadow);
 	}
 	// The sun's shadow swaps one water for the other, so it never darkens a reflection twice.
 	// The fog lies over both, as on a floor of the hole.
 	float fog = fog_amount(world.y);
-	vec3 taken = max(in_sun - in_shadow, vec3(0.0)) * sun_shadow_strength;
-	ALBEDO = out_of_fog(taken, fog);
-	EMISSION = into_fog(in_sun - taken, fog, SCREEN_UV, VIEWPORT_SIZE);
-}
-
-void light() {
-	// The sun adds nothing but its shadow: 1 in the open, 0 where something blocks it.
-	if (LIGHT_IS_DIRECTIONAL) {
-		DIFFUSE_LIGHT += vec3(ATTENUATION);
-	}
+	vec3 taken = max(sunlit - in_shadow, vec3(0.0)) * sun_shadow_strength;
+	float shaded = 1.0 - in_sun(world, vec3(0.0, 1.0, 0.0));
+	ALBEDO = into_fog(sunlit - taken * shaded, fog, SCREEN_UV, VIEWPORT_SIZE);
 }

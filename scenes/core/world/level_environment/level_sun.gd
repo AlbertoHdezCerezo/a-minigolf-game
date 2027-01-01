@@ -3,13 +3,14 @@ class_name LevelSun
 extends LevelEnvironmentPart
 ## The sun of a level. It gives every world shader where it stands, which picks the lit walls,
 ## and how strong its shadows are (see BiomeShaderParameters and painted_light.gdshaderinc).
-## The shadow caster under it throws the shadows the same way, and adds no light. Fixed in the
-## world: it does not turn with the view. Without a sun there are no cast shadows. SCN-05,
+## The SunShadow under it casts them the same way. There is no light: the colours are painted. Fixed
+## in the world: it does not turn with the view. Without a sun there are no cast shadows. SCN-05,
 ## ART-01, ARC-10, ARC-16.
 
 const Parameters = preload("res://scenes/core/world/biome/biome_shader_parameters.gd")
 
-@onready var _shadow_caster: DirectionalLight3D = $ShadowCaster
+## The shadows it casts.
+@onready var shadow: SunShadow = $Shadow
 
 
 ## Where a sun at [param direction_degrees] and [param elevation_degrees] stands, as a vector
@@ -25,16 +26,14 @@ func _pick(environment: LevelEnvironmentConfig) -> EditableConfig:
 
 func _refresh() -> void:
 	var sun := _settings as SunConfig
-	# A light shines along its -Z axis: turned like this, it shines from where the sun stands.
+	# Turned as a light would be, to shine along its -Z axis: ShotHud lays its shadows along it.
 	rotation_degrees = Vector3(-sun.elevation_degrees, sun.direction_degrees, 0.0)
-	_shadow_caster.shadow_blur = sun.shadow_blur
-	Parameters.write(
-		Parameters.SUN_DIRECTION, towards_sun(sun.direction_degrees, sun.elevation_degrees)
-	)
+	var to_sun: Vector3 = towards_sun(sun.direction_degrees, sun.elevation_degrees)
+	Parameters.write(Parameters.SUN_DIRECTION, to_sun)
 	Parameters.write(Parameters.SUN_SHADOW_STRENGTH, sun.shadow_strength)
+	shadow.turn_to(to_sun)
 
 
-## The shaders are told there are no shadows to show: a floor would wait for a light that
-## never comes, and show as all shadow.
+## The shaders are told there are no shadows to show: those of the last hole would stay.
 func _leave_out() -> void:
 	Parameters.write(Parameters.SUN_SHADOW_STRENGTH, 0.0)

@@ -72,3 +72,28 @@ func test_what_a_level_leaves_out_of_its_environment_is_the_usual() -> void:
 		LevelSun.towards_sun(usual.direction_degrees, usual.elevation_degrees),
 		Vector3.ONE * TOLERANCE
 	)
+
+
+func test_the_shadow_of_the_ball_is_back_under_the_ball_of_the_game_after_a_picture() -> void:
+	_picture.ball = _opened.ball
+	_opened.ball.shown.global_position = Vector3(1.0, 2.0, 3.0)
+	_picture.draw_under(_opened.biome)
+
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	var ball: Vector4 = Parameters.read(Parameters.SUN_SHADOW_BALL)
+	var drawn: Vector3 = _opened.ball.shown.get_global_transform_interpolated().origin
+	assert_vector(Vector3(ball.x, ball.y, ball.z)).is_equal_approx(drawn, Vector3.ONE * 0.001)
+
+
+func test_the_picture_shows_the_shadow_of_its_own_ball() -> void:
+	_picture.ball = _opened.ball
+
+	_picture.draw_under(_opened.biome)
+
+	var ball: Vector4 = Parameters.read(Parameters.SUN_SHADOW_BALL)
+	var on_the_tee: Vector3 = _opened.build.tee.ball_position(_opened.ball.config.radius)
+	assert_vector(Vector3(ball.x, ball.y, ball.z)).is_equal_approx(
+		on_the_tee, Vector3.ONE * TOLERANCE
+	)

@@ -12,6 +12,3 @@ extends EditableConfig
 @export_range(0.0, 90.0, 0.5, "suffix:°") var elevation_degrees: float = 45.0
 ## How much of the biome's shadow tone the shadows show: 0 hides them.
 @export_range(0.0, 1.0, 0.01) var shadow_strength: float = 1.0
-## Softness of the shadows' edges: 0 keeps them hard, and shows the steps of the shadow
-## map; a little smooths the steps away and still reads as a flat shadow.
-@export_range(0.0, 10.0, 0.05) var shadow_blur: float = 0.5

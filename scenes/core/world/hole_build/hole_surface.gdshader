@@ -4,9 +4,10 @@
 shader_type spatial;
 // The painted light replaces Godot's own ambient light and highlights. Both sides are drawn,
 // so a block opened by an occlusion cutout is filled, not seen through (SCN-07).
-render_mode ambient_light_disabled, specular_disabled, cull_disabled;
+render_mode unshaded, cull_disabled;
 
 #include "res://scenes/core/world/biome/painted_light.gdshaderinc"
+#include "res://scenes/core/world/sun_shadow/sun_shadow.gdshaderinc"
 #include "res://lib/occlusion/occlusion_cutout.gdshaderinc"
 
 global uniform vec4 ground_top_color : source_color;
@@ -52,10 +53,9 @@ void fragment() {
 	vec3 world_normal = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	vec3 world = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float world_height = world.y;
-	// Whatever must stay visible shows through this surface (SCN-07). The shadow pass skips
-	// the cut, so the surface's shadow stays whole.
+	// Whatever must stay visible shows through this surface (SCN-07). Its shadow stays whole.
 	vec3 view_ray = occlusion_cutout_view_ray(INV_VIEW_MATRIX, PROJECTION_MATRIX, world);
-	if (!IN_SHADOW_PASS && occlusion_cutout(world, view_ray, kept)) {
+	if (occlusion_cutout(world, view_ray, kept)) {
 		discard;
 	}
 	bool is_in_opening = occlusion_cutout_covers(world, view_ray);
@@ -90,13 +90,6 @@ void fragment() {
 	// a patch of shadow on a wall's top reads as a stain.
 	float shadow_share = surface == WALL || is_filled ? 0.0 : sun_shadow_share(world_normal);
 	float fog = is_filled ? 0.0 : fog_amount(world_height);
-	ALBEDO = out_of_fog(lit_by_sun(color, shadow_share), fog);
-	EMISSION = into_fog(kept_in_shadow(color, shadow_share), fog, SCREEN_UV, VIEWPORT_SIZE);
-}
-
-void light() {
-	// The sun adds nothing but its shadow: 1 in the open, 0 where something blocks it.
-	if (LIGHT_IS_DIRECTIONAL) {
-		DIFFUSE_LIGHT += vec3(ATTENUATION);
-	}
+	float shaded = 1.0 - in_sun(world, world_normal);
+	ALBEDO = into_fog(shadowed(color, shadow_share * shaded), fog, SCREEN_UV, VIEWPORT_SIZE);
 }

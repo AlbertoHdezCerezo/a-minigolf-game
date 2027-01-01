@@ -6,8 +6,8 @@
 //   ...
 //   vec3 world = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 //   vec3 view_ray = occlusion_cutout_view_ray(INV_VIEW_MATRIX, PROJECTION_MATRIX, world);
-//   if (!IN_SHADOW_PASS && occlusion_cutout(world, view_ray, kept)) {
-//       discard;   // the shadow pass skips the cut, so shadows stay whole
+//   if (occlusion_cutout(world, view_ray, kept)) {
+//       discard;
 //   }
 //   if (occlusion_cutout_covers(world, view_ray)) {
 //       colour = occlusion_cutout_shaded(colour);   // what is seen through the opening

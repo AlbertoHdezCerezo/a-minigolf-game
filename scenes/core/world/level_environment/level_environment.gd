@@ -10,7 +10,14 @@ extends Node3D
 @export var config: LevelEnvironmentConfig:
 	set = apply
 
+## The shadows its sun casts: whoever shows a hole gives it the hole and the ball.
+var sun_shadow: SunShadow:
+	get:
+		return _sun.shadow
+
 var _parts: Array[LevelEnvironmentPart] = []
+
+@onready var _sun: LevelSun = $Sun
 
 
 func _ready() -> void:

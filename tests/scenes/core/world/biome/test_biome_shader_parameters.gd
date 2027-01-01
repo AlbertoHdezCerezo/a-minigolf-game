@@ -8,7 +8,7 @@ const Parameters = preload("res://scenes/core/world/biome/biome_shader_parameter
 const SCRIPT_FOLDERS: Array[String] = ["res://scenes/", "res://utils/"]
 const SHADER_EXTENSIONS: Array[String] = ["gdshader", "gdshaderinc"]
 const SETTING_PREFIX: String = "shader_globals/"
-const GLOBAL_UNIFORM_PATTERN: String = "(?m)^\\s*global\\s+uniform\\s+\\w+\\s+(\\w+)"
+const GLOBAL_UNIFORM_PATTERN: String = "(?m)^\\s*global\\s+uniform\\s+(?:highp\\s+)?\\w+\\s+(\\w+)"
 const RAW_WRITE: String = "global_shader_parameter_set"
 const GATE: String = "res://scenes/core/world/biome/biome_shader_parameters.gd"
 ## The other scripts that may write global shader parameters: each one writes only its own.

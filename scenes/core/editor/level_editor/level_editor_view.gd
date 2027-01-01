@@ -19,6 +19,7 @@ var _is_stale: bool = false
 
 @onready var _biome: Biome = %Biome
 @onready var _camera_rig: CameraRig = %CameraRig
+@onready var _environment: LevelEnvironment = $LevelEnvironment
 @onready var _grid: LevelEditorGrid = %Grid
 
 
@@ -72,6 +73,7 @@ func _bake() -> void:
 		_build.queue_free()
 	_build = TileHoleBuilder.new(TILES).bake(_hole)
 	add_child(_build)
+	_environment.sun_shadow.show_hole(_build)
 
 
 func _grid_bounds() -> AABB:
