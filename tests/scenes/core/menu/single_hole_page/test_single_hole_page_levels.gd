@@ -1,8 +1,8 @@
 extends GdUnitTestSuite
 ## SingleHolePage, for the levels it shows: it says which one it is about once its note is out, but
 ## for a locked one; the scores and the locks are up to date each time it opens; and only the
-## photos near the middle have level pictures, until unloaded. FRONT-04, MODE-03, MODE-04,
-## SAVE-02, ARC-34, ARC-35.
+## photos near the middle have level pictures, until unloaded. What is printed on it is there for as
+## long as it shows. FRONT-04, MODE-03, MODE-04, SAVE-02, ARC-31, ARC-34, ARC-35.
 
 const PretendDevice := preload("res://tests/scenes/core/data/settings/pretend_device.gd")
 const SavedFolder := preload("res://tests/utils/scripts/saved_folder.gd")
@@ -130,6 +130,14 @@ func test_opened_again_on_its_way_out_it_says_again_which_level_it_is_about() ->
 	assert_array(_focused).is_equal([&"first", &"first"] as Array[StringName])
 
 
+func test_as_long_as_it_shows_what_is_printed_on_it_is_there() -> void:
+	for way_out: StringName in [NotebookStack.LANDING, NotebookStack.AWAY]:
+		_stack.show_page(NotebookStack.SINGLE_HOLE)
+		assert_int(_count_frames_with_a_print_missing()).is_equal(0)
+		_stack.show_page(way_out)
+		assert_int(_count_frames_with_a_print_missing()).is_equal(0)
+
+
 func test_back_from_a_level_its_new_result_is_there() -> void:
 	_open()
 	_pull_to_next()
@@ -209,6 +217,20 @@ func test_with_no_levels_the_page_is_bare() -> void:
 	_open()
 
 	assert_bool(_page.is_visible_in_tree()).is_false()
+
+
+## Runs until everything has settled, and counts the frames that show the page without a print.
+func _count_frames_with_a_print_missing() -> int:
+	var missing: int = 0
+	for frame: int in roundi(SETTLED / FRAME):
+		_run(FRAME)
+		if not _page.is_visible_in_tree():
+			continue
+		for printed: PaperPrint in _page.find_children("*", "PaperPrint", true, false):
+			if printed.size == PaperStage.SMALLEST:
+				missing += 1
+				break
+	return missing
 
 
 func _open() -> void:

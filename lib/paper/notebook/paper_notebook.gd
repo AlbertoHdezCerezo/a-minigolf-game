@@ -54,6 +54,8 @@ var _rise := Spring.new(0.0, CONFIG.lean_rate, CONFIG.lean_damping)
 var _swing: Spring
 var _shown_turn: float = -1.0
 var _shown_leaf_turn: float = -1.0
+## Whether its cover lies closed, with nothing under it drawn.
+var _is_shut: bool = false
 
 ## What lies on the page.
 @onready var content: Node3D = %Content
@@ -98,6 +100,7 @@ func _ready() -> void:
 			&"shade_tint", Vector3(LOOK.shade_tint.r, LOOK.shade_tint.g, LOOK.shade_tint.b)
 		)
 	_set_up_shaders()
+	_cover_prints()
 	_show_turn()
 
 
@@ -136,6 +139,8 @@ func arrive() -> void:
 	cover.animate_value(cover.target)
 	leaf.animate_value(leaf.target)
 	settle()
+	_cover_prints()
+	_show_turn()
 
 
 ## Whether [param screen_position] is on it.
@@ -166,6 +171,7 @@ func step(delta: float) -> void:
 	_swing.step(delta)
 	var lean := Vector2(_lean_x.value, _lean_y.value)
 	_pen.follow(delta, _swing.value + _twist.value, lean, _swing.velocity, speed)
+	_cover_prints()
 	_show_turn()
 
 
@@ -209,6 +215,18 @@ func _apply_lean() -> void:
 
 func _turn_at_rest() -> float:
 	return data.open_turn if is_open else data.closed_turn
+
+
+## Frees the pictures of what is printed under the cover while it lies closed. They are drawn again
+## as soon as a turn is planned, before the cover lifts.
+func _cover_prints() -> void:
+	var is_shut: bool = cover.value <= 0.0 and not cover.is_moving()
+	if is_shut == _is_shut:
+		return
+	_is_shut = is_shut
+	for printed: PaperPrint in find_children("*", "PaperPrint", true, false):
+		if printed != label_print:
+			printed.is_covered = is_shut
 
 
 ## Shows how far the cover and the leaf have turned, when it changed.

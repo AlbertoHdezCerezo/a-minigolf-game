@@ -2,8 +2,9 @@ class_name PaperPrint
 extends SubViewport
 ## What is printed on a sheet: its children, Controls laid out in design pixels, drawn once
 ## into a picture. It is drawn again when the language changes or the window changes size, so
-## the words are always as sharp as the screen. While its PaperStage is out of sight it has no
-## picture, and it is drawn as it then is when the stage comes back. FRONT-06, ARC-31, PLAT-07.
+## the words are always as sharp as the screen. While its PaperStage is out of sight, or the cover
+## of its notebook is closed over it, it has no picture, and it is drawn as it then is when it can
+## be seen again. FRONT-06, ARC-31, PLAT-07.
 
 ## It is drawn this much finer than the screen shows it, so it stays sharp as the paper leans.
 const _FINER: float = 1.5
@@ -18,6 +19,15 @@ var is_away: bool = false:
 		if value == is_away:
 			return
 		is_away = value
+		if is_node_ready():
+			refresh()
+
+## Whether a closed cover lies over it: it waits just the same. Its PaperNotebook says so.
+var is_covered: bool = false:
+	set(value):
+		if value == is_covered:
+			return
+		is_covered = value
 		if is_node_ready():
 			refresh()
 
@@ -40,13 +50,13 @@ func _notification(what: int) -> void:
 		refresh()
 
 
-## Draws it again, after what is on it changed. Out of sight it waits until it is back.
+## Draws it again, after what is on it changed. Out of sight it waits until it is seen.
 func refresh() -> void:
 	var sharpness: float = PaperStage.pixels_per_unit(get_tree().root) * _FINER
 	# Its size first: at the smallest one, its letters would be made tiny, and then all again.
 	size = Vector2i((Vector2(design_size) * sharpness).ceil())
 	oversampling_override = 0.0
-	if not is_away:
+	if not (is_away or is_covered):
 		render_target_update_mode = SubViewport.UPDATE_ONCE
 		return
 	# Its letters stay made for the size it comes back to: to make them all then takes longer than a

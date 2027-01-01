@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
 ## PaperPrint: it is drawn as fine as the screen shows it, and again when the language
-## changes, so what is printed is always in the language of the game. Out of sight it has no
-## picture, and what changes meanwhile waits until it is back. FRONT-06, ARC-31, PLAT-07.
+## changes, so what is printed is always in the language of the game. Out of sight or under a
+## closed cover it has no picture, and what changes meanwhile waits until it can be seen again.
+## FRONT-06, ARC-31, PLAT-07.
 
 const DESIGN := Vector2i(120, 50)
 
@@ -72,6 +73,19 @@ func test_its_letters_stay_as_fine_while_it_is_out_of_sight() -> void:
 
 	_print.is_away = false
 	assert_float(_print.get_oversampling()).is_equal_approx(in_sight, 0.001)
+
+
+func test_it_waits_until_neither_a_cover_nor_its_stage_hides_it() -> void:
+	add_child(_print)
+	_print.is_covered = true
+	_assert_it_waits()
+	_print.is_away = true
+	_print.is_covered = false
+	_assert_it_waits()
+
+	_print.is_away = false
+
+	assert_int(_print.render_target_update_mode).is_equal(SubViewport.UPDATE_ONCE)
 
 
 func _assert_it_waits() -> void:
