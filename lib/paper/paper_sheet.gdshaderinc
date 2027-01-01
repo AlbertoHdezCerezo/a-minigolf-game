@@ -1,13 +1,10 @@
 // The body of the sheet shaders: a sheet of paper, card or sticker, flat or solid, with its
 // picture on the front. The shaders that include it differ in what they write to the depth
-// buffer (FRONT-06). A shader that defines one of these before including it adds a part of a
-// notebook or of a strip: STRIP, it lies on a strip of photos; TURNS, it turns over the wire
-// with the cover; WIRED, it is punched for the wire; TONED, a cover's gradient; COVERED, a cover
-// lies on it and lifts.
+// buffer (FRONT-06). What only a part of a notebook does is a setting of its material, not a shader
+// of its own, as the engine keeps several large programs for each shader (PLAT-08). A shader that
+// defines STRIP before including it is of what lies on a strip of photos.
 #include "paper.gdshaderinc"
-#ifdef TURNS
 #include "notebook/turn.gdshaderinc"
-#endif
 #ifdef STRIP
 #include "strip/strip.gdshaderinc"
 #endif
@@ -77,28 +74,24 @@ uniform vec4 veil = vec4(0.0);
 // How high the sheet this one is the shadow of stands. 0: it is no shadow.
 uniform float shadow_lift = 0.0;
 #endif
-#ifdef TURNS
+// The back of a sheet that turns with the cover.
 uniform vec4 back_color = vec4(1.0);
-#endif
-#ifdef WIRED
+// Whether it is punched for the wire.
+uniform bool is_wired = false;
 // The holes: the first from the side, how far apart, how far down, and how far the wire's shadow
 // goes sideways on its way to the edge.
 uniform vec4 holes = vec4(22.0, 27.5, 18.0, 0.35);
 uniform vec4 hole_color = vec4(0.23, 0.2, 0.29, 1.0);
-#endif
-#ifdef TONED
+// Whether it has the gradient of a cover.
+uniform bool is_toned = false;
 // From the corner in the light, by way of the middle, to the deep corner.
 uniform vec3 light_tone = vec3(1.0);
 uniform vec3 middle_tone = vec3(1.0);
 uniform vec3 deep_tone = vec3(1.0);
-#endif
-#ifdef COVERED
-// How far the cover has turned, 0 to 1, and how long it is.
-uniform float turned = 0.0;
-uniform float cover_length = 1.0;
+// Whether a cover lies on it, and lifts.
+uniform bool is_covered = false;
 // The tint of its corner away from the light: the paper gets there little by little.
 uniform vec3 page_tint = vec3(1.0);
-#endif
 
 varying vec3 facing;
 varying vec3 own_normal;
@@ -114,10 +107,7 @@ void vertex() {
 	own_normal = NORMAL;
 	height = VERTEX.z;
 	vec3 rise = bent(place_on(point, size), size, curl, arch);
-#ifdef TURNS
-	turn_over_the_wire(VERTEX, NORMAL, rise);
-	facing = normalize(MODEL_NORMAL_MATRIX * NORMAL);
-#elif defined(STRIP)
+#ifdef STRIP
 	// A shadow lies flat, each point as far off as the sheet stands high there.
 	if (shadow_lift > 0.0) {
 		VERTEX.xy += FALL * (shadow_lift + rise.x);
@@ -128,10 +118,15 @@ void vertex() {
 	down_the_strip = lie_on_the_strip(VERTEX, NORMAL);
 	facing = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 #else
-	rise += bent_by_ground(point, ground, ground_size, ground_curl, ground_arch);
-	vec3 up = normalize(vec3(-rise.yz, 1.0));
-	VERTEX = vec3(point, rise.x) + up * VERTEX.z;
-	facing = normalize(MODEL_NORMAL_MATRIX * (up * NORMAL.z + vec3(NORMAL.xy, 0.0)));
+	if (turns) {
+		turn_over_the_wire(VERTEX, NORMAL, rise);
+		facing = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+	} else {
+		rise += bent_by_ground(point, ground, ground_size, ground_curl, ground_arch);
+		vec3 up = normalize(vec3(-rise.yz, 1.0));
+		VERTEX = vec3(point, rise.x) + up * VERTEX.z;
+		facing = normalize(MODEL_NORMAL_MATRIX * (up * NORMAL.z + vec3(NORMAL.xy, 0.0)));
+	}
 #endif
 	past = dot((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, hidden_past.xyz) - hidden_past.w;
 }
@@ -177,7 +172,6 @@ float dither(vec2 pixel) {
 	return (fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0;
 }
 
-#ifdef TONED
 // One smooth curve through the three tones.
 vec3 toned(vec2 uv, vec2 pixel) {
 	float deep = depth_at(uv);
@@ -187,9 +181,7 @@ vec3 toned(vec2 uv, vec2 pixel) {
 		+ dither(pixel)
 	);
 }
-#endif
 
-#ifdef WIRED
 // Punched holes, and the wire's shadow running from each to the edge.
 vec3 punched(vec3 paint) {
 	float down = size.y / 2.0 - point.y;
@@ -204,7 +196,6 @@ vec3 punched(vec3 paint) {
 	paint *= mix(vec3(1.0), hollow_tint, shade);
 	return mix(paint, hole_color.rgb, 1.0 - smoothstep(-pixel, pixel, edge));
 }
-#endif
 
 // The colour of the sheet at `uv`, shown at `pixel` of the screen, multiplied by its alpha.
 vec4 sheet_color(vec2 uv, vec2 pixel) {
@@ -212,29 +203,27 @@ vec4 sheet_color(vec2 uv, vec2 pixel) {
 		return vec4(0.0);
 	}
 	vec4 paint = vec4(color.rgb * color.a, color.a);
-#ifdef TONED
-	paint = vec4(toned(uv, pixel), 1.0);
-#endif
+	if (is_toned) {
+		paint = vec4(toned(uv, pixel), 1.0);
+	}
 	if (has_picture) {
 		paint = texture(picture, picture_part.xy + uv * picture_part.zw);
 		if (ink_wear > 0.0) {
 			paint = printed(paint, uv);
 		}
 	}
-#ifdef COVERED
-	paint.rgb = paint.rgb * mix(vec3(1.0), page_tint, depth_at(uv)) + dither(pixel);
-#endif
+	if (is_covered) {
+		paint.rgb = paint.rgb * mix(vec3(1.0), page_tint, depth_at(uv)) + dither(pixel);
+	}
 	bool is_side = is_solid && own_normal.z < SIDE;
 	if (is_side) {
 		paint = vec4(side_color.rgb, 1.0);
 		if (leaf > 0.0) {
 			paint.rgb *= 1.0 - 0.17 * step(0.5, fract(height / leaf));
 		}
-#ifdef TURNS
-		if (own_normal.z < -0.5) {
+		if (turns && own_normal.z < -0.5) {
 			paint = vec4(back_color.rgb, 1.0);
 		}
-#endif
 	} else if (is_solid) {
 		// The rounded edge of the picture is as opaque as the sheet it is on.
 		paint = paint.a > 0.3 ? vec4(paint.rgb / paint.a, 1.0) : vec4(side_color.rgb, 1.0);
@@ -259,17 +248,15 @@ vec4 sheet_color(vec2 uv, vec2 pixel) {
 #ifdef STRIP
 	light *= 1.0 - strip_shade * smoothstep(170.0, 520.0, abs(down_the_strip));
 #endif
-#ifdef WIRED
-	if (own_normal.z > 0.5) {
+	if (is_wired && own_normal.z > 0.5) {
 		paint.rgb = punched(paint.rgb);
 	}
-#endif
-#ifdef COVERED
-	// The shadow of the cover as it lifts: one clean edge, as on the level's floor.
-	float reach = cover_length * max(cos(turned * TAU), 0.0);
-	float shaded = 1.0 - smoothstep(reach - 2.0, reach + 2.0, size.y / 2.0 - point.y);
-	light *= mix(vec3(1.0), hollow_tint, shaded * (1.0 - smoothstep(0.12, 0.27, turned)));
-#endif
+	if (is_covered) {
+		// The shadow of the cover as it lifts: one clean edge, as on the level's floor.
+		float reach = cover_length * max(cos(turned * TAU), 0.0);
+		float shaded = 1.0 - smoothstep(reach - 2.0, reach + 2.0, size.y / 2.0 - point.y);
+		light *= mix(vec3(1.0), hollow_tint, shaded * (1.0 - smoothstep(0.12, 0.27, turned)));
+	}
 	paint.rgb *= light;
 	if (sheen > 0.0 && own_normal.z > FRONT) {
 		paint.rgb = mix(paint.rgb, vec3(paint.a), reflections(uv, normal) * sheen);

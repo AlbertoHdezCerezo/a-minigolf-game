@@ -3,7 +3,9 @@
 
 const int STEPS = 32;
 
-// How far it has turned: 0 it lies closed, 1 it lies behind the pages.
+// Whether the thing turns with the cover. The page does not, but reads how far the cover has.
+uniform bool turns = false;
+// How far the cover has turned: 0 it lies closed, 1 it lies behind the pages.
 uniform float turned = 0.0;
 uniform float cover_length = 1.0;
 // How much it bends on its way.
