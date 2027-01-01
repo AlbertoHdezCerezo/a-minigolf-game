@@ -15,7 +15,7 @@ source: docs/gdd/gdd-2-tiles-and-editor.md
 
 This is the game design document for Prototype II of A Minigolf Game. It says what the prototype must do, how it should look, and how it is built, so the person or code agent who builds it can work from it alone.
 
-- **It stands alone.** It describes the whole game: what Prototype I built, what Prototype II adds or changes, and how far the code is, as of 29 December 2026. Nobody needs GDD 1 to build from it. GDD 1 stays in the repository as the record of Prototype I.
+- **It stands alone.** It describes the whole game: what Prototype I built, what Prototype II adds or changes, and how far the code is, as of 1 January 2027. Nobody needs GDD 1 to build from it. GDD 1 stays in the repository as the record of Prototype I.
 - **The Markdown file is the source of truth.** Any print or copy of it comes second.
 - **Requirements have IDs.** Each one is a prefix and a number, such as `TILE-03`. What Prototype I built keeps the ID it had in GDD 1; new areas have new prefixes (`TILE`, `EDIT`, `CMD`). GDD 3 goes on from the last number of each prefix here.
 - **Tickets cite IDs; code does not.** Tickets and pull requests name the IDs they cover. Code, tests and commits describe what they do in plain words, so a change of numbering never touches the code.
@@ -42,7 +42,7 @@ It has two goals, built side by side:
 - **Water.** A tile the ball is lost in, which mirrors the hole.
 - **Bake.** The level file becomes the model the game plays: as few meshes and collision shapes as possible, with no seams, hidden faces or overlapping walls.
 - **Rendering.** The painted light, the gradient and the fog, the shadows, and biomes with three colours per material.
-- **Ball always visible.** The occlusion cutout, decided by grid cells.
+- **Ball always visible.** The occlusion cutout, which leaves whole the floor the ball can go on to.
 - **Level editor.** Desktop only, with mouse and keyboard: the tools, layers, checks, save and load, play-test, undo and the levels window.
 - **Biome editor.** Every colour, sky and amount of a biome can be edited, its colours can be kept as palettes, and a biome file changed on disk shows in the game at once.
 - **Agents.** A level can be built and checked through text commands and the level file, without the screen.
@@ -53,7 +53,7 @@ It has two goals, built side by side:
 Built last, once the rest works:
 
 - **Curved, hill and pipe tiles.** The library starts with straight tiles only.
-- **The flexible ramp.** A ramp stretched between any two tiles. It is the riskiest piece, so it comes after the editor is right. Fixed ramp tiles cover climbs until then.
+- **The tool for flexible ramps.** A ramp stretched between any two tiles. The game already builds the ones a level file holds; the tool that places them comes after the editor is right. Fixed ramp tiles cover climbs until then.
 
 ### 1.4 · Out of scope
 
@@ -71,12 +71,13 @@ Built last, once the rest works:
 | Painted light, gradient, fog, shadows, biomes, skies | Built |
 | Biome files that refresh by themselves | Built |
 | Curved, hill and pipe tiles | To build |
-| Cutout decided by grid cells | Written, waiting for review; the game still uses rays |
-| Flexible ramp | Data and bake written, waiting for review; its tool is to be brought over |
+| Cutout that keeps the floor ahead of the ball whole | Built |
+| Flexible ramp | Built, from the level file. Its tool is written, waiting for review |
 | Editor: its screen, tabs, layers, name, biomes and palettes, undo and redo | Built. It opens a level and changes it; its scene is run by hand |
-| Editor: drawing tiles, saving levels | Built, without the walls of a tile |
-| Editor: the other tools, checks, play-test, levels window | To build |
-| Landing page, Single Hole, levels with rules, courses | On `main`, in part; GDD 3 describes them |
+| Editor: drawing tiles, saving levels, levels window | Built, without the walls of a tile |
+| Editor: numbered layers, grid switch | Written, waiting for review |
+| Editor: the other tools, checks, play-test | To build |
+| Landing page, Journey, Single Hole, levels with rules, courses, pause | On `main`, in part; GDD 3 describes them |
 | Text commands for agents | To build |
 
 ## 2 · Game requirements
@@ -99,7 +100,7 @@ The game starts as soon as the application launches, with the ball resting on th
 
 The game ends when the ball drops into the cup, and the application closes after a short pause, so the drop can be heard. There are no win messages, animations or summary screens. On the web and on phones, where the game cannot close itself, the hole starts again instead.
 
-**As built.** The pause is one second. Since the landing page of GDD 3 is in the game, holing out leads back to the menu, on every platform, and the application does not close.
+**As built.** The pause is one second. Since the menu of GDD 3 is in the game, holing out leads to the next level or back to the menu, and the application does not close.
 
 #### FLOW-03 · Reset at any time
 
@@ -120,7 +121,7 @@ If the ball goes out of bounds or falls into water (TILE-15), the game resets ex
 The game counts the shots of the hole and its time, and shows them on the level game HUD (HUD-01).
 
 - **Shots.** A shot counts when the ball is shot. A cancelled pull is no shot.
-- **Time.** The time starts with the first shot. It runs while the ball rolls and while it rests, and stops when the ball is holed. It is the game's time, the one the ball moves in: time the game spends in the background does not count.
+- **Time.** The time starts with the first shot. It runs while the ball rolls and while it rests, and stops when the ball is holed. It is the game's time, the one the ball moves in: time the game spends in the background does not count, and neither does time the player cannot play, as when the level lies behind the menu.
 - **Reset.** A reset, asked for by the player (FLOW-03) or after a fall (FLOW-04), puts the shots and the time back to zero, and the time waits for a first shot again.
 
 ### 2.2 · Levels and tiles
@@ -296,11 +297,19 @@ The ground is the blocks under the tiles. Tiles do not carry it: the bake drops 
 
 #### TILE-14 · Flexible ramp
 
-*Later.*
+*New, in part.*
 
-A ramp stretched between two groups of tiles at different heights, with any length and rise, and a curve, a slope and a width the designer sets. It runs from one free side of a rectangle of tiles to a free side of another, and the walls open where it joins (EDIT-09). It is the riskiest piece of the prototype and is built last.
+A ramp stretched between two groups of tiles at different heights, with any length and rise, and a curve, a slope and a width the designer sets. It runs from one free side of a rectangle of tiles to a free side of another, and the walls open where it joins (EDIT-09).
 
-**As built.** Its data and its bake are written and wait for review; they are not in the game yet.
+| Setting | From | To |
+|---|---|---|
+| Curve: how far it leaves each side straight before it turns | 0, a straight line | 0.9 |
+| Slope: how it climbs | 0, evenly | 1, level at both ends |
+| Width, in quarter tiles | Half a tile | The longer of the two sides it joins |
+
+It has ground under it and a wall along each edge. It stays on the tiles it joins when the level or a layer moves, and goes away with a layer that is removed. A level has up to 64.
+
+**As built.** The game builds the ramps of a level file, and the ball rolls over the joins. They are written by hand in the file until the tool is merged (EDIT-09). Nothing checks that the sides a ramp joins are free and level.
 
 #### TILE-15 · Water
 
@@ -374,11 +383,10 @@ The sides of the ground blend very slightly into one deep colour as they go down
 
 When part of the hole stands between the ball and the camera, a circle around the ball makes that part see-through, with a thin ring marking its edge and a soft glow inside it: an occlusion cutout. The player always sees the ball: at rest, rolling, or while turning the view. Only surfaces in front of the ball are cut; their shadows stay whole. What was cut is filled with the flat colour of its shaded sides, so it reads as solid, and what shows through the opening is a little darker, so a floor under a bridge reads apart from the bridge. The ball keeps its colour.
 
-- **Decided on the grid.** Whether something hides the ball is worked out from the cells of the level between the ball and the camera (ARC-07).
-- **Never for the ball's own tile.** A wall of the tile the ball stands on never opens the cutout, and is never cut. Neither is any border wall of the deck the ball is on: they are lower than the ball.
-- **A ball in the cup is the exception.** The circle closes, and works again when the ball leaves the cup.
-
-**As built.** The game still decides with rays. The grid version is written and waits for review.
+- **Floor ahead stays whole.** Floor the ball can go on to from where it is, such as a ramp in front of it, is not cut, and neither are its walls, so the player sees where to shoot. Flexible ramps count too, stretch by stretch.
+- **What hides the ball is always cut.** So is the floor the ball reaches only through it.
+- **Low walls do not open it.** A border wall beside the ball opens the circle only when it covers the middle of the ball.
+- **A ball in the cup or in the water is the exception.** The circle closes. It works again when the ball leaves the cup, or is put back on the tee.
 
 #### SCN-08 · Zooming the view
 
@@ -543,7 +551,7 @@ The ball counts as stopped only when it has stayed still for a short moment, not
 
 The editor is where holes are made. It runs inside the game, on a computer, and shows the level in the same 3D view the player gets. A person uses it with mouse and keyboard; a code agent uses the same actions as text (2.7). Its screens started from the [editor mockups](https://claude.ai/artifact/8Ja1y4HgbWrJLHcZdwC3Cx); where this section differs, it wins.
 
-**How far it is.** The editor opens on the Tower Stair (ART-02), shown as the game shows it. Its name, its biome and its layers can be changed, with undo and redo, and several levels can be open at once. Tiles can be drawn and erased with the mouse, and levels saved. The levels window, the other tools, the checks and playing come after it.
+**How far it is.** The editor opens on the Tower Stair (ART-02), shown as the game shows it. Its name, its biome and its layers can be changed, with undo and redo, and several levels can be open at once. Tiles can be drawn and erased with the mouse, and levels saved, opened, copied and deleted. The ramp tool, the numbers on the layers and the grid switch wait for review; the other tools, the checks and playing come after them.
 
 #### EDIT-01 · Inside the game, on desktop
 
@@ -630,6 +638,7 @@ Five tools, one active at a time. Holding Shift turns each into its opposite.
 | R | Turns the tile to place a quarter turn |
 | T | Opens the tiles |
 | Ctrl/Cmd + S | Save |
+| Ctrl/Cmd + O | Opens the levels window |
 | Ctrl/Cmd + Z | Undo |
 | Ctrl/Cmd + Shift + Z, or Ctrl + Y | Redo |
 | Ctrl/Cmd + Enter | Play-test |
@@ -674,7 +683,9 @@ Places a flexible ramp (TILE-14) in five moves:
 4. Click to connect. The walls open where the ramp joins.
 5. Icons float over the ramp for its curve, its slope and its width, each with a slider, and one removes it.
 
-Beside the tool, a few words say what it waits for, and a button starts the ramp over. Until it is built, climbs are made with the fixed ramp tiles and the draw tile tool.
+Beside the tool, a few words say what it waits for, and a button starts the ramp over.
+
+**As built.** A first version is written and waits for review. Until it is merged, climbs are made with the fixed ramp tiles and the draw tile tool.
 
 #### EDIT-10 · Move tool
 
@@ -738,7 +749,7 @@ Save writes the level file (ARC-22). The file is named after the level; there is
 - Two levels with the same name get a file each: `windmill.json` and `windmill_2.json`. One with no name is `untitled.json`.
 - When a save fails, the reason shows beside the button and the level stays open.
 
-**As built.** Saving works, from the button, the keys and the question of a closing tab. Until the levels window exists, only the Tower Stair can be opened again. Undoing back to what was saved still says it is not saved. Saving does not check the level yet (EDIT-16).
+**As built.** Saving works, from the button, the keys and the question of a closing tab. Undoing back to what was saved still says it is not saved. Saving does not check the level yet (EDIT-16).
 
 #### EDIT-16 · Checks
 
@@ -767,16 +778,19 @@ Play saves the level, bakes it (ARC-23) and plays it inside the phone frame, wit
 
 #### EDIT-18 · Levels window
 
-*New, to build.*
+*New, in part.*
 
-Opened by the button beside the level's name: a window over the editor, with a blurred, darkened view of the level behind it.
+Opened by the button beside the level's name, or with Ctrl/Cmd + O: a window over the editor with every level, the game's and the ones saved on this computer.
 
-- A search field, and a count: "3 levels · 2 ready".
-- One card per level, three to a row: a 3D preview on the level's own sky, its name, when it was last saved, and Open, Duplicate and Delete. The open level is marked "Open now".
-- Each preview has a badge: green "Ready" or red "Needs work"; hovering it lists the issues (EDIT-16).
-- The last card is a dashed "New level": an empty grid with one layer.
-- Delete asks first.
-- Open puts the level in a tab of its own (EDIT-20).
+- A search field.
+- One card per level: a picture of it in its own biome, drawn from its file, its name, and when it was last saved or that it comes with the game. The last saved come first. The level on screen has a ring, and one with changes not saved a dot.
+- A press on a card opens the level in a tab of its own, or goes to the tab it has (EDIT-20).
+- **Duplicate** saves a copy at once, listed first.
+- **Delete** asks first and says what is lost; the level's tab goes with it. A level of the game cannot be deleted: deleting a person's version of one brings the game's back.
+- The last card makes a new level: an empty grid with one layer.
+- Each picture has a badge: green "Ready" or red "Needs work"; hovering it lists the issues (EDIT-16). A count says how many are ready.
+
+**As built.** All but the badges and the count, which wait for the checks.
 
 #### EDIT-19 · Undo and redo
 
@@ -1240,39 +1254,40 @@ The architecture rests on a few ideas:
 
 ```
 scenes/                 one folder per scene, holding its scripts, shaders and materials
-  core/                 the game: game, level_game_loop, level_game_hud,
-                        level_environment, biome, colour_palette, hole, hole_build,
-                        tee, cup, flag, water, ball, camera_rig, shot_controller, shot_hud
-                        its data: tile_library, hole_data
-                        the editor's pieces: level_editor, level_editor_grid,
-                        level_editor_hud, level_editor_tabs
-                        GDD 3's levels: level, level_game_mode, course
-                        GDD 3's menu: menu_loop, menu_transition, notebook_stack,
-                        notebook_page, single_hole_page, level_pictures
-                        the mouse pointer: game_cursor
+  core/                 the game, in five groups
+    game/               starts everything, and joins the menu and play: game, game_cursor
+    menu/               everything in front of the level: GDD 3's pages and notebooks
+    play/               playing courses and levels: hole, hole_cutout, shot_controller, shot_hud,
+                        level_game_loop, level_game_hud, and GDD 3's level, level_game_mode,
+                        course, course_loop, journey, progress, pause_loop and more
+    world/              what a hole is made of: ball, tee, cup, flag, water, tile_library,
+                        hole_data, hole_build, hole_picture, biome, colour_palette,
+                        level_environment, camera_rig
+    editor/             level_editor, level_editor_grid, level_editor_hud,
+                        level_editor_levels_window, level_editor_tabs
   debug/                scenes to look at things while building: ui_style_guide,
                         level_editor_hud_preview, soundscape_preview
 utils/                  shared building blocks that know nothing about minigolf
-  nodes/                tap_detector, pinch_detector, occlusion_probe, occlusion_cutout,
-                        occlusion_cutout_ring, rolling_text, rolling_text_cell
-  resources/            editable_config, input_config, occlusion_cutout_config
-  shaders/              occlusion_cutout, occlusion_cutout_ring, dashes, glass
-  scripts/              camera_frame_settings, device_screen, screen_projection,
-                        occlusion_cutout_parameters, collision_3d, prism_mesher,
-                        spring, planned_move, device_motion, shader_warm_up
+  nodes/                tap_detector, pinch_detector, audibility, rolling_text, rolling_text_cell
+  resources/            editable_config, input_config
+  shaders/              dashes, glass, hairline
+  scripts/              camera_frame_settings, device_screen, device_motion, screen_projection,
+                        collision_3d, prism_mesher, picture_fit, clock_text, shader_warm_up
 lib/                    libraries: one folder per pattern the game is built on
   loop/                 loop, game_loop, loop_controller (ARC-17)
   drag_input/           drag_input_router, draggable, draggable_3d, drag_data (ARC-11)
   feedback/             core/ and sound/: what things give back (ARC-18)
   contact_sound/        what two materials sound like in contact (ARC-09)
+  occlusion/            the cutout: its probe, ring, config, parameters and shaders (ARC-07)
+  parameter_animation/  numbers on their way to a target: glide, spring, planned_move
   storage/              data kept as readable files (ARC-22)
   soundscape/           the sounds of a place, for GDD 3
   filters/              filter a list by criteria, with a forgiving search (ARC-21)
   ui/                   themes/, components/ and utils/ (ARC-20, ARC-21)
-  paper/                sheets and stickers of paper, for GDD 3's front UI
+  paper/                notebooks, sheets and stickers of paper, for GDD 3's front UI
 resources/core/         biomes/, skies/, holes/, levels/, tile_libraries/, translations/, ui/,
-                        camera/, input/, sound/, GDD 3's menu/, notebooks/ and soundscapes/, and
-                        the configs in play
+                        camera/, input/, sound/, GDD 3's courses/, menu/, notebooks/ and
+                        soundscapes/, and the configs in play
 assets/                 files made outside Godot: audio/, cursors/, fonts/, icons/, images/
 addons/                 third-party Godot add-ons: gdUnit4
 tests/                  mirrors scenes/, utils/, lib/ and resources/
@@ -1281,8 +1296,9 @@ web/  docs/             the web page's shell and the documents, hidden from Godo
 ```
 
 - **Scenes.** A scene, its root node and its script share one name, and every script of the game lives in the folder of the scene that owns it. A feature without nodes of its own becomes a small scene. Larger scenes keep their parts in subfolders (`ball/sparks/`, `level_editor_hud/tools/`).
+- **Groups.** A scene goes in the group that says what it is for, and a group uses only the ones after it: game, menu, play, world. The editor uses only the world, and no other group uses the editor.
 - **Configs.** The script of a config goes with the scene it configures (`BallConfig` in `ball/`). Generic configs go in `utils/resources/`.
-- **Utils.** Files are sorted by what they extend, with no folder per item; a shared prefix keeps a feature together (`occlusion_cutout_*`).
+- **Utils.** Files are sorted by what they extend, with no folder per item; a shared prefix keeps a feature together (`rolling_text*`).
 - **Libraries.** A library is a pattern the game is built on, with a folder of its own under `lib/`. It knows nothing about minigolf, like `utils/`, but it shapes how the game's code is written instead of being a part to place in a scene. A library may build on another.
 - **One-way dependencies.** Core uses utils and lib; utils and lib never use core or `scenes/`. A library may use utils. Core never refers to `scenes/debug/`.
 - **Type names.** `*Config` for values tuned live (extends `EditableConfig`), `*Data` for data that is authored or passed around, `*Controller` for nodes that turn input into actions, `*Format`, `*Store` and `*Library` for data kept in files (ARC-22). Pure logic is named after what it computes (`CameraFrameSettings`).
@@ -1325,7 +1341,7 @@ func get_display_name() -> String
 | `InputConfig` | double-press time and distance, touch size, velocity window, tap time and distance, wheel zoom step and pace | `DragInputRouter`, `TapDetector`, `PinchDetector` |
 | `LevelGameHudConfig` | the pill's inks and glass, margins, the slide of its digits, the guide | `LevelGameHud` |
 | `UiThemeConfig` | the look of a UI, in small configs: scales, text roles, colour schemes, surfaces | the UI (ARC-20) |
-| `OcclusionCutoutConfig` | radius, fade time and curve, ring and glow of the cutout | `OcclusionCutout` |
+| `OcclusionCutoutConfig` | radius, shade, fade time and curve, ring and glow of the cutout | `OcclusionCutout` |
 | `LevelEditorGridConfig` | the lines, the frame and the highlight of the editor's grid | `LevelEditorGrid` |
 
 Plain data that is not tuned live has classes of its own: `MaterialContactSounds`, `SoundMaterial`, and the tiles and levels of ARC-22.
@@ -1422,6 +1438,7 @@ var waters: Array[Water]
 ```
 
 - **A fixed interface.** The rest of the game only uses `HoleBuild`, never the nodes inside it.
+- **Numbered parts.** Every corner of the ground and wall meshes carries the number of the part it belongs to: the ground of one tile, or its walls, and the same for each stretch of a flexible ramp. The hole stays a few meshes, and the cutout can still tell its tiles apart (ARC-07).
 - **Physics layers.** The ground is on 1, the walls on 2, the ball on 3 and the cup on 4. The walls have a physics material of their own, with more bounce (0.3) and less grip (0.1) than the floor (BALL-03).
 - **The cup is real geometry.** A slow ball loses its support over the hole and falls in; a fast one crosses it and catches the far rim (BALL-05). `Cup.holds(point)` says whether a point is inside the cup. A sensor in the lower half of the pocket sees the ball: the cup sends `ball_entered` and `ball_left`. A ball that only dips over the rim never reaches the sensor.
 - **The cup sounds like a cup.** A thin liner lines the lower half of the pocket and carries the cup's sound material. A ball that has fallen in touches the liner, not the floor, so its knocks and its roll down there sound hollow (BALL-06, ARC-09). A ball that lips out never meets the liner: it sounds as on the floor.
@@ -1473,20 +1490,18 @@ static func nearest_rest_yaw(yaw: float, first: float) -> float:
 
 #### ARC-07 · Occlusion cutout
 
-*Changed.* The two nodes, the ring, the fade and the shader's cut stay. What changes is how the probe decides that the ball is hidden: from the grid (SCN-07).
+*Changed.* It left the ball for the hole, and learnt which parts of the hole stay whole.
 
-**As built (Prototype I).**
+Keeps the ball visible when part of the hole stands between it and the camera (SCN-07). The cutout is a library, `lib/occlusion/`, which knows nothing about minigolf, so anything can use it. `HoleCutout`, a part of the hole (ARC-10), joins it with the ball and the tiles.
 
-Keeps the ball visible when part of the hole stands between it and the camera (SCN-07). It lives in `utils/`, so any object can use it.
-
-- **Two nodes, two jobs.** `OcclusionProbe` tells whether its parent is hidden from the camera. `OcclusionCutout` opens a circle round its parent while its probe says so. Both are children of what must stay visible; the probe works on its own, and each is tested on its own.
-- **`OcclusionProbe`** takes its size from the mesh it must keep visible, so its parent needs to know nothing about it. It casts rays each physics step from the camera to the target's centre and rim, against the physics bodies of the hole. The target is hidden when a ray meets something higher than the target's top, so the floor and the low kerbs beside it never count.
-- **`OcclusionCutout`** is a small scene (`occlusion_cutout.tscn`: the node and its ring). When the probe's answer changes, a tween grows or shrinks the circle, over the config's fade time and along its curve. Each frame the cutout follows the target, tells the shaders what to cut and draws the ring. There is one cutout at a time: a second one in the tree is ignored, with a warning. A hidden cutout closes at once. It can be switched off (`is_enabled`): it then closes with its fade and stays closed, whatever its probe says.
-- **`OcclusionCutoutParameters`** is the cutout as the shaders see it: the circle's centre and radius, and the height above which surfaces are cut. It owns the cutout's three global shader parameters and is the only one to write them (ARC-16).
-- **`occlusion_cutout.gdshaderinc`** is included by every surface that can hide something. Today that is the hole's surface shader (floor, ground, walls, cup and tee) and the water's. The flag is left whole.
+- **Two nodes, two jobs.** `OcclusionProbe` tells whether its target is hidden from the camera. `OcclusionCutout` opens a circle round that target while its probe says so. Both can be anywhere in the tree, and the target knows nothing about them; the probe works on its own, and each is tested on its own.
+- **`OcclusionProbe`** takes its size from its `target`, the mesh that must stay visible. It casts rays each physics step from the camera to the target's centre and rim, against the physics bodies of the hole. The target is hidden when a ray meets something higher than the target's top, so the floor it lies on never counts. A low wall beside the target, on a floor no higher than its top, counts only when it covers the target's centre.
+- **`OcclusionCutout`** is a small scene (`occlusion_cutout.tscn`: the node and its ring). When the probe's answer changes, a glide grows or shrinks the circle, over the config's fade time and along its curve. Each frame the cutout follows the target, tells the shaders what to cut and draws the ring. There is one cutout at a time: a second one in the tree is ignored, with a warning. A hidden cutout closes at once. It can be switched off (`is_enabled`): it then closes with its fade and stays closed, whatever its probe says. `start_again()` closes it at once, for a target that was put somewhere else.
+- **Parts that stay whole.** A mesh can be made of numbered parts (ARC-05). The cutout is given the numbers of those to keep, `kept_parts`, and the circle does not open in them. A part that joins or leaves them does so over the fade time.
+- **`OcclusionCutoutParameters`** is the cutout as the shaders see it: the circle's centre and radius, the height above which surfaces are cut, how whole each part stays, and the tone laid over what shows through. It owns the cutout's global shader parameters and is the only one to write them (ARC-16).
+- **`occlusion_cutout.gdshaderinc`** is included by every surface that can hide something. Today that is the hole's surface shader (floor, walls, cup and tee) and the water's. The flag is left whole.
 - **Measured on the ground.** A surface is cut where it hides the ground within the radius of the target, and only if it is in front of the target and higher than its top, so the floor, the low kerbs beside the ball and whatever stands behind it stay. The opening is a circle lying on the floor, which the tilted camera shows as an ellipse. A tall block in front loses only the part that covers the ball's surroundings, not everything above the ball.
-- **What is cut is filled.** The blocks and walls of the hole are hollow, so the inside of an opened one is drawn in one flat colour, that of its shaded sides, with no light or fog: it reads as solid. For that the bake gives them an underside (ARC-23).
-- **What shows through is shaded.** The surfaces seen through the opening, water too, get a dark tone (`shade_color`, `shade_opacity`, 16%). The ball does not.
+- **Both sides are drawn.** A surface that can be cut draws its inner side too. The blocks of the hole are hollow, so the inside of an opened block is painted in one flat colour: it looks solid, and the sky behind it does not show.
 - **The ring and the glow** are the scene's flat mesh, `OcclusionCutoutRing`, placed round the opening: an intense ring at the edge and a glow just inside it that fades towards the ball, so the eye reads the opening as a window. The mesh is drawn over everything, so the ring is always whole.
 - **No dither, one see-through mesh.** The cut is a plain `discard`, which works the same in every renderer and costs little on phones. The ring's mesh is the only see-through thing it adds. The shadow pass skips the cut, so the shadows of the walls stay whole.
 
@@ -1496,22 +1511,24 @@ render_mode cull_disabled;
 void fragment() {
 	vec3 world = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 view_ray = occlusion_cutout_view_ray(INV_VIEW_MATRIX, PROJECTION_MATRIX, world);
-	if (!IN_SHADOW_PASS && occlusion_cutout(world, view_ray)) {
+	if (!IN_SHADOW_PASS && occlusion_cutout(world, view_ray, kept)) {  // kept: 0 cut, 1 whole
 		discard;
 	}
 }
 ```
 
-The probe casts five rays, to the centre and to four points of the rim.
+While the circle is open, `HoleCutout` finds each frame which parts stay whole:
 
-**With tiles.** Rays against physics bodies cannot tell a wall of the ball's own tile from a block in front of it. The grid can say the same thing exactly:
+- **`ReachableTilesFinder`** says which tiles the ball can go on to from the one it is on. The floor beside must be level or lower along the shared edge, so the ball can drop but not climb a step, and no wall or block may close that edge. Water ends the way.
+- **`KeptPartsFinder`** follows those tiles from the one under the ball, as far as they show in the circle, and keeps their ground and their walls. A tile whose ground hides the ball is cut and ends the way; walls that hide the ball are cut without their tile.
 
-- **`OcclusionGrid`.** The bake writes what stands in every cell of the level: its blocks, with their tops and undersides, and the rims of its walls.
-- **The probe asks the grid.** `GridOcclusionProbe` takes the place of the rays on a baked hole. Each physics step it follows the line from the ball to the camera through the cells it crosses, and the ball is hidden when a block stands in the way.
-- **Never a low wall.** A wall on a floor no higher than the ball's own floor never counts, in any cell: neither the walls of the ball's own tile nor those of the lane it rolls along.
-- **The cut stays the shader's.** A surface is cut only inside the circle, in front of the ball and above its top, so the floor and the walls of the ball's deck stay.
+```gdscript
+_cutout.kept_parts = _kept_parts.find(ball, points, top, view_ray, radius)
+```
 
-**As built.** This is written and tested against the rays, and waits for review; the game uses the rays. It has not been played by hand, nor measured on a phone.
+The probe casts five rays, to the centre and to four points of the rim. What shows through the opening, water too, gets a dark tone (`shade_color`, `shade_opacity`, 16%); the ball does not. The bake gives the blocks and the walls an underside, so an opened one is closed on every side (ARC-23).
+
+**As built.** What it costs on a phone has not been measured.
 
 #### ARC-08 · Ball physics
 
@@ -1569,9 +1586,7 @@ Ball (RigidBody3D)                    ball.gd
 │   ├── Landing                       its thud (BALL-06)
 │   ├── Shot                          the putter's swing (BALL-06)
 │   └── Ready                         the pop and the echo of a ball ready to be hit (BALL-09)
-├── ContactSoundSource                what the ball is made of, for its sounds (BALL-06)
-├── OcclusionProbe                    tells when the ball is hidden from the camera (SCN-07)
-└── OcclusionCutout                   keeps the ball visible (SCN-07)
+└── ContactSoundSource                what the ball is made of, for its sounds (BALL-06)
 ```
 
 ```gdscript
@@ -1617,7 +1632,7 @@ func shoot(velocity: Vector3) -> void:
 - **Audio.** Sounds come from contacts between materials, built from the parts of the contact sound library, `lib/contact_sound/`, which know nothing of a ball or of feedback:
   - A `ContactSound` is one recording with its volume, pitch and pace. A `MaterialContactSoundTones` holds the tones of one kind of contact, from softest to hardest, and the contact speeds that pick among them. A `MaterialContactSounds` holds the roll, knock and thud of one pair of materials, and a `SoundMaterial` holds its pairs and a default.
   - A `ContactSoundSource`, a child of a physics body, says what the body is made of and how it moves. The ball has one; a floor or wall without one gets the ball's default sounds. A `SoundContact` pairs the moving source with the one it moves against, and tells how fast they move against each other and what that sounds like.
-  - A `ContactSoundPlayer` plays one sound at a time as a small state machine: `SILENT`, `FOLLOWING` (a continuous sound moves to the volume and pitch of the contact's strength), `CONTACT_LOST` (it plays on over the few steps the ball hops off the ground after a wall hit, then dies away) and `BURST`. Each sound channel has one, so the roll and a knock sound together.
+  - A `ContactSoundPlayer` plays one sound at a time as a small state machine: `SILENT`, `FOLLOWING` (a sound moves to the volume and pitch of the contact's strength; one that is no loop plays once each time), `CONTACT_LOST` (it plays on over the few steps the ball hops off the ground after a wall hit, then dies away) and `BURST`. Each sound channel has one, so the roll and a knock sound together.
   - The sound channels of the feedback library only route (ARC-18). A `BurstSoundFeedbackChannel` asks the two that met for their knock or their thud and tells its player to burst it; a `ContinuousSoundFeedbackChannel` follows the pair's roll for as long as it is played. The swing's channel is given its tones, since a putter is no body. The players are not positional: with a far orthographic camera, 3D distance means nothing. The drop into the cup is the ball's thud on the cup's material (ARC-05).
 - **Ready pulse.** `BallReadyPulseFeedbackChannel` is the channel of the ball being ready: played, it runs the pulse once; stopped, by a shot or a placing, it ends at once with the ball as it was. It runs the cue of ART-03 from one number, how far through it is: it tells the ball's shader how big to draw the ball for the pop, so the mesh the body rolls is never moved, and sizes and fades a quad whose shader draws the echo flat to the screen, over everything. `BallReadyPulseConfig` says how big the pop and the echo are at any point of the cue, so the shape of the cue is tested without a scene. `Ball.show_ready()` plays it; it stops, and the mesh is put back, when the ball leaves rest or is placed. The ball does not play it by itself: only the level game loop knows whether a ball at rest is ready, holed or lost (ARC-14).
 
@@ -1637,6 +1652,9 @@ Hole (Node3D)                         hole.gd
 ├── BiomeFileWatcher                  shows the biome's file as it changes (EDIT-14)
 ├── (HoleBuild)                       baked from the hole when it opens
 ├── Ball
+├── HoleCutout                        keeps the ball visible (SCN-07, ARC-07)
+│   ├── OcclusionProbe                tells when the ball is hidden from the camera
+│   └── OcclusionCutout               opens the circle round it
 ├── CameraRig
 ├── OutOfBounds (Area3D)              a wide sensor below the hole
 ├── ShotController
@@ -1665,7 +1683,7 @@ func set_shooting_enabled(is_enabled: bool) -> void
 
 - **Any hole.** `Hole` opens a hole file or a `HoleData`, bakes it, and shows the biome it names. Another one can take its place while it runs, as the editor's play-test will need (EDIT-17).
 - **Lost ball.** A wide sensor lies below the hole, its top at the hole's out-of-bounds height, 25 cm below the lowest floor. A ball that drops into it, or into water, makes `Hole` send `ball_fell_out`. Nothing is checked every frame.
-- **No cutout in the cup.** `Hole` switches the ball's occlusion cutout off when the cup says the ball entered, and on again when it left (SCN-07, ARC-07).
+- **No cutout in the cup or in the water.** `Hole` switches its cutout off when the cup says the ball entered, and on again when it left; and off when the ball falls into the water, until it is back on the tee. A reset closes the circle at once (SCN-07, ARC-07).
 - **The level's environment.** `LevelEnvironmentConfig` is made of one small config per feature, `SunConfig` and `WindConfig`, and `LevelEnvironment` has one child part for each, built like the biome's (ARC-04). One environment is in the tree at a time, because what it gives the shaders is global; a part that leaves the tree takes what it wrote with it.
 - **The sun.** `LevelSun` gives the world shaders `sun_direction`, which picks the lit sides, and `sun_shadow_strength`. The shadow caster under it is turned the same way and adds no light, so the lit sides and the shadows always agree. By default the sun stands 22.5° off the grid and 45° high.
 - **The wind only shows.** It turns and waves the flag. It does not push the ball.
@@ -1846,7 +1864,7 @@ LevelGameLoop (Loop)
 - **Reset.** The loop's controller, `LevelGameController`, asks for a reset on the `reset` input action (R) or a two-finger tap. The loop puts the ball back on the tee, and the state back to `READY`.
 - **Holed.** After a short pause for the drop sound, the loop ends with `HOLED`. What comes next is the main loop's word (ARC-17). A reset during the pause calls the end off.
 - **No shot once holed.** Shooting follows the status: the loop turns it off in the level (`Hole.set_shooting_enabled`) whenever the status is `HOLED`, so a pull-back during the pause cannot shoot the ball out of the cup, and on for every other status, so a reset turns it back on. The reset input and the turn of the view stay.
-- **Shots and time.** The state counts them (FLOW-05): a shot on `ball_shot`, and the time in `tick`, which the loop calls on every physics step, so the time runs as the ball does. The state says `shots_changed` on each shot and `seconds_changed` on each new whole second, and the loop connects both to its HUD, so the HUD does no work between two changes.
+- **Shots and time.** The state counts them (FLOW-05): a shot on `ball_shot`, and the time in `tick`, which the loop calls on every physics step while its controller is on, so the time runs as the ball does and waits while the player cannot play. The state says `shots_changed` on each shot and `seconds_changed` on each new whole second, and the loop connects both to its HUD, so the HUD does no work between two changes.
 - **No autoloads.** Prototype I needs none: parents wire their children.
 
 **As built.** The loop can now also be started with a `Level` of GDD 3, and ends with `COMPLETED` or `FAILED`, by the level's rules, in place of `HOLED` (RULE-05, ARC-26 there). A hole started alone is played to hole out. The pause before the end is `hole_out_delay`, an export of the loop (1 s), not a config value. The loop also has `status_changed`, `get_status()` and a public `reset()`.
@@ -1883,7 +1901,7 @@ The parameters and their owners:
 | `sky_…`: the sky's colours, its shape and its disc | `BiomeSky` | every world shader |
 | `sun_direction` `sun_shadow_strength` | `LevelSun` | every world shader |
 | `wind_direction` `wind_strength` | `LevelWind` | flag |
-| `cutout` `cutout_min_height` `cutout_shade` | `OcclusionCutoutParameters` | the hole's model |
+| `cutout` `cutout_min_height`<br>`cutout_kept` `cutout_shade` | `OcclusionCutoutParameters` | the hole's model, the water |
 
 #### ARC-17 · Loops
 
@@ -2034,6 +2052,7 @@ Feedback (BallFeedback)
 - **The game says what happens.** A feedback of the game, such as `BallFeedback`, extends `Feedback` with one method per event, in the game's words, and turns what it is given into a cue. An event does not say when it happens; it says what answers it.
 - **One cue for every channel.** To what, against what, where, which way and how fast. Each channel takes what it needs. The cue carries its subject, so no channel is wired to the thing it speaks for.
 - **One verb.** A channel is played. One that answers once plays once; one whose answer lasts, as a roll's sound, is played every step. `stop` ends an answer still playing, in the channel's own way: the roll's sound dies away, the ready pulse is cut at once. It does nothing to an answer that is over.
+- **What moves without touching.** A sound channel with set tones follows the cue's own speed when nothing is touched, as a notebook that slides (GDD 3 FRONT-08).
 - **A channel knows how, not when.** Whether a cue is fast enough, and how strong the answer is from 0 to 1, come from the channel's `FeedbackSpeeds`, set in the scene: its base decides, and the channel only plays at the strength it is given. So a soft touch can knock without throwing sparks (BALL-07). The sound channels take no speeds: how loud a speed is depends on the two materials, which the contact sounds say (ARC-09).
 - **Channels are named for how they play.** `BurstSoundFeedbackChannel`, `ContinuousSoundFeedbackChannel`: the library's names say how an answer plays, and the game's event names say what happened. A channel is set up in the scene by its parameters; a thing needs no sound script of its own.
 - **Long names, no doubt.** Every channel class ends in `FeedbackChannel`, and code says `feedback_cue`, `feedback_channel` and `feedback_event` in full.
@@ -2123,6 +2142,8 @@ The editor has a theme of its own, denser and set in Inter, in `resources/core/u
 
 The pieces a UI is built from, in `lib/ui/components/`. They know nothing of how the game looks: each reads its colours, measures and times from the theme it is drawn with (ARC-20), so a new screen places them under a `UiRoot` and writes no styling code. A component's own measures, such as a button's size, are values of its scene.
 
+The components in `in_game/` are the exception: they are made of paper in a 3D world of their own, so they take their look from their own configs and not from the theme (GDD 3 FRONT-06).
+
 - **`UiPanel`** is a container with a background behind its content: a pill, a card. Its background, border, corners and padding are its surface's in the theme: the panel's, or the card's when it names the variation (`theme_type_variation = &"UiCard"`). It draws itself flat, or with a **material** when it is given one. Its `opacity` fades the background, which a node's own tint does not.
 - **Glass is a material.** A panel's material is a canvas shader that is told the panel's size, corners, background, border and opacity; what else it needs, such as how much it blurs, is the material's own. The game's glass is `glass.gdshader` in a material of `resources/core/ui/`. A panel keeps its own copy of the material it enters the tree with, since it tells it its own size.
 - **`UiBackdrop`** is not a component: it draws nothing, and sits beside `UiRoot` in `lib/ui/`. It is the copy of the screen a material such as a glass reads: one for all the panels it is given, and only around those that show, as far as its `margin`, which is how far the material reads: for a blur, how far it reaches. A panel says where it shows and when that may have changed, because it moved, changed size, came or went; a panel that is freed is left out. While no panel shows the backdrop copies nothing (PLAT-08).
@@ -2180,7 +2201,7 @@ The gesture guide of the level game HUD is built from these (ARC-19); its pill a
 
 *New, built.*
 
-**Tiles** (TILE-04 to TILE-08). In `scenes/core/tile_library/`:
+**Tiles** (TILE-04 to TILE-08). In `scenes/core/world/tile_library/`:
 
 ```gdscript
 class_name CourseTile
@@ -2203,7 +2224,7 @@ extends Resource
 - **Rules, not models.** A tile has no mesh. The bake makes its surface from its size, its rise and its blocks, so every tile meets its neighbours exactly.
 - **Turns are clockwise,** seen from above.
 
-**Holes** (CMD-01). In `scenes/core/hole_data/`. `HoleData`, the level of this document, is what the editor changes, what the checks will read and what the bake turns into a `HoleBuild`:
+**Holes** (CMD-01). In `scenes/core/world/hole_data/`. `HoleData`, the level of this document, is what the editor changes, what the checks will read and what the bake turns into a `HoleBuild`:
 
 ```gdscript
 class_name HoleData
@@ -2213,6 +2234,7 @@ var name: String
 var biome: StringName
 var ground_depth: int
 var layers: Array[HoleLayer]            # each: its tiles by cell
+var ramps: Array[HoleRamp]              # the flexible ramps
 
 func tile_at(layer: int, cell: Vector2i) -> HoleTile   # a HoleTile: tile, turns, walls
 func set_tile(layer: int, cell: Vector2i, tile: HoleTile) -> void
@@ -2249,9 +2271,17 @@ The file is JSON, readable and stable, with one tile per line:
 - **Layers are in order,** from the lowest: the first is layer 0, and each is one height step above the one before (TILE-02).
 - **Walls are sides of the world,** already turned, so a reader needs no maths: `"north"` is north whatever the tile's turn.
 - **Ground is solid unless listed.** `ground` lists rectangles of cells without it, for every layer (TILE-13).
-- **Refused whole.** An unknown key, a wrong type or a value past its limit refuses the file, with a message. The limits: 32 layers, 4096 tiles, cells up to 512 from the origin, 64 steps of ground, names of 64 letters. A tile id the library does not know is not refused: it is left out of the hole (TILE-06).
+- **Flexible ramps** (TILE-14), when there are any, are a list `ramps`, one per line. Each end is a side of a rectangle of tiles on a layer:
+
+```json
+{ "from": { "layer": 0, "rect": [2, 0, 2, 0], "side": "east" },
+  "to": { "layer": 4, "rect": [6, 2, 6, 2], "side": "west" },
+  "curve": 0.5, "slope": 0.0, "width": 1.0 }
+```
+
+- **Refused whole.** An unknown key, a wrong type or a value past its limit refuses the file, with a message. The limits: 32 layers, 4096 tiles, 64 flexible ramps, cells up to 512 from the origin, 64 steps of ground, names of 64 letters. A tile id the library does not know is not refused: it is left out of the hole (TILE-06).
 - **Never stored:** the baked hole, its pictures, and whether the level is Ready. They are worked out from the file.
-- **Not stored yet:** the names of layers (EDIT-05), the sun and the wind (ARC-10), and flexible ramps (TILE-14).
+- **Not stored yet:** the names of layers (EDIT-05), and the sun and the wind (ARC-10).
 - **Where they live.** The game's holes are in `resources/core/holes/`; a person's go to `user://levels`, a folder that keeps its first name so older files still open. `HoleLibrary` lists both, and a person's copy takes the place of the game's hole with the same id in the editor. `resources/core/levels/` holds the levels of GDD 3, which name their hole.
 
 **Storage.** Levels, biomes, skies and palettes are all kept the same way, by one library, `lib/storage/`:
@@ -2263,8 +2293,9 @@ The file is JSON, readable and stable, with one tile per line:
 | `FileStore` | Loads and saves one file. It has a largest size, and a save cut short never spoils the old file |
 | `FileLibrary` | Lists, reads, saves and deletes the files of a kind: the game's and the person's |
 | `StorageId` | What a file's id may be |
+| `Duplicator` | Copies a value field by field, for copies and drafts |
 
-`HoleLibrary`, `BiomeLibrary` and the sky designs extend `FileLibrary`. `FileLibrary.free_id()` turns a name into an id no other file has.
+`HoleLibrary`, `BiomeLibrary`, `ColourPaletteLibrary` and the sky designs extend `FileLibrary`. `FileLibrary.free_id()` turns a name into an id no other file has.
 
 #### ARC-23 · The bake
 
@@ -2288,6 +2319,7 @@ It avoids the problems tiles cause when each is its own model:
 | **Draw calls on phones and the web.** One mesh per tile is hundreds of calls. | A level is three meshes with four materials between them, the tee, the cup and the flag, whatever its size. Water adds one surface per layer, and its mirror draws the hole again. |
 
 - **Water.** A water tile has no floor. Its cell gets the ground alone, up to the water, and `TileWaterBaker` makes one `Water` per layer: a mesh cut finely enough for waves, which knows how far the shore is at every corner, and the boxes of its sensor.
+- **Flexible ramps.** `HoleRampBaker` sweeps each ramp along its curve in 16 stretches: a floor with ground under it and a wall along each edge. The tiles it joins open their border wall there, and both floors share the same corners, so the ball rolls over the join without a hop.
 - **When it runs.** Every time a level opens, in the game too: there is no baked file to keep in step with the level.
 - **Measured from the result.** The playing bounds come from the floors and the walls, without the blocks below; the ball counts as lost 25 cm under the lowest floor.
 - **Tested by rolling.** Simulation tests bake small levels and fire the ball across the joins, and a test player finishes the game's hole (QA-02).
@@ -2306,7 +2338,7 @@ LevelEditorLoop (Loop)                   turns what the person asks for into com
 ├── LevelEditorView (Node3D)             the level, baked, in its biome, with the game's camera
 │   └── LevelEditorGrid                  the grid of the active layer; finds the cell under a point
 ├── HudLayer (CanvasLayer)
-│   └── LevelEditorTabs                  the screen, below
+│   └── LevelEditorTabs                  the screen, below, and the levels window
 └── LevelEditorWindow                    the editor's window, and the game's back after it
 ```
 
@@ -2330,6 +2362,8 @@ LevelEditorTabs                          the open levels, over the HUD (EDIT-20)
 - **An open level** is a `LevelEditorTabData`: the level, its history, its file and the layer being edited. A layer keeps its identity in every copy of the level, so the layer being edited stays the same one through undo.
 - **A panel has a status.** What a browser panel shows, its pick, search, filter and drafts, is an object of its own (`LevelEditorBiomesPanelStatus`), held by the panel's owner. So a panel can be closed and opened again as it was.
 - **Pictures are the real thing.** A tile's picture is a level of that one tile, baked as the game bakes it. Biome colours are global (ARC-16), so the pictures of biomes and palettes are drawn one at a time, out of sight between two frames, and the game's own biome is put back.
+- **Drafts.** `LevelEditorDrafts` holds the rules for a file changed in a panel and not saved yet: how it starts, and how it is copied, saved, given up and deleted. The biomes and the palettes share it (EDIT-13).
+- **The levels window** is a `UiWindow` with a browser panel in it (EDIT-18). It asks `HoleLibrary` to copy and delete, and draws one picture a frame, so a long list does not hold the editor up.
 - **Sharp on any screen.** The game's window has the shape of a phone and stretches its picture, which blurs fine lines. `LevelEditorWindow` makes it wide and draws it at the screen's own scale while the editor shows.
 
 **Changing a level** (EDIT-03, EDIT-19). A tool, a key or a line of text never writes to the `HoleData` itself. It takes a command from the library and gives it to the level's history:
@@ -2458,6 +2492,7 @@ One command on the developer's Mac exports the iOS project and the Android packa
 | **Bake** | Turning a level file into the model the game plays (ARC-23). |
 | **Occluder** | A part of the hole that stands between the camera and something behind it. |
 | **Occlusion cutout** | The circle cut through occluders around the ball, so it stays visible (SCN-07). |
+| **Kept part** | The ground or the walls of one tile, or of a stretch of a flexible ramp, that the cutout leaves whole (ARC-07). |
 
 ### A.2 · Play
 
