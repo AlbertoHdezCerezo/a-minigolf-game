@@ -7,7 +7,7 @@ extends SubViewport
 ## be seen again. FRONT-06, ARC-31, PLAT-07.
 
 ## It is drawn this much finer than the screen shows it, so it stays sharp as the paper leans.
-const _FINER: float = 1.5
+const _FINER: float = 1.25
 
 ## The size of the picture, in design pixels.
 @export var design_size: Vector2i = Vector2i(100, 100)
