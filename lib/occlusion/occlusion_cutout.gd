@@ -6,7 +6,7 @@ extends Node3D
 ## OcclusionProbe with what the player must always see as its target, and include
 ## occlusion_cutout.gdshaderinc in every surface that may stand in front. SCN-07, ARC-07.
 ##
-## When its probe's answer changes, a tween grows or shrinks the circle, over the config's
+## When its probe's answer changes, a glide grows or shrinks the circle, over the config's
 ## fade time and along its curve. Every frame it follows its target, tells the shaders what
 ## to cut and draws the ring. It needs a camera that looks down on the target: the circle is
 ## measured on the ground round it.
@@ -46,14 +46,13 @@ var kept_parts: Array[int] = []
 ## Whether the circle is open, even in part.
 var is_open: bool:
 	get:
-		return _open > 0.0
+		return _open.value > 0.0
 
 ## What the shaders were last told to cut.
 var parameters := OcclusionCutoutParameters.new()
 
-# How far the circle is open: 0 closed, 1 at its full radius. Its tween moves it.
-var _open: float = 0.0
-var _tween: Tween = null
+# How far the circle is open: 0 closed, 1 at its full radius.
+var _open := Glide.new(self)
 # How whole each part stays, from 0 to 1, by its number. Those that are cut are left out.
 var _kept: Dictionary[int, float] = {}
 var _centre: Vector3 = Vector3.ZERO
@@ -107,9 +106,7 @@ func _process(delta: float) -> void:
 ## Closes the circle at once and has the probe look again: for a target that was put somewhere
 ## else, which the open circle would follow there.
 func start_again() -> void:
-	if _tween:
-		_tween.kill()
-	_open = 0.0
+	_open.animate_value(0.0)
 	if is_instance_valid(probe):
 		probe.forget()
 
@@ -143,14 +140,10 @@ func _resize_circle() -> void:
 # fade time and along its curve. A hidden cutout jumps there. A circle that turns round half
 # way takes only the time of the way left.
 func _animate_circle(open: float) -> void:
-	if _tween:
-		_tween.kill()
-	var time: float = config.fade_time * absf(open - _open)
-	if time <= 0.0 or not is_visible_in_tree():
-		_open = open
-		return
-	_tween = create_tween().set_trans(config.fade_transition).set_ease(config.fade_ease)
-	_tween.tween_property(self, ^"_open", open, time)
+	var time: float = config.fade_time * absf(open - _open.value)
+	_open.transition = config.fade_transition
+	_open.easing = config.fade_ease
+	_open.animate_value(open, time if is_visible_in_tree() else 0.0)
 
 
 # Keeps the circle where the target is drawn. Without its probe the circle is closing: it stays
@@ -193,7 +186,7 @@ func _draw_ring() -> void:
 
 
 func _radius() -> float:
-	return config.radius * _open
+	return config.radius * _open.value
 
 
 func _apply_look() -> void:
@@ -207,9 +200,7 @@ func _deactivate() -> void:
 	if is_instance_valid(probe):
 		probe.hidden_changed.disconnect(_on_probe_hidden_changed)
 		probe.tree_exiting.disconnect(_on_probe_tree_exiting)
-	if _tween:
-		_tween.kill()
-	_open = 0.0
+	_open.animate_value(0.0)
 	parameters.clear()
 	_draw_ring()
 	_active = null
