@@ -105,7 +105,8 @@ func _process(delta: float) -> void:
 		_page.set_stickers_enabled(not _is_leaving and _seconds >= config.stickers_after)
 		_play_due(step)
 	_show()
-	if _is_leaving and is_running and not _ink.is_moving():
+	# The notebook of the menu takes its place where it waits, so it comes up first.
+	if _is_leaving and is_running and not _ink.is_moving() and not _page.is_moving():
 		end(LEFT)
 	elif not is_running and not _is_on_its_way():
 		_set_shown(false)

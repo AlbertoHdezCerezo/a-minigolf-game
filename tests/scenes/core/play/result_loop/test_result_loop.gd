@@ -93,6 +93,24 @@ func test_a_failed_level_says_what_ran_out_and_no_score() -> void:
 	assert_str((page.get_node(^"%Failed") as Label).text).is_equal("result.out_of_shots")
 
 
+func test_left_while_it_comes_up_the_notebook_is_in_its_place_first() -> void:
+	_open(true)
+	await _until(func() -> bool: return _sticker(^"%Leave").is_enabled)
+	var paper: PaperNotebook = _notebook().get_node(^"%Notebook")
+	var last_seen: Array[float] = [paper.height.value]
+	assert_float(last_seen[0]).is_greater(_loop.config.top)
+	_sticker(^"%Leave").pressed.emit()
+
+	await _until(
+		func() -> bool:
+			if _loop.is_running:
+				last_seen[0] = paper.height.value
+			return not _loop.is_running
+	)
+
+	assert_float(last_seen[0]).is_equal_approx(_loop.config.top, 1.0)
+
+
 func test_the_hole_comes_back_and_nothing_is_drawn_once_it_is_over() -> void:
 	var stage: PaperStage = _loop.get_node(^"%PaperStage")
 	var layer: CanvasLayer = _loop.get_node(^"%PaperLayer")

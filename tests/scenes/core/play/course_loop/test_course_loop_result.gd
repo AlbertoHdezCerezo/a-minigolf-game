@@ -88,6 +88,17 @@ func test_a_level_left_at_its_end_ends_the_course_there() -> void:
 	assert_bool(_loop.transition.is_under_way).is_false()
 
 
+func test_left_at_its_end_the_level_stays_up_for_the_menu_to_take_it() -> void:
+	_loop.start({CourseLoop.COURSE: _course_with_a_branch()})
+	_send_the_end(true)
+	_result.presence_changed.emit(1.0)
+	_result.end(ResultLoop.LEFT)
+
+	_result.presence_changed.emit(0.5)
+
+	assert_float(_loop.level_loop.hole.picture_lift).is_equal(_loop.result_lift)
+
+
 func test_started_again_at_a_result_the_level_is_played() -> void:
 	_loop.start({CourseLoop.COURSE: _course_with_a_branch()})
 	_send_the_end(true)
