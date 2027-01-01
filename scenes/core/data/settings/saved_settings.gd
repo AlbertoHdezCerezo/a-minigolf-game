@@ -2,15 +2,30 @@ class_name SavedSettings
 extends RefCounted
 ## What the player chose in the settings, kept on the device. It reads its file the first time it is
 ## asked, and saves each change at once. A file that cannot be read counts as the settings of a new
-## player; it is set aside before a new one takes its place. SAVE-04, SND-05, ARC-42.
+## player; it is set aside before a new one takes its place. SAVE-04, SND-05,
+## PLAT-12, ARC-42.
 
 ## [param sound] is now as loud as [method get_volume] says.
 signal volume_changed(sound: PlayerSettings.Sound)
+## The player picked another [member language].
+signal language_changed
 
 ## Where the player's settings are.
 const SAVED_DIRECTORY: String = "user://settings"
 
 const _ID: StringName = &"player"
+
+## The language the player picked, one of [constant PlayerSettings.LANGUAGES], or empty while they
+## picked none: [method Settings.language] says which one is in use.
+var language: StringName:
+	get:
+		return _read().language
+	set(value):
+		if value == language:
+			return
+		_read().language = value
+		_save()
+		language_changed.emit()
 
 var _files: FileLibrary
 ## Null until it is asked for the first time.

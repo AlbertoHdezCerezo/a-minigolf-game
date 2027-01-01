@@ -11,3 +11,8 @@ const _REDUCE: int = 1
 ## Returns whether the player asked their device for less motion.
 func reduces_motion() -> bool:
 	return DisplayServer.accessibility_should_reduce_animation() == _REDUCE
+
+
+## Returns the language of the device, without its country: "es" for "es_MX".
+func language() -> StringName:
+	return StringName(OS.get_locale_language())
