@@ -20,6 +20,8 @@ const NOT_KEPT: StringName = &"editor.details.not_kept"
 
 ## Where holes are read from and saved.
 var library := HoleLibrary.new()
+## Where the hints of the layers a person wants are kept.
+var hints_path: String = "user://editor/layer_hints.json"
 
 var _tool := LevelEditorDrawTileTool.new(LevelEditorView.TILES)
 ## Where the pointer last was over the level, in the pixels of the viewport.
@@ -61,6 +63,7 @@ func _ready() -> void:
 	layers.layer_add_requested.connect(_on_layer_add_requested)
 	layers.layer_remove_requested.connect(_on_layer_remove_requested)
 	layers.layer_moved.connect(_on_layer_moved)
+	_show_hints()
 	_show_tool()
 	_tabs.shown_changed.connect(_on_tabs_shown_changed)
 	_tabs.new_requested.connect(open_new)
@@ -173,6 +176,23 @@ func _show_layers() -> void:
 ## Turns a place in the stack into a layer of the level shown, and back.
 func _from_the_other_end(index: int) -> int:
 	return _tabs.get_shown().hole.layers.size() - 1 - index
+
+
+## Gives the view and the HUD the same hints of the layers: those kept the last time, or all
+## of them. They are kept again when one is turned on or off.
+func _show_hints() -> void:
+	var hints: LevelEditorLayerHints = LevelEditorLayerHints.store.load_from(hints_path).value
+	if hints == null:
+		hints = LevelEditorLayerHints.new()
+	_view.hints = hints
+	_hud.get_layer_hints().hints = hints
+	hints.changed.connect(_keep_hints.bind(hints))
+
+
+func _keep_hints(hints: LevelEditorLayerHints) -> void:
+	var error: Error = LevelEditorLayerHints.store.save_to(hints, hints_path)
+	if error != OK:
+		push_warning("The hints of the layers were not kept: %s." % error_string(error))
 
 
 ## Puts the tool and its tiles in the HUD.

@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/editor/level_editor_layer_numbers/level_editor_layer_numbers.gd" id="1_numbers"]
+
+[node name="LevelEditorLayerNumbers" type="Node3D"]
+script = ExtResource("1_numbers")

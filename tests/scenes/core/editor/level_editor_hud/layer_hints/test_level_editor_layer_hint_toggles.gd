@@ -1,0 +1,63 @@
+extends GdUnitTestSuite
+## LevelEditorLayerHintToggles: a button for each hint shows whether it is on, and a press
+## turns it on or off. EDIT-05, ARC-21.
+
+const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
+const UiRootFixture := preload("res://tests/lib/ui/components/ui_root_fixture.gd")
+const SCENE: PackedScene = preload(
+	"res://scenes/core/editor/level_editor_hud/layer_hints/level_editor_layer_hint_toggles.tscn"
+)
+
+var _toggles: LevelEditorLayerHintToggles
+var _hints: LevelEditorLayerHints
+
+
+func before_test() -> void:
+	var root: UiRoot = auto_free(UiRootFixture.make())
+	add_child(root)
+	_toggles = SCENE.instantiate()
+	root.add_child(_toggles)
+	_hints = LevelEditorLayerHints.new()
+	_toggles.hints = _hints
+	# The container gives the buttons their places on the next frame.
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+func test_a_button_shows_whether_its_hint_is_on(
+	button: NodePath,
+	hint: StringName,
+	_test_parameters: Array = [
+		[^"%Grey", &"is_active_layer_highlighted"],
+		[^"%Numbers", &"are_layers_numbered"],
+		[^"%Glass", &"are_layers_below_set_apart"],
+	]
+) -> void:
+	assert_bool(_button(button).is_on).is_true()
+
+	_hints.set(hint, false)
+
+	assert_bool(_button(button).is_on).is_false()
+
+
+func test_a_press_turns_its_hint_off_and_on_again(
+	button: NodePath,
+	hint: StringName,
+	_test_parameters: Array = [
+		[^"%Grey", &"is_active_layer_highlighted"],
+		[^"%Numbers", &"are_layers_numbered"],
+		[^"%Glass", &"are_layers_below_set_apart"],
+	]
+) -> void:
+	var screen := FakeTouchScreen.new(get_viewport())
+	var place: Vector2 = _button(button).get_global_rect().get_center()
+
+	screen.tap(0, place)
+	assert_bool(_hints.get(hint)).is_false()
+
+	screen.tap(0, place)
+	assert_bool(_hints.get(hint)).is_true()
+
+
+func _button(path: NodePath) -> UiIconButton:
+	return _toggles.get_node(path)

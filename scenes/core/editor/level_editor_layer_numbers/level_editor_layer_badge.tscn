@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/editor/level_editor_layer_numbers/level_editor_layer_badge.gd" id="1_badge"]
+[ext_resource type="Resource" path="res://resources/core/ui/editor/ui_editor_on_light.tres" id="2_scheme"]
+[ext_resource type="Shader" path="res://scenes/core/editor/level_editor_layer_numbers/level_editor_layer_badge.gdshader" id="3_shader"]
+[ext_resource type="FontFile" path="res://assets/fonts/inter/InterVariable.ttf" id="4_font"]
+
+[sub_resource type="QuadMesh" id="QuadMesh_disc"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_disc"]
+render_priority = -3
+shader = ExtResource("3_shader")
+
+[sub_resource type="FontVariation" id="FontVariation_number"]
+base_font = ExtResource("4_font")
+variation_opentype = {
+2003265652: 600
+}
+
+[node name="LevelEditorLayerBadge" type="Node3D"]
+script = ExtResource("1_badge")
+scheme = ExtResource("2_scheme")
+
+[node name="Disc" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+material_override = SubResource("ShaderMaterial_disc")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_disc")
+
+[node name="Number" type="Label3D" parent="."]
+unique_name_in_owner = true
+billboard = 1
+no_depth_test = true
+texture_filter = 5
+render_priority = -2
+font = SubResource("FontVariation_number")
+font_size = 96
+outline_size = 0

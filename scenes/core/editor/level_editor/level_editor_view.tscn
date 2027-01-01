@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://resources/core/levels/prototype_level_environment.tres" id="4_config"]
 [ext_resource type="PackedScene" path="res://scenes/core/world/camera_rig/camera_rig.tscn" id="5_rig"]
 [ext_resource type="PackedScene" path="res://scenes/core/editor/level_editor_grid/level_editor_grid.tscn" id="6_grid"]
+[ext_resource type="PackedScene" path="res://scenes/core/editor/level_editor_layer_numbers/level_editor_layer_numbers.tscn" id="7_numbers"]
 
 [node name="LevelEditorView" type="Node3D"]
 script = ExtResource("1_view")
@@ -20,4 +21,7 @@ config = ExtResource("4_config")
 unique_name_in_owner = true
 
 [node name="Grid" parent="." instance=ExtResource("6_grid")]
+unique_name_in_owner = true
+
+[node name="Numbers" parent="." instance=ExtResource("7_numbers")]
 unique_name_in_owner = true

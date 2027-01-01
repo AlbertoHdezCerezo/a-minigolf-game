@@ -34,6 +34,16 @@ var tiles: Array[PlacedTile] = []
 var ramps: Array[HoleRampPiece] = []
 
 
+## Returns its floors, ground and walls as triangles, to look for what a ray meets.
+func solids() -> Array[TriangleMesh]:
+	var found: Array[TriangleMesh] = []
+	for child: Node in get_children():
+		var shown := child as MeshInstance3D
+		if shown != null:
+			found.append(shown.mesh.generate_triangle_mesh())
+	return found
+
+
 ## Shows what stands on [param layer] in its colours and greys out the rest, but for
 ## the tee and the flag: they are where the hole starts and ends, whatever the layer. A
 ## flexible ramp stands on the layers of its two ends. Below 0, all of the hole has its

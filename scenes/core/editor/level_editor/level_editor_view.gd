@@ -1,10 +1,10 @@
 class_name LevelEditorView
 extends Node3D
 ## The level being edited, as the game shows it: baked as the game bakes it, under the same
-## sun, in its biome, seen by the game's camera, with the grid on the layer being edited and
-## what is on the others greyed out. It bakes again after a change, once a frame however many
-## there are. The view frames a level when it opens and stays there while it is edited.
-## EDIT-01, EDIT-02, EDIT-05, ARC-24.
+## sun, in its biome, seen by the game's camera, with the grid on the layer being edited, what
+## is on the others greyed out, and the number of its layer on every tile. It bakes again after
+## a change, once a frame however many there are. The view frames a level when it opens and
+## stays there while it is edited. EDIT-01, EDIT-02, EDIT-05, ARC-24.
 
 const TILES: CourseTileLibrary = preload("res://resources/core/tile_libraries/course_tiles.tres")
 
@@ -13,7 +13,15 @@ var active_layer: int = 0:
 	set(value):
 		active_layer = value
 		_grid.layer = value
+		_numbers.layer = value
 		_focus_layer()
+## Which hints it gives of what layer a tile is on.
+var hints := LevelEditorLayerHints.new():
+	set(value):
+		hints.changed.disconnect(_show_hints)
+		hints = value
+		hints.changed.connect(_show_hints)
+		_show_hints()
 
 var _hole: HoleData
 var _build: HoleBuild
@@ -23,6 +31,11 @@ var _is_stale: bool = false
 @onready var _camera_rig: CameraRig = %CameraRig
 @onready var _environment: LevelEnvironment = $LevelEnvironment
 @onready var _grid: LevelEditorGrid = %Grid
+@onready var _numbers: LevelEditorLayerNumbers = %Numbers
+
+
+func _init() -> void:
+	hints.changed.connect(_show_hints)
 
 
 func _ready() -> void:
@@ -76,12 +89,26 @@ func _bake() -> void:
 	_build = TileHoleBuilder.new(TILES).bake(_hole)
 	add_child(_build)
 	_environment.sun_shadow.show_hole(_build)
+	_number_tiles()
 	_focus_layer()
 
 
 func _focus_layer() -> void:
 	if _build != null:
-		_build.focus_layer(active_layer)
+		_build.focus_layer(active_layer if hints.is_active_layer_highlighted else -1)
+
+
+## Nothing is worked out for numbers that do not show.
+func _number_tiles() -> void:
+	_numbers.visible = hints.are_layers_numbered
+	if _numbers.visible and _build != null:
+		_numbers.show_build(_build, get_viewport().get_camera_3d(), TILES.grid)
+
+
+func _show_hints() -> void:
+	_grid.is_glass_shown = hints.are_layers_below_set_apart
+	_number_tiles()
+	_focus_layer()
 
 
 func _grid_bounds() -> AABB:
