@@ -56,11 +56,14 @@ extends EditableConfig
 ## How much later each one comes in than the one before it.
 @export_range(0.0, 2.0, 0.01) var come_in_step: float = 0.32
 
-@export_group("From the end of a level")
+@export_group("Back from a level")
+## How much later it all begins when the player leaves a level half-way: the sheet of its pause
+## goes away first, and nothing moves for a moment.
+@export_range(0.0, 3.0, 0.05) var after_pause: float = 0.75
 ## How the notebook already open half-way up rises, and how the leaf over its page turns: as one
 ## that opens, after a short rest with its page blank. The others come back as the leaf comes down.
-@export var rise_from_result: Vector2 = Vector2(0.25, 1.2)
-@export var turn_leaf: Vector2 = Vector2(0.75, 1.3)
+@export var rise_from_result: Vector2 = Vector2(0.4, 1.2)
+@export var turn_leaf: Vector2 = Vector2(0.9, 1.3)
 
 @export_group("Finger")
 ## A finger that moves less than this taps.

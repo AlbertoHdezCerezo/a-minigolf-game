@@ -47,6 +47,8 @@ var is_held: bool = false:
 		is_held = value
 		_ball.is_held = value
 		_shot_controller.is_held = value
+## How far up [method lift_picture] shows the hole, in design pixels.
+var picture_lift: float = 0.0
 
 var _data: HoleData
 var _build: HoleBuild
@@ -134,6 +136,7 @@ func show_behind_menu(
 ## Shows the hole [param pixels] higher on the screen, wherever else it is shown. A shot being aimed
 ## stays under the finger (FLOW-09).
 func lift_picture(pixels: float) -> void:
+	picture_lift = pixels
 	_camera_rig.lift_picture(pixels)
 	_shot_controller.measure_again()
 

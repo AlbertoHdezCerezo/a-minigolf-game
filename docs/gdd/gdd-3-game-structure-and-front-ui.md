@@ -68,7 +68,7 @@ A level ends when it is completed or failed (RULE-05). The game no longer closes
 
 #### FLOW-06 · Leaving a level · *New*
 
-The player can leave a level at any time, from its pause (FLOW-09), and go back to the page they came from. Leaving asks nothing. The menu comes back over the level, in the reverse of the way in (FLOW-08). In a course that keeps its progress, the level is kept as it stands, to go on from there (SAVE-01): one left while the ball rolls goes on from where the ball last lay. A level of Single Hole is dropped. From the end of a level (FRONT-05) the player leaves with everything already kept. A level that was left is neither completed nor failed, and adds no record.
+The player can leave a level at any time, from its pause (FLOW-09), and go back to the page they came from. Leaving asks nothing. The sheet of the pause goes away first, and after a short pause the menu comes back over the level, in the reverse of the way in (FLOW-08). In a course that keeps its progress, the level is kept as it stands, to go on from there (SAVE-01): one left while the ball rolls goes on from where the ball last lay. A level of Single Hole is dropped. From the end of a level (FRONT-05) the player leaves with everything already kept. A level that was left is neither completed nor failed, and adds no record.
 
 #### FLOW-07 · From one level to the next · *New*
 

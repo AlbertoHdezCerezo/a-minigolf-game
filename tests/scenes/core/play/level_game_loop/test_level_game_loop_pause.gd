@@ -195,6 +195,16 @@ func test_the_level_slides_up_for_the_sheet_but_not_with_reduced_motion() -> voi
 	assert_float(_ball_on_screen().y).is_equal_approx(before, 1.0)
 
 
+func test_left_from_its_pause_the_level_stays_up_for_the_menu_to_take_it() -> void:
+	_touch.tap(0, _on_the_button())
+	await _step(A_WHILE)
+
+	_pause.end(PauseLoop.LEFT)
+	await _step(A_WHILE)
+
+	assert_float(_loop.hole.picture_lift).is_equal_approx(_loop.pause_lift, 0.1)
+
+
 func test_the_best_scores_are_those_of_the_record_it_starts_with() -> void:
 	var note: Node3D = _pause.get_node(^"%PauseSheet").get_node(^"%Note")
 	_touch.tap(0, _on_the_button())

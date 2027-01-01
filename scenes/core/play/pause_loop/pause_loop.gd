@@ -26,8 +26,8 @@ const LEVEL_NAME: StringName = &"level_name"
 const BEST: StringName = &"best"
 
 ## How long the sheet takes to come up, and to go away.
-@export_range(0.01, 2.0, 0.01, "suffix:s") var open_time: float = 0.45
-@export_range(0.01, 2.0, 0.01, "suffix:s") var close_time: float = 0.35
+@export_range(0.01, 2.0, 0.01, "suffix:s") var open_time: float = 0.8
+@export_range(0.01, 2.0, 0.01, "suffix:s") var close_time: float = 0.6
 ## How long it takes to fade with reduced motion.
 @export_range(0.01, 1.0, 0.01, "suffix:s") var fade_time: float = 0.15
 

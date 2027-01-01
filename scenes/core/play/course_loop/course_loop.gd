@@ -99,6 +99,8 @@ var _level_in_place: StringName
 var _way_on: LevelResult
 ## Whether the HUD comes back as the notebook leaves. It does not before another level or the menu.
 var _is_hud_coming_back: bool = true
+## Whether the player left from the last result.
+var _is_left: bool = false
 var _library := LevelLibrary.new()
 ## The transition on its way, or the last one that was; null before the first.
 var _last_transition: LevelTransition
@@ -227,6 +229,7 @@ func _on_nested_loop_finished(outcome: StringName, data: Dictionary) -> void:
 	var is_new_best: bool = record != null and record.is_beaten_by(result)
 	_keep(result)
 	_is_hud_coming_back = true
+	_is_left = false
 	(
 		_result
 		. start(
@@ -262,8 +265,9 @@ func _next() -> CourseLevel:
 func _on_result_presence_changed(presence: float) -> void:
 	if level_loop == null:
 		return
-	# Paused as the notebook goes down, the hole makes room for the pause.
-	if not level_loop.hole.is_held:
+	# Paused as the notebook goes down, the hole makes room for the pause. Left, it goes from where it
+	# is: whoever brings the menu back takes it there (FLOW-08).
+	if not level_loop.hole.is_held and not _is_left:
 		level_loop.hole.lift_picture(0.0 if is_motion_reduced else presence * result_lift)
 	if _is_hud_coming_back:
 		level_loop.show_hud(clampf(1.0 - presence / result_hud_share, 0.0, 1.0))
@@ -271,6 +275,7 @@ func _on_result_presence_changed(presence: float) -> void:
 
 func _on_result_ended(outcome: StringName) -> void:
 	_is_hud_coming_back = outcome == ResultLoop.RETRY or outcome == ResultLoop.CLOSED
+	_is_left = outcome == ResultLoop.LEFT
 	match outcome:
 		ResultLoop.NEXT:
 			_go_on_to(_next())

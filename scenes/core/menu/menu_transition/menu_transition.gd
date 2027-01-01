@@ -20,6 +20,9 @@ var _slide := PlannedMove.new(1.0)
 var _far := PlannedMove.new(1.0)
 var _fog := PlannedMove.new(1.0)
 var _hud := PlannedMove.new(0.0)
+## How far up the level still is from its pause or its result, in design pixels. It goes along with
+## the slide, so the level moves one way only.
+var _lift := PlannedMove.new(0.0)
 var _moves: Array[PlannedMove] = [_slide, _far, _fog, _hud]
 var _sunk: float = 0.0
 
@@ -33,6 +36,10 @@ func _process(delta: float) -> void:
 	for move: PlannedMove in _moves:
 		move.step(delta)
 		is_moving = is_moving or move.is_moving()
+	if _lift.is_moving():
+		_lift.step(delta)
+		level_loop.hole.lift_picture(_lift.value)
+		is_moving = true
 	set_process(is_moving)
 	_show()
 
@@ -59,6 +66,8 @@ func go_to_level() -> void:
 func go_to_menu() -> void:
 	level_loop.hole.camera_rig.turn_back(not is_motion_reduced)
 	_go(_slide, 1.0, config.slide_out)
+	_lift.hold(level_loop.hole.picture_lift)
+	_go(_lift, 0.0, config.slide_out)
 	_go(_far, 1.0, config.shrink_out)
 	_go(_fog, 1.0, config.fog_out)
 	_hud.hold(level_loop.hud_presence)

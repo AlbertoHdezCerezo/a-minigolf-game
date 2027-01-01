@@ -111,6 +111,8 @@ var _score_rules: ScoreRules
 ## The shot so far whose bumps and air are worth the most; null before the first (RULE-08).
 var _best_shot: ShotRecording
 var _completion_state: CompletionState = CompletionState.PLAYING
+## Whether the player left the level from its last pause.
+var _is_left: bool = false
 ## Counts the times the ball was holed, so a pause for an earlier drop can't end a later one.
 var _drops: int = 0
 
@@ -444,6 +446,7 @@ func _on_hud_pause_pressed() -> void:
 		return
 	_introduction.close_title()
 	_hole.is_held = true
+	_is_left = false
 	var best: Array[LevelResult] = []
 	if _record != null:
 		best = _record.best
@@ -452,7 +455,9 @@ func _on_hud_pause_pressed() -> void:
 
 
 func _on_pause_presence_changed(presence: float) -> void:
-	_hole.lift_picture(0.0 if _pause.is_motion_reduced else presence * pause_lift)
+	# Left, the hole goes from where it is: whoever brings the menu back takes it there (FLOW-08).
+	if not _is_left:
+		_hole.lift_picture(0.0 if _pause.is_motion_reduced else presence * pause_lift)
 
 
 ## The level gets the focus first, with the drag under way, so the finger never stops aiming.
@@ -469,6 +474,7 @@ func _on_pause_ended(outcome: StringName) -> void:
 		PauseLoop.RESTARTED:
 			_start_again()
 		PauseLoop.LEFT:
+			_is_left = true
 			# The clock ran since the ball came to rest, and the level is kept as it stands.
 			if _hole.ball.is_at_rest and _state.shots > 0:
 				progressed.emit(_progress())
