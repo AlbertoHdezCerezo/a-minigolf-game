@@ -33,7 +33,7 @@ The reasoning and examples behind §8, §9 and §10 of the checklist. Based on G
 - Holed and lost come from sensors, never from a check every frame: the cup's sensor and the level's out-of-bounds sensor report the ball, and the pure `LevelGameState` turns those reports into a status, covered by tests (ARC-05, ARC-10, ARC-14). Anything else that needs detecting uses `Area3D` signals (`body_entered`, `body_exited`) too, instead of checking distances every frame.
 - Bodies that can rest keep `can_sleep` on, so the engine stops simulating them.
 - The ball's tuning (radius, mass, grip, gravity, rolling, bounce, rest rule) in `BallConfig`; `Ball` applies it to its body and physics material, so nothing is set by hand on either.
-- Randomness through a seeded `RandomNumberGenerator`, so a shot can be replayed.
+- Randomness through a seeded `RandomNumberGenerator`, so a test gives the same result twice. A replay does not rest on it: it moves the ball along recorded places (GDD 3 RULE-09).
 
 ## GPU and phones
 

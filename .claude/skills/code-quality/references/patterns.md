@@ -140,7 +140,7 @@ Feedback (CupFeedback)
 
 **Idea:** turn an action into a small object instead of a direct call.
 
-**Here:** not needed in Prototype I: `ShotController` turns the drag into an `AimData` and calls `Ball.shoot(velocity)` (ARC-12). A `Shot` object earns its place once shots are stored or replayed:
+**Here:** not needed in Prototype I: `ShotController` turns the drag into an `AimData` and calls `Ball.shoot(velocity)` (ARC-12). A `Shot` object earns its place once shots are stored or fed to a hole again:
 
 ```gdscript
 class_name Shot
@@ -155,11 +155,11 @@ func velocity(config: ShotConfig) -> Vector3:
 	return direction * power * config.max_speed
 ```
 
-**What it gives:** replays and ghost balls, automated playtests (feed recorded shots to a hole), a trajectory preview from the same numbers, tests without touch input.
+**What it gives:** automated playtests (feed recorded shots to a hole), a trajectory preview from the same numbers, tests without touch input. It does not give replays: the same shot does not always end in the same place, so a replay moves the ball along the places it was in (`LevelReplay`, GDD 3 RULE-09, ARC-41) and never simulates it again.
 
-**Smell it fixes:** input code moving the ball directly, impossible to test or replay.
+**Smell it fixes:** input code moving the ball directly, impossible to test.
 
-**Don't use** for actions that are never stored, replayed or previewed.
+**Don't use** for actions that are never stored, fed back or previewed.
 
 ## Type object (data-driven design with Resources)
 
@@ -197,7 +197,7 @@ func velocity(config: ShotConfig) -> Vector3:
 
 **Idea:** swap one piece of behaviour behind a common interface.
 
-**Here:** nothing yet: the mouse arrives as touch, so there is one input path (ARC-11). Later, a recorded replay feeding the same gestures, or camera framing rules per hole.
+**Here:** nothing yet: the mouse arrives as touch, so there is one input path (ARC-11). Later, camera framing rules per hole.
 
 **Godot shape:** a small base class or a `Callable` the owner is given.
 
