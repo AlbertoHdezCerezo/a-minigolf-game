@@ -7,13 +7,13 @@
 [ext_resource type="Resource" path="res://resources/core/notebooks/single_hole.tres" id="5_single_hole"]
 [ext_resource type="PackedScene" path="res://scenes/core/menu/notebook_stack/page_print.tscn" id="6_page"]
 [ext_resource type="PackedScene" path="res://scenes/core/menu/notebook_stack/label_print.tscn" id="7_label"]
-[ext_resource type="PackedScene" path="res://scenes/core/menu/notebook_page/notebook_page.tscn" id="8_plain"]
 [ext_resource type="Resource" path="res://resources/core/notebooks/settings.tres" id="9_settings"]
 [ext_resource type="PackedScene" path="res://scenes/core/menu/single_hole_page/single_hole_page.tscn" id="10_page"]
 [ext_resource type="PackedScene" path="res://scenes/core/menu/journey_page/journey_page.tscn" id="13_journey"]
 [ext_resource type="PackedScene" path="res://scenes/core/menu/notebook_stack/feedback/menu_feedback.tscn" id="11_feedback"]
 [ext_resource type="PackedScene" path="res://scenes/core/world/notebook_feedback/notebook_feedback.tscn" id="12_notebook"]
 [ext_resource type="Resource" path="res://resources/core/result.tres" id="14_result"]
+[ext_resource type="PackedScene" path="res://scenes/core/menu/settings_page/settings_page.tscn" id="15_settings"]
 
 [node name="NotebookStack" type="Node3D"]
 script = ExtResource("1_stack")
@@ -81,7 +81,7 @@ design_size = Vector2i(134, 37)
 [node name="NotebookFeedback" parent="Settings" node_paths=PackedStringArray("subject") instance=ExtResource("12_notebook")]
 subject = NodePath("..")
 
-[node name="Page" parent="Settings/Content" instance=ExtResource("8_plain")]
+[node name="SettingsPage" parent="Settings/Content" instance=ExtResource("15_settings")]
 
 [node name="MenuFeedback" parent="." node_paths=PackedStringArray("subject") instance=ExtResource("11_feedback")]
 unique_name_in_owner = true
@@ -89,6 +89,7 @@ subject = NodePath("..")
 
 [connection signal="photo_passed" from="SingleHole/SingleHolePage" to="MenuFeedback" method="pass_photo"]
 [connection signal="strip_settled" from="SingleHole/SingleHolePage" to="MenuFeedback" method="rustle"]
+[connection signal="volume_picked" from="Settings/Content/SettingsPage" to="MenuFeedback" method="try_out"]
 
 [editable path="Journey"]
 [editable path="Settings"]
