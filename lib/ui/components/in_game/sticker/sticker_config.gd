@@ -8,7 +8,7 @@ extends EditableConfig
 ## The looks of a LabelSticker.
 enum LabelLook { LARGE, MEDIUM, SMALL, COMPACT }
 ## The colours. DARK is for icons: the ink of a word does not read on it.
-enum Tint { YELLOW, GREEN, PINK, WHITE, DARK }
+enum Tint { YELLOW, GREEN, PINK, WHITE, DARK, BLUE }
 
 @export_group("Label stickers")
 @export var large: StickerLookConfig
@@ -18,11 +18,14 @@ enum Tint { YELLOW, GREEN, PINK, WHITE, DARK }
 
 @export_group("Icon stickers")
 @export var round_icon: StickerLookConfig
+## One stuck flat on the paper, which is no button.
+@export var stuck_icon: StickerLookConfig
 
 @export_group("Tints")
 @export var yellow: Color
 @export var green: Color
 @export var pink: Color
+@export var blue: Color
 @export var white: Color
 @export var dark: Color
 
@@ -49,6 +52,8 @@ func get_color(tint: Tint) -> Color:
 			return green
 		Tint.PINK:
 			return pink
+		Tint.BLUE:
+			return blue
 		Tint.WHITE:
 			return white
 		_:

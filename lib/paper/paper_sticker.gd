@@ -36,6 +36,8 @@ const _STUCK_BELOW: float = 0.05
 @export_range(0.0, 2.0, 0.05) var height_share: float = 1.0
 ## How glossy it is, and how much its bend shows, as a share of the usual.
 @export_range(0.0, 3.0, 0.05) var gloss_share: float = 1.0
+## How thick it is, and how far its shadow falls, as a share of the usual.
+@export_range(0.05, 2.0, 0.05) var thickness_share: float = 1.0
 
 ## Off, it does not sink nor act.
 var is_enabled: bool = true:
@@ -86,8 +88,8 @@ func _enter_tree() -> void:
 	var height: float = LOOK.round_curl if is_round else LOOK.sticker_curl
 	face.size = size
 	face.corner_radius = corner_radius
-	face.thickness = LOOK.sticker_thickness
-	face.cut = LOOK.sticker_cut
+	face.thickness = LOOK.sticker_thickness * thickness_share
+	face.cut = LOOK.sticker_cut * thickness_share
 	face.side_color = LOOK.sticker_side_color
 	face.printed = printed
 	face.curl = PaperCurl.of_corner(size, corner, reach * reach_share, height * height_share)
@@ -97,7 +99,7 @@ func _enter_tree() -> void:
 	face.ground = ground
 	if ground_shadow:
 		ground_shadow.hanging = face
-	(%Shadow as PaperShadow).lift = LOOK.sticker_thickness
+	(%Shadow as PaperShadow).lift = face.thickness
 
 
 func _ready() -> void:

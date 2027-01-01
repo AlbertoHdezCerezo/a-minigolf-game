@@ -97,6 +97,18 @@ icon_size = 44.0
 peel_height = 1.0
 gloss = 1.0
 
+[sub_resource type="Resource" id="look_stuck"]
+script = ExtResource("2_look")
+size = Vector2(50, 50)
+corner_radius = 25.0
+rim = 3.0
+rim_color = Color(0.9843, 0.9804, 0.9608, 1)
+inner_radius = 22.0
+icon_size = 27.0
+peel_height = 0.15
+gloss = 1.0
+thickness = 0.35
+
 [resource]
 script = ExtResource("1_config")
 large = SubResource("look_large")
@@ -104,8 +116,10 @@ medium = SubResource("look_medium")
 small = SubResource("look_small")
 compact = SubResource("look_compact")
 round_icon = SubResource("look_round")
+stuck_icon = SubResource("look_stuck")
 yellow = Color(0.9647, 0.898, 0.5529, 1)
 green = Color(0.749, 0.902, 0.784, 1)
 pink = Color(0.969, 0.729, 0.678, 1)
+blue = Color(0.737, 0.784, 0.961, 1)
 white = Color(1, 1, 1, 1)
 dark = Color(0.149, 0.1373, 0.1804, 1)

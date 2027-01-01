@@ -21,5 +21,5 @@ func test_each_tint_is_the_colour_of_its_name() -> void:
 		colors.append(CONFIG.get_color(tint))
 
 	assert_array(colors).is_equal(
-		[CONFIG.yellow, CONFIG.green, CONFIG.pink, CONFIG.white, CONFIG.dark]
+		[CONFIG.yellow, CONFIG.green, CONFIG.pink, CONFIG.white, CONFIG.dark, CONFIG.blue]
 	)
