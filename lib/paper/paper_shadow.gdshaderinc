@@ -1,10 +1,8 @@
-// The body of the shadow shaders: see paper_shadow.gdshader (FRONT-06). With
-// TURNS defined it turns over the wire with the cover it falls on, with STRIP it bends with a strip.
+// The body of the shadow shaders: see paper_shadow.gdshader (FRONT-06). One that falls on the cover
+// of a notebook turns over the wire with it. With STRIP defined it bends with a strip of photos.
 
 #include "paper.gdshaderinc"
-#ifdef TURNS
 #include "notebook/turn.gdshaderinc"
-#endif
 #ifdef STRIP
 #include "strip/strip.gdshaderinc"
 #endif
@@ -45,12 +43,14 @@ varying float past;
 
 void vertex() {
 	point = VERTEX.xy;
-#ifdef TURNS
-	turn_over_the_wire(VERTEX, NORMAL, vec3(0.0));
-#elif defined(STRIP)
+#ifdef STRIP
 	lie_on_the_strip(VERTEX, NORMAL);
 #else
-	VERTEX.z += bent_by_ground(point, ground, ground_size, ground_curl, ground_arch).x;
+	if (turns) {
+		turn_over_the_wire(VERTEX, NORMAL, vec3(0.0));
+	} else {
+		VERTEX.z += bent_by_ground(point, ground, ground_size, ground_curl, ground_arch).x;
+	}
 #endif
 	past = dot((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, hidden_past.xyz) - hidden_past.w;
 }

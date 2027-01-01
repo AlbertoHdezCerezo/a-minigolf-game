@@ -106,7 +106,7 @@ func refresh() -> void:
 		ground.apply_as_ground_to(_material, self)
 
 
-## Sets a value only the shader of its [member base_material] has.
+## Sets a value of its material that none of its properties stands for.
 func set_parameter(parameter: StringName, value: Variant) -> void:
 	_material.set_shader_parameter(parameter, value)
 
