@@ -43,6 +43,8 @@ The reasoning and examples behind §7 of the checklist. Based on Godot's notific
 
 ## Tweens
 
+A number that can be sent elsewhere halfway is not a tween of your own but a `ParameterAnimation` ([animation.md](animation.md)). For the rest:
+
 - `create_tween()` on the node being animated binds the tween to it: freeing the node kills the tween. `get_tree().create_tween()` outlives scenes; avoid it for scene effects.
 - Keep the running tween in a variable and `kill()` it before starting another on the same property; two tweens on one property fight.
 - Chain steps in one tween (`tween_property().set_trans()`, `tween_interval()`, `tween_callback()`) rather than several awaits.
