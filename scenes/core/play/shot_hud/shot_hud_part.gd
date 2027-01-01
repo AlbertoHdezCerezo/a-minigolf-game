@@ -18,14 +18,13 @@ const MIN_SIZE: float = 0.0001
 var _config: ShotHudConfig
 var _is_armed: bool = false
 ## 0 faint, 1 solid: what the shader's `armed` is now.
-var _armed_amount: float = 0.0
-var _armed_tween: Tween
+var _armed := Glide.new(self, _show_armed)
 
 @onready var _material: ShaderMaterial = material_override
 
 
 func _ready() -> void:
-	_set_armed(0.0)
+	_show_armed(0.0)
 
 
 ## Applies the look: colour, whether a shadow copy shows, and what the part reads from
@@ -51,9 +50,7 @@ func show_aim(layout: ShotHudLayout) -> void:
 ## Back to the look of a shot not armed, at once: a new aim starts.
 func reset() -> void:
 	_is_armed = false
-	if _armed_tween != null:
-		_armed_tween.kill()
-	_set_armed(0.0)
+	_armed.animate_value(0.0)
 
 
 ## The HUD's fade: 0 hides the part, 1 shows it.
@@ -81,7 +78,7 @@ func _place(_layout: ShotHudLayout) -> void:
 ## The shot armed or disarmed: blends between faint and solid. A part overrides it to animate
 ## in its own way.
 func _arm(_layout: ShotHudLayout) -> void:
-	_blend_armed_to(1.0 if _is_armed else 0.0, _config.arm_blend_time)
+	_armed.animate_value(1.0 if _is_armed else 0.0, _config.arm_blend_time)
 
 
 ## Lays the quad flat with its centre at [param centre] on the HUD's plane, [param size]
@@ -94,16 +91,5 @@ func _place_quad(centre: Vector2, size: Vector2, yaw: float) -> void:
 	_material.set_shader_parameter(SIZE, size)
 
 
-func _blend_armed_to(target: float, time: float) -> void:
-	if _armed_tween != null:
-		_armed_tween.kill()
-	if time <= 0.0:
-		_set_armed(target)
-		return
-	_armed_tween = create_tween()
-	_armed_tween.tween_method(_set_armed, _armed_amount, target, time)
-
-
-func _set_armed(amount: float) -> void:
-	_armed_amount = amount
+func _show_armed(amount: float) -> void:
 	_material.set_shader_parameter(ARMED, amount)

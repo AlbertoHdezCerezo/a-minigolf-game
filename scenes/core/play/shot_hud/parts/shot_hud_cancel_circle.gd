@@ -7,14 +7,13 @@ extends ShotHudPart
 const WAVE_ANGLE: StringName = &"wave_angle"
 const WAVE_PROGRESS: StringName = &"wave_progress"
 
-var _wave_tween: Tween
+## How far the wave has run: 0 where it starts, 1 gone.
+var _wave := Glide.new(self, _show_wave)
 
 
 func reset() -> void:
 	super()
-	if _wave_tween != null:
-		_wave_tween.kill()
-	_material.set_shader_parameter(WAVE_PROGRESS, 1.0)
+	_wave.animate_value(1.0)
 
 
 func _apply_look(config: ShotHudConfig) -> void:
@@ -40,15 +39,9 @@ func _arm(layout: ShotHudLayout) -> void:
 
 ## Starts the wave at [param angle] on the ring, where the pull crossed it.
 func _start_wave(angle: float) -> void:
-	if _wave_tween != null:
-		_wave_tween.kill()
 	_material.set_shader_parameter(WAVE_ANGLE, angle)
-	if _config.wave_time <= 0.0:
-		_material.set_shader_parameter(WAVE_PROGRESS, 1.0)
-		return
-	_wave_tween = create_tween()
-	_wave_tween.tween_method(_set_wave_progress, 0.0, 1.0, _config.wave_time)
+	_wave.animate_value(1.0, _config.wave_time, 0.0)
 
 
-func _set_wave_progress(progress: float) -> void:
+func _show_wave(progress: float) -> void:
 	_material.set_shader_parameter(WAVE_PROGRESS, progress)
