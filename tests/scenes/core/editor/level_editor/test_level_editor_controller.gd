@@ -16,6 +16,8 @@ func before_test() -> void:
 	_controller.redo_requested.connect(func() -> void: _asked.append(&"redo"))
 	_controller.save_requested.connect(func() -> void: _asked.append(&"save"))
 	_controller.levels_requested.connect(func() -> void: _asked.append(&"levels"))
+	_controller.grid_toggle_requested.connect(func() -> void: _asked.append(&"grid"))
+	_controller.phone_toggle_requested.connect(func() -> void: _asked.append(&"phone"))
 	_controller.enabled = true
 
 
@@ -41,6 +43,16 @@ func test_the_keys_of_the_levels_ask_for_them_only() -> void:
 	_press(false, KEY_O)
 
 	assert_array(_asked).is_equal([&"levels"])
+
+
+func test_the_keys_of_the_view_ask_for_the_grid_and_the_phone() -> void:
+	for keycode: Key in [KEY_G, KEY_F]:
+		var key := InputEventKey.new()
+		key.keycode = keycode
+		key.pressed = true
+		get_viewport().push_input(key)
+
+	assert_array(_asked).is_equal([&"grid", &"phone"])
 
 
 func test_a_letter_alone_asks_for_nothing() -> void:

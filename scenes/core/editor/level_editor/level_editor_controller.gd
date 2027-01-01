@@ -9,6 +9,10 @@ signal redo_requested
 signal save_requested
 ## The levels are asked for, to open another one.
 signal levels_requested
+## The grid is to show, or to hide.
+signal grid_toggle_requested
+## The outline of the phone is to show, or to hide.
+signal phone_toggle_requested
 ## The left button went down over the level, [param at] in the pixels of the viewport.
 ## [param is_erasing] says Shift is held: the tool does its opposite.
 signal pointer_pressed(at: Vector2, is_erasing: bool)
@@ -31,6 +35,8 @@ const ERASE: StringName = &"erase"
 const TURN: StringName = &"turn"
 const HELD_KEYS: Dictionary[Key, StringName] = {KEY_SHIFT: ERASE, KEY_R: TURN}
 const TILES_KEY: Key = KEY_T
+const GRID_KEY: Key = KEY_G
+const PHONE_KEY: Key = KEY_F
 const CANCEL_KEY: Key = KEY_ESCAPE
 ## With Command on a Mac and Control elsewhere.
 const SAVE_KEY: Key = KEY_S
@@ -85,7 +91,19 @@ func _read_key(key: InputEventKey) -> void:
 		return
 	if key.keycode in HELD_KEYS:
 		action_held.emit(HELD_KEYS[key.keycode], key.pressed)
-	elif key.pressed and key.keycode == TILES_KEY:
-		tiles_requested.emit()
-	elif key.pressed and key.keycode == CANCEL_KEY:
-		cancel_requested.emit()
+	elif key.pressed:
+		_read_pressed_key(key.keycode)
+
+
+func _read_pressed_key(key: Key) -> void:
+	match key:
+		TILES_KEY:
+			tiles_requested.emit()
+		GRID_KEY:
+			grid_toggle_requested.emit()
+		PHONE_KEY:
+			phone_toggle_requested.emit()
+		CANCEL_KEY:
+			cancel_requested.emit()
+		_:
+			pass

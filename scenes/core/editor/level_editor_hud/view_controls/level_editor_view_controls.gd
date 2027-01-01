@@ -18,12 +18,12 @@ signal zoom_changed(zoom: float)
 		is_grid_shown = value
 		_show()
 ## Whether the outline of the phone shows.
-@export var is_phone_frame_shown: bool = true:
+@export var is_phone_frame_shown: bool = false:
 	set(value):
 		is_phone_frame_shown = value
 		_show()
 ## The least and the most the view zooms.
-@export var min_zoom: float = 0.5:
+@export var min_zoom: float = 0.2:
 	set(value):
 		min_zoom = value
 		_show()
@@ -31,7 +31,7 @@ signal zoom_changed(zoom: float)
 	set(value):
 		max_zoom = value
 		_show()
-## The zoom of the view.
+## The zoom of the view: 1 is the whole level.
 @export var zoom: float = 1.0:
 	set(value):
 		zoom = value
@@ -45,10 +45,22 @@ signal zoom_changed(zoom: float)
 
 
 func _ready() -> void:
-	_grid.pressed.connect(_on_grid_pressed)
-	_phone_frame.pressed.connect(_on_phone_frame_pressed)
+	_grid.pressed.connect(toggle_grid)
+	_phone_frame.pressed.connect(toggle_phone_frame)
 	_zoom.value_changed.connect(_on_zoom_value_changed)
 	_show()
+
+
+## Shows the grid, or hides it, as a press on its button does.
+func toggle_grid() -> void:
+	is_grid_shown = not is_grid_shown
+	grid_toggled.emit(is_grid_shown)
+
+
+## Shows the outline of the phone, or hides it, as a press on its button does.
+func toggle_phone_frame() -> void:
+	is_phone_frame_shown = not is_phone_frame_shown
+	phone_frame_toggled.emit(is_phone_frame_shown)
 
 
 func _notification(what: int) -> void:
@@ -67,16 +79,6 @@ func _show() -> void:
 	var quiet: Color = UiThemeConfig.ink_in(self, UiThemeConfig.INK_QUIET)
 	_zoom_out.self_modulate = quiet
 	_zoom_in.self_modulate = quiet
-
-
-func _on_grid_pressed() -> void:
-	is_grid_shown = _grid.is_on
-	grid_toggled.emit(is_grid_shown)
-
-
-func _on_phone_frame_pressed() -> void:
-	is_phone_frame_shown = _phone_frame.is_on
-	phone_frame_toggled.emit(is_phone_frame_shown)
 
 
 func _on_zoom_value_changed(value: float) -> void:

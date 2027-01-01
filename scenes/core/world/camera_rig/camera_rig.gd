@@ -11,6 +11,8 @@ extends Node3D
 
 ## The zoom the view is heading for changed: 1 is the whole hole (SCN-08).
 signal zoom_changed(zoom: float)
+## The view moved a little on its way to its zoom, or after its subject.
+signal view_moved
 
 ## The closest thing the camera shows. The far end comes from CameraConfig.view_depth.
 const NEAR: float = 0.05
@@ -20,6 +22,8 @@ const NEAR: float = 0.05
 ## What a zoomed view centres on and follows: the ball. Without one, it zooms on the middle
 ## of the hole.
 @export var subject: Node3D
+## The furthest zoom. In the game that is the whole hole, 1; the level editor goes further.
+@export_range(0.05, 1.0, 0.05) var zoom_min: float = 1.0
 
 ## The screen it frames the hole on. Without one, the one its viewport is shown on.
 var screen: DeviceScreen
@@ -49,6 +53,7 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_pivot.config = config
 	_zoom = CameraZoom.new(config)
+	_zoom.zoom_min = zoom_min
 	set_process(false)
 	config.changed.connect(_refresh)
 	get_viewport().size_changed.connect(_refresh)
@@ -57,14 +62,16 @@ func _ready() -> void:
 	_turn_drag.drag_cancelled.connect(_on_turn_drag_drag_cancelled)
 
 
-## Eases the zoom and keeps the subject in view, on screen frames. Off at the whole hole.
+## Eases the zoom and keeps the subject in view, on screen frames. Off once the whole hole
+## shows, in the middle.
 func _process(delta: float) -> void:
 	var is_easing: bool = _zoom.step(delta)
 	_apply_zoom(_zoom.ease_weight(delta))
-	var is_back: bool = is_equal_approx(_zoom.zoom, 1.0) and _pivot.position.is_zero_approx()
+	var is_back: bool = is_zero_approx(_zoom.centring) and _pivot.position.is_zero_approx()
 	if not is_easing and is_back:
 		_pivot.position = Vector3.ZERO
 		set_process(false)
+	view_moved.emit()
 
 
 ## Frames [param bounds] from the first rest view, at full zoom-out: the whole box stays on
@@ -84,6 +91,17 @@ func frame(bounds: AABB) -> void:
 func zoom_by(factor: float) -> void:
 	_zoom.zoom_by(factor)
 	_follow_zoom()
+
+
+## Eases to [param zoom], or to the nearest end of the zoom.
+func zoom_to(zoom: float) -> void:
+	_zoom.zoom_by(zoom / _zoom.target_zoom)
+	settle_zoom()
+
+
+## Eases to the zoom at which the screen is [param metres] of the world tall.
+func zoom_to_height(metres: float) -> void:
+	zoom_to(_fit.size / metres)
 
 
 ## Brings a zoom that passed an end back to it, as when the fingers of a pinch lift (SCN-08).
@@ -161,7 +179,7 @@ func _follow_zoom() -> void:
 
 ## Says the zoom the view is heading for, between its ends, when it changed.
 func _tell_zoom() -> void:
-	var heading_for: float = clampf(_zoom.target_zoom, 1.0, config.zoom_max)
+	var heading_for: float = clampf(_zoom.target_zoom, zoom_min, config.zoom_max)
 	if is_equal_approx(heading_for, _told_zoom):
 		return
 	_told_zoom = heading_for
@@ -184,7 +202,14 @@ func _apply_zoom(weight: float = 1.0) -> void:
 	_pivot.position = _pivot.position.lerp(to_subject * _zoom.centring, weight)
 	# Half the depth back from the middle of the hole, wherever the pivot stands, so the
 	# camera sees the same depth of the hole at every zoom.
-	_camera.position.z = config.view_depth / 2.0 - _pivot.position.dot(_pivot.basis.z)
+	_camera.far = _depth()
+	_camera.position.z = _camera.far / 2.0 - _pivot.position.dot(_pivot.basis.z)
+
+
+## Returns how deep the camera sees: deeper as it goes further than the whole hole, where more
+## of what is around it shows.
+func _depth() -> float:
+	return config.view_depth / clampf(_zoom.zoom, zoom_min, 1.0)
 
 
 ## Returns how far up the camera looks for its picture to be slid down, in metres.
@@ -202,7 +227,6 @@ func _refresh() -> void:
 	)
 	_fit.apply_to(_camera)
 	_camera.near = NEAR
-	_camera.far = config.view_depth
 	# A closest zoom tuned below the zoom shown brings the view back inside it.
 	settle_zoom()
 	_apply_zoom()

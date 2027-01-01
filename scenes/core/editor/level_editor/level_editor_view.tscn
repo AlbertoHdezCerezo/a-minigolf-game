@@ -21,6 +21,7 @@ config = ExtResource("4_config")
 
 [node name="CameraRig" parent="." instance=ExtResource("5_rig")]
 unique_name_in_owner = true
+zoom_min = 0.2
 
 [node name="Grid" parent="." instance=ExtResource("6_grid")]
 unique_name_in_owner = true

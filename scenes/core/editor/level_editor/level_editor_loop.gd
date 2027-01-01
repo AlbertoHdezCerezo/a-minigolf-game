@@ -43,6 +43,8 @@ var _tools: Array[LevelEditorTool] = [_tile_tool, _ramp_tool]
 var _tool: LevelEditorTool = _tile_tool
 ## Where the pointer last was over the level, in the pixels of the viewport.
 var _pointer: Vector2 = Vector2.INF
+## The cell the cursor of the tiles shows on.
+var _pointed_cell: Vector2i = NOWHERE
 
 @onready var _view: LevelEditorView = %View
 @onready var _tabs: LevelEditorTabs = %Tabs
@@ -51,6 +53,7 @@ var _pointer: Vector2 = Vector2.INF
 @onready var _tiles_panel: LevelEditorTilesPanel = TILES_PANEL.instantiate()
 @onready var _ramp_options: LevelEditorRampOptions = RAMP_OPTIONS.instantiate()
 @onready var _ramp_guide := LevelEditorRampGuide.new()
+@onready var _phone_frame := LevelEditorPhoneFrame.new()
 @onready var _controller: LevelEditorController = %Controller
 
 
@@ -71,7 +74,6 @@ func _ready() -> void:
 	_hud.save_requested.connect(_on_save_requested)
 	_hud.biome_changed.connect(_on_hud_biome_changed)
 	_hud.biome_used.connect(_on_hud_biome_used)
-	_hud.get_view_controls().grid_toggled.connect(_view.show_grid_lines)
 	_hud.get_level_name().name_typed.connect(_on_level_name_typed)
 	_hud.get_level_name().levels_requested.connect(_open_levels)
 	_levels.library = library
@@ -83,6 +85,7 @@ func _ready() -> void:
 	layers.layer_add_requested.connect(_on_layer_add_requested)
 	layers.layer_remove_requested.connect(_on_layer_remove_requested)
 	layers.layer_moved.connect(_on_layer_moved)
+	_connect_view_controls()
 	_show_hints()
 	_add_tools()
 	_tabs.shown_changed.connect(_on_tabs_shown_changed)
@@ -199,6 +202,32 @@ func _from_the_other_end(index: int) -> int:
 	return _tabs.get_shown().hole.layers.size() - 1 - index
 
 
+func _connect_view_controls() -> void:
+	var controls: LevelEditorViewControls = _hud.get_view_controls()
+	var camera_rig: CameraRig = _view.get_camera_rig()
+	controls.min_zoom = camera_rig.zoom_min
+	controls.max_zoom = camera_rig.config.zoom_max
+	controls.zoom_changed.connect(camera_rig.zoom_to)
+	camera_rig.zoom_changed.connect(func(zoom: float) -> void: controls.zoom = zoom)
+	camera_rig.view_moved.connect(_on_view_moved)
+	controls.grid_toggled.connect(_view.show_grid_lines)
+	controls.phone_frame_toggled.connect(_show_phone)
+	_controller.grid_toggle_requested.connect(controls.toggle_grid)
+	_controller.phone_toggle_requested.connect(controls.toggle_phone_frame)
+	_phone_frame.view = _view
+	_phone_frame.visible = controls.is_phone_frame_shown
+	# Under the rest of the HUD, and in its inks.
+	_hud.add_child(_phone_frame)
+	_hud.move_child(_phone_frame, 0)
+
+
+func _show_phone(is_shown: bool) -> void:
+	# The view moves under the pointer: what was being drawn ends here.
+	_tool.release()
+	_phone_frame.visible = is_shown
+	_view.is_phone_shown = is_shown
+
+
 ## Gives the view and the HUD the same hints of the layers: those kept the last time, or all
 ## of them. They are kept again when one is turned on or off.
 func _show_hints() -> void:
@@ -256,10 +285,10 @@ func _show_cursor() -> void:
 	if _tool == _ramp_tool:
 		_view.show_ramp_tool(_ramp_tool)
 	elif _pointer.is_finite():
-		var cell: Vector2i = _view.cell_at(_pointer)
+		_pointed_cell = _view.cell_at(_pointer)
 		var is_erasing: bool = _is_held(LevelEditorController.ERASE)
 		var next: HoleTile = null if is_erasing else _tile_tool.next_tile()
-		_view.point_at(cell, _tile_tool.tile_over(_tabs.get_shown(), cell), next)
+		_view.point_at(_pointed_cell, _tile_tool.tile_over(_tabs.get_shown(), _pointed_cell), next)
 
 
 ## Where the pointer is on the layer being edited, in tiles, or an infinite place before it
@@ -304,14 +333,24 @@ func _on_controller_pointer_pressed(at: Vector2, is_erasing: bool) -> void:
 
 
 func _on_controller_pointer_moved(at: Vector2, is_erasing: bool) -> void:
-	var was_over: Vector2i = LevelEditorGrid.cell_of(_place()) if _pointer.is_finite() else NOWHERE
 	_pointer = at
 	_aim(is_erasing)
 	_tool.drag(_place(), is_erasing)
 	if is_erasing != _is_held(LevelEditorController.ERASE):
 		# The key went up or down while another window had the keyboard.
 		_hold(LevelEditorController.ERASE, is_erasing)
-	elif _tool == _tile_tool and _view.cell_at(at) != was_over:
+	elif _tool == _tile_tool and _view.cell_at(at) != _pointed_cell:
+		_show_cursor()
+
+
+## Something else is under a pointer that stays still while the view zooms.
+func _on_view_moved() -> void:
+	if not _pointer.is_finite():
+		return
+	if _tool == _ramp_tool:
+		_aim(_is_held(LevelEditorController.ERASE))
+		_tool.drag(_place(), _is_held(LevelEditorController.ERASE))
+	elif _view.cell_at(_pointer) != _pointed_cell:
 		_show_cursor()
 
 
