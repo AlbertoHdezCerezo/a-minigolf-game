@@ -19,7 +19,7 @@ The spec is the GDD (`docs/gdd/`). A rule that comes from it names the requireme
 | 4. Scene architecture | [`references/scenes.md`](references/scenes.md) |
 | 5. Communication | [`references/scenes.md`](references/scenes.md) §Communication |
 | 6. Resources and data | [`references/resources.md`](references/resources.md) |
-| 7. Node lifetime and async | [`references/lifetime.md`](references/lifetime.md) |
+| 7. Node lifetime and async | [`references/lifetime.md`](references/lifetime.md), and [`references/animation.md`](references/animation.md) for numbers animated from code |
 | 8. Frames and physics | [`references/performance.md`](references/performance.md) §Physics |
 | 9. Performance on phones and the web | [`references/performance.md`](references/performance.md) |
 | 10. Compatibility renderer | [`references/performance.md`](references/performance.md) §Compatibility renderer |
@@ -79,7 +79,7 @@ The spec is the GDD (`docs/gdd/`). A rule that comes from it names the requireme
 - The root of a level or hole is a composition root: it places scenes and wires their signals, with no gameplay logic of its own. 🟡
 - Data that needs no tree, no processing and no signals is a `RefCounted` or a `Resource`, not a `Node`. 🟡
 - Prototype I has no autoloads: parents wire their children (CODE-03, ARC-14). Adding one: 🔴. From later prototypes on: autoloads only for systems that manage their own data, are needed by the whole game and stand alone (`Events`, `Settings`, `Save`, `Audio`). No gameplay state in them, and no autoload that reaches into scenes. A new autoload: 🔵 asking why a node, a `static func`, a `static var` or a Resource won't do.
-- Folders follow ARC-02: one folder per scene, in the group of `scenes/core/` that says what it is for (`game/`, `menu/`, `play/`, `world/`, `editor/`), holding its scripts, shaders and materials (`scenes/core/world/ball/ball.tscn`, `ball.gd`, `ball_config.gd`); development tools in `scenes/debug/`; building blocks that know nothing about minigolf in `utils/` (`nodes/`, `resources/`, `shaders/`, `scripts/`); the patterns the game is built on in `lib/`, one folder each (`lib/loop/`, `lib/drag_input/`); `.tres` files in `resources/core/`; files made outside Godot in `assets/`; third-party code in `addons/`; `tests/` mirrors `scenes/`, `utils/` and `lib/`. A scene, its root node and its script share one name. Everything is lowercase `snake_case`, because exported builds are case-sensitive. 🟡
+- Folders follow ARC-02: one folder per scene, in the group of `scenes/core/` that says what it is for (`game/`, `menu/`, `play/`, `world/`, `editor/`), holding its scripts, shaders and materials (`scenes/core/world/ball/ball.tscn`, `ball.gd`, `ball_config.gd`); development tools in `scenes/debug/`; building blocks that know nothing about minigolf in `utils/` (`nodes/`, `resources/`, `shaders/`, `scripts/`); the patterns the game is built on in `lib/`, one folder each (`lib/loop/`, `lib/drag_input/`, `lib/parameter_animation/`); `.tres` files in `resources/core/`; files made outside Godot in `assets/`; third-party code in `addons/`; `tests/` mirrors `scenes/`, `utils/` and `lib/`. A scene, its root node and its script share one name. Everything is lowercase `snake_case`, because exported builds are case-sensitive. 🟡
 - Dependencies go one way (ARC-02): core uses `utils/` and `lib/`; `utils/` and `lib/` never use core or anything in `scenes/`; core never refers to `scenes/debug/`, which wraps the game instead. Inside core, a group uses only the ones after it: game, menu, play, world; the editor uses only the world, and no other group uses the editor. 🔴
 
 ## 5. Communication
@@ -112,7 +112,8 @@ The spec is the GDD (`docs/gdd/`). A rule that comes from it names the requireme
 - `_ready()` finishes everything other nodes read from this one before its first `await`; otherwise the node exposes an `initialized` signal. 🔴
 - An `await` on a signal that may already have fired, or may never fire, has a guard or a timeout. 🔴
 - A lambda connected to a signal that captures a node, or doesn't use `self`, is disconnected in `_exit_tree()` or replaced with a bound method. Fire-and-forget connections use `CONNECT_ONE_SHOT`. 🔴
-- Tweens are created with `create_tween()` on the node they animate, so they die with it; two tweens never drive the same property at once; a running tween is killed before a new one replaces it. 🟡
+- A number animated from code that can be sent elsewhere halfway (a fade, a press, a lean) is a `ParameterAnimation` from `lib/parameter_animation/` ([`references/animation.md`](references/animation.md)). A script that keeps a `Tween` of its own to kill and start again for it, or eases it by hand in `_process`: 🟡
+- Any other tween (several steps, or several properties at once) is created with `create_tween()` on the node it animates, so it dies with it; two tweens never drive the same property at once; a running tween is killed before a new one replaces it. 🟡
 - `call_deferred()` only to cross a frame, leave a physics callback or break a call cycle, with a one-line reason. 🟡
 - `@tool` scripts guard game work with `Engine.is_editor_hint()` and check `is_inside_tree()` before touching the tree from a setter. 🔴
 - Timers for infrequent work, not a counter in `_process`. ⚪

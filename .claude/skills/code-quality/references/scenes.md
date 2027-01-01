@@ -99,7 +99,7 @@ scenes/
   debug/       development tools, left out of release builds
 utils/         building blocks that know nothing about minigolf
   nodes/  resources/  shaders/  scripts/
-lib/           the patterns the game is built on, one folder each: loop/, drag_input/
+lib/           the patterns the game is built on, one folder each: loop/, drag_input/, parameter_animation/
 resources/core/  the .tres files: biomes/, levels/ and the configs in play
 assets/        sounds, fonts and other files made outside Godot
 addons/        third-party code only
