@@ -4,12 +4,14 @@ extends GdUnitTestSuite
 ## quieter than the pill; and it fades in with its glass, or comes at once when motion is
 ## reduced. HUD-02, ART-01.
 
+const PretendDevice := preload("res://tests/scenes/core/data/settings/pretend_device.gd")
 const LEVEL_GAME_HUD: PackedScene = preload(
 	"res://scenes/core/play/level_game_hud/level_game_hud.tscn"
 )
 const TOLERANCE: float = 0.0001
 const LIGHT_SKY: Color = Color("#BFE3DC")
 
+var _device: PretendDevice
 var _hud: LevelGameHud
 var _config: LevelGameHudConfig
 var _pill: Control
@@ -18,6 +20,7 @@ var _zoom: RollingText
 
 
 func before_test() -> void:
+	_device = PretendDevice.put_in_place(self)
 	_config = LevelGameHudConfig.new()
 	_hud = auto_free(LEVEL_GAME_HUD.instantiate())
 	_hud.config = _config
@@ -44,7 +47,7 @@ func test_the_zoom_shows_right_of_the_pill_only_while_zoomed_in() -> void:
 
 
 func test_the_zoom_number_changes_at_once_without_sliding() -> void:
-	_hud.settings.reduces_motion = false
+	_device.is_motion_reduced = false
 	_hud.show_zoom(1.5)
 
 	_hud.show_zoom(1.6)
@@ -71,7 +74,7 @@ func test_the_zoom_is_written_in_the_ink_quieter_than_the_pill() -> void:
 
 func test_the_zoom_fades_in_with_its_glass() -> void:
 	var glass: ShaderMaterial = (_hud.get_node("%ZoomGlass") as ColorRect).material
-	_hud.settings.reduces_motion = false
+	_device.is_motion_reduced = false
 	_config.zoom_fade_time = 1.0
 
 	_hud.show_zoom(1.5)
@@ -85,7 +88,7 @@ func test_the_zoom_fades_in_with_its_glass() -> void:
 
 
 func test_the_zoom_comes_at_once_when_motion_is_reduced() -> void:
-	_hud.settings.reduces_motion = true
+	_device.is_motion_reduced = true
 
 	_hud.show_zoom(1.5)
 

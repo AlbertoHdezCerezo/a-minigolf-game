@@ -4,28 +4,37 @@ extends GdUnitTestSuite
 ## sheet, and out of sight it draws nothing and
 ## keeps no picture. FLOW-09, FLOW-06, ARC-38.
 
+const PretendDevice := preload("res://tests/scenes/core/data/settings/pretend_device.gd")
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
 const PAUSE_LOOP: PackedScene = preload("res://scenes/core/play/pause_loop/pause_loop.tscn")
 const ON_THE_LEVEL: Vector2 = Vector2(200.0, 200.0)
 const PULL: Vector2 = Vector2(0.0, 60.0)
 const FAR: float = 100.0
+## Long enough to be caught on its way.
+const A_MOMENT: float = 0.2
+const MAX_FRAMES: int = 2000
 
+var _device: PretendDevice
 var _loop: PauseLoop
 var _touch: FakeTouchScreen
 var _outcomes: Array[StringName] = []
+## How much of the sheet shows.
+var _presence: float = 0.0
 ## Whether the loop still ran each time it was asked to play on.
 var _asked_to_play: Array[bool] = []
 
 
 func before_test() -> void:
+	_device = PretendDevice.put_in_place(self)
 	_outcomes = []
 	_asked_to_play = []
 	_loop = auto_free(PAUSE_LOOP.instantiate())
 	_loop.open_time = 0.01
 	_loop.close_time = 0.01
 	_loop.fade_time = 0.01
+	_presence = 0.0
+	_loop.presence_changed.connect(func(presence: float) -> void: _presence = presence)
 	add_child(_loop)
-	_loop.is_motion_reduced = false
 	_loop.has_focus = true
 	_loop.ended.connect(
 		func(outcome: StringName, _data: Dictionary) -> void: _outcomes.append(outcome)
@@ -99,7 +108,7 @@ func test_it_draws_only_while_some_of_the_sheet_shows() -> void:
 
 
 func test_with_reduced_motion_the_sheet_fades_where_it_stands() -> void:
-	_loop.is_motion_reduced = true
+	_device.is_motion_reduced = true
 	_loop.fade_time = FAR
 	var sheet: PauseSheet = _loop.get_node(^"%PauseSheet")
 	_loop.start()
@@ -111,13 +120,48 @@ func test_with_reduced_motion_the_sheet_fades_where_it_stands() -> void:
 	assert_float((_loop.get_node(^"%PaperPicture") as CanvasItem).modulate.a).is_less(1.0)
 
 
+func test_the_sheet_ends_in_its_place_when_the_device_changes_on_its_way(
+	is_reduced_at_first: bool, _test_parameters := [[false], [true]]
+) -> void:
+	var sheet: PauseSheet = _loop.get_node(^"%PauseSheet")
+	var layer: CanvasLayer = _loop.get_node(^"%PaperLayer")
+	_loop.open_time = A_MOMENT
+	_loop.close_time = A_MOMENT
+	_loop.fade_time = A_MOMENT
+	_device.is_motion_reduced = is_reduced_at_first
+	_loop.start()
+	await _until(func() -> bool: return _presence > 0.0)
+
+	_device.is_motion_reduced = not is_reduced_at_first
+	await _settle()
+
+	assert_float(sheet.position.y).is_equal(-get_viewport().get_visible_rect().size.y / 2.0)
+	assert_float((_loop.get_node(^"%PaperPicture") as CanvasItem).modulate.a).is_equal(1.0)
+
+	_loop.end(PauseLoop.RESUMED)
+	await _until(func() -> bool: return _presence < 1.0)
+	_device.is_motion_reduced = is_reduced_at_first
+	await _settle()
+
+	assert_bool(layer.visible).is_false()
+
+
 func _open() -> void:
 	_loop.start({PauseLoop.LEVEL_NAME: "Tower Stair"})
 	await _settle()
 
 
+## Waits for the sheet to be where it was going, however slow the machine is.
 func _settle() -> void:
-	await get_tree().create_timer(0.1).timeout
+	await _until(func() -> bool: return _presence == (1.0 if _loop.is_running else 0.0))
+
+
+func _until(is_so: Callable) -> void:
+	for frame: int in MAX_FRAMES:
+		if is_so.call():
+			return
+		await get_tree().process_frame
+	fail("It did not happen within %d frames." % MAX_FRAMES)
 
 
 ## Where [param sticker] shows on the screen.

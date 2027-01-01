@@ -3,6 +3,7 @@ extends GdUnitTestSuite
 ## its end the notebook the player already sees rests, rises, and turns a leaf over its page.
 ## FRONT-05, FLOW-06, FLOW-08.
 
+const PretendDevice := preload("res://tests/scenes/core/data/settings/pretend_device.gd")
 const STAGE: PackedScene = preload("res://lib/paper/paper_stage.tscn")
 const STACK: PackedScene = preload("res://scenes/core/menu/notebook_stack/notebook_stack.tscn")
 const IN_ORDER: Array[StringName] = [
@@ -12,14 +13,15 @@ const FRAME: float = 1.0 / 60.0
 ## Longer than any change takes.
 const SETTLED: float = 6.0
 
+var _device: PretendDevice
 var _stack: NotebookStack
 var _journey: PaperNotebook
 
 
 func before_test() -> void:
+	_device = PretendDevice.put_in_place(self)
 	var stage: PaperStage = auto_free(STAGE.instantiate())
 	_stack = STACK.instantiate()
-	_stack.is_motion_reduced = false
 	_stack.picture = auto_free(ColorRect.new())
 	add_child(_stack.picture)
 	stage.add_child(_stack)
@@ -98,7 +100,7 @@ func test_closed_while_its_leaf_turns_a_notebook_opens_at_its_page_again() -> vo
 
 
 func test_from_a_result_with_reduced_motion_no_leaf_turns() -> void:
-	_stack.is_motion_reduced = true
+	_device.is_motion_reduced = true
 	_stack.put_on(NotebookStack.AWAY)
 
 	_stack.show_page(NotebookStack.JOURNEY, true)

@@ -4,12 +4,14 @@ extends GdUnitTestSuite
 ## failed and leads back to the list; and of it only the result is kept. MODE-03, FLOW-08, SAVE-02,
 ## ARC-30, ARC-34.
 
+const PretendDevice := preload("res://tests/scenes/core/data/settings/pretend_device.gd")
 const SavedFolder := preload("res://tests/utils/scripts/saved_folder.gd")
 const MAIN_SCENE: PackedScene = preload("res://scenes/core/game/game/game.tscn")
 ## A level in another place than the one behind the landing page.
 const PICKED: StringName = &"stair_at_dusk"
 const PROGRESS: String = "user://test_game_single_hole"
 
+var _device: PretendDevice
 var _course_loop: CourseLoop
 var _level_loop: LevelGameLoop
 var _menu_loop: MenuLoop
@@ -17,6 +19,7 @@ var _stack: NotebookStack
 
 
 func before_test() -> void:
+	_device = PretendDevice.put_in_place(self)
 	var game: Game = auto_free(MAIN_SCENE.instantiate())
 	game.progress = Progress.new(PROGRESS)
 	add_child(game)
@@ -32,7 +35,7 @@ func after_test() -> void:
 
 func test_the_level_single_hole_is_about_is_ready_behind_its_page() -> void:
 	var before: String = _level_loop.hole.data.biome
-	_menu_loop.is_motion_reduced = true
+	_device.is_motion_reduced = true
 	_menu_loop.show_page(NotebookStack.SINGLE_HOLE)
 
 	(_stack.get_page(NotebookStack.SINGLE_HOLE) as SingleHolePage).level_focused.emit(PICKED)
@@ -46,7 +49,7 @@ func test_the_level_single_hole_is_about_is_ready_behind_its_page() -> void:
 
 
 func test_a_level_picked_in_single_hole_is_played_in_its_biome_and_leads_back_to_the_list() -> void:
-	_menu_loop.is_motion_reduced = true
+	_device.is_motion_reduced = true
 	var biome_before: String = _level_loop.hole.biome.resource_name
 	_menu_loop.show_page(NotebookStack.SINGLE_HOLE)
 
@@ -64,7 +67,7 @@ func test_a_level_picked_in_single_hole_is_played_in_its_biome_and_leads_back_to
 
 
 func test_a_level_that_is_ready_is_played_as_it_is() -> void:
-	_menu_loop.is_motion_reduced = true
+	_device.is_motion_reduced = true
 	_menu_loop.show_page(NotebookStack.SINGLE_HOLE)
 	var page: SingleHolePage = _stack.get_page(NotebookStack.SINGLE_HOLE)
 	page.level_focused.emit(PICKED)
@@ -98,7 +101,7 @@ func test_of_a_level_of_single_hole_only_the_result_is_kept() -> void:
 
 
 func _pick_level(level: StringName) -> void:
-	_menu_loop.is_motion_reduced = true
+	_device.is_motion_reduced = true
 	_menu_loop.show_page(NotebookStack.SINGLE_HOLE)
 	(_stack.get_page(NotebookStack.SINGLE_HOLE) as SingleHolePage).play_requested.emit(level)
 

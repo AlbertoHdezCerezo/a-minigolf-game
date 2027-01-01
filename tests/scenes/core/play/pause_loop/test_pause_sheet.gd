@@ -3,6 +3,7 @@ extends GdUnitTestSuite
 ## each; the papers lean to a finger on them, each less than the one over it, and settle as they
 ## lay; with reduced motion nothing leans. FLOW-09, FRONT-06.
 
+const PretendDevice := preload("res://tests/scenes/core/data/settings/pretend_device.gd")
 const STAGE: PackedScene = preload("res://lib/paper/paper_stage.tscn")
 const PAUSE_SHEET: PackedScene = preload("res://scenes/core/play/pause_loop/pause_sheet.tscn")
 const FRAME: float = 1.0 / 60.0
@@ -10,6 +11,7 @@ const FRAMES_TO_SETTLE: int = 300
 const TOLERANCE: float = 0.01
 const OFF_THE_PAPER: Vector2 = Vector2(200.0, 100.0)
 
+var _device: PretendDevice
 var _sheet: PauseSheet
 var _page: Node3D
 var _next_page: Node3D
@@ -19,6 +21,7 @@ var _on_the_right: Vector2
 
 
 func before_test() -> void:
+	_device = PretendDevice.put_in_place(self)
 	var stage: PaperStage = auto_free(STAGE.instantiate())
 	_sheet = PAUSE_SHEET.instantiate()
 	stage.add_child(_sheet)
@@ -71,7 +74,7 @@ func test_a_finger_off_the_paper_leans_nothing() -> void:
 
 
 func test_with_reduced_motion_nothing_leans() -> void:
-	_sheet.is_motion_reduced = true
+	_device.is_motion_reduced = true
 	_sheet.lean_towards(_on_the_right)
 	_settle()
 

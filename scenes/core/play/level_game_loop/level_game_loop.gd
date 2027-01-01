@@ -83,13 +83,6 @@ var hole: Hole:
 	get:
 		return _hole
 
-## Whether the introduction and the pause only fade. The device says so until someone else does.
-var is_motion_reduced: bool:
-	set(value):
-		_introduction.is_motion_reduced = value
-		_pause.is_motion_reduced = value
-	get:
-		return _introduction.is_motion_reduced
 ## How much of the HUD shows, from 0 to 1, for whoever takes it from there.
 var hud_presence: float:
 	get:
@@ -457,7 +450,7 @@ func _on_hud_pause_pressed() -> void:
 func _on_pause_presence_changed(presence: float) -> void:
 	# Left, the hole goes from where it is: whoever brings the menu back takes it there (FLOW-08).
 	if not _is_left:
-		_hole.lift_picture(0.0 if _pause.is_motion_reduced else presence * pause_lift)
+		_hole.lift_picture(0.0 if Settings.reduces_motion() else presence * pause_lift)
 
 
 ## The level gets the focus first, with the drag under way, so the finger never stops aiming.

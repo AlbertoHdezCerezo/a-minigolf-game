@@ -83,6 +83,7 @@ Each test suite names the requirement IDs it checks, such as BALL-05, in its `##
 - A `LoopController` is tested by pushing real input events through the viewport and asserting the requests it emits, with the focus and without it.
 - The main loop is tested with small fake loops for the transitions, and `Game` with the real ones. No test lets the game reach `get_tree().quit()`, which would end the test run: disconnect it and assert `finished`.
 - A scene built without its loop gets its input by hand: add a `DragInputRouter` and call `Draggable.connect_all_in(scene, router)`.
+- A test of reduced motion puts a pretend device in place, `_device = PretendDevice.put_in_place(self)` in `before_test()`, and sets `_device.is_motion_reduced`. The real one is back by itself after each test.
 
 ## Layout
 

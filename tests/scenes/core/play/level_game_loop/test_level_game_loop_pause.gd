@@ -4,6 +4,7 @@ extends GdUnitTestSuite
 ## level again or leave it; a pull that ends on the button pauses nothing; and the best scores
 ## come from the record the level is started with. FLOW-06, FLOW-09, HUD-04, ARC-38.
 
+const PretendDevice := preload("res://tests/scenes/core/data/settings/pretend_device.gd")
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
 const LEVEL_GAME_LOOP: PackedScene = preload(
 	"res://scenes/core/play/level_game_loop/level_game_loop.tscn"
@@ -18,6 +19,7 @@ const WITHIN: Vector3 = Vector3.ONE * 0.001
 const ON_THE_LEVEL: Vector2 = Vector2(200.0, 200.0)
 const PULL: Vector2 = Vector2(0.0, 80.0)
 
+var _device: PretendDevice
 var _loop: LevelGameLoop
 var _ball: Ball
 var _pause: PauseLoop
@@ -27,13 +29,13 @@ var _ends: Array[StringName] = []
 
 
 func before_test() -> void:
+	_device = PretendDevice.put_in_place(self)
 	Engine.time_scale = TIME_SCALE
 	Engine.physics_ticks_per_second = STEPS_PER_SECOND * TIME_SCALE
 	_said = []
 	_ends = []
 	_loop = auto_free(LEVEL_GAME_LOOP.instantiate())
 	add_child(_loop)
-	_loop.is_motion_reduced = false
 	_loop.has_focus = true
 	_loop.start()
 	_loop.progressed.connect(func(progress: LevelProgress) -> void: _said.append(progress))
@@ -189,7 +191,7 @@ func test_the_level_slides_up_for_the_sheet_but_not_with_reduced_motion() -> voi
 	await _step(A_WHILE)
 	assert_float(_ball_on_screen().y).is_equal_approx(before, 1.0)
 
-	_loop.is_motion_reduced = true
+	_device.is_motion_reduced = true
 	_touch.tap(0, _on_the_button())
 	await _step(A_WHILE)
 	assert_float(_ball_on_screen().y).is_equal_approx(before, 1.0)

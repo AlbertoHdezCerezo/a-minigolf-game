@@ -3,6 +3,7 @@ extends GdUnitTestSuite
 ## under way they go on with it, or begin a new one, which asks first and can be refused; and a
 ## question left open is gone the next time. FRONT-02, FRONT-03, MODE-02.
 
+const PretendDevice := preload("res://tests/scenes/core/data/settings/pretend_device.gd")
 const SavedFolder := preload("res://tests/utils/scripts/saved_folder.gd")
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
 const STAGE: PackedScene = preload("res://lib/paper/paper_stage.tscn")
@@ -12,6 +13,7 @@ const FRAME: float = 1.0 / 60.0
 ## Longer than any change takes.
 const SETTLED: float = 6.0
 
+var _device: PretendDevice
 var _stack: NotebookStack
 var _page: JourneyPage
 var _level_picture_library: LevelPictureLibrary
@@ -21,6 +23,7 @@ var _resets: Array[bool] = []
 
 
 func before_test() -> void:
+	_device = PretendDevice.put_in_place(self)
 	_plays = []
 	_resets = []
 	var router: DragInputRouter = auto_free(DragInputRouter.new())
@@ -28,7 +31,6 @@ func before_test() -> void:
 	add_child(router)
 	var stage: PaperStage = auto_free(STAGE.instantiate())
 	_stack = STACK.instantiate()
-	_stack.is_motion_reduced = false
 	_stack.picture = auto_free(ColorRect.new())
 	add_child(_stack.picture)
 	stage.add_child(_stack)

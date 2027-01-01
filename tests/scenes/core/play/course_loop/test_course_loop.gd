@@ -7,6 +7,7 @@ extends GdUnitTestSuite
 ## at once; it goes on from how far its level was played, and says how far that is; and a level that
 ## is left ends it. CRS-02, CRS-03, FLOW-02, FLOW-06, FLOW-07, SAVE-01, ARC-25, ARC-29, ARC-34.
 
+const PretendDevice := preload("res://tests/scenes/core/data/settings/pretend_device.gd")
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
 const COURSE_LOOP: PackedScene = preload("res://scenes/core/play/course_loop/course_loop.tscn")
 const STAIR: StringName = &"tower_stair"
@@ -14,6 +15,7 @@ const DUSK: StringName = &"stair_at_dusk"
 const NOWHERE: StringName = &"nowhere"
 const FRAME: float = 1.0 / 60.0
 
+var _device: PretendDevice
 var _loop: CourseLoop
 var _result: ResultLoop
 ## The id of each course level that ended, with the name of the biome in place at that moment.
@@ -22,13 +24,13 @@ var _outcomes: Array[StringName] = []
 
 
 func before_test() -> void:
+	_device = PretendDevice.put_in_place(self)
 	_ended = []
 	_outcomes = []
 	_loop = COURSE_LOOP.instantiate()
 	_result = _loop.get_node(^"%ResultLoop")
 	add_child(_loop)
 	auto_free(_loop)
-	_loop.is_motion_reduced = false
 	_loop.has_focus = true
 	_loop.level_ended.connect(_on_level_ended)
 	_loop.ended.connect(
@@ -122,7 +124,7 @@ func test_started_over_a_level_in_place_it_fades_to_one_ready_to_play() -> void:
 
 
 func test_with_reduced_motion_the_calm_transition_leads_to_the_next_level() -> void:
-	_loop.is_motion_reduced = true
+	_device.is_motion_reduced = true
 	_loop.start({CourseLoop.COURSE: _course_with_a_branch()})
 	_send_the_end(true)
 	_go_on()

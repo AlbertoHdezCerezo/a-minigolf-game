@@ -2,6 +2,7 @@ extends GdUnitTestSuite
 ## NotebookStack under a finger: a tap or a pull opens and closes a notebook, it leans while it is
 ## held, and one on its way does not jump to the finger. FRONT-01, FRONT-02, ARC-11.
 
+const PretendDevice := preload("res://tests/scenes/core/data/settings/pretend_device.gd")
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
 const STAGE: PackedScene = preload("res://lib/paper/paper_stage.tscn")
 const STACK: PackedScene = preload("res://scenes/core/menu/notebook_stack/notebook_stack.tscn")
@@ -13,6 +14,7 @@ const IN_ORDER: Array[StringName] = [
 	NotebookStack.JOURNEY, NotebookStack.SINGLE_HOLE, NotebookStack.SETTINGS
 ]
 
+var _device: PretendDevice
 var _stack: NotebookStack
 var _journey: PaperNotebook
 var _single_hole: PaperNotebook
@@ -20,12 +22,12 @@ var _screen: FakeTouchScreen
 
 
 func before_test() -> void:
+	_device = PretendDevice.put_in_place(self)
 	var router: DragInputRouter = auto_free(DragInputRouter.new())
 	router.config = InputConfig.new()
 	add_child(router)
 	var stage: PaperStage = auto_free(STAGE.instantiate())
 	_stack = STACK.instantiate()
-	_stack.is_motion_reduced = false
 	_stack.picture = auto_free(ColorRect.new())
 	add_child(_stack.picture)
 	stage.add_child(_stack)

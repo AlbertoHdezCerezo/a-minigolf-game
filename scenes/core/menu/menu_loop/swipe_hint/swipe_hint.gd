@@ -17,15 +17,14 @@ const _STILL: StringName = &"still"
 		if is_node_ready():
 			_show_opening()
 
-## Whether the hand stands still.
-var is_motion_reduced: bool = false
-
 @onready var _opening: AnimationPlayer = %Opening
 @onready var _hand_motion: AnimationPlayer = %HandMotion
 
 
 func _ready() -> void:
 	_opening.assigned_animation = _OPEN
+	# Once over, it asks again whether to move.
+	_hand_motion.animation_finished.connect(swipe.unbind(1))
 	_show_opening()
 
 
@@ -33,7 +32,7 @@ func _ready() -> void:
 ## half-way.
 func swipe() -> void:
 	_hand_motion.stop()
-	_hand_motion.play(_STILL if is_motion_reduced else _SWIPE)
+	_hand_motion.play(_STILL if Settings.reduces_motion() else _SWIPE)
 
 
 func _show_opening() -> void:

@@ -30,8 +30,6 @@ const _FADED := Color(0.0, 0.0, 0.0, 0.0)
 var page: StringName = AWAY
 ## How many times faster than usual they come in one after another.
 var come_in_pace: float = 1.0
-## Whether nothing moves by itself. The device says so until someone else does.
-var is_motion_reduced: bool = DeviceMotion.is_reduced()
 
 ## The notebooks by their pages, in their order, and what lies on the page of each.
 var _notebooks: Dictionary[StringName, PaperNotebook] = {}
@@ -94,9 +92,9 @@ func _process(delta: float) -> void:
 func show_page(to: StringName, is_from_result: bool = false) -> void:
 	if to == page or not _send(to, is_from_result):
 		return
-	if is_from_result and not is_motion_reduced:
+	if is_from_result and not Settings.reduces_motion():
 		_take_the_place_of_the_result(_notebooks[to])
-	if is_motion_reduced:
+	if Settings.reduces_motion():
 		_fade_over()
 		if to != AWAY:
 			_feedback.rustle()
@@ -144,7 +142,7 @@ func wait_below() -> void:
 	for id: StringName in _notebooks:
 		_notebooks[id].drop.rate = config.come_in_rate
 		_notebooks[id].drop.damping = config.come_in_damping
-		_notebooks[id].drop.jump_to(0.0 if is_motion_reduced else below)
+		_notebooks[id].drop.jump_to(0.0 if Settings.reduces_motion() else below)
 	_place()
 
 
@@ -286,8 +284,6 @@ func _plan(move: PlannedMove, to: float, plan: Vector2, later: float = 0.0) -> v
 
 ## The page that was open closes, and the next one opens, later when another closes first.
 func _send_pages(from: StringName, later: float) -> void:
-	for id: StringName in _pages:
-		_pages[id].is_motion_reduced = is_motion_reduced
 	if _pages.has(from):
 		_pages[from].close(page == AWAY)
 	if _pages.has(page):
@@ -336,7 +332,8 @@ func _place() -> void:
 
 
 func _lean(id: StringName, at: Vector2) -> void:
-	if is_motion_reduced:
+	if Settings.reduces_motion():
+		_notebooks[id].stand_back()
 		return
 	var screen: Vector2 = get_tree().root.get_visible_rect().size
 	var off_middle: Vector2 = at - screen / 2.0
@@ -405,7 +402,7 @@ func _is_pulled(id: StringName) -> bool:
 func _let_go(id: StringName) -> void:
 	if not _is_pulled(id):
 		return
-	if is_motion_reduced:
+	if Settings.reduces_motion():
 		_notebooks[id].height.hold(_pulled_from)
 	else:
 		_notebooks[id].height.send(_pulled_from, 0.0, config.return_time)

@@ -336,8 +336,8 @@ func _show_note() -> void:
 	_note.set_ready(out > _READY)
 	if not _note.visible:
 		return
-	_note.shown = out if is_motion_reduced else 1.0
-	if is_motion_reduced:
+	_note.shown = out if Settings.reduces_motion() else 1.0
+	if Settings.reduces_motion():
 		out = 1.0
 	var width: float = _note.get_width()
 	var in_place: float = config.note_left + width - config.place.x

@@ -55,9 +55,6 @@ const _THIN_TIME: float = 0.3
 		if is_node_ready():
 			_put_notebook()
 
-## Whether everything is there at once and only fades. The device says so until someone else does.
-var is_motion_reduced: bool = DeviceMotion.is_reduced()
-
 var _timeline: ResultTimeline
 var _tune: ResultTune
 ## Since the end began to show.
@@ -127,10 +124,9 @@ func _start(data: Dictionary) -> void:
 	_shown.resize(_timeline.points.size())
 	_trace.timeline = _timeline
 	_callouts.open(_timeline)
-	_page.is_motion_reduced = is_motion_reduced
 	_page.open(_timeline, is_new_best, failed_words, has_next)
 	_page.come_up()
-	if is_motion_reduced:
+	if Settings.reduces_motion():
 		_presence.hold(1.0)
 		_go(_opacity, 1.0, Vector2(0.0, config.fade_time))
 		_skip()
@@ -150,7 +146,7 @@ func _end() -> void:
 	_callouts.clear()
 	if _seconds < _timeline.rest:
 		_go(_shot_shown, 0.0, Vector2(0.0, config.fade_time))
-	if is_motion_reduced:
+	if Settings.reduces_motion():
 		_go(_opacity, 0.0, Vector2(0.0, config.fade_time))
 		return
 	_go(_presence, 0.0, config.give_back)
@@ -219,6 +215,7 @@ func _set_shown(is_shown: bool) -> void:
 		_trace.clear()
 		_page.hide_below()
 		_presence.hold(0.0)
+		_opacity.hold(0.0)
 		presence_changed.emit(0.0)
 
 

@@ -100,7 +100,6 @@ tracks/5/keys = {
 [sub_resource type="Animation" id="Animation_swipe"]
 resource_name = "swipe"
 length = 3
-loop_mode = 1
 tracks/0/type = "bezier"
 tracks/0/imported = false
 tracks/0/enabled = true
@@ -115,7 +114,7 @@ tracks/0/keys = {
 
 [sub_resource type="Animation" id="Animation_still"]
 resource_name = "still"
-length = 0.1
+length = 3.0
 tracks/0/type = "bezier"
 tracks/0/imported = false
 tracks/0/enabled = true

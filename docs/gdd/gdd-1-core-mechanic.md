@@ -534,7 +534,7 @@ The repository is public. The code is under the PolyForm Noncommercial 1.0.0 lic
 
 #### PLAT-11 · Adjustable UI
 
-The player can make the UI's text larger or smaller, from 80% to 160% of its designed size, and can ask for less motion; the UI then changes at once instead of animating. Layouts hold at every size. Prototype I has no settings screen: the text is at its designed size, and less motion follows the device's own setting.
+The player can make the UI's text larger or smaller, from 80% to 160% of its designed size, and can ask for less motion; the UI then changes at once instead of animating. Layouts hold at every size. Prototype I has no settings screen: the text is at its designed size, and less motion follows the device's own setting, also when it changes while the game is open.
 
 ### 4.2 · Architecture
 
@@ -588,8 +588,9 @@ scenes/                 one folder per scene, holding its scripts, shaders and m
     world/              what a hole is made of: ball, tee, cup, flag, water, tile_library,
                         hole_data, hole_build, hole_picture, biome, colour_palette,
                         level_environment, camera_rig
-    data/               what was played, as plain classes with no nodes (GDD 3 ARC-41):
-                        result (results, replays, shots), progress (progress, records)
+    data/               what was played and how the player wants things, as plain classes with no
+                        nodes: result (results, replays, shots), progress (progress, records)
+                        (GDD 3 ARC-41), settings
     editor/             the level editor: level_editor, level_editor_grid, level_editor_hud,
                         level_editor_levels_window, level_editor_tabs
   debug/                development tools, left out of release builds: debug_game,
@@ -618,7 +619,24 @@ tools/  docs/           scripts and documents, hidden from Godot with .gdignore
 ```
 
 - **Scenes.** A scene, its root node and its script share one name, and every script of the game lives in the folder of the scene that owns it. A feature without nodes of its own becomes a small scene. Baked course scenes are the one exception: they are data made by the baker (ARC-05), named after their level, and all use `hole_build.gd`. The `data` group has no scenes at all: it holds only plain classes, and how each is saved.
-- **Groups.** A scene of the game goes in the group that says what it is for, and a group uses only the ones after it: game, menu, play, world, data. The editor uses only the world, and no other group uses the editor. So the `hole` is in play, as it wires the ball, the camera and the shot of the hole being played, while what it is made of is in the world.
+- **Groups.** A scene of the game goes in the group that says what it is for, and a group uses only the ones after it: game, menu, play, world. Under them all is the data, which every group may use and which uses none. The editor uses only the world and the data, and no other group uses the editor. So the `hole` is in play, as it wires the ball, the camera and the shot of the hole being played, while what it is made of is in the world.
+- **Settings.** `Settings` is the one place the game asks how the player wants things, such as less motion. `DeviceSettings` beside it is the one place that asks the system. What the device says is asked each time it is needed and never saved, and nobody keeps a copy or hands it on. What the player chooses will be saved, and joins it in `Settings` once the game has a settings screen. `utils/` and `lib/` cannot use it, so who places a part of theirs tells it.
+
+```gdscript
+# DeviceSettings
+func reduces_motion() -> bool:
+	return DisplayServer.accessibility_should_reduce_animation() == _REDUCE
+
+# Settings
+static var device := DeviceSettings.new()
+
+static func reduces_motion() -> bool:
+	return device.reduces_motion()
+
+# anywhere in the game
+_leaving.play(_FADE if Settings.reduces_motion() else _LEAVE)
+```
+
 - **Configs.** The script of a config goes with the scene it configures (`BallConfig` in `ball/`). Generic configs go in `utils/resources/`. The `.tres` files go in `resources/core/`.
 - **Utils.** Files are sorted by what they extend, with no folder per item; a shared prefix keeps a feature together (`rolling_text*`).
 - **Libraries.** A library is a pattern the game is built on, with a folder of its own under `lib/`. It knows nothing about minigolf, like `utils/`, but it shapes how the game's code is written instead of being a part to place in a scene. A library with parts that stand apart keeps each in a folder of its own, as `lib/feedback/` does with its kinds of answer. A library may build on another, as the feedback's sound channels do on `lib/contact_sound/`.
@@ -1366,7 +1384,7 @@ Feedback (BallFeedback)
 
 #### ARC-19 · Level game HUD
 
-The pill with the shots and the time (HUD-01), the zoom beside it (HUD-02) and the help button with its gesture guide (HUD-03). `LevelGameHud` is a `UiRoot` (ARC-20) on a `CanvasLayer` of the level game loop, so what is under it is drawn with the UI theme, over the sky of the level. It holds the player's settings, at their defaults until the game has a settings screen, and sets less motion from the device's own setting. It shows what it is told and knows nothing about the rules.
+The pill with the shots and the time (HUD-01), the zoom beside it (HUD-02) and the help button with its gesture guide (HUD-03). `LevelGameHud` is a `UiRoot` (ARC-20) on a `CanvasLayer` of the level game loop, so what is under it is drawn with the UI theme, over the sky of the level. It makes the settings of its theme, a `UiSettings`, at their defaults until the game has a settings screen, and sets less motion from `Settings` (ARC-02). It shows what it is told and knows nothing about the rules.
 
 ```gdscript
 class_name LevelGameHud
@@ -1431,7 +1449,7 @@ extends Control
 ```
 
 - **How a UI uses it.** A label only names its role (`theme_type_variation = &"Body"`), and one that names none is written as the body; a component reads its surface, an ink or a time from the theme it is drawn with, and shows itself again when that theme changes. The Godot theme is derived from the config, which stays the one resource that is authored.
-- **The player's settings.** `UiSettings` holds what the player adjusts: `text_scale` and `reduces_motion` (PLAT-11). The theme applies them to what it gives, a larger size or a time of zero, and is never changed by them. Its defaults are fixed in the class until a settings screen exists; whoever makes the settings sets less motion from the device's own setting, as the level game HUD does today.
+- **The player's settings.** `UiSettings` holds what the player adjusts: `text_scale` and `reduces_motion` (PLAT-11). The theme applies them to what it gives, a larger size or a time of zero, and is never changed by them. Its defaults are fixed in the class until a settings screen exists; `lib/` does not know the game's own `Settings` (ARC-02), so whoever makes a `UiSettings` fills it from there, as the level game HUD does today: as it is made, and again each time the player comes back to the game, as the device's setting lies outside it.
 - **One signal.** The theme sends `changed` when any of its parts does, so a UI listens to the theme alone.
 
 #### ARC-21 · UI components

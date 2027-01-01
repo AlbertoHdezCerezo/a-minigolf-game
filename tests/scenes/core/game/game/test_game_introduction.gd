@@ -3,6 +3,7 @@ extends GdUnitTestSuite
 ## the first pull on the level, or picked in Single Hole. Behind the menu it says nothing. RULE-07,
 ## FLOW-08.
 
+const PretendDevice := preload("res://tests/scenes/core/data/settings/pretend_device.gd")
 const SavedFolder := preload("res://tests/utils/scripts/saved_folder.gd")
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
 const MAIN_SCENE: PackedScene = preload("res://scenes/core/game/game/game.tscn")
@@ -12,12 +13,14 @@ const PULLED: Vector2 = Vector2(200.0, 520.0)
 ## Long enough for the title to begin to open.
 const A_MOMENT: float = 0.5
 
+var _device: PretendDevice
 var _level_loop: LevelGameLoop
 var _menu_loop: MenuLoop
 var _title: LevelTitle
 
 
 func before_test() -> void:
+	_device = PretendDevice.put_in_place(self)
 	var game: Game = auto_free(MAIN_SCENE.instantiate())
 	game.progress = Progress.new(PROGRESS)
 	add_child(game)
@@ -49,7 +52,7 @@ func test_the_first_pull_on_the_level_brings_its_name_over_the_ball() -> void:
 
 
 func test_a_level_picked_in_single_hole_says_its_name() -> void:
-	_menu_loop.is_motion_reduced = true
+	_device.is_motion_reduced = true
 	_menu_loop.show_page(NotebookStack.SINGLE_HOLE)
 	var stack: NotebookStack = _menu_loop.get_node(^"%NotebookStack")
 	(stack.get_page(NotebookStack.SINGLE_HOLE) as SingleHolePage).play_requested.emit(

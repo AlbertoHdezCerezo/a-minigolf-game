@@ -3,6 +3,7 @@ extends GdUnitTestSuite
 ## where the ball last lay, also when it was left in the middle of a roll; a level of Single Hole
 ## goes back to its page, is dropped and adds no score. FLOW-06, FLOW-09, SAVE-01, SAVE-02.
 
+const PretendDevice := preload("res://tests/scenes/core/data/settings/pretend_device.gd")
 const SavedFolder := preload("res://tests/utils/scripts/saved_folder.gd")
 const MAIN_SCENE: PackedScene = preload("res://scenes/core/game/game/game.tscn")
 const TIME_SCALE: int = 20
@@ -13,12 +14,14 @@ const SHORT: float = 0.1
 const PICKED: StringName = &"tower_stair"
 const PROGRESS: String = "user://test_game_leaving"
 
+var _device: PretendDevice
 var _level_loop: LevelGameLoop
 var _menu_loop: MenuLoop
 var _stack: NotebookStack
 
 
 func before_test() -> void:
+	_device = PretendDevice.put_in_place(self)
 	Engine.time_scale = TIME_SCALE
 	Engine.physics_ticks_per_second = STEPS_PER_SECOND * TIME_SCALE
 	var game: Game = auto_free(MAIN_SCENE.instantiate())
@@ -26,7 +29,7 @@ func before_test() -> void:
 	add_child(game)
 	_level_loop = (game.get_node(^"%CourseLoop") as CourseLoop).level_loop
 	_menu_loop = game.get_node(^"%MenuLoop")
-	_menu_loop.is_motion_reduced = true
+	_device.is_motion_reduced = true
 	_stack = _menu_loop.get_node(^"%NotebookStack")
 
 

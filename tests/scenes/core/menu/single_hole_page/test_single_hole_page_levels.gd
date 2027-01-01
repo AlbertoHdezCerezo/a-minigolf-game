@@ -4,6 +4,7 @@ extends GdUnitTestSuite
 ## photos near the middle have level pictures, until unloaded. FRONT-04, MODE-03, MODE-04,
 ## SAVE-02, ARC-34, ARC-35.
 
+const PretendDevice := preload("res://tests/scenes/core/data/settings/pretend_device.gd")
 const SavedFolder := preload("res://tests/utils/scripts/saved_folder.gd")
 const MadeLevels := preload("res://tests/utils/scripts/made_levels.gd")
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
@@ -17,6 +18,7 @@ const SETTLED: float = 6.0
 const PHOTO: Vector2 = Vector2(125.0, 374.0)
 const STICKER: Vector2 = Vector2(-91.0, 284.0)
 
+var _device: PretendDevice
 var _stack: NotebookStack
 var _page: SingleHolePage
 var _note: LevelNote
@@ -28,6 +30,7 @@ var _focused: Array[StringName] = []
 
 
 func before_test() -> void:
+	_device = PretendDevice.put_in_place(self)
 	_played = []
 	_focused = []
 	var router: DragInputRouter = auto_free(DragInputRouter.new())
@@ -35,7 +38,6 @@ func before_test() -> void:
 	add_child(router)
 	var stage: PaperStage = auto_free(STAGE.instantiate())
 	_stack = STACK.instantiate()
-	_stack.is_motion_reduced = false
 	_stack.picture = auto_free(ColorRect.new())
 	add_child(_stack.picture)
 	stage.add_child(_stack)

@@ -209,7 +209,7 @@ func velocity(config: ShotConfig) -> Vector3:
 
 **Idea:** a part receives what it needs instead of finding it.
 
-**Here:** `Hole` gives the referee its ball and cup, and each part its config. Prototype I has no autoloads (CODE-03); from later prototypes on, game-wide services (`Settings`, `Save`, `Audio`, `Events`) are the only ones.
+**Here:** `Hole` gives the referee its ball and cup, and each part its config. Prototype I has no autoloads (CODE-03); from later prototypes on, game-wide services (`Save`, `Audio`, `Events`) are the only ones, and what the player wants is asked of `Settings`, which is static and no autoload.
 
 **Godot shape:** the parent connects to the child's signal, or assigns a typed `@export` reference when the child must read or call the other node (CODE-03); a `Callable` when neither fits. Services stay few, own their data, and hold no gameplay state.
 

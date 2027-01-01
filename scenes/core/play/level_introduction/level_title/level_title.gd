@@ -29,8 +29,6 @@ var ink: Color:
 		ink = value
 		# Its opacity is the animations'.
 		_body.modulate = Color(value, _body.modulate.a)
-## Whether it only fades, in its place.
-var is_motion_reduced: bool = false
 ## How long it takes to open, in seconds.
 var open_time: float:
 	get:
@@ -69,7 +67,7 @@ func write(level_name: String, constraints: Array[GameConstraint], state: LevelG
 		var readout: LimitReadout = _READOUT.instantiate()
 		readout.icon_size = icon_size
 		# It is read, not played: nothing in it warms or pulses.
-		readout.is_motion_reduced = true
+		readout.is_still = true
 		_limits.add_child(readout)
 		readout.show_limit(constraint, state)
 		readout.show_ink(Color.WHITE, Color.WHITE)
@@ -96,8 +94,8 @@ func _copy_behind_the_veil() -> void:
 
 
 func _opening() -> StringName:
-	return _FADE_IN if is_motion_reduced else _OPEN
+	return _FADE_IN if Settings.reduces_motion() else _OPEN
 
 
 func _closing() -> StringName:
-	return _FADE_OUT if is_motion_reduced else _CLOSE
+	return _FADE_OUT if Settings.reduces_motion() else _CLOSE

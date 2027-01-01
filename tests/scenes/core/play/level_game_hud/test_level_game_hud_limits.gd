@@ -4,21 +4,23 @@ extends GdUnitTestSuite
 ## runs out pulse, unless there is less motion. A kind of limit it never heard of shows too.
 ## Without limits it shows the shots and the time. RULE-07, HUD-01, PLAT-11, ARC-26.
 
+const PretendDevice := preload("res://tests/scenes/core/data/settings/pretend_device.gd")
 const HUD: PackedScene = preload("res://scenes/core/play/level_game_hud/level_game_hud.tscn")
 const DARK_SKY: Color = Color("#3A3647")
 const HALF_SECOND: float = 0.5
 const TOLERANCE: float = 0.001
 
+var _device: PretendDevice
 var _hud: LevelGameHud
 var _state: LevelGameState
 
 
 func before_test() -> void:
+	_device = PretendDevice.put_in_place(self)
 	_state = LevelGameState.new()
 	_hud = auto_free(HUD.instantiate())
 	_hud.config = LevelGameHudConfig.new()
 	add_child(_hud)
-	_hud.settings.reduces_motion = false
 	_hud.use_ink_for(DARK_SKY)
 
 
@@ -133,12 +135,24 @@ func test_the_shots_and_a_time_that_is_far_never_pulse() -> void:
 
 
 func test_with_less_motion_nothing_pulses() -> void:
-	_hud.settings.reduces_motion = true
+	_device.is_motion_reduced = true
 	_state.resume(1, 15.0)
 	_hud.show_limits([TimeLimit.new(20.0)], _state)
 
-	assert_bool(_readouts()[0].is_processing()).is_false()
+	assert_float(_largest_digit_in_a_pulse()).is_equal_approx(1.0, TOLERANCE)
 	assert_bool(_color().is_equal_approx(_hud.config.light_accent)).is_true()
+
+
+func test_a_pulse_stops_and_goes_on_as_the_player_asks_for_less_motion_or_not() -> void:
+	_state.resume(1, 15.0)
+	_hud.show_limits([TimeLimit.new(20.0)], _state)
+	assert_float(_largest_digit_in_a_pulse()).is_greater(1.0 + TOLERANCE)
+
+	_device.is_motion_reduced = true
+	assert_float(_largest_digit_in_a_pulse()).is_equal_approx(1.0, TOLERANCE)
+
+	_device.is_motion_reduced = false
+	assert_float(_largest_digit_in_a_pulse()).is_greater(1.0 + TOLERANCE)
 
 
 func test_a_holed_ball_marks_the_first_limit_and_stops_the_pulse() -> void:
@@ -181,6 +195,16 @@ func _digit_sizes(readout: LimitReadout) -> Array[float]:
 	for cell: Control in readout.get_node(^"%Text").get_children():
 		sizes.append(cell.scale.x)
 	return sizes
+
+
+## Takes the first limit through a whole pulse, and returns how large its first digit gets.
+func _largest_digit_in_a_pulse() -> float:
+	var steps: int = 20
+	var largest: float = 0.0
+	for step: int in steps:
+		_readouts()[0]._process(_hud.config.pulse_time / steps)
+		largest = maxf(largest, _digit_sizes(_readouts()[0])[0])
+	return largest
 
 
 func _is_shown(path: NodePath) -> bool:
