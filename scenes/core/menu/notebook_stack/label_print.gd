@@ -1,7 +1,7 @@
 class_name LabelPrint
 extends PaperPrint
-## What is printed on a label, as the name of a game mode on its notebook, or on a sticker: one line
-## on a colour, with a white rim. FRONT-01, FRONT-06.
+## What is printed on a label, as the name of a game mode on its notebook or that of a level under
+## its photo: one line on a colour, with a white rim. FRONT-01, FRONT-06.
 
 ## The translation key of its word, or a name.
 @export var word: String:

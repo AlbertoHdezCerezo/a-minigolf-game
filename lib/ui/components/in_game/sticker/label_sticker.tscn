@@ -1,0 +1,53 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://lib/paper/paper_sticker.tscn" id="1_sticker"]
+[ext_resource type="Script" path="res://lib/ui/components/in_game/sticker/label_sticker.gd" id="2_script"]
+[ext_resource type="Script" path="res://lib/paper/paper_print.gd" id="3_print"]
+
+[sub_resource type="StyleBoxFlat" id="box_color"]
+resource_local_to_scene = true
+bg_color = Color(1, 1, 1, 1)
+corner_detail = 12
+
+[node name="LabelSticker" node_paths=PackedStringArray("printed") instance=ExtResource("1_sticker")]
+script = ExtResource("2_script")
+printed = NodePath("Print")
+
+[node name="Print" type="SubViewport" parent="."]
+script = ExtResource("3_print")
+
+[node name="Rim" type="ColorRect" parent="Print"]
+unique_name_in_owner = true
+
+[node name="Color" type="Panel" parent="Print/Rim"]
+unique_name_in_owner = true
+theme_override_styles/panel = SubResource("box_color")
+
+[node name="Row" type="HBoxContainer" parent="Print/Rim"]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+alignment = 1
+
+[node name="LeadingIcon" type="TextureRect" parent="Print/Rim/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Word" type="Label" parent="Print/Rim/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+horizontal_alignment = 1
+uppercase = true
+
+[node name="TrailingIcon" type="TextureRect" parent="Print/Rim/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+expand_mode = 1
+stretch_mode = 5

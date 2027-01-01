@@ -4,12 +4,12 @@
 [ext_resource type="Script" path="res://lib/paper/paper_sheet.gd" id="sheet"]
 [ext_resource type="Script" path="res://lib/paper/paper_shadow.gd" id="shadow"]
 [ext_resource type="Script" path="res://lib/paper/paper_curl.gd" id="curl"]
-[ext_resource type="PackedScene" path="res://lib/paper/paper_sticker.tscn" id="sticker"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/in_game/sticker/label_sticker.tscn" id="sticker"]
 [ext_resource type="PackedScene" path="res://scenes/core/play/pause_loop/torn_page_print.tscn" id="torn_page_print"]
 [ext_resource type="PackedScene" path="res://scenes/core/play/pause_loop/pause_sheet_print.tscn" id="pause_sheet_print"]
 [ext_resource type="PackedScene" path="res://scenes/core/play/pause_loop/score_note_print.tscn" id="score_note_print"]
-[ext_resource type="PackedScene" path="res://scenes/core/play/pause_loop/start_again_print.tscn" id="start_again_print"]
-[ext_resource type="PackedScene" path="res://scenes/core/play/pause_loop/leave_print.tscn" id="leave_print"]
+[ext_resource type="Texture2D" path="res://scenes/core/play/pause_loop/start_again.svg" id="start_again"]
+[ext_resource type="Texture2D" path="res://scenes/core/play/pause_loop/leave.svg" id="leave"]
 [ext_resource type="PackedScene" path="res://scenes/core/play/pause_loop/pause_feedback.tscn" id="pause_feedback"]
 
 [sub_resource type="Resource" id="curl_page"]
@@ -34,10 +34,6 @@ unique_name_in_owner = true
 
 [node name="ScoreNotePrint" parent="." instance=ExtResource("score_note_print")]
 unique_name_in_owner = true
-
-[node name="StartAgainPrint" parent="." instance=ExtResource("start_again_print")]
-
-[node name="LeavePrint" parent="." instance=ExtResource("leave_print")]
 
 [node name="PauseFeedback" parent="." node_paths=PackedStringArray("subject") instance=ExtResource("pause_feedback")]
 unique_name_in_owner = true
@@ -153,24 +149,23 @@ crease = 0.1
 bend_shading = 0.4
 sheen = 0.05
 
-[node name="StartAgain" parent="Page" node_paths=PackedStringArray("printed") instance=ExtResource("sticker")]
+[node name="StartAgain" parent="Page" instance=ExtResource("sticker")]
 unique_name_in_owner = true
 transform = Transform3D(0.999507, -0.0314108, 0, 0.0314108, 0.999507, 0, 0, 0, 1, -73, -134, 1.6)
-printed = NodePath("../../StartAgainPrint")
-size = Vector2(138, 48)
-corner_radius = 13.0
 priority = 1
 corner = 2
-height_share = 1.45
-gloss_share = 1.6
+height_share = 1.115385
+look = 1
+tint = 1
+word = "pause.start_again"
+leading_icon = ExtResource("start_again")
 
-[node name="Leave" parent="Page" node_paths=PackedStringArray("printed") instance=ExtResource("sticker")]
+[node name="Leave" parent="Page" instance=ExtResource("sticker")]
 unique_name_in_owner = true
 transform = Transform3D(0.99961, 0.0279216, 0, -0.0279216, 0.99961, 0, 0, 0, 1, 73, -133, 1.6)
-printed = NodePath("../../LeavePrint")
-size = Vector2(138, 48)
-corner_radius = 13.0
 priority = 1
 corner = 1
-height_share = 1.3
-gloss_share = 1.6
+look = 1
+tint = 2
+word = "pause.leave"
+leading_icon = ExtResource("leave")

@@ -4,16 +4,14 @@
 [ext_resource type="Script" path="res://lib/paper/paper_sheet.gd" id="2_sheet"]
 [ext_resource type="Script" path="res://lib/paper/paper_shadow.gd" id="3_shadow"]
 [ext_resource type="PackedScene" path="res://scenes/core/menu/single_hole_page/level_note_print.tscn" id="4_print"]
-[ext_resource type="PackedScene" path="res://scenes/core/menu/single_hole_page/play_print.tscn" id="5_play"]
-[ext_resource type="PackedScene" path="res://lib/paper/paper_sticker.tscn" id="6_sticker"]
+[ext_resource type="Texture2D" path="res://scenes/core/menu/single_hole_page/flag.svg" id="5_flag"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/in_game/sticker/label_sticker.tscn" id="6_sticker"]
 
 [node name="LevelNote" type="Node3D"]
 script = ExtResource("1_note")
 
 [node name="LevelNotePrint" parent="." instance=ExtResource("4_print")]
 unique_name_in_owner = true
-
-[node name="PlayPrint" parent="." instance=ExtResource("5_play")]
 
 [node name="NoteCaster" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -128, 0, 0.2)
@@ -38,12 +36,12 @@ printed = NodePath("../LevelNotePrint")
 grain = 0.1
 is_inked = true
 
-[node name="Play" parent="." node_paths=PackedStringArray("printed", "ground_shadow") instance=ExtResource("6_sticker")]
+[node name="Play" parent="." node_paths=PackedStringArray("ground_shadow") instance=ExtResource("6_sticker")]
 unique_name_in_owner = true
 transform = Transform3D(0.999657, -0.026177, 0, 0.026177, 0.999657, 0, 0, 0, 1, -154, -112, 0.9)
-printed = NodePath("../PlayPrint")
-size = Vector2(116, 56)
 ground_shadow = NodePath("../NoteShadow")
 priority = 4
 corner = 1
 height_share = 0.9
+word = "menu.play"
+leading_icon = ExtResource("5_flag")
