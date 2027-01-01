@@ -312,7 +312,7 @@ A screen is put together from these components. It picks one of the few looks an
 
 #### FRONT-07 · Pictures of levels · *New*
 
-Every level has a picture: the hole as the player first sees it, in the level's biome and light. The game draws it from the hole itself, so it is never out of date. Screens that offer a level show it, whole or in part.
+Every level has a picture: the hole as the player first sees it, in the level's biome and light. It is an image the game draws once from the hole itself, and it ships with the level. When the level changes, so does its picture. Screens that offer a level show it, whole or in part.
 
 #### FRONT-08 · The paper is heard · *New*
 
@@ -578,7 +578,7 @@ signal new_journey_requested                 # in place of the one under way, on
 signal level_requested(level: StringName)    # one of Single Hole
 signal level_focused(level: StringName)      # the page is now about this level: have it ready behind
 func show_page(page: StringName, is_from_result: bool = false) -> void  # the landing page, or a mode's; from the end of a level, under the page that turns (FRONT-05)
-func set_up(journey: Journey, single_hole: SingleHole, pictures: LevelPictures) -> void  # the pages read them each time they open
+func set_up(journey: Journey, single_hole: SingleHole, level_picture_library: LevelPictureLibrary) -> void  # the pages read them each time they open
 ```
 
 `NotebookStack` holds the notebooks. Where each one lies and when it moves follows from its place in the stack, so one more notebook needs no moves of its own. `NotebookPage` is what the pages share: how a page opens, closes and leads back. Each mode's page extends it with its own content.
@@ -680,7 +680,15 @@ class_name FadeTransition extends LevelTransition   # one hole fades into the ne
 
 The first time something is drawn, its shader is compiled, and the game stops for a moment. So before its first picture, `Game` draws everything it holds once, hidden or not, in a frame that never reaches the screen (`ShaderWarmUp`). The player waits a little longer for the game to open, and never in the middle of it.
 
-The pictures of the levels (FRONT-07) do not hold up the opening. `LevelPictures` draws them once the game is open, at most one a frame and none while a level is played, each in a small world of its own and in a frame that never reaches the screen. A picture that is not drawn yet is blank paper. When the hole or the biome of a level changes, its picture is drawn again. Only the pictures used last are kept, so a long list never fills the memory of a phone: one that was dropped is drawn again when it is needed.
+The pictures of the levels (FRONT-07) are image files, in `resources/core/level_pictures/`. `LevelPictureLibrary` is given a level and returns its picture:
+
+- **The name says what it shows.** It is the level's id and a short fingerprint of all that decides how the level looks: its hole, its biome, and its own sun and wind. When one of them changes, the name does too, and the old picture no longer counts.
+- **A missing one is drawn once.** The game draws it, saves it and loads it from then on, and deletes the outdated one. In the project it is saved with the others, to be committed; an exported game saves it on the device. So is, always, a picture that shows a biome of the player's own. Missing ones do not hold up the opening: they are drawn once the game is open, at most one a frame and none while a level is played, and until then the photo is blank paper. What draws them is there only meanwhile.
+- **In memory only while it is needed.** The strip of photos has the pictures near its middle, and with the menu out of sight there are none.
+- **Small in memory.** They are imported with the high quality compression: ASTC on phones, BPTC on computers.
+- **None is forgotten.** A test fails when a level that ships has no picture with its present name.
+
+The fingerprint does not know how the game draws: a new shader, tile or ball, or another usual sun, leaves the names as they are. Then the pictures are made again by hand: delete the files in the folder, run the game, pull the strip of Single Hole slowly past every level, open the project in the editor to import them, and commit them.
 
 #### ARC-36 · Soundscapes · *New*
 
@@ -846,7 +854,7 @@ Added to GDD 2's glossary, or changed in it.
 | **Landing page** | The first screen: the title, the level to play and the notebooks (FRONT-01). |
 | **Notebook** | A game mode in the menu. Opened, it shows its mode page. |
 | **Mode page** | The page of one game mode (FRONT-02). |
-| **Level picture** | The hole of a level as the player first sees it, shown where the level is offered (FRONT-07). |
+| **Level picture** | An image of the hole of a level as the player first sees it, shown where the level is offered (FRONT-07). |
 | **Transition** | The short animation from one level to the next, or between the menu and a level (ARC-34). |
 | **Pause** | The level stands still, with a sheet of paper in front of it (FLOW-09). |
 | **Progress** | Where a run of a course stands, kept on the device to go on from there (SAVE-01). |
