@@ -124,7 +124,7 @@ A reset (FLOW-03, FLOW-04) puts shots and time back to zero, so it also starts t
 
 #### RULE-05 · Completed or failed · *New*
 
-A level ends in one of two ways: completed, when every rule is satisfied, or failed, when a limit is passed first. Either way the level gives its result: the shots, the time, and whether it was completed. A completed one also has a score (RULE-08).
+A level ends in one of two ways: completed, when every rule is satisfied, or failed, when a limit is passed first. Either way the level gives its result: the shots, the time, and whether it was completed. A completed one also has a score (RULE-08). The replay goes with it (RULE-09).
 
 #### RULE-06 · Level game mode · *New*
 
@@ -161,6 +161,17 @@ The points of each part simply add up. There is no multiplier.
 - **Not shown while playing**, at least for now.
 
 The numbers are a first guess. They are tuned by playing, in the config panel (DBG-01).
+
+#### RULE-09 · The replay of a level · *New*
+
+While a level is played, the game keeps where the ball went in every shot. Together they are the replay of the level, and its result carries it, so the play can be seen again later, also on another device.
+
+- **Only what counts.** A level that starts again (FLOW-03, FLOW-04) starts its replay again too. The time spent aiming is not in it.
+- **Up to the end.** When a limit fails the level while the ball still rolls, that last shot is in the replay as far as it got.
+- **Moved, not simulated.** A replay moves the ball along the places it was in. The physics plays no part, because the same shot does not always end in the same place.
+- **For one hole.** A replay says which hole it was played on, and is not shown on one that has changed since.
+
+Nothing shows a replay yet.
 
 ### 2.3 · Levels
 
@@ -212,7 +223,7 @@ A course is a readable file with a name, kept the same way level files are. The 
 
 #### CRS-05 · Scorecard · *Later*
 
-Playing a course keeps a scorecard: for each course level played, in order, each player's result.
+Playing a course keeps a scorecard: for each course level played, in order, each player's result. It is made of one `CourseResult` for each player (ARC-41).
 
 ### 2.5 · Game modes
 
@@ -315,7 +326,7 @@ What is made of paper sounds like paper, quietly: the notebooks when they come i
 
 #### SAVE-01 · Journey progress · *New*
 
-For each course that keeps its progress, today only the Journey, the game keeps the run in progress: the course levels played, in order, which is the way taken, since ways can join (CRS-02). For each one it keeps the shots, the time and whether it is completed, failed or still being played. For the last one it also keeps where the ball lies, and the best shot so far (RULE-08).
+For each course that keeps its progress, today only the Journey, the game keeps the run in progress: the course levels played, in order, which is the way taken, since ways can join (CRS-02). For each level that is over it keeps its result, with its score (RULE-05), but not its replay. For the one being played it keeps the shots, the time, where the ball lies and the replay so far (RULE-09).
 
 It is saved each time the ball comes to rest or goes back to the tee, and when a level ends. So closing the game loses at most the shot under way, and the time since the ball last stopped. When the hole of a level left half-way has changed since, the level starts again from its tee.
 
@@ -325,7 +336,7 @@ For each level the game keeps whether it was played and its three best results, 
 
 #### SAVE-03 · Saved on the device · *New*
 
-Progress and records are files on the device. A file that is missing or cannot be read is treated as no progress, and never stops the game. One that cannot be read leaves a reason in the log, and is set aside under another name before a new one takes its place.
+Progress and records are files on the device, and the files never leave it. Those saved by an earlier version of the game are still read. A file that is missing or cannot be read is treated as no progress, and never stops the game. One that cannot be read leaves a reason in the log, and is set aside under another name before a new one takes its place.
 
 ### 2.8 · Sound
 
@@ -435,13 +446,7 @@ func broken_constraints(state: LevelGameState) -> Array[GameConstraint]
 
 `LevelGameLoop` is started with a level game mode; a hole started without one is played to hole out. On every physics step it asks the mode whether the level is completed, and then which constraints are broken, so holing out with the last shot allowed completes the level. What a broken constraint means is decided in the loop alone. How a constraint reads, its icon and when it is close are its own word, so the HUD and the introduction of a level (RULE-07) show any kind of constraint without knowing which it is: a new kind brings its class and nothing else. How it is drawn, such as the time its colour takes, is in the HUD's config. It ends with `COMPLETED` or `FAILED` and a `LevelResult` (in place of `HOLED`). Rules and constraints are written in files by kind and values: `{ "kind": "shot_limit", "shots": 5 }`.
 
-```gdscript
-class_name LevelResult extends RefCounted
-var shots: int
-var seconds: float
-var is_completed: bool
-var score: int                              # 0 when it failed (RULE-08)
-```
+What a `LevelResult` holds is in ARC-41.
 
 #### ARC-27 · Level · *New*
 
@@ -605,21 +610,22 @@ user://progress/
 
 ```gdscript
 class_name CourseProgress extends RefCounted
-var levels: Array[LevelProgress]      # in the order played; the last is where the player is
+var results: CourseResult             # the levels that are over (ARC-41)
+var current: LevelProgress            # the one being played; null when no run is under way
 
 class_name LevelProgress extends RefCounted
 var course_level: StringName
-var state: State                      # PLAYING, COMPLETED or FAILED
 var shots: int
 var seconds: float
-var ball_position: Vector3            # with a fingerprint of the hole it is a place in
+var ball_position: Vector3            # a place in the hole of the replay
+var replay: LevelReplay               # the shots so far (ARC-41); null before the first
 
 class_name LevelRecord extends RefCounted
 var best: Array[LevelResult]          # the three best (SAVE-02)
 var is_unlocked: bool                 # completed in the Journey (MODE-04)
 ```
 
-`Progress` reads and saves both. `Game` holds it and tells it what the course loop says; the loops know nothing about saving. When a level ends, the course says what follows. If nothing does, the run is finished. If a level does, the run stands there, also when that level cannot be read, so a broken file never counts as a finished Journey.
+These classes are data (ARC-41). `Progress`, in play, reads and saves both, and asks the course what follows. `Game` holds it and tells it what the course loop says; the loops know nothing about saving. When a level ends, the course says what follows. If nothing does, the run is finished. If a level does, the run stands there, also when that level cannot be read, so a broken file never counts as a finished Journey.
 
 #### ARC-33 · A hole is called a hole · *Changed*
 
@@ -759,7 +765,7 @@ func total() -> int
 
 - **Three steps that do not know each other.** The recorder knows no points, the score knows no screen, and what draws them knows neither the ball nor the rules. The recording can later replay a whole hole.
 - **The ball does not change.** It already says when it is shot, hits a wall and comes to rest, and whether it touches the ground. A soft landing sends no signal, so a flight is measured from the ground it touches.
-- **Saved.** The best shot of a level left half-way is kept with its progress (SAVE-01), as plain numbers.
+- **Saved.** The shots of a level left half-way are kept with its progress (SAVE-01), as plain numbers. Which one is the best is not saved: the score says it again from the shots.
 
 #### ARC-40 · The result loop · *New*
 
@@ -779,6 +785,35 @@ signal presence_changed(presence: float)       # how much of the notebook shows,
 - **The drawing** is a `Node2D` over the hole and the paper. Each point goes from its place on the hole to its place on the line.
 - **The sounds** are a `Feedback` (ARC-18). A new channel plays notes of the game's `Instrument`, several at once.
 
+#### ARC-41 · What was played, as data · *New*
+
+What was played is held by plain classes in `scenes/core/data/`. Play, the menu and later the online modes use them, and they use none of those (ARC-02).
+
+```gdscript
+class_name LevelResult extends RefCounted     # how a level ended (RULE-05)
+var shots: int
+var seconds: float
+var is_completed: bool
+var score: int                                # 0 when it failed (RULE-08)
+var replay: LevelReplay                       # null where it is not kept
+
+class_name LevelReplay extends RefCounted     # where the ball went (RULE-09)
+var hole_fingerprint: String                  # the hole it was played on
+var shots: Array[ShotRecording]               # in order (ARC-39)
+
+class_name CourseResult extends RefCounted    # how a course went
+var course: StringName
+var levels: Dictionary[StringName, LevelResult]   # by course level, in the order played
+```
+
+- **Two kinds.** A result is final: it does not change once the level is over, and can leave the device. Progress is there to go on from: it changes each time the ball stops, and stays on the device (ARC-32).
+- **How they meet.** The level loop holds the replay and adds each shot to it, in every game mode. Progress takes it along each time it is saved, so a level left half-way goes on with it. When the level ends, it goes to the result.
+- **Facts only.** No rule of the game is kept here. What a play is worth, which shot is the best and which level follows are worked out in play, and the data is told. A record only puts its results in order (SAVE-02).
+- **What it is a result of.** A result does not name its level: what holds it does, as the course and the course level in a `CourseResult`. The fingerprint only tells whether the hole is still the same.
+- **Who keeps the replay.** The level that ends gives it, whatever the game mode. The three best of a record and the finished levels of the Journey are saved without it, as nothing shows it there.
+- **Not always whole.** A level left half-way in a file from before there were replays has only its best shot. That one shot is its replay so far, so its score loses nothing. A replay with fewer shots than its result counts is not whole, and is not shown.
+- **What moves here.** `LevelResult`, `LevelProgress`, `CourseProgress`, `LevelRecord`, `ShotRecording`, `ShotBump` and `ShotFlight`, with the classes that save them. `ShotRecorder` and `Progress` stay in play.
+
 ## A · Glossary
 
 Added to GDD 2's glossary, or changed in it.
@@ -792,9 +827,10 @@ Added to GDD 2's glossary, or changed in it.
 | **Game rule** | One condition a level must meet to be completed. Satisfied or not (RULE-01). |
 | **Game constraint** | One limit a level is played under, such as a shot limit (RULE-03). |
 | **Level game mode** | A title, a description, rules and constraints: what a level is played as (RULE-06). |
-| **Result** | How a level ended: shots, time, completed or failed, and its score (RULE-05). |
+| **Result** | How a level ended: shots, time, completed or failed, its score, and its replay (RULE-05). |
 | **Score** | What a completed level was worth: shots, time, and the bumps and air of its best shot (RULE-08). |
 | **Best shot** | The shot of a play whose bumps and air are worth the most (RULE-08). |
+| **Replay** | Where the ball went in every shot of a play, to see it again (RULE-09). |
 | **Par** | The shots a good play of a level takes (LVL-10). |
 | **Course** | Levels, and the ways from one to the next, which can split and join (CRS-01). *Changed: it was "a set of holes played in order".* |
 | **Course level** | One place in a course: a level, and the ways that lead to it. |
@@ -811,5 +847,6 @@ Added to GDD 2's glossary, or changed in it.
 | **Level picture** | The hole of a level as the player first sees it, shown where the level is offered (FRONT-07). |
 | **Transition** | The short animation from one level to the next, or between the menu and a level (ARC-34). |
 | **Pause** | The level stands still, with a sheet of paper in front of it (FLOW-09). |
+| **Progress** | Where a run of a course stands, kept on the device to go on from there (SAVE-01). |
 | **Record** | What the game keeps about a level: played, and its three best results (SAVE-02). |
 | **Soundscape** | What a place sounds like: its sounds of nature and its quiet music, in layers (SND-01). |

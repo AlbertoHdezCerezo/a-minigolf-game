@@ -575,18 +575,21 @@ The architecture rests on a few ideas:
 
 ```
 scenes/                 one folder per scene, holding its scripts, shaders and materials
-  core/                 the game, in five groups
+  core/                 the game, in six groups
     game/               starts everything, and joins the menu and play: game, game_cursor
     menu/               everything in front of the level: menu_loop, menu_transition,
                         notebook_stack, notebook_page, journey_page, single_hole_page,
                         level_pictures
     play/               playing courses and levels: course, course_loop, level, level_game_loop,
                         level_game_mode, level_game_hud, level_introduction, level_transitions,
-                        level_snapshot, hole, hole_cutout, shot_controller, shot_hud, journey, progress,
+                        level_snapshot, hole, hole_cutout, shot_controller, shot_hud, journey,
+                        progress (reads and saves it, and asks the course what follows),
                         pause_loop, level_pull
     world/              what a hole is made of: ball, tee, cup, flag, water, tile_library,
                         hole_data, hole_build, hole_picture, biome, colour_palette,
                         level_environment, camera_rig
+    data/               what was played, as plain classes with no nodes (GDD 3 ARC-41):
+                        result (results, replays, shots), progress (progress, records)
     editor/             the level editor: level_editor, level_editor_grid, level_editor_hud,
                         level_editor_levels_window, level_editor_tabs
   debug/                development tools, left out of release builds: debug_game,
@@ -614,8 +617,8 @@ tests/                  mirrors scenes/, utils/, lib/ and resources/
 tools/  docs/           scripts and documents, hidden from Godot with .gdignore
 ```
 
-- **Scenes.** A scene, its root node and its script share one name, and every script of the game lives in the folder of the scene that owns it. A feature without nodes of its own becomes a small scene. Baked course scenes are the one exception: they are data made by the baker (ARC-05), named after their level, and all use `hole_build.gd`.
-- **Groups.** A scene of the game goes in the group that says what it is for, and a group uses only the ones after it: game, menu, play, world. The editor uses only the world, and no other group uses the editor. So the `hole` is in play, as it wires the ball, the camera and the shot of the hole being played, while what it is made of is in the world.
+- **Scenes.** A scene, its root node and its script share one name, and every script of the game lives in the folder of the scene that owns it. A feature without nodes of its own becomes a small scene. Baked course scenes are the one exception: they are data made by the baker (ARC-05), named after their level, and all use `hole_build.gd`. The `data` group has no scenes at all: it holds only plain classes, and how each is saved.
+- **Groups.** A scene of the game goes in the group that says what it is for, and a group uses only the ones after it: game, menu, play, world, data. The editor uses only the world, and no other group uses the editor. So the `hole` is in play, as it wires the ball, the camera and the shot of the hole being played, while what it is made of is in the world.
 - **Configs.** The script of a config goes with the scene it configures (`BallConfig` in `ball/`). Generic configs go in `utils/resources/`. The `.tres` files go in `resources/core/`.
 - **Utils.** Files are sorted by what they extend, with no folder per item; a shared prefix keeps a feature together (`rolling_text*`).
 - **Libraries.** A library is a pattern the game is built on, with a folder of its own under `lib/`. It knows nothing about minigolf, like `utils/`, but it shapes how the game's code is written instead of being a part to place in a scene. A library with parts that stand apart keeps each in a folder of its own, as `lib/feedback/` does with its kinds of answer. A library may build on another, as the feedback's sound channels do on `lib/contact_sound/`.
