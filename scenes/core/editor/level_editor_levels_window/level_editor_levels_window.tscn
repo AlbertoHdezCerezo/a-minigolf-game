@@ -76,3 +76,5 @@ unique_name_in_owner = true
 script = ExtResource("preview")
 share = 0.8
 is_ground_framed = false
+
+[editable path="DeleteQuestion"]
