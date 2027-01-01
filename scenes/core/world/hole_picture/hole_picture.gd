@@ -114,24 +114,9 @@ func _draw_alone() -> void:
 			RenderingServer.instance_set_transform(seen.get_instance(), seen.global_transform)
 	# The circle the game cuts around its ball would be cut from this hole too.
 	OcclusionCutoutParameters.pause()
-	var others: Array[RID] = _other_views()
-	for view: RID in others:
-		RenderingServer.viewport_set_active(view, false)
 	# A view under one that is switched off is not drawn.
 	RenderingServer.viewport_set_parent_viewport(get_viewport_rid(), RID())
-	RenderingServer.force_draw(false)
+	LoneDrawing.draw(get_tree().root, self)
 	var above: RID = get_parent().get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_parent_viewport(get_viewport_rid(), above)
-	for view: RID in others:
-		RenderingServer.viewport_set_active(view, true)
 	OcclusionCutoutParameters.resume()
-
-
-## The screen and every view of the game that is not part of this picture.
-func _other_views() -> Array[RID]:
-	var root: Window = get_tree().root
-	var views: Array[RID] = [root.get_viewport_rid()]
-	for node: Node in root.find_children("*", "SubViewport", true, false):
-		if node != self and not is_ancestor_of(node):
-			views.append((node as SubViewport).get_viewport_rid())
-	return views
