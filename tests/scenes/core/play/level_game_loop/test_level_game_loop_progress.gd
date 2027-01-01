@@ -2,7 +2,8 @@ extends GdUnitTestSuite
 ## LevelGameLoop's progress: it says how the level stands when a shot comes to rest and when the
 ## ball goes back to the tee, and nothing when the level is over; started with that, the ball, the
 ## shots and the time are where they were, unless the hole or its limits have changed; and the time
-## waits while the player cannot play. SAVE-01, FLOW-05.
+## waits while the player cannot play. It takes the replay so far along, which starts again with the
+## level, and only its best shot once it is too long to save. SAVE-01, RULE-09, FLOW-05.
 
 const LEVEL_GAME_LOOP: PackedScene = preload(
 	"res://scenes/core/play/level_game_loop/level_game_loop.tscn"
@@ -71,14 +72,64 @@ func test_a_level_goes_on_from_its_progress() -> void:
 
 	await _shoot(other, Vector3.FORWARD * SHORT)
 
-	assert_object(_said[0].best_shot).is_not_null()
+	assert_int(after[0].replay.shots.size()).is_equal(2)
 	assert_int(after[0].shots).is_equal(2)
 	assert_float(after[0].seconds).is_greater(_said[0].seconds)
 
 
+func test_the_progress_takes_the_replay_so_far_along() -> void:
+	await _shoot_short()
+	await _shoot_short()
+
+	var replay: LevelReplay = _said[1].replay
+	assert_str(replay.hole_fingerprint).is_equal(_loop.hole.data.fingerprint())
+	assert_int(replay.shots.size()).is_equal(2)
+	assert_vector(replay.shots[1].points[-1]).is_equal_approx(_said[1].ball_position, WITHIN)
+
+
+func test_a_level_that_starts_again_starts_its_replay_again() -> void:
+	await _shoot_short()
+	_ask_for_a_reset()
+	await get_tree().physics_frame
+	await _shoot_short()
+
+	assert_object(_said[1].replay).is_null()
+	assert_int(_said[2].replay.shots.size()).is_equal(1)
+	assert_int(_said[0].replay.shots.size()).is_equal(1)
+
+
+func test_what_was_said_stays_as_it_was_when_more_is_played() -> void:
+	await _shoot_short()
+	await _shoot_short()
+
+	assert_int(_said[0].replay.shots.size()).is_equal(1)
+	assert_int(_said[1].replay.shots.size()).is_equal(2)
+
+
+func test_a_replay_too_long_to_save_leaves_its_best_shot() -> void:
+	await _shoot_short()
+	var long := LevelReplay.new(_said[0].replay.hole_fingerprint)
+	for i: int in LevelProgress.MAX_REPLAY_SHOTS:
+		long.shots.append(ShotRecording.new())
+	var bumped := ShotRecording.new()
+	bumped.bumps = [ShotBump.new(0.1, Vector3.ZERO, Vector3.LEFT)]
+	long.shots[3] = bumped
+	_said[0].replay = long
+	var other: LevelGameLoop = await _new_loop()
+	other.start({LevelGameLoop.PROGRESS: _said[0]})
+	var after: Array[LevelProgress] = []
+	other.progressed.connect(func(progress: LevelProgress) -> void: after.append(progress))
+	await get_tree().physics_frame
+
+	await _shoot(other, Vector3.FORWARD * SHORT)
+
+	assert_array(after[0].replay.shots).is_equal([bumped])
+	assert_int(after[0].shots).is_equal(2)
+
+
 func test_a_level_whose_hole_changed_starts_from_the_tee() -> void:
 	await _shoot_short()
-	_said[0].hole_fingerprint = "another"
+	_said[0].replay.hole_fingerprint = "another"
 	var other: LevelGameLoop = await _new_loop()
 	other.start({LevelGameLoop.PROGRESS: _said[0]})
 

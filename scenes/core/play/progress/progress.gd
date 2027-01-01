@@ -1,13 +1,13 @@
 class_name Progress
 extends RefCounted
 ## What the game remembers on the device: how the run of each course goes, and the record of each
-## level. It is told what happened and saves it at once, one file for each. A file that cannot be
-## read counts as no progress; it is set aside before a new one takes its place. SAVE-01, SAVE-02,
-## SAVE-03, MODE-04, ARC-32.
+## level. It is told what happened, asks the course what follows, and saves it at once, one file
+## for each. A file that cannot be read counts as no progress; it is set aside before a new one
+## takes its place. SAVE-01, SAVE-02, SAVE-03, MODE-04, ARC-32.
 ##
 ## [codeblock]
 ## var progress := Progress.new()
-## var reached: LevelProgress = progress.of_course(&"journey").current()
+## var reached: LevelProgress = progress.of_course(&"journey").current
 ## var record: LevelRecord = progress.of_level(&"tower_stair")
 ## [/codeblock]
 
@@ -41,6 +41,8 @@ func of_course(id: StringName) -> CourseProgress:
 	if not _courses.has(id):
 		var saved: Variant = _read(_course_files, id)
 		_courses[id] = saved if saved != null else CourseProgress.new()
+		# The file is known by its course, and does not say it again.
+		_courses[id].results.course = id
 	return _courses[id]
 
 
@@ -59,19 +61,21 @@ func of_level(id: StringName) -> LevelRecord:
 func course_level_progressed(
 	id: StringName, played: CourseLevel, level_progress: LevelProgress
 ) -> void:
-	of_course(id).level_progressed(played, level_progress)
+	of_course(id).level_progressed(played.id, level_progress)
 	_save(_course_files, id, of_course(id))
 
 
 ## [param played] ended with [param result], in [param course], known as [param id]: the run goes
-## on, and the result goes to the record of the level.
+## on to the level the course says follows, and the result goes to the record of the level. Neither
+## keeps its replay (ARC-41).
 func course_level_ended(
 	id: StringName, course: Course, played: CourseLevel, result: LevelResult
 ) -> void:
 	# The record goes first: a game closed between the two plays the end of the level again,
 	# and never goes on without its result.
 	level_ended(played.level, result)
-	of_course(id).level_ended(course, played, result)
+	var next: CourseLevel = course.next_after(played, result)
+	of_course(id).level_ended(played.id, result.without_replay(), _id_of(next))
 	_save(_course_files, id, of_course(id))
 
 
@@ -86,13 +90,14 @@ func course_level_replayed(
 	way_on: LevelResult,
 ) -> void:
 	level_ended(played.level, result)
-	of_course(id).level_replayed(course, played, way_on)
+	var next: CourseLevel = course.next_after(played, way_on)
+	of_course(id).level_replayed(played.id, way_on.without_replay(), _id_of(next))
 	_save(_course_files, id, of_course(id))
 
 
 ## The level [param id] ended with [param result], in any game mode: the result goes to its record.
 func level_ended(id: StringName, result: LevelResult) -> void:
-	_record_to_change(id).add(result)
+	_record_to_change(id).add(result.without_replay())
 	_save(_level_files, id, of_level(id))
 
 
@@ -101,6 +106,7 @@ func course_reset(id: StringName) -> void:
 	# Read first: a file that cannot be read is set aside before it is written over.
 	of_course(id)
 	_courses[id] = CourseProgress.new()
+	_courses[id].results.course = id
 	_save(_course_files, id, of_course(id))
 
 
@@ -108,6 +114,10 @@ func course_reset(id: StringName) -> void:
 func unlock(id: StringName) -> void:
 	_record_to_change(id).is_unlocked = true
 	_save(_level_files, id, of_level(id))
+
+
+func _id_of(course_level: CourseLevel) -> StringName:
+	return course_level.id if course_level != null else &""
 
 
 func _record_to_change(id: StringName) -> LevelRecord:

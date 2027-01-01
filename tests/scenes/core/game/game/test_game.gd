@@ -152,7 +152,7 @@ func test_the_journey_is_kept_level_by_level_and_its_levels_open_for_good() -> v
 	_end_the_level(ResultLoop.NEXT)
 
 	var saved := Progress.new(PROGRESS)
-	assert_str(saved.of_course(Journey.ID).current().course_level).is_equal("stair_at_dusk")
+	assert_str(saved.of_course(Journey.ID).current.course_level).is_equal("stair_at_dusk")
 	assert_int(saved.of_level(&"tower_stair").best.size()).is_equal(1)
 	assert_bool(saved.of_level(&"tower_stair").is_unlocked).is_true()
 
@@ -160,7 +160,7 @@ func test_the_journey_is_kept_level_by_level_and_its_levels_open_for_good() -> v
 	_end_the_level()
 
 	saved = Progress.new(PROGRESS)
-	assert_object(saved.of_course(Journey.ID).current()).is_null()
+	assert_object(saved.of_course(Journey.ID).current).is_null()
 	assert_bool(saved.of_level(&"stair_at_dusk").is_unlocked).is_true()
 
 
@@ -173,7 +173,7 @@ func test_a_shot_of_the_journey_is_kept_once_the_ball_rests() -> void:
 		if _level_loop.hole.ball.is_at_rest:
 			break
 
-	var reached: LevelProgress = Progress.new(PROGRESS).of_course(Journey.ID).current()
+	var reached: LevelProgress = Progress.new(PROGRESS).of_course(Journey.ID).current
 	assert_str(reached.course_level).is_equal("tower_stair")
 	assert_int(reached.shots).is_equal(1)
 

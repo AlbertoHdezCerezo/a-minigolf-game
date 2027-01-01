@@ -92,7 +92,7 @@ func test_a_result_is_listed_and_kept_and_unlocks_nothing() -> void:
 	var saved := Progress.new(FOLDER)
 	assert_int(saved.of_level(FIRST).best.size()).is_equal(1)
 	assert_bool(saved.of_level(FIRST).is_unlocked).is_false()
-	assert_object(saved.of_course(Journey.ID).current()).is_null()
+	assert_object(saved.of_course(Journey.ID).current).is_null()
 
 
 func test_a_locked_level_opens_once_the_journey_completes_it() -> void:

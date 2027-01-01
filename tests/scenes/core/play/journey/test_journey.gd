@@ -2,7 +2,7 @@ extends GdUnitTestSuite
 ## Journey: it stands at the level reached, or at the first when none is under way; it goes on from
 ## there with what was played; a new one begins at the first level and keeps the records; and a
 ## level reached that is gone or cannot be read leaves it at the first; and it tells which levels it
-## has. MODE-02, MODE-04, SAVE-01, ARC-30.
+## has; and it remembers the score of each level it finished. MODE-02, MODE-04, SAVE-01, ARC-30.
 
 const SavedFolder := preload("res://tests/utils/scripts/saved_folder.gd")
 const FOLDER: String = "user://test_journey"
@@ -35,6 +35,13 @@ func test_a_level_completed_leads_to_the_next_one() -> void:
 	assert_bool(_journey.is_under_way()).is_true()
 	assert_str(_journey.level().id).is_equal(SECOND)
 	assert_str(_journey.resume()[CourseLoop.COURSE_LEVEL]).is_equal(SECOND)
+
+
+func test_a_journey_under_way_remembers_the_score_of_each_level_it_finished() -> void:
+	_journey.level_ended(_course.find(FIRST), LevelResult.new(2, 14.5, true, 1160))
+
+	var results: CourseResult = Progress.new(FOLDER).of_course(Journey.ID).results
+	assert_int(results.levels[FIRST].score).is_equal(1160)
 
 
 func test_a_level_played_again_keeps_every_result_and_the_way_on() -> void:

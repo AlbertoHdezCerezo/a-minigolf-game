@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
-## LevelGameLoop's score: a completed level ends with the score of its shots, its time and its best
-## shot; a failed one ends with none, and its last shot; a level started again forgets the shots
-## before. RULE-08, ARC-39.
+## LevelGameLoop's score and replay: a completed level ends with the score of its shots, its time
+## and its best shot; a failed one ends with none, and its last shot; a level started again forgets
+## the shots before. Either way its result carries the replay of every shot that counts, also the
+## one a time limit cut short, and of one gone on with. RULE-05, RULE-08, RULE-09, ARC-39, ARC-41.
 
 const LEVEL_GAME_LOOP: PackedScene = preload(
 	"res://scenes/core/play/level_game_loop/level_game_loop.tscn"
@@ -48,6 +49,8 @@ func test_a_completed_level_ends_with_its_score_and_its_shot() -> void:
 	assert_int(result.score).is_equal(score.total())
 	assert_int(result.score).is_greater(1000)
 	assert_int(shot.points.size()).is_greater(1)
+	assert_str(result.replay.hole_fingerprint).is_equal(_loop.hole.data.fingerprint())
+	assert_array(result.replay.shots).is_equal([shot])
 
 
 func test_the_shot_with_the_most_style_is_the_one_shown() -> void:
@@ -61,6 +64,8 @@ func test_the_shot_with_the_most_style_is_the_one_shown() -> void:
 	assert_array(shot.bumps).is_not_empty()
 	var result: LevelResult = _data[LevelGameLoop.RESULT]
 	assert_int(result.shots).is_equal(2)
+	assert_int(result.replay.shots.size()).is_equal(2)
+	assert_object(result.replay.shots[0]).is_same(shot)
 
 
 func test_a_failed_level_ends_with_no_score_and_its_last_shot() -> void:
@@ -76,6 +81,8 @@ func test_a_failed_level_ends_with_no_score_and_its_last_shot() -> void:
 	assert_bool(_data.has(LevelGameLoop.SCORE)).is_false()
 	var shot: ShotRecording = _data[LevelGameLoop.SHOT]
 	assert_array(shot.bumps).is_empty()
+	assert_int(result.replay.shots.size()).is_equal(2)
+	assert_object(result.replay.shots[1]).is_same(shot)
 
 
 func test_a_level_that_runs_out_of_time_mid_roll_ends_with_the_shot_so_far() -> void:
@@ -90,6 +97,9 @@ func test_a_level_that_runs_out_of_time_mid_roll_ends_with_the_shot_so_far() -> 
 	assert_str(_outcome).is_equal(LevelGameLoop.FAILED)
 	assert_int(points).is_greater(1)
 	assert_int(shot.points.size()).is_equal(points)
+	var result: LevelResult = _data[LevelGameLoop.RESULT]
+	assert_int(result.shots).is_equal(1)
+	assert_array(result.replay.shots).is_equal([shot])
 
 
 func test_a_level_started_again_forgets_the_shots_before() -> void:
@@ -102,9 +112,30 @@ func test_a_level_started_again_forgets_the_shots_before() -> void:
 
 	var shot: ShotRecording = _data[LevelGameLoop.SHOT]
 	assert_array(shot.bumps).is_empty()
+	var result: LevelResult = _data[LevelGameLoop.RESULT]
+	assert_int(result.replay.shots.size()).is_equal(1)
 
 
-func test_a_level_gone_on_with_keeps_its_best_shot_so_far() -> void:
+func test_a_level_played_again_gives_a_replay_of_its_own() -> void:
+	await _play_the_lane([])
+	await _shoot(INTO_THE_WALL)
+	await _aim_from_the_tee()
+	await _shoot(Vector3.RIGHT * INTO_THE_CUP)
+	await _until_it_ends()
+	var first: LevelResult = _data[LevelGameLoop.RESULT]
+	_outcome = &""
+
+	_loop.start()
+	await get_tree().physics_frame
+	await _shoot(Vector3.RIGHT * INTO_THE_CUP)
+	await _until_it_ends()
+
+	var second: LevelResult = _data[LevelGameLoop.RESULT]
+	assert_int(second.replay.shots.size()).is_equal(1)
+	assert_int(first.replay.shots.size()).is_equal(2)
+
+
+func test_a_level_gone_on_with_ends_with_a_whole_replay() -> void:
 	var said: Array[LevelProgress] = []
 	_loop.progressed.connect(func(progress: LevelProgress) -> void: said.append(progress))
 	await _play_the_lane([])
@@ -116,6 +147,10 @@ func test_a_level_gone_on_with_keeps_its_best_shot_so_far() -> void:
 
 	var shot: ShotRecording = _data[LevelGameLoop.SHOT]
 	assert_array(shot.bumps).is_not_empty()
+	var result: LevelResult = _data[LevelGameLoop.RESULT]
+	assert_int(result.shots).is_equal(2)
+	assert_int(result.replay.shots.size()).is_equal(2)
+	assert_object(result.replay.shots[0]).is_same(shot)
 
 
 ## A straight lane of three tiles between two walls, open behind the tee, under [param constraints].

@@ -28,7 +28,7 @@ func after_test() -> void:
 
 
 func test_a_new_player_has_no_progress() -> void:
-	assert_object(_progress.of_course(JOURNEY).current()).is_null()
+	assert_object(_progress.of_course(JOURNEY).current).is_null()
 	assert_object(_progress.of_level(STAIR)).is_null()
 
 
@@ -36,7 +36,7 @@ func test_a_level_that_ended_is_there_the_next_time() -> void:
 	_end_the_first(true)
 
 	var again := Progress.new(FOLDER)
-	assert_str(again.of_course(JOURNEY).current().course_level).is_equal("second")
+	assert_str(again.of_course(JOURNEY).current.course_level).is_equal("second")
 	assert_int(again.of_level(STAIR).best[0].shots).is_equal(3)
 
 
@@ -45,7 +45,7 @@ func test_a_level_played_in_no_course_leaves_only_its_result() -> void:
 
 	var again := Progress.new(FOLDER)
 	assert_int(again.of_level(STAIR).best[0].shots).is_equal(3)
-	assert_array(again.of_course(JOURNEY).levels).is_empty()
+	assert_dict(again.of_course(JOURNEY).results.levels).is_empty()
 
 
 func test_a_level_under_way_is_there_the_next_time() -> void:
@@ -53,13 +53,13 @@ func test_a_level_under_way_is_there_the_next_time() -> void:
 	level_progress.shots = 2
 	_progress.course_level_progressed(JOURNEY, _course.first(), level_progress)
 
-	assert_int(Progress.new(FOLDER).of_course(JOURNEY).current().shots).is_equal(2)
+	assert_int(Progress.new(FOLDER).of_course(JOURNEY).current.shots).is_equal(2)
 
 
 func test_each_course_has_its_own_progress() -> void:
 	_end_the_first(true)
 
-	assert_object(_progress.of_course(&"another").current()).is_null()
+	assert_object(_progress.of_course(&"another").current).is_null()
 
 
 func test_a_failed_level_was_played_and_has_no_result() -> void:
@@ -84,7 +84,7 @@ func test_a_course_reset_has_no_run_and_keeps_its_results() -> void:
 	_progress.course_reset(JOURNEY)
 
 	var again := Progress.new(FOLDER)
-	assert_object(again.of_course(JOURNEY).current()).is_null()
+	assert_object(again.of_course(JOURNEY).current).is_null()
 	assert_int(again.of_level(STAIR).best.size()).is_equal(1)
 
 
@@ -93,7 +93,7 @@ func test_a_file_that_cannot_be_read_counts_as_no_progress() -> void:
 	_put(LEVEL_FILE, "not this")
 
 	await assert_error(_progress.of_course.bind(JOURNEY)).is_push_warning(any())
-	assert_object(_progress.of_course(JOURNEY).current()).is_null()
+	assert_object(_progress.of_course(JOURNEY).current).is_null()
 	await assert_error(_progress.of_level.bind(STAIR)).is_push_warning(any())
 
 
@@ -104,7 +104,7 @@ func test_a_file_that_cannot_be_read_is_set_aside_for_the_new_one() -> void:
 
 	var aside: String = COURSE_FILE + FileLibrary.SET_ASIDE
 	assert_str(FileAccess.get_file_as_string(aside)).is_equal("not this")
-	assert_object(Progress.new(FOLDER).of_course(JOURNEY).current()).is_not_null()
+	assert_object(Progress.new(FOLDER).of_course(JOURNEY).current).is_not_null()
 
 
 func test_a_reset_sets_aside_a_file_that_cannot_be_read_too() -> void:

@@ -133,10 +133,23 @@ func test_a_level_without_a_recorded_shot_still_has_a_score() -> void:
 	assert_int(_rules.score_of(_level, 2, 20.0, null).total()).is_equal(1000)
 
 
-func test_the_style_of_a_shot_is_its_bumps_and_its_air() -> void:
-	var shot: ShotRecording = _shot([_wall(0)], [ShotFlight.new(1.0, 0.2, Vector3.ZERO)])
+func test_the_best_shot_is_the_one_whose_bumps_and_air_are_worth_the_most() -> void:
+	var plain: ShotRecording = _shot()
+	var bumped: ShotRecording = _shot([_wall(0)])
+	var stylish: ShotRecording = _shot([_wall(0)], [ShotFlight.new(1.0, 0.2, Vector3.ZERO)])
 
-	assert_int(_rules.style_of(shot)).is_equal(100)
+	assert_object(_rules.best_of([plain, stylish, bumped])).is_same(stylish)
+
+
+func test_of_two_shots_worth_the_same_the_later_one_is_the_best() -> void:
+	var first: ShotRecording = _shot()
+	var last: ShotRecording = _shot()
+
+	assert_object(_rules.best_of([first, last])).is_same(last)
+
+
+func test_no_shots_have_no_best_one() -> void:
+	assert_object(_rules.best_of([])).is_null()
 
 
 func _score(seconds: float) -> LevelScore:

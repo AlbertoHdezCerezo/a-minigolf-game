@@ -11,11 +11,12 @@ extends Loop
 ## environment and the mode the level says, and can introduce it by its name and its limits. It says
 ## how the level stands each time the ball lies ready for another shot, and started with that it
 ## goes on from there. Its HUD can pause it: a PauseLoop then has the focus, everything in the hole
-## stands still, and the level goes on, starts again or is left as that ends. It keeps the best
-## shot, and a completed level ends with its score. FLOW-01, FLOW-02, FLOW-03, FLOW-04, FLOW-05,
+## stands still, and the level goes on, starts again or is left as that ends. It keeps the replay:
+## every shot that counts, in any game mode. The level ends with it in its result, and a completed
+## one with its score. FLOW-01, FLOW-02, FLOW-03, FLOW-04, FLOW-05,
 ## FLOW-06, FLOW-07, FLOW-08, FLOW-09, HUD-01, HUD-02, HUD-03, HUD-04, SCN-08, BALL-09, LVL-06,
-## LVL-08, RULE-05, RULE-06, RULE-07, RULE-08, SAVE-01, ARC-14, ARC-26,
-## ARC-27, ARC-34, ARC-38, ARC-39.
+## LVL-08, RULE-05, RULE-06, RULE-07, RULE-08, RULE-09, SAVE-01, ARC-14, ARC-26,
+## ARC-27, ARC-34, ARC-38, ARC-39, ARC-41.
 
 ## The hole's status became `status`: each change is sent once.
 signal status_changed(status: LevelGameState.Status)
@@ -39,7 +40,7 @@ const COMPLETED: StringName = &"completed"
 const FAILED: StringName = &"failed"
 ## How the loop ends: the player left the level, with nothing to say of how it went (FLOW-06).
 const LEFT: StringName = &"left"
-## The key of the LevelResult in the data the loop ends with.
+## The key of the LevelResult in the data the loop ends with. It carries the replay (RULE-09).
 const RESULT: StringName = &"result"
 ## The key of the LevelScore of a completed level in the data the loop ends with (RULE-08).
 const SCORE: StringName = &"score"
@@ -101,8 +102,8 @@ var _usual_environment: LevelEnvironmentConfig
 var _record: LevelRecord
 var _mode: LevelGameMode = LevelGameMode.new()
 var _score_rules: ScoreRules
-## The shot so far whose bumps and air are worth the most; null before the first (RULE-08).
-var _best_shot: ShotRecording
+## Where the ball went in every shot that counts; null before the first (RULE-09).
+var _replay: LevelReplay
 var _completion_state: CompletionState = CompletionState.PLAYING
 ## Whether the player left the level from its last pause.
 var _is_left: bool = false
@@ -283,11 +284,14 @@ func _open_level(level: Level) -> void:
 ## now be inside a wall. A level whose limits it breaks already, because they changed, starts from
 ## the tee too: it would fail before the player does anything.
 func _resume(progress: LevelProgress) -> void:
-	if _hole.data == null or progress.hole_fingerprint != _hole.data.fingerprint():
+	var replay: LevelReplay = progress.replay
+	var is_same_hole: bool = _hole.data != null and replay != null
+	if not is_same_hole or replay.hole_fingerprint != _hole_fingerprint():
 		return
 	_hole.ball.place_at(progress.ball_position)
 	_state.resume(progress.shots, progress.seconds)
-	_best_shot = progress.best_shot
+	# A copy: what is saved stays as it was said.
+	_replay = replay.copy()
 	if _is_game_failed():
 		reset()
 
@@ -305,16 +309,34 @@ func _progress() -> LevelProgress:
 	progress.shots = _state.shots
 	progress.seconds = _state.elapsed
 	progress.ball_position = _hole.ball.global_position
-	progress.hole_fingerprint = _hole.data.fingerprint()
-	progress.best_shot = _best_shot
+	progress.replay = _replay_to_take_along()
 	return progress
+
+
+## The replay so far, as it stands now: the shots to come are not added to it. One too long to be
+## saved each time the ball stops leaves its best shot, so the score of a level gone on with loses
+## nothing (SAVE-01).
+func _replay_to_take_along() -> LevelReplay:
+	if _replay == null:
+		return null
+	if LevelProgress.can_take(_replay):
+		return _replay.copy()
+	var kept := LevelReplay.new(_replay.hole_fingerprint)
+	kept.shots = [_score_rules.best_of(_replay.shots)]
+	return kept
+
+
+## The fingerprint of the hole in place; empty when there is none.
+func _hole_fingerprint() -> String:
+	return _hole.data.fingerprint() if _hole.data != null else ""
 
 
 ## Nothing is shot or timed yet, the limits start again, and the player can shoot (RULE-04).
 func _start_afresh() -> void:
 	_completion_state = CompletionState.PLAYING
 	_shot_recorder.clear()
-	_best_shot = null
+	# A new one, never the old one emptied: a result that was given keeps its own.
+	_replay = null
 	_state.reset()
 	_update_shooting()
 
@@ -347,21 +369,25 @@ func _is_game_failed() -> bool:
 	return not _mode.broken_constraints(_state).is_empty()
 
 
-## Says how the level went. A failed one has no score, and shows its last shot, as far as it got
-## (RULE-08).
+## Says how the level went, with its replay: a shot still under way is in it as far as it got. A
+## failed level has no score, and shows its last shot (RULE-08, RULE-09).
 func _end_level() -> void:
-	_shot_recorder.stop()
+	_shot_recorder.cut_short()
+	if _replay == null:
+		_replay = LevelReplay.new(_hole_fingerprint())
+	var shots: Array[ShotRecording] = _replay.shots
 	if _completion_state == CompletionState.COMPLETED:
+		var best_shot: ShotRecording = _score_rules.best_of(shots)
 		var score: LevelScore = _score_rules.score_of(
-			_level, _state.shots, _state.elapsed, _best_shot
+			_level, _state.shots, _state.elapsed, best_shot
 		)
 		var result := LevelResult.new(_state.shots, _state.elapsed, true, score.total())
-		end(COMPLETED, {RESULT: result, SCORE: score, SHOT: _best_shot})
+		result.replay = _replay
+		end(COMPLETED, {RESULT: result, SCORE: score, SHOT: best_shot})
 		return
-	var last_shot: ShotRecording = _shot_recorder.recording
-	if last_shot == null:
-		last_shot = _best_shot
+	var last_shot: ShotRecording = null if shots.is_empty() else shots[-1]
 	var failed := LevelResult.new(_state.shots, _state.elapsed, false)
+	failed.replay = _replay
 	var words: String = _mode.broken_constraints(_state)[0].broken_text()
 	end(FAILED, {RESULT: failed, SHOT: last_shot, FAILED_WORDS: words})
 
@@ -394,13 +420,11 @@ func _on_hole_build_changed() -> void:
 	_start_afresh()
 
 
-## Of two shots worth the same, the later one: it may be the one that was holed.
+## Every shot that counts is part of the replay, which starts with the first.
 func _on_shot_recorder_shot_recorded(recording: ShotRecording) -> void:
-	var is_best: bool = (
-		_best_shot == null or _score_rules.style_of(recording) >= _score_rules.style_of(_best_shot)
-	)
-	if is_best:
-		_best_shot = recording
+	if _replay == null:
+		_replay = LevelReplay.new(_hole_fingerprint())
+	_replay.shots.append(recording)
 
 
 ## A ball at rest is ready, holed or still lost: only a ready one shows its cue, unless it just
