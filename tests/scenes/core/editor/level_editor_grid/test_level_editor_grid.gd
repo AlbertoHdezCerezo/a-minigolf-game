@@ -53,6 +53,13 @@ func test_the_glass_lies_over_the_area_just_under_the_water_of_the_layer() -> vo
 	assert_vector(glass.scale).is_equal_approx(Vector3(1.0, 1.0, 0.5), Vector3.ONE * TOLERANCE)
 
 
+func test_the_glass_can_be_left_out() -> void:
+	_grid.is_glass_shown = false
+
+	assert_bool((_grid.get_node("%Glass") as MeshInstance3D).visible).is_false()
+	assert_bool(_plane.visible).is_true()
+
+
 func test_the_glass_takes_its_look_from_the_config() -> void:
 	_grid.config.set_value(&"glass_color", Color.RED)
 	_grid.config.set_value(&"glass_opacity", 0.5)

@@ -125,8 +125,11 @@ func test_its_parts_are_at_their_sides_of_the_screen() -> void:
 	var middle: Vector2 = _hud.get_global_rect().get_center()
 
 	assert_float(_hud.get_layers().get_global_rect().end.x).is_less(middle.x)
-	var layers_middle: float = _hud.get_layers().get_global_rect().get_center().y
-	assert_float(layers_middle).is_equal_approx(middle.y, 2.0)
+	# The layers with the buttons of their hints over them.
+	var left: Control = _hud.get_node("%Left")
+	assert_float(left.get_global_rect().get_center().y).is_equal_approx(middle.y, 2.0)
+	var hints: Rect2 = _hud.get_layer_hints().get_global_rect()
+	assert_float(hints.end.y).is_less(_hud.get_layers().get_global_rect().position.y)
 	assert_float(_hud.get_tools().get_global_rect().position.x).is_greater(middle.x)
 	assert_float(_hud.get_view_controls().get_global_rect().position.y).is_greater(middle.y)
 	var name_middle: float = _hud.get_level_name().get_global_rect().get_center().x

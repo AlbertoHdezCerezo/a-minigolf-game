@@ -38,6 +38,11 @@ const _FILL_OPACITY: StringName = &"fill_opacity"
 	set(value):
 		area = value
 		_refresh()
+## Whether the pane of glass lies under the layer.
+@export var is_glass_shown: bool = true:
+	set(value):
+		is_glass_shown = value
+		_refresh()
 
 var _highlighted_cell: Vector2i
 var _is_highlighting: bool = false
@@ -112,7 +117,7 @@ func _refresh() -> void:
 		return
 	_refresh_highlight()
 	_plane.visible = config != null and grid != null
-	_glass.visible = _plane.visible
+	_glass.visible = _plane.visible and is_glass_shown
 	if not _plane.visible:
 		return
 	var area_size: Vector2 = Vector2(area.size) * grid.tile_size

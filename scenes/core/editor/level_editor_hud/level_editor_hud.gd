@@ -1,21 +1,20 @@
 class_name LevelEditorHud
 extends UiRoot
 ## What the level editor draws over its view, and the root of its UI: controls of the UI
-## library over the sky, in the dense theme of the tools, with no panel behind them. At
-## the top left it has the biome of the level, which opens the biomes panel under it,
-## and from there the palettes panel in its place: one browser panel at a time, so the
-## one of the picked tool is hidden meanwhile, and closes it by opening, or by a press
-## on its tool, picked already or not; at the left the layers, at the top the level's
-## name, at the top right whether the level is saved with undo, redo, save and play, at
-## the right the tools, and at the bottom left how the level is looked at. It shows what
-## it is told and asks for what the person presses; whoever owns it decides what to do,
-## and listens to its parts for what is theirs. Between its two panels it is the one
-## that wires: the palette a person applies goes to the biome picked in the biomes
-## panel. A browser panel under it is a card with colours of its own, the same over
-## every sky: it gives each one the inks that read on the card, not the ones for the
-## sky. Its tip names every control in it. Its spaces are steps of its theme. A tool for
-## the desktop: it keeps no safe area, and given no settings it makes its own at their
-## defaults. ARC-21, ARC-20, EDIT-13.
+## library over the sky, in the dense theme of the tools, with no panel behind them. At the top
+## left it has the biome of the level, which opens the biomes panel under it, and from there
+## the palettes panel in its place: one browser panel at a time, so the one of the picked tool
+## is hidden meanwhile, and closes it by opening, or by a press on its tool, picked already or
+## not; at the left the layers under the buttons of their hints, at the top the level's name,
+## at the top right whether the level is saved with undo, redo, save and play, at the right the
+## tools, and at the bottom left how the level is looked at. It shows what it is told and asks
+## for what the person presses; whoever owns it decides what to do, and listens to its parts
+## for what is theirs. Between its two panels it is the one that wires: the palette a person
+## applies goes to the biome picked in the biomes panel. A browser panel under it is a card
+## with colours of its own, the same over every sky: it gives each one the inks that read on
+## the card, not the ones for the sky. Its tip names every control in it. Its spaces are steps
+## of its theme. A tool for the desktop: it keeps no safe area, and given no settings it makes
+## its own at their defaults. ARC-21, ARC-20, EDIT-13.
 
 ## The person asked to undo the last change.
 signal undo_requested
@@ -138,6 +137,11 @@ func _build() -> void:
 ## Returns the level's name at the top.
 func get_level_name() -> LevelEditorName:
 	return %LevelName
+
+
+## Returns the buttons over the layers that show and hide their hints.
+func get_layer_hints() -> LevelEditorLayerHintToggles:
+	return %LayerHints
 
 
 ## Returns the layers at the left.
