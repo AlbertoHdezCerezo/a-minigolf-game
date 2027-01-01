@@ -587,6 +587,8 @@ What the paper gives back is built as the ball's (ARC-18, FRONT-08). Each notebo
 
 The paper is drawn in a 3D world of its own, over the level: a transparent `SubViewport` with its camera and its pieces, so neither its light nor its camera touches the hole. The pieces are generic and live in `lib/paper`, and the components made of them in `lib/ui/components/in_game`. The title and the hint of the landing page lie between the level and the paper. How the page opens and how it leaves are animations of the scene, made in the editor, and it comes back the way it left.
 
+What is written on paper is a `PaperPrint`: a picture, drawn once, and again when its words, the language or the window change. `PaperStage.is_away` says that a stage is out of sight, for the menu, the pause (ARC-38) and the result (ARC-40) alike. It then draws nothing and keeps no pictures in memory, neither its own, as large as the screen, nor those of its prints. What changes meanwhile waits. Back in sight, everything is drawn as it then is, before it shows.
+
 The components so far are the stickers that work as buttons. `LabelSticker` has a word, with an icon before it, after it or both. `IconSticker` is round, with an icon alone. Every look and colour of both is in one config, `sticker.tres`.
 
 ```gdscript
@@ -743,7 +745,7 @@ signal presence_changed(presence: float)       # how much of the sheet shows, fo
 
 - **Leaving.** The level ends with `LevelGameLoop.LEFT`, the course with `CourseLoop.LEFT` and no `level_ended`, and `Game` leads back to the page as at the end of a course (FLOW-08).
 - **The records.** `Game` gives the course loop the player's `Progress`, and the course loop starts each level with its record.
-- **The paper.** `PauseSheet` stands in a `PaperStage` of its own, drawn only while some of it shows.
+- **The paper.** `PauseSheet` stands in a `PaperStage` of its own, drawn and kept in memory only while some of it shows (ARC-31).
 
 #### ARC-39 · From the shot to the score · *New*
 
@@ -778,7 +780,7 @@ const LEFT: StringName = &"left"
 signal presence_changed(presence: float)       # how much of the notebook shows, for the level to slide
 ```
 
-`CourseLoop` holds it, because only a course knows whether a level follows. It works as the pause does (ARC-38): it lives as long as the course loop, has the focus while it runs, and draws nothing out of sight.
+`CourseLoop` holds it, because only a course knows whether a level follows. It works as the pause does (ARC-38): it lives as long as the course loop, has the focus while it runs, and out of sight it draws nothing and keeps no pictures (ARC-31).
 
 - **Kept first.** The course loop sends `level_ended` as the level ends, before the result shows. So closing the game there loses nothing.
 - **Played again.** A completed level played again sends `level_replayed` at its end, and no progress while it is played: the journey already stands at the next one.

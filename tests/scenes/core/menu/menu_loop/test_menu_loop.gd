@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
 ## MenuLoop: the landing page opens by itself, a tap hurries it, a pull on the level asks to play
 ## with the drag still under way, a notebook opens and the level outside it or its X leads back,
-## and away the menu draws nothing. With reduced motion the page is there at once.
+## and away the menu draws nothing and keeps no pictures of its paper. With reduced motion the
+## page is there at once.
 ## FRONT-01, FRONT-02, FLOW-08, ARC-31.
 
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
@@ -244,16 +245,20 @@ func test_back_right_after_it_left_the_title_turns_from_where_it_is() -> void:
 
 
 func test_away_the_menu_draws_nothing_until_it_is_shown_again() -> void:
+	var stage: PaperStage = _menu.get_node(^"%PaperStage")
 	_open()
 	_menu.show_page(NotebookStack.AWAY)
 	assert_bool(_is_drawn()).is_true()
+	assert_bool(stage.is_away).is_false()
 
 	_run(SETTLED)
 	assert_bool(_is_drawn()).is_false()
+	assert_bool(stage.is_away).is_true()
 	assert_bool(_menu.is_processing()).is_false()
 
 	_menu.show_page(NotebookStack.LANDING)
 	assert_bool(_is_drawn()).is_true()
+	assert_bool(stage.is_away).is_false()
 
 
 func test_with_reduced_motion_the_page_is_there_at_once() -> void:

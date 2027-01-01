@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
 ## PaperStage: a design pixel at z = 0 is a pixel of the screen wherever the camera stands, a
 ## finger finds its place on a piece that leans, and pieces cover each other in the order of
-## the tree. FRONT-06, ARC-31, PLAT-07.
+## the tree. Out of sight, neither it nor what is printed on its paper has a picture.
+## FRONT-06, ARC-31, PLAT-07.
 
 const STAGE: PackedScene = preload("res://lib/paper/paper_stage.tscn")
 const TOLERANCE := Vector2.ONE * 0.05
@@ -79,6 +80,58 @@ func test_a_piece_that_comes_later_takes_its_place() -> void:
 	await get_tree().process_frame
 
 	assert_int(_order_of(late)).is_less(_order_of(first))
+
+
+func test_out_of_sight_neither_it_nor_its_prints_have_a_picture() -> void:
+	var printed: PaperPrint = _add_print_deep_in(_stage)
+	add_child(_stage)
+
+	_stage.is_away = true
+	assert_vector(_stage.size).is_equal(PaperStage.SMALLEST)
+	assert_int(_stage.render_target_update_mode).is_equal(SubViewport.UPDATE_DISABLED)
+	assert_vector(printed.size).is_equal(PaperStage.SMALLEST)
+
+	_stage.is_away = false
+	assert_int(_stage.size.y).is_greater(PaperStage.SMALLEST.y)
+	assert_int(_stage.render_target_update_mode).is_equal(SubViewport.UPDATE_ALWAYS)
+	assert_int(printed.size.y).is_greater(PaperStage.SMALLEST.y)
+	assert_int(printed.render_target_update_mode).is_equal(SubViewport.UPDATE_ONCE)
+
+
+func test_away_from_the_start_its_prints_have_no_picture_until_it_is_back() -> void:
+	var printed: PaperPrint = _add_print_deep_in(_stage)
+	_stage.is_away = true
+	add_child(_stage)
+	assert_vector(_stage.size).is_equal(PaperStage.SMALLEST)
+	assert_vector(printed.size).is_equal(PaperStage.SMALLEST)
+
+	_stage.is_away = false
+
+	assert_int(printed.size.y).is_greater(PaperStage.SMALLEST.y)
+
+
+func test_a_print_follows_the_stage_it_comes_to() -> void:
+	var other: PaperStage = auto_free(STAGE.instantiate())
+	add_child(_stage)
+	add_child(other)
+	_stage.is_away = true
+
+	var printed: PaperPrint = _add_print_deep_in(_stage)
+	assert_vector(printed.size).is_equal(PaperStage.SMALLEST)
+
+	printed.reparent(other)
+	assert_int(printed.size.y).is_greater(PaperStage.SMALLEST.y)
+
+	printed.reparent(_stage)
+	assert_vector(printed.size).is_equal(PaperStage.SMALLEST)
+
+
+func _add_print_deep_in(stage: PaperStage) -> PaperPrint:
+	var sheet := PaperSheet.new()
+	var printed := PaperPrint.new()
+	sheet.add_child(printed)
+	stage.add_child(sheet)
+	return printed
 
 
 func _order_of(sheet: PaperSheet) -> int:

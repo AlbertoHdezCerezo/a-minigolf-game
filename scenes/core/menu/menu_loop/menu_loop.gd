@@ -164,9 +164,7 @@ func _set_shown(is_shown: bool) -> void:
 	var mode: ProcessMode = PROCESS_MODE_INHERIT if is_shown else PROCESS_MODE_DISABLED
 	_text_layer.process_mode = mode
 	_stage.process_mode = mode
-	_stage.render_target_update_mode = (
-		SubViewport.UPDATE_ALWAYS if is_shown else SubViewport.UPDATE_DISABLED
-	)
+	_stage.is_away = not is_shown
 
 
 func _on_stack_page_changed(page: StringName) -> void:
