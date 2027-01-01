@@ -272,14 +272,14 @@ A ball sticker on the corner of each photo says how hard its level is (LVL-09): 
 
 #### FRONT-05 · The end of a level · *New*
 
-When a level ends, the notebook of its game mode comes up half way from the foot of the screen, open at an empty page. The hole moves up to stay in sight, and the HUD leaves. The best shot then plays again, and becomes the result.
+When a level ends, the notebook of its game mode comes up half way from the foot of the screen, open at an empty page. The hole moves up to stay in sight. The HUD leaves first, and after a short pause the notebook follows, at the pace of the notebooks of the menu. The best shot then plays again, and becomes the result.
 
 - **The shot is drawn again.** A ball runs the best shot over the hole and leaves its line behind, dotted where it flew. Each bump and each flight leaves a dot that says what it was worth: "+100 bump", "+50 0.2 s air". The shots are told at the tee and the time at the cup. What the dots say is white with a dark edge, so it reads over any level.
 - **The score climbs with the ball**, on the page.
 - **The shot becomes the line.** The drawn shot lifts off the hole and straightens into a line under the score. It keeps its dots, without numbers, and carries a small flag to its end. As it lands, so does the final score. There is no text under the line, and clear space over it.
 - **A new best** is said over the score, when the level had a score to beat.
 - **Failed.** The last shot becomes the line, and the page says why in place of the score: out of shots, or out of time.
-- **Nobody waits.** The stickers work as soon as the page is there. A tap anywhere else finishes the drawing. Nothing moves on by itself.
+- **Nobody waits.** The stickers work while the page is still coming up. A tap anywhere else finishes the drawing. Nothing moves on by itself.
 
 The stickers:
 

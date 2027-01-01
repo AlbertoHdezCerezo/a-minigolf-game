@@ -5,7 +5,7 @@ extends EditableConfig
 
 @export_group("The shot")
 ## How long after the notebook began to come up the ball sets off.
-@export_range(0.0, 3.0, 0.05, "suffix:s") var start: float = 0.75
+@export_range(0.0, 3.0, 0.05, "suffix:s") var start: float = 1.4
 ## How long the ball runs: this, and more for each bump and each flight, within the two ends.
 @export_range(0.0, 3.0, 0.05, "suffix:s") var run: float = 0.35
 @export_range(0.0, 1.0, 0.01, "suffix:s") var run_per_dot: float = 0.33
@@ -35,11 +35,12 @@ extends EditableConfig
 ## How much further down it is when it is away.
 @export_range(0.0, 1000.0, 1.0, "suffix:px") var away: float = 420.0
 ## How it comes up and goes down, and how the hole makes room for it and comes back: a wait and a
-## time.
-@export var come_up: Vector2 = Vector2(0.1, 0.75)
-@export var go_down: Vector2 = Vector2(0.0, 0.65)
-@export var make_room: Vector2 = Vector2(0.05, 0.8)
-@export var give_back: Vector2 = Vector2(0.1, 0.9)
+## time. They take as long as the notebooks of the menu take to rise and to go away. The hole sets
+## off first.
+@export var come_up: Vector2 = Vector2(0.4, 1.2)
+@export var go_down: Vector2 = Vector2(0.0, 0.9)
+@export var make_room: Vector2 = Vector2(0.15, 1.2)
+@export var give_back: Vector2 = Vector2(0.1, 1.1)
 ## The same when the player leaves: along with the hole going back behind the menu, so that it
 ## moves one way only.
 @export var give_back_to_menu: Vector2 = Vector2(0.1, 1.3)
@@ -48,7 +49,7 @@ extends EditableConfig
 ## How long everything takes to fade with reduced motion.
 @export_range(0.01, 1.0, 0.01, "suffix:s") var fade_time: float = 0.15
 ## The stickers can be pressed this long after the notebook began to come up.
-@export_range(0.0, 2.0, 0.05, "suffix:s") var stickers_after: float = 0.35
+@export_range(0.0, 2.0, 0.05, "suffix:s") var stickers_after: float = 0.8
 
 @export_group("The page")
 ## Where the line lies on the page: how far from its middle it ends, and how far down it is.
