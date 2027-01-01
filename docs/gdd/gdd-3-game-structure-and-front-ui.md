@@ -51,7 +51,8 @@ The look comes first: the landing page is built with its final look over the gam
 - **The scorecard of a course** (CRS-05), and rankings between players.
 - **The level and course editor**, and the simpler tournament builder that writes the same course files.
 - **Playing a tournament across devices**, and an about page with the credits and the licences (GDD 1 PLAT-10).
-- **More settings.** The language of the game, and the settings from the pause.
+- **The settings from the pause.**
+- **The names of levels in other languages.** They stay as they were given until then.
 - **Weather per level**, once weather is in the game.
 - **Sounds that come now and then** in a soundscape, such as one gull.
 
@@ -307,15 +308,24 @@ The look and the sounds are picked from a [design exploration](https://claude.ai
 
 #### FRONT-09 · Settings page · *New*
 
-How loud the game is, in three bars of stickers: the sound effects, nature and the music (SND-05). The more stickers on a bar, the stronger it sounds.
+How loud the game is, and its language.
+
+The sound is three bars of stickers: the sound effects, nature and the music (SND-05). The more stickers on a bar, the stronger it sounds.
 
 - **Five places.** They are printed on the paper, pale, each with the picture of its sticker. A sticker stuck on one lies flat on it, with only a hint of a corner that lifts.
 - **Tap or drag.** A tap on an empty place fills the bar up to it, and a tap on another sticker leaves it as the last. A tap on the last sticker peels it. A finger that slides along the bar sticks and peels as it goes, and past the left end it leaves none.
 - **Heard at once.** Every change is heard at its new volume: the sound effects as a knock of the ball, the music as a note of its harp, and nature as the place behind the menu, which goes on sounding.
 
+Under the bars is the language: a place for each, with its name in that language printed pale, and no flags, as a language is no country. The one in use has its sticker. A tap on another sticks that one and peels the one before, and every word of the game changes at once (PLAT-12).
+
 With reduced motion the stickers are there, or not, without moving. The look is picked from a [design exploration](https://claude.ai/artifact/HVPvA4SZxnW2Jzjeyf56TA).
 
-*Later:* the language.
+#### PLAT-12 · Languages · *New*
+
+The game speaks English, Spanish, German, French, Italian and Portuguese. A new player gets the language of their device, or English when the game does not have it, until they pick one on the settings page (FRONT-09).
+
+- **Everything the player reads** is in every language, and fits where it is in each. The names of levels stay as they were given, and the level editor is in English.
+- **Checked by a person.** Someone who speaks a language reads its texts before they are released.
 
 #### FRONT-06 · Made of paper · *New*
 
@@ -353,7 +363,7 @@ Progress and records are files on the device, and the files never leave it. Thos
 
 #### SAVE-04 · The settings · *New*
 
-What the player chose in the settings is saved on the device each time they change it, apart from their progress. A file that is missing or cannot be read means the settings of a new player, as in SAVE-03.
+What the player chose in the settings, how loud the game is and its language, is saved on the device each time they change it, apart from their progress. A file that is missing or cannot be read means the settings of a new player, as in SAVE-03.
 
 ### 2.8 · Sound
 
@@ -849,11 +859,19 @@ var levels: Dictionary[StringName, LevelResult]   # by course level, in the orde
 Settings.saved.set_volume(PlayerSettings.Sound.NATURE, 3)   # 0 is off, 5 is full; saved at once
 Settings.saved.get_volume(PlayerSettings.Sound.NATURE)
 signal volume_changed(sound: PlayerSettings.Sound)          # of SavedSettings
+
+Settings.saved.language = &"es"                              # empty: as the device says
+Settings.language()                                         # the one in use, never empty
+signal language_changed                                     # of SavedSettings
 ```
 
 `Game` holds one `SoundVolumes`, which sets each bus as loud as the settings say, when the game starts and whenever they change. Nobody else touches the volume of a bus. The steps are even to the ear, not in numbers.
 
-`SettingsPage` is a `NotebookPage` with three `StickerBar`s. A bar knows nothing of sound: it has a value, and says when the player changes it.
+`GameLanguage`, also in `Game`, gives the language to the engine in the same way, and the engine tells every text.
+
+`SettingsPage` is a `NotebookPage` with three `StickerBar`s and a `LanguagePicker`. A bar knows nothing of sound: it has a value, and says when the player changes it.
+
+Each language has its file of texts in `resources/core/translations/`, with everything the player reads. What only the level editor shows is in English alone, and the engine falls back to it. A word on a sticker, a label or a title is a `FittedLabel`: too long for its room, its letters get closer together, and then smaller.
 
 ## A · Glossary
 
