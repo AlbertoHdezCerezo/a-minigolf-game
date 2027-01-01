@@ -23,8 +23,7 @@ var _layout := ShotHudLayout.new()
 var _parts: Array[ShotHudPart] = []
 var _is_shown: bool = false
 var _is_armed: bool = false
-var _opacity: float = 0.0
-var _fade: Tween
+var _opacity := Glide.new(self, _show_opacity)
 ## Where the pointer was when the shot was released: the dive starts there.
 var _released_at: Vector2 = Vector2.ZERO
 ## Seconds since the release; below zero while no dot is diving.
@@ -57,7 +56,7 @@ func _ready() -> void:
 	_hit_pop.finished.connect(_show_what_is_left)
 	config.changed.connect(_apply_look)
 	_apply_look()
-	_set_opacity(0.0)
+	_show_opacity(0.0)
 	set_process(false)
 
 
@@ -78,7 +77,7 @@ func _on_shot_aim_started(_aim: AimData) -> void:
 	_end_dive()
 	_is_dive_over = false
 	_hit_pop.stop()  # the last shot's pop would follow the HUD to the new aim
-	_fade_to(0.0, 0.0)
+	_opacity.animate_value(0.0)
 	for part: ShotHudPart in _parts:
 		part.reset()
 
@@ -90,7 +89,7 @@ func _on_shot_aim_changed(aim: AimData) -> void:
 	if not _is_shown:
 		_is_shown = true
 		_is_armed = _layout.is_armed
-		_fade_to(1.0, config.fade_in_time)
+		_opacity.animate_value(1.0, config.fade_in_time)
 		_show_sound.play()
 	elif _layout.is_armed != _is_armed:
 		_is_armed = _layout.is_armed
@@ -102,8 +101,8 @@ func _on_shot_aim_changed(aim: AimData) -> void:
 
 func _on_shot_aim_cancelled() -> void:
 	_end_dive()
-	_set_opacity(_opacity)  # a dot that was diving fades with the rest from now
-	_fade_to(0.0, config.fade_out_time)
+	_show_opacity(_opacity.value)  # a dot that was diving fades with the rest from now
+	_opacity.animate_value(0.0, config.fade_out_time)
 
 
 func _on_shot_shot_released(aim: AimData) -> void:
@@ -112,13 +111,13 @@ func _on_shot_shot_released(aim: AimData) -> void:
 		_released_at = _layout.pointer
 		_dive_age = 0.0
 		set_process(true)
-	_fade_to(0.0, config.fade_out_time)
+	_opacity.animate_value(0.0, config.fade_out_time)
 
 
 func _on_shot_shot_fired(aim: AimData) -> void:
 	_end_dive()
 	_is_dive_over = true
-	_set_opacity(_opacity)  # the dot reached the ball: it and its line are gone
+	_show_opacity(_opacity.value)  # the dot reached the ball: it and its line are gone
 	# A shot whose aim was never drawn still pops on its ball.
 	global_position = aim.ball_position + Vector3.UP * config.height_offset
 	_hit_pop.play(aim.direction, aim.power)
@@ -154,18 +153,7 @@ func _shadow_offset() -> Vector3:
 	return ray * (config.shadow_drop / -ray.y)
 
 
-func _fade_to(opacity: float, time: float) -> void:
-	if _fade != null:
-		_fade.kill()
-	if time <= 0.0:
-		_set_opacity(opacity)
-		return
-	_fade = create_tween()
-	_fade.tween_method(_set_opacity, _opacity, opacity, time)
-
-
-func _set_opacity(opacity: float) -> void:
-	_opacity = opacity
+func _show_opacity(_value: float) -> void:
 	for part: ShotHudPart in _parts:
 		part.set_opacity(_opacity_of(part))
 	_show_what_is_left()
@@ -175,10 +163,10 @@ func _set_opacity(opacity: float) -> void:
 ## others, and every part at any other time, follow the HUD's fade.
 func _opacity_of(part: ShotHudPart) -> float:
 	if not part.dives():
-		return _opacity
+		return _opacity.value
 	if _is_diving():
 		return 1.0
-	return 0.0 if _is_dive_over else _opacity
+	return 0.0 if _is_dive_over else _opacity.value
 
 
 func _is_diving() -> bool:
@@ -192,4 +180,4 @@ func _end_dive() -> void:
 
 ## The HUD is drawn while any of it shows: its shapes, the diving dot or the hit pop.
 func _show_what_is_left() -> void:
-	visible = _opacity > 0.0 or _is_diving() or _hit_pop.is_playing()
+	visible = _opacity.value > 0.0 or _is_diving() or _hit_pop.is_playing()

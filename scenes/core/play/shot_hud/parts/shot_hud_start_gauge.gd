@@ -18,21 +18,19 @@ var _is_shown: bool = false
 var _hud_opacity: float = 0.0
 var _is_full: bool = false
 ## 0 dotted, 1 solid: what the shader's `full` is now.
-var _full_amount: float = 0.0
-var _full_tween: Tween
-var _ripple_tween: Tween
-var _pulse_tween: Tween
+var _full := Glide.new(self, _show_full)
+## How far the ripple has run: 0 where it starts, 1 gone.
+var _ripple := Glide.new(self, _show_ripple)
+## How far the pulse has run: 0 where it starts, 1 gone.
+var _pulse := Glide.new(self, _show_pulse)
 
 
 func reset() -> void:
 	super()
 	_is_full = false
-	for tween: Tween in [_full_tween, _ripple_tween, _pulse_tween]:
-		if tween != null:
-			tween.kill()
-	_set_full(0.0)
-	_material.set_shader_parameter(RIPPLE_PROGRESS, 1.0)
-	_material.set_shader_parameter(PULSE_PROGRESS, 1.0)
+	_full.animate_value(0.0)
+	_ripple.animate_value(1.0)
+	_pulse.animate_value(1.0)
 
 
 func set_opacity(opacity: float) -> void:
@@ -66,46 +64,25 @@ func _place(layout: ShotHudLayout) -> void:
 		set_opacity(_hud_opacity)
 	if layout.is_full_power != _is_full:
 		_is_full = layout.is_full_power
-		_blend_full_to(1.0 if _is_full else 0.0)
+		_full.animate_value(1.0 if _is_full else 0.0, _config.arm_blend_time)
 		if _is_full:
-			_pulse_tween = _run(_pulse_tween, PULSE_PROGRESS, _config.gauge_ripple_time)
+			_pulse.animate_value(1.0, _config.gauge_ripple_time, 0.0)
 
 
 func _arm(layout: ShotHudLayout) -> void:
 	super(layout)
 	# Outwards as the pull leaves the cancel area, inwards as it comes back.
 	_material.set_shader_parameter(RIPPLE_DIRECTION, 1.0 if _is_armed else -1.0)
-	_ripple_tween = _run(_ripple_tween, RIPPLE_PROGRESS, _config.gauge_ripple_time)
+	_ripple.animate_value(1.0, _config.gauge_ripple_time, 0.0)
 
 
-## Runs the shader's [param progress] from 0 to 1 over [param time] seconds, in place of
-## [param running]. Returns the tween that does it, null when it lands at once.
-func _run(running: Tween, progress: StringName, time: float) -> Tween:
-	if running != null:
-		running.kill()
-	if time <= 0.0:
-		_material.set_shader_parameter(progress, 1.0)
-		return null
-	var tween: Tween = create_tween()
-	tween.tween_method(_set_progress.bind(progress), 0.0, 1.0, time)
-	return tween
+func _show_ripple(progress: float) -> void:
+	_material.set_shader_parameter(RIPPLE_PROGRESS, progress)
 
 
-## Sets the shader's [param progress] to [param value]: a bound argument comes last.
-func _set_progress(value: float, progress: StringName) -> void:
-	_material.set_shader_parameter(progress, value)
+func _show_pulse(progress: float) -> void:
+	_material.set_shader_parameter(PULSE_PROGRESS, progress)
 
 
-func _blend_full_to(target: float) -> void:
-	if _full_tween != null:
-		_full_tween.kill()
-	if _config.arm_blend_time <= 0.0:
-		_set_full(target)
-		return
-	_full_tween = create_tween()
-	_full_tween.tween_method(_set_full, _full_amount, target, _config.arm_blend_time)
-
-
-func _set_full(amount: float) -> void:
-	_full_amount = amount
+func _show_full(amount: float) -> void:
 	_material.set_shader_parameter(FULL, amount)

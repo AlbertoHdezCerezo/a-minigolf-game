@@ -8,9 +8,8 @@ extends ShotHudPart
 const MAX_POP: float = 1.5
 
 ## 0 hidden, 1 popped in.
-var _pop: float = 0.0
+var _pop := Glide.new(self, _show_pop)
 var _length: float = 0.0
-var _pop_tween: Tween
 
 
 ## Returns how long the arrow is, as a share of its length, [param progress] of the way
@@ -22,9 +21,7 @@ static func pop_scale(progress: float, overshoot: float) -> float:
 
 func reset() -> void:
 	super()
-	if _pop_tween != null:
-		_pop_tween.kill()
-	_set_pop(0.0)
+	_pop.animate_value(0.0)
 
 
 func _apply_look(config: ShotHudConfig) -> void:
@@ -44,24 +41,16 @@ func _place(layout: ShotHudLayout) -> void:
 		ShotHudLayout.yaw_of(layout.shot_direction)
 	)
 	_length = layout.arrow_length
-	_set_pop(_pop)
+	_show_pop(_pop.value)
 
 
 ## Pops instead of blending: the pop drives the shader's `armed` itself, so the base blend is
 ## left out on purpose.
 func _arm(_layout: ShotHudLayout) -> void:
-	if _pop_tween != null:
-		_pop_tween.kill()
-	var target: float = 1.0 if _is_armed else 0.0
-	if _config.arrow_pop_time <= 0.0:
-		_set_pop(target)
-		return
-	_pop_tween = create_tween()
-	_pop_tween.tween_method(_set_pop, _pop, target, _config.arrow_pop_time)
+	_pop.animate_value(1.0 if _is_armed else 0.0, _config.arrow_pop_time)
 
 
-func _set_pop(pop: float) -> void:
-	_pop = pop
+func _show_pop(pop: float) -> void:
 	var stretch: float = clampf(pop_scale(pop, _config.arrow_pop_overshoot), 0.0, MAX_POP)
 	_material.set_shader_parameter(&"arrow_length", _length * stretch)
 	_material.set_shader_parameter(ARMED, clampf(stretch, 0.0, 1.0))
