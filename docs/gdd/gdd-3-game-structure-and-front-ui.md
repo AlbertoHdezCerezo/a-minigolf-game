@@ -40,7 +40,7 @@ The look comes first: the landing page is built with its final look over the gam
 - **Courses.** Levels, the ways from one to the next, and the conditions to take each way.
 - **The course loop.** The loop that plays a course, level by level, beside the menu.
 - **Game modes.** Journey and Single Hole.
-- **Front UI.** The landing page, and the notebooks of Journey and Single Hole, with their final look. The notebook of the settings is there, still empty.
+- **Front UI.** The landing page, and the notebooks of Journey and Single Hole, with their final look. The notebook of the settings holds how loud the game is.
 - **The score of a level.** What a play was worth, and the end of a level that shows it.
 - **Progress.** Where a journey stands, which holes were played, and their scores.
 - **Soundscapes.** The sounds of nature and the quiet music of each place.
@@ -50,9 +50,10 @@ The look comes first: the landing page is built with its final look over the gam
 - **Tournament.** Built in the next prototype. Until it exists the front UI does not show it.
 - **The scorecard of a course** (CRS-05), and rankings between players.
 - **The level and course editor**, and the simpler tournament builder that writes the same course files.
-- **Playing a tournament across devices**, what the settings hold, and an about page.
+- **Playing a tournament across devices**, and an about page with the credits and the licences (GDD 1 PLAT-10).
+- **More settings.** The language of the game, and the settings from the pause.
 - **Weather per level**, once weather is in the game.
-- **Switches for the sound** (SND-05), and sounds that come now and then in a soundscape, such as one gull.
+- **Sounds that come now and then** in a soundscape, such as one gull.
 
 ## 2 · Game requirements
 
@@ -304,6 +305,18 @@ In Single Hole it is the same on its own notebook, with Leave and Retry.
 
 The look and the sounds are picked from a [design exploration](https://claude.ai/artifact/BAf3z72BS2i5BEAX64TffK).
 
+#### FRONT-09 · Settings page · *New*
+
+How loud the game is, in three bars of stickers: the sound effects, nature and the music (SND-05). The more stickers on a bar, the stronger it sounds.
+
+- **Five places.** They are printed on the paper, pale, each with the picture of its sticker. A sticker stuck on one lies flat on it, with only a hint of a corner that lifts.
+- **Tap or drag.** A tap on an empty place fills the bar up to it, and a tap on another sticker leaves it as the last. A tap on the last sticker peels it. A finger that slides along the bar sticks and peels as it goes, and past the left end it leaves none.
+- **Heard at once.** Every change is heard at its new volume: the sound effects as a knock of the ball, the music as a note of its harp, and nature as the place behind the menu, which goes on sounding.
+
+With reduced motion the stickers are there, or not, without moving. The look is picked from a [design exploration](https://claude.ai/artifact/HVPvA4SZxnW2Jzjeyf56TA).
+
+*Later:* the language.
+
 #### FRONT-06 · Made of paper · *New*
 
 The menu is made of its own paper pieces: notebooks, sheets, stickers, photos and notes, with the look of section 3. They are components of their own in the UI library, the in-game ones, apart from the flat ones of the HUD, the level editor and the tools (GDD 2 UI theme and components).
@@ -338,6 +351,10 @@ For each level the game keeps whether it was played and its three best results, 
 
 Progress and records are files on the device, and the files never leave it. Those saved by an earlier version of the game are still read. A file that is missing or cannot be read is treated as no progress, and never stops the game. One that cannot be read leaves a reason in the log, and is set aside under another name before a new one takes its place.
 
+#### SAVE-04 · The settings · *New*
+
+What the player chose in the settings is saved on the device each time they change it, apart from their progress. A file that is missing or cannot be read means the settings of a new player, as in SAVE-03.
+
 ### 2.8 · Sound
 
 #### SND-01 · A soundscape · *New*
@@ -360,9 +377,9 @@ The soundscape follows the level in sight, also behind the menu (FRONT-01). When
 
 The game's sound never surprises the player. On a phone it leaves the player's own music playing, and on an iPhone it respects the silent switch. On the web it starts with the first touch, as browsers ask. In the background it stops.
 
-#### SND-05 · Switches for the sound · *Later*
+#### SND-05 · How loud it is · *New*
 
-The settings turn nature, music and the sounds of the game on and off, each on its own.
+The player sets how loud the sound effects, nature and the music are, each on its own, in five steps from off to full (FRONT-09). A new player hears all of them in full.
 
 ### 2.9 · Level game HUD
 
@@ -589,12 +606,12 @@ The paper is drawn in a 3D world of its own, over the level: a transparent `SubV
 
 What is written on paper is a `PaperPrint`: a picture, drawn once, and again when its words, the language or the window change. `PaperStage.is_away` says that a stage is out of sight, for the menu, the pause (ARC-38) and the result (ARC-40) alike. It then draws nothing and keeps no pictures in memory, neither its own, as large as the screen, nor those of its prints. What changes meanwhile waits. Back in sight, everything is drawn as it then is, before it shows. So it is with what lies under the closed cover of a notebook: it has its pictures from the moment the cover is about to lift until it has closed again.
 
-The components so far are the stickers that work as buttons. `LabelSticker` has a word, with an icon before it, after it or both. `IconSticker` is round, with an icon alone. Every look and colour of both is in one config, `sticker.tres`.
+The components so far are the stickers that work as buttons. `LabelSticker` has a word, with an icon before it, after it or both. `IconSticker` is round, with an icon alone. Every look and colour of both is in one config, `sticker.tres`, and so is that of the stickers stuck flat on the settings page, which are no buttons (FRONT-09).
 
 ```gdscript
 class_name LabelSticker extends PaperSticker
 @export var look: StickerConfig.LabelLook   # LARGE, MEDIUM, SMALL, COMPACT: its shape, letters and relief
-@export var tint: StickerConfig.Tint        # YELLOW, GREEN, PINK, WHITE, DARK
+@export var tint: StickerConfig.Tint        # YELLOW, GREEN, PINK, WHITE, DARK, BLUE
 @export var word: String
 @export var leading_icon: Texture2D
 @export var trailing_icon: Texture2D
@@ -731,7 +748,7 @@ A soundscape is a readable file in `resources/core/soundscapes/`. Its layers are
 - **One way to read settings.** `ConfigValues`, which reads and checks a biome's settings, moves to `lib/storage/`, so both formats use it.
 - **Notes are recordings.** An instrument is a few short notes and long chord tones, made for the game by a script, with their echo already in them. A pitch in between is the nearest file, played a little faster or slower, so a file can ask for any chord. The music layer picks which to play and when, and the engine only plays files. On the web Godot plays files as samples, which can be neither made nor filtered while the game runs, so no generated or polyphonic streams and no effects on a bus.
 - **Recordings overlap.** A recording is not looped by the engine: on the web that clicks where the loop closes. It is started again before it ends, on a second player, and its end fades out while its start fades in.
-- **Channels.** Nature, music and the sounds of the game each have an audio bus, and the sounds the game already has move to theirs. The switches come later (SND-05).
+- **Channels.** Nature, music and the sounds of the game each have an audio bus, and the sounds the game already has move to theirs. How loud each bus is follows the settings (ARC-42).
 
 #### ARC-37 · Who plays the soundscape · *New*
 
@@ -823,6 +840,20 @@ var levels: Dictionary[StringName, LevelResult]   # by course level, in the orde
 - **Who keeps the replay.** The level that ends gives it, whatever the game mode. The three best of a record and the finished levels of the Journey are saved without it, as nothing shows it there.
 - **Not always whole.** A level left half-way in a file from before there were replays has only its best shot. That one shot is its replay so far, so its score loses nothing. A replay with fewer shots than its result counts is not whole, and is not shown.
 - **What moves here.** `LevelResult`, `LevelProgress`, `CourseProgress`, `LevelRecord`, `ShotRecording`, `ShotBump` and `ShotFlight`, with the classes that save them. `ShotRecorder` and `Progress` stay in play.
+
+#### ARC-42 · The player's settings · *New*
+
+`Settings` (GDD 1 ARC-02) also answers for what the player chose. `PlayerSettings` is that as plain data, and `SavedSettings` keeps it in a file of its own, `user://settings/player.json`, read the first time it is asked.
+
+```gdscript
+Settings.saved.set_volume(PlayerSettings.Sound.NATURE, 3)   # 0 is off, 5 is full; saved at once
+Settings.saved.get_volume(PlayerSettings.Sound.NATURE)
+signal volume_changed(sound: PlayerSettings.Sound)          # of SavedSettings
+```
+
+`Game` holds one `SoundVolumes`, which sets each bus as loud as the settings say, when the game starts and whenever they change. Nobody else touches the volume of a bus. The steps are even to the ear, not in numbers.
+
+`SettingsPage` is a `NotebookPage` with three `StickerBar`s. A bar knows nothing of sound: it has a value, and says when the player changes it.
 
 ## A · Glossary
 
