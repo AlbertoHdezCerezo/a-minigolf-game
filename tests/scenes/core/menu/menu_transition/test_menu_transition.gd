@@ -53,6 +53,22 @@ func test_the_level_goes_to_its_place_and_takes_its_fog_and_hud() -> void:
 	assert_bool(_hud.visible).is_true()
 
 
+func test_a_level_lifted_for_its_pause_goes_back_behind_the_menu_in_one_move() -> void:
+	_transition.go_to_level()
+	_run(SETTLED)
+	_loop.hole.lift_picture(_loop.pause_lift * 2.0)
+	var before: float = _tee_on_screen()
+
+	_transition.go_to_menu()
+	for frame: int in roundi(SETTLED / FRAME):
+		_run(FRAME)
+		var now: float = _tee_on_screen()
+		assert_float(now).is_greater_equal(before - PIXEL)
+		before = now
+
+	assert_float(before).is_equal_approx(_behind_the_menu(), PIXEL)
+
+
 func test_a_hud_that_has_already_left_does_not_come_back_on_the_way_to_the_menu() -> void:
 	_transition.go_to_level()
 	_run(SETTLED)

@@ -92,7 +92,7 @@ func _process(delta: float) -> void:
 ## level, [param is_from_result], its notebook is the one the player already sees: half up and open
 ## at a blank leaf, which turns as it rises (FRONT-05).
 func show_page(to: StringName, is_from_result: bool = false) -> void:
-	if to == page or not _send(to):
+	if to == page or not _send(to, is_from_result):
 		return
 	if is_from_result and not is_motion_reduced:
 		_take_the_place_of_the_result(_notebooks[to])
@@ -185,8 +185,8 @@ func get_page(id: StringName) -> NotebookPage:
 	return _pages[id]
 
 
-## Plans every move to [param to]. False when there is no such page.
-func _send(to: StringName) -> bool:
+## Plans every move to [param to], [param is_from_result] or not. False when there is no such page.
+func _send(to: StringName, is_from_result: bool = false) -> bool:
 	if to != LANDING and to != AWAY and not _notebooks.has(to):
 		push_error("NotebookStack: no way to the page %s." % to)
 		return false
@@ -196,6 +196,8 @@ func _send(to: StringName) -> bool:
 	var closing: Array[int] = _find_open(opening)
 	var clear: float = 0.0 if closing.is_empty() or closing.max() == 0 else config.after_the_upper
 	var later: float = 0.0 if closing.is_empty() else clear + config.after_closing
+	if from == AWAY and opening >= 0 and not is_from_result:
+		later = maxf(later, config.after_pause)
 	page = to
 	_is_following = false
 	_send_pages(from, later)

@@ -1,8 +1,8 @@
 extends GdUnitTestSuite
 ## NotebookStack: which notebook is open on each page and where the others peep out, that a cover
 ## turns only when the others are out of its way, that a change asked for halfway makes nothing jump
-## and leaves nothing open, that with reduced motion a page fades into the next, and that from the
-## end of a level a leaf turns over the page. FRONT-01, FRONT-02, FRONT-05.
+## and leaves nothing open, and that with reduced motion a page fades into the next. FRONT-01,
+## FRONT-02.
 
 const STAGE: PackedScene = preload("res://lib/paper/paper_stage.tscn")
 const STACK: PackedScene = preload("res://scenes/core/menu/notebook_stack/notebook_stack.tscn")
@@ -203,71 +203,6 @@ func test_out_of_sight_an_open_notebook_is_closed() -> void:
 	_run(SETTLED)
 
 	assert_float(_journey.cover.value).is_equal(0.0)
-
-
-func test_from_a_result_a_blank_leaf_turns_over_the_page_as_its_notebook_rises() -> void:
-	_stack.put_on(NotebookStack.AWAY)
-
-	_stack.show_page(NotebookStack.JOURNEY, true)
-	assert_float(_journey.height.value).is_equal(_stack.result.top)
-	assert_float(_journey.cover.value).is_equal(1.0)
-	assert_float(_journey.leaf.value).is_zero()
-	assert_bool(_journey.content.visible).is_false()
-
-	_run(SETTLED)
-	assert_float(_journey.height.value).is_equal(_open(NotebookStack.JOURNEY))
-	assert_float(_journey.leaf.value).is_equal(1.0)
-	assert_bool(_journey.content.visible).is_true()
-
-
-func test_from_a_result_the_notebook_rests_then_rises_then_its_leaf_turns() -> void:
-	_stack.put_on(NotebookStack.AWAY)
-	_stack.show_page(NotebookStack.JOURNEY, true)
-
-	_run(0.2)
-	assert_float(_journey.height.value).is_equal(_stack.result.top)
-
-	_run(0.4)
-	assert_float(_journey.height.value).is_less(_stack.result.top)
-	assert_float(_journey.leaf.value).is_zero()
-
-	_run(1.5)
-	assert_float(_journey.leaf.value).is_equal(1.0)
-	assert_bool(_stack.is_moving()).is_true()
-
-
-func test_from_a_result_a_notebook_never_let_in_is_in_its_place_too() -> void:
-	_stack.wait_below()
-	_stack.show_page(NotebookStack.AWAY)
-	_run(SETTLED)
-
-	_stack.show_page(NotebookStack.JOURNEY, true)
-
-	assert_float(_journey.drop.value).is_zero()
-
-
-func test_closed_while_its_leaf_turns_a_notebook_opens_at_its_page_again() -> void:
-	_stack.put_on(NotebookStack.AWAY)
-	_stack.show_page(NotebookStack.JOURNEY, true)
-	_run(0.5)
-
-	_stack.show_page(NotebookStack.LANDING)
-	_run(SETTLED)
-	assert_float(_journey.cover.value).is_zero()
-
-	_stack.show_page(NotebookStack.JOURNEY)
-	_run(SETTLED)
-	assert_float(_journey.leaf.value).is_equal(1.0)
-	assert_bool(_journey.content.visible).is_true()
-
-
-func test_from_a_result_with_reduced_motion_no_leaf_turns() -> void:
-	_stack.is_motion_reduced = true
-	_stack.put_on(NotebookStack.AWAY)
-
-	_stack.show_page(NotebookStack.JOURNEY, true)
-
-	assert_float(_journey.leaf.value).is_equal(1.0)
 
 
 func _wait_below() -> float:

@@ -115,7 +115,7 @@ func test_back_from_a_level_to_its_page_only_its_notebook_is_heard() -> void:
 	_run(SETTLED)
 
 	_stack.show_page(NotebookStack.SINGLE_HOLE)
-	_run(0.5)
+	_run(_stack.config.after_pause + 0.5)
 	var at_first: Array[StringName] = _heard.keys()
 	_run(SETTLED)
 

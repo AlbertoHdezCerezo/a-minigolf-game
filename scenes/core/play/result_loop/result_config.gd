@@ -41,9 +41,6 @@ extends EditableConfig
 @export var go_down: Vector2 = Vector2(0.0, 0.9)
 @export var make_room: Vector2 = Vector2(0.15, 1.2)
 @export var give_back: Vector2 = Vector2(0.1, 1.1)
-## The same when the player leaves: along with the hole going back behind the menu, so that it
-## moves one way only.
-@export var give_back_to_menu: Vector2 = Vector2(0.1, 1.3)
 ## How long what is written on the page takes to fade before the page turns.
 @export_range(0.01, 1.0, 0.01, "suffix:s") var fade_ink: float = 0.3
 ## How long everything takes to fade with reduced motion.

@@ -152,7 +152,7 @@ func _end() -> void:
 	if is_motion_reduced:
 		_go(_opacity, 0.0, Vector2(0.0, config.fade_time))
 		return
-	_go(_presence, 0.0, config.give_back_to_menu if _is_leaving else config.give_back)
+	_go(_presence, 0.0, config.give_back)
 	if _is_leaving:
 		_page.hide_below()
 
