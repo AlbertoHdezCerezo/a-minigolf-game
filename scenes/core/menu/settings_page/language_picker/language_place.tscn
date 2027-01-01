@@ -1,0 +1,67 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/core/menu/settings_page/sticker_bar/sticker_place.tscn" id="1_place"]
+[ext_resource type="Script" path="res://scenes/core/menu/settings_page/language_picker/language_place.gd" id="2_script"]
+[ext_resource type="Resource" path="res://resources/core/menu/sticker_bar.tres" id="3_config"]
+[ext_resource type="Script" path="res://lib/paper/paper_print.gd" id="4_print"]
+
+[sub_resource type="StyleBoxFlat" id="box_ring"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.29, 0.251, 0.439, 0.17)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 16
+
+[sub_resource type="StyleBoxFlat" id="box_color"]
+resource_local_to_scene = true
+bg_color = Color(1, 1, 1, 1)
+corner_detail = 16
+
+[node name="LanguagePlace" node_paths=PackedStringArray("place_print", "sticker_print") instance=ExtResource("1_place")]
+script = ExtResource("2_script")
+config = ExtResource("3_config")
+place_print = NodePath("PlacePrint")
+sticker_print = NodePath("StickerPrint")
+
+[node name="PlacePrint" type="SubViewport" parent="."]
+script = ExtResource("4_print")
+design_size = Vector2i(108, 42)
+
+[node name="Ring" type="Panel" parent="PlacePrint"]
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 106.0
+offset_bottom = 40.0
+theme_override_styles/panel = SubResource("box_ring")
+
+[node name="PrintedTitle" type="Label" parent="PlacePrint"]
+unique_name_in_owner = true
+offset_right = 108.0
+offset_bottom = 42.0
+theme_override_colors/font_color = Color(0.58, 0.557, 0.635, 1)
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="StickerPrint" type="SubViewport" parent="."]
+script = ExtResource("4_print")
+design_size = Vector2i(104, 38)
+
+[node name="Rim" type="ColorRect" parent="StickerPrint"]
+unique_name_in_owner = true
+
+[node name="Color" type="Panel" parent="StickerPrint/Rim"]
+unique_name_in_owner = true
+theme_override_styles/panel = SubResource("box_color")
+
+[node name="Title" type="Label" parent="StickerPrint"]
+unique_name_in_owner = true
+offset_right = 104.0
+offset_bottom = 38.0
+horizontal_alignment = 1
+vertical_alignment = 1

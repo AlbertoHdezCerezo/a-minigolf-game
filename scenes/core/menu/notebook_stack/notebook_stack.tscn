@@ -90,6 +90,7 @@ subject = NodePath("..")
 [connection signal="photo_passed" from="SingleHole/SingleHolePage" to="MenuFeedback" method="pass_photo"]
 [connection signal="strip_settled" from="SingleHole/SingleHolePage" to="MenuFeedback" method="rustle"]
 [connection signal="volume_picked" from="Settings/Content/SettingsPage" to="MenuFeedback" method="try_out"]
+[connection signal="language_picked" from="Settings/Content/SettingsPage" to="MenuFeedback" method="stick"]
 
 [editable path="Journey"]
 [editable path="Settings"]

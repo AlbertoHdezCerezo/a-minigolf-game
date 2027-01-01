@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scenes/core/menu/settings_page/settings_page.gd" id="1_page"]
 [ext_resource type="PackedScene" path="res://scenes/core/menu/settings_page/sticker_bar/sticker_bar.tscn" id="2_bar"]
+[ext_resource type="PackedScene" path="res://scenes/core/menu/settings_page/language_picker/language_picker.tscn" id="5_languages"]
 [ext_resource type="PackedScene" path="res://lib/ui/components/in_game/sticker/icon_sticker.tscn" id="3_icon"]
 [ext_resource type="Texture2D" path="res://scenes/core/menu/notebook_page/cross.svg" id="4_cross"]
 [ext_resource type="Texture2D" path="res://scenes/core/menu/settings_page/icons/effects.svg" id="icon_effects"]
@@ -23,7 +24,7 @@ icon = ExtResource("4_cross")
 
 [node name="Effects" parent="." instance=ExtResource("2_bar")]
 unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -176, 1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -158, 1)
 title = "menu.settings.effects"
 icon = ExtResource("icon_effects")
 printed_icon = ExtResource("printed_effects")
@@ -31,7 +32,7 @@ tint = 5
 
 [node name="Nature" parent="." instance=ExtResource("2_bar")]
 unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -282, 1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -250, 1)
 title = "menu.settings.nature"
 icon = ExtResource("icon_nature")
 printed_icon = ExtResource("printed_nature")
@@ -39,8 +40,12 @@ tint = 1
 
 [node name="Music" parent="." instance=ExtResource("2_bar")]
 unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -388, 1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -342, 1)
 title = "menu.settings.music"
 icon = ExtResource("icon_music")
 printed_icon = ExtResource("printed_music")
 tint = 2
+
+[node name="Languages" parent="." instance=ExtResource("5_languages")]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -450, 1)

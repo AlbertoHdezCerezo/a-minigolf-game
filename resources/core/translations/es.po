@@ -1,0 +1,160 @@
+# What the player reads, in Spanish.
+# What only the level editor shows is left out: it falls back to English.
+# Not yet checked by someone who speaks it.
+msgid ""
+msgstr ""
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "hud.guide.aim"
+msgstr "Tira hacia atrás para apuntar"
+
+msgid "hud.guide.shoot"
+msgstr "Suelta para tirar"
+
+msgid "hud.guide.turn"
+msgstr "Toca dos veces y arrastra para girar"
+
+msgid "hud.guide.zoom"
+msgstr "Pellizca para acercar"
+
+msgid "menu.landing.swipe"
+msgstr "Desliza para jugar"
+
+msgid "menu.landing.modes"
+msgstr "o elige un modo de juego"
+
+msgid "menu.journey.title"
+msgstr "Viaje"
+
+msgid "menu.journey.about"
+msgstr "Nueve hoyos, uno tras otro. Cumple la regla de cada uno para avanzar. Los que termines se abren en Un hoyo."
+
+msgid "menu.journey.start"
+msgstr "Empezar"
+
+msgid "menu.journey.continue"
+msgstr "Continuar"
+
+msgid "menu.journey.new"
+msgstr "Nuevo viaje"
+
+msgid "menu.journey.reset.question"
+msgstr "¿Empezar otra vez desde el primer nivel?"
+
+msgid "menu.journey.reset.confirm"
+msgstr "Reiniciar"
+
+msgid "menu.journey.reset.cancel"
+msgstr "Conservar"
+
+msgid "menu.settings.effects"
+msgstr "Efectos de sonido"
+
+msgid "menu.settings.language"
+msgstr "Idioma"
+
+msgid "menu.settings.language.en"
+msgstr "English"
+
+msgid "menu.settings.language.es"
+msgstr "Español"
+
+msgid "menu.settings.language.de"
+msgstr "Deutsch"
+
+msgid "menu.settings.language.fr"
+msgstr "Français"
+
+msgid "menu.settings.language.it"
+msgstr "Italiano"
+
+msgid "menu.settings.language.pt"
+msgstr "Português"
+
+msgid "menu.settings.music"
+msgstr "Música"
+
+msgid "menu.settings.nature"
+msgstr "Naturaleza"
+
+msgid "menu.settings.title"
+msgstr "Ajustes"
+
+msgid "menu.single_hole.title"
+msgstr "Un hoyo"
+
+msgid "menu.single_hole.about"
+msgstr "Cualquier hoyo, las veces que quieras."
+
+msgid "menu.single_hole.swipe"
+msgstr ""
+"desliza para\n"
+"elegir un hoyo"
+
+msgid "menu.single_hole.new"
+msgstr "Nuevo"
+
+msgid "menu.single_hole.no_scores"
+msgstr "aún sin puntuación"
+
+msgid "menu.single_hole.locked"
+msgstr ""
+"aún revelándose...\n"
+"termínalo en Viaje"
+
+msgid "menu.shots"
+msgid_plural "menu.shots"
+msgstr[0] "{count} golpe"
+msgstr[1] "{count} golpes"
+
+msgid "menu.play"
+msgstr "Jugar"
+
+msgid "result.next"
+msgstr "Seguir"
+
+msgid "result.retry"
+msgstr "Repetir"
+
+msgid "result.leave"
+msgstr "Salir"
+
+msgid "result.new_best"
+msgstr "Nuevo récord"
+
+msgid "result.out_of_shots"
+msgstr "Sin golpes"
+
+msgid "result.out_of_time"
+msgstr "Sin tiempo"
+
+msgid "result.hole_in_one"
+msgstr "hoyo en uno"
+
+msgid "result.bump"
+msgstr "rebote"
+
+msgid "result.flight"
+msgstr "{seconds} s en el aire"
+
+msgid "result.time"
+msgstr "{seconds} s"
+
+msgid "pause.best_scores"
+msgstr "Mejores puntuaciones"
+
+msgid "pause.leave"
+msgstr "Salir"
+
+msgid "pause.start_again"
+msgstr "Reiniciar"
+
+msgid "pause.swipe"
+msgstr "Desliza para seguir jugando"
+
+msgid "pause.title"
+msgstr "Pausa"

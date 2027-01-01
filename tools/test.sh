@@ -39,7 +39,7 @@ fi
 
 # --remote-debug to port 0 keeps Godot out of its interactive debugger on a script error, as
 # gdUnit4's own runtest.sh does. It prints two expected ERROR lines: an invalid remote port and
-# "Unable to connect".
-"$godot" --headless --path . -s -d --remote-debug tcp://127.0.0.1:0 \
+# "Unable to connect". The tests read English, whatever the language of the computer.
+"$godot" --headless --path . --language en -s -d --remote-debug tcp://127.0.0.1:0 \
 	res://addons/gdUnit4/bin/GdUnitCmdTool.gd \
 	--ignoreHeadlessMode -rd reports -a "${1:-res://tests}"

@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://lib/ui/components/in_game/sticker/sticker_config.gd" id="1_config"]
 [ext_resource type="Script" path="res://lib/ui/components/in_game/sticker/sticker_look_config.gd" id="2_look"]
 [ext_resource type="FontFile" path="res://assets/fonts/josefin_sans/josefin_sans.ttf" id="font_josefin"]
+[ext_resource type="FontFile" path="res://assets/fonts/gochi_hand/gochi_hand.ttf" id="font_hand"]
 
 [sub_resource type="FontVariation" id="font_large"]
 base_font = ExtResource("font_josefin")
@@ -109,6 +110,20 @@ peel_height = 0.15
 gloss = 1.0
 thickness = 0.35
 
+[sub_resource type="Resource" id="look_stuck_word"]
+script = ExtResource("2_look")
+size = Vector2(104, 38)
+corner_radius = 12.0
+rim = 3.0
+rim_color = Color(0.9843, 0.9804, 0.9608, 1)
+inner_radius = 9.0
+font = ExtResource("font_hand")
+font_size = 20
+ink = Color(0.149, 0.137, 0.18, 0.94)
+peel_height = 0.15
+gloss = 1.0
+thickness = 0.35
+
 [resource]
 script = ExtResource("1_config")
 large = SubResource("look_large")
@@ -117,6 +132,7 @@ small = SubResource("look_small")
 compact = SubResource("look_compact")
 round_icon = SubResource("look_round")
 stuck_icon = SubResource("look_stuck")
+stuck_word = SubResource("look_stuck_word")
 yellow = Color(0.9647, 0.898, 0.5529, 1)
 green = Color(0.749, 0.902, 0.784, 1)
 pink = Color(0.969, 0.729, 0.678, 1)

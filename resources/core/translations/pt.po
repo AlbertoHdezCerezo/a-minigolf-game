@@ -1,0 +1,160 @@
+# What the player reads, in Portuguese, as in Brazil.
+# What only the level editor shows is left out: it falls back to English.
+# Not yet checked by someone who speaks it.
+msgid ""
+msgstr ""
+"Language: pt\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "hud.guide.aim"
+msgstr "Puxe para trás para mirar"
+
+msgid "hud.guide.shoot"
+msgstr "Solte para bater"
+
+msgid "hud.guide.turn"
+msgstr "Toque duas vezes e arraste para girar"
+
+msgid "hud.guide.zoom"
+msgstr "Faça uma pinça para dar zoom"
+
+msgid "menu.landing.swipe"
+msgstr "Deslize para jogar"
+
+msgid "menu.landing.modes"
+msgstr "ou escolha um modo de jogo"
+
+msgid "menu.journey.title"
+msgstr "Jornada"
+
+msgid "menu.journey.about"
+msgstr "Nove buracos, um depois do outro. Cumpra a regra de cada um para avançar. Os que você terminar abrem em Um buraco."
+
+msgid "menu.journey.start"
+msgstr "Começar"
+
+msgid "menu.journey.continue"
+msgstr "Continuar"
+
+msgid "menu.journey.new"
+msgstr "Nova jornada"
+
+msgid "menu.journey.reset.question"
+msgstr "Recomeçar do primeiro nível?"
+
+msgid "menu.journey.reset.confirm"
+msgstr "Recomeçar"
+
+msgid "menu.journey.reset.cancel"
+msgstr "Manter"
+
+msgid "menu.settings.effects"
+msgstr "Efeitos sonoros"
+
+msgid "menu.settings.language"
+msgstr "Idioma"
+
+msgid "menu.settings.language.en"
+msgstr "English"
+
+msgid "menu.settings.language.es"
+msgstr "Español"
+
+msgid "menu.settings.language.de"
+msgstr "Deutsch"
+
+msgid "menu.settings.language.fr"
+msgstr "Français"
+
+msgid "menu.settings.language.it"
+msgstr "Italiano"
+
+msgid "menu.settings.language.pt"
+msgstr "Português"
+
+msgid "menu.settings.music"
+msgstr "Música"
+
+msgid "menu.settings.nature"
+msgstr "Natureza"
+
+msgid "menu.settings.title"
+msgstr "Ajustes"
+
+msgid "menu.single_hole.title"
+msgstr "Um buraco"
+
+msgid "menu.single_hole.about"
+msgstr "Qualquer buraco, quantas vezes quiser."
+
+msgid "menu.single_hole.swipe"
+msgstr ""
+"deslize para\n"
+"escolher um buraco"
+
+msgid "menu.single_hole.new"
+msgstr "Novo"
+
+msgid "menu.single_hole.no_scores"
+msgstr "ainda sem pontuação"
+
+msgid "menu.single_hole.locked"
+msgstr ""
+"ainda revelando...\n"
+"termine na Jornada"
+
+msgid "menu.shots"
+msgid_plural "menu.shots"
+msgstr[0] "{count} tacada"
+msgstr[1] "{count} tacadas"
+
+msgid "menu.play"
+msgstr "Jogar"
+
+msgid "result.next"
+msgstr "Próximo"
+
+msgid "result.retry"
+msgstr "De novo"
+
+msgid "result.leave"
+msgstr "Sair"
+
+msgid "result.new_best"
+msgstr "Novo recorde"
+
+msgid "result.out_of_shots"
+msgstr "Sem tacadas"
+
+msgid "result.out_of_time"
+msgstr "Tempo esgotado"
+
+msgid "result.hole_in_one"
+msgstr "buraco em um"
+
+msgid "result.bump"
+msgstr "rebote"
+
+msgid "result.flight"
+msgstr "{seconds} s no ar"
+
+msgid "result.time"
+msgstr "{seconds} s"
+
+msgid "pause.best_scores"
+msgstr "Melhores pontuações"
+
+msgid "pause.leave"
+msgstr "Sair"
+
+msgid "pause.start_again"
+msgstr "Recomeçar"
+
+msgid "pause.swipe"
+msgstr "Deslize para continuar jogando"
+
+msgid "pause.title"
+msgstr "Pausa"

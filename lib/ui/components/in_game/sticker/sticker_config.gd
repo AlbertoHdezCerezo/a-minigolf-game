@@ -20,6 +20,8 @@ enum Tint { YELLOW, GREEN, PINK, WHITE, DARK, BLUE }
 @export var round_icon: StickerLookConfig
 ## One stuck flat on the paper, which is no button.
 @export var stuck_icon: StickerLookConfig
+## The same with a word on it.
+@export var stuck_word: StickerLookConfig
 
 @export_group("Tints")
 @export var yellow: Color
