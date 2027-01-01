@@ -29,6 +29,8 @@ extends EditableConfig
 ## PaperLookConfig.
 @export_range(0.0, 2.0, 0.05) var peel_height: float = 1.0
 @export_range(0.0, 3.0, 0.05) var gloss: float = 1.0
+## How thick it is, as a share of them.
+@export_range(0.05, 2.0, 0.05) var thickness: float = 1.0
 
 
 ## Gives [param sticker], and its print, its shape and its relief. How high the sticker peels and
@@ -40,6 +42,7 @@ func shape(sticker: PaperSticker) -> void:
 	sticker.printed.design_size = Vector2i(size)
 	sticker.height_share *= peel_height
 	sticker.gloss_share *= gloss
+	sticker.thickness_share *= thickness
 
 
 ## Paints the print of a sticker: [param rim_paper] all over it, and in it [param inside] in

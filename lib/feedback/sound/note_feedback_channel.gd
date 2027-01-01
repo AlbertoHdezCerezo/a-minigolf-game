@@ -12,6 +12,8 @@ const DIES_AWAY: float = 0.08
 @export_dir var instrument: String
 ## How loud its loudest note is.
 @export_range(0.0, 1.0, 0.01) var volume: float = 0.7
+## The bus it plays on.
+@export var bus: StringName = ContactSoundPlayer.BUS
 
 var _instrument: Instrument
 var _voices: Array[AudioStreamPlayer] = []
@@ -26,7 +28,7 @@ func _ready() -> void:
 		return
 	for index: int in MAX_VOICES:
 		var voice := AudioStreamPlayer.new()
-		voice.bus = ContactSoundPlayer.BUS
+		voice.bus = bus
 		add_child(voice)
 		_voices.append(voice)
 
