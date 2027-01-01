@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/menu/settings_page/sticker_bar/sticker_place.gd" id="1_place"]
+[ext_resource type="Script" path="res://lib/paper/paper_sheet.gd" id="2_sheet"]
+[ext_resource type="PackedScene" path="res://lib/paper/paper_sticker.tscn" id="3_sticker"]
+[ext_resource type="Resource" path="res://resources/core/menu/sticker_bar.tres" id="4_config"]
+
+[node name="StickerPlace" type="Node3D"]
+script = ExtResource("1_place")
+config = ExtResource("4_config")
+
+[node name="Place" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("2_sheet")
+size = Vector2(54, 54)
+
+[node name="Sticker" parent="." instance=ExtResource("3_sticker")]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.4)

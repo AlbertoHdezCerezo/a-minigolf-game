@@ -9,6 +9,8 @@
 [ext_resource type="Resource" path="res://resources/core/sound/sounds/menu_strip_settle.tres" id="strip_settle"]
 [ext_resource type="Resource" path="res://resources/core/sound/sounds/menu_sticker_press.tres" id="sticker_press"]
 [ext_resource type="Resource" path="res://resources/core/sound/sounds/menu_sticker_peel.tres" id="sticker_peel"]
+[ext_resource type="Script" path="res://lib/feedback/sound/note_feedback_channel.gd" id="note"]
+[ext_resource type="Resource" path="res://resources/core/sound/sounds/ball_knock.tres" id="ball_knock"]
 
 [sub_resource type="Resource" id="PhotoPasses"]
 script = ExtResource("tones")
@@ -26,6 +28,11 @@ sounds = Array[ExtResource("sound")]([ExtResource("sticker_press")])
 [sub_resource type="Resource" id="Peels"]
 script = ExtResource("tones")
 sounds = Array[ExtResource("sound")]([ExtResource("sticker_peel")])
+
+[sub_resource type="Resource" id="Knocks"]
+script = ExtResource("tones")
+sounds = Array[ExtResource("sound")]([ExtResource("ball_knock")])
+full_contact_speed = 1.0
 
 [node name="MenuFeedback" type="Node3D"]
 process_mode = 3
@@ -62,3 +69,20 @@ script = ExtResource("event")
 [node name="Sound" type="Node3D" parent="Peels"]
 script = ExtResource("burst")
 tones = SubResource("Peels")
+
+[node name="Knocks" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("event")
+
+[node name="Sound" type="Node3D" parent="Knocks"]
+script = ExtResource("burst")
+tones = SubResource("Knocks")
+
+[node name="Notes" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("event")
+
+[node name="Harp" type="Node3D" parent="Notes"]
+script = ExtResource("note")
+instrument = "res://assets/audio/instruments/harp"
+bus = &"Music"

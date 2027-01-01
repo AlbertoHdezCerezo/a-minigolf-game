@@ -51,6 +51,15 @@ msgstr "Start again"
 msgid "menu.journey.reset.cancel"
 msgstr "Keep mine"
 
+msgid "menu.settings.effects"
+msgstr "Sound effects"
+
+msgid "menu.settings.music"
+msgstr "Music"
+
+msgid "menu.settings.nature"
+msgstr "Nature"
+
 msgid "menu.settings.title"
 msgstr "Settings"
 

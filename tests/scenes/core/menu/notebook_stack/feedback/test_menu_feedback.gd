@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## MenuFeedback and the NotebookFeedback of each notebook in their NotebookStack, moved by the
-## tests: what is heard as the pages change, the strip rolls and a sticker is pressed.
-## FRONT-08, ARC-18.
+## tests: what is heard as the pages change, the strip rolls, a sticker is pressed and a sound gets
+## another volume. FRONT-08, FRONT-09, ARC-18.
 
 const PretendDevice := preload("res://tests/scenes/core/data/settings/pretend_device.gd")
 const SavedFolder := preload("res://tests/utils/scripts/saved_folder.gd")
@@ -184,6 +184,59 @@ func test_a_pressed_sticker_is_heard_and_heard_again_as_it_peels() -> void:
 	assert_array(_heard.keys()).contains([&"Peels"])
 
 
+func test_the_sound_effects_are_tried_out_with_a_knock_of_the_ball() -> void:
+	_menu_feedback().try_out(PlayerSettings.Sound.EFFECTS, 3, 2)
+	_run(FRAME)
+
+	assert_dict(_heard).is_equal({&"Sticks": 1, &"Knocks": 1})
+	assert_array(_ringing()).is_empty()
+
+
+func test_the_music_is_tried_out_with_a_note_among_the_music() -> void:
+	# A note is no sound the test moves by itself.
+	_menu_feedback().process_mode = Node.PROCESS_MODE_ALWAYS
+	_menu_feedback().try_out(PlayerSettings.Sound.MUSIC, 2, 3)
+	_run(FRAME)
+
+	assert_dict(_heard).is_equal({&"Peels": 1})
+	assert_array(_ringing()).has_size(1)
+	assert_str(_ringing()[0].bus).is_equal(MusicLayerPlayer.BUS)
+
+
+func test_music_turned_off_plays_no_note() -> void:
+	_menu_feedback().process_mode = Node.PROCESS_MODE_ALWAYS
+	_menu_feedback().try_out(PlayerSettings.Sound.MUSIC, 0, 1)
+
+	assert_array(_ringing()).is_empty()
+
+
+func test_for_nature_only_the_sticker_is_heard() -> void:
+	_menu_feedback().try_out(PlayerSettings.Sound.NATURE, 4, 1)
+	_run(FRAME)
+
+	assert_dict(_heard).is_equal({&"Sticks": 1})
+	assert_array(_ringing()).is_empty()
+
+
+func test_there_is_a_note_for_every_volume_of_the_music() -> void:
+	assert_int(_menu_feedback().notes.size()).is_equal(PlayerSettings.FULL_VOLUME)
+
+
+func _menu_feedback() -> MenuFeedback:
+	return _stack.get_node(^"%MenuFeedback")
+
+
+## Returns the notes that are heard now.
+func _ringing() -> Array[AudioStreamPlayer]:
+	var ringing: Array[AudioStreamPlayer] = []
+	for voice: AudioStreamPlayer in _menu_feedback().get_node(^"Notes/Harp").find_children(
+		"*", "AudioStreamPlayer", true, false
+	):
+		if voice.playing:
+			ringing.append(voice)
+	return ringing
+
+
 func _open_single_hole() -> void:
 	var levels: Array[Level] = []
 	for index: int in 12:
@@ -207,7 +260,8 @@ func _run(seconds: float) -> void:
 			if feedback is NotebookFeedback:
 				(feedback as NotebookFeedback)._process(FRAME)
 			for event: Node in feedback.get_children():
-				_listen_to(event.name, event.get_node(^"Sound/Player") as ContactSoundPlayer)
+				if event.has_node(^"Sound/Player"):
+					_listen_to(event.name, event.get_node(^"Sound/Player") as ContactSoundPlayer)
 
 
 func _listen_to(event: StringName, player: ContactSoundPlayer) -> void:

@@ -1,0 +1,124 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/menu/settings_page/sticker_bar/sticker_bar.gd" id="1_bar"]
+[ext_resource type="PackedScene" path="res://scenes/core/menu/settings_page/sticker_bar/sticker_place.tscn" id="2_place"]
+[ext_resource type="Script" path="res://lib/paper/paper_print.gd" id="3_print"]
+[ext_resource type="Script" path="res://lib/paper/paper_sheet.gd" id="4_sheet"]
+[ext_resource type="Script" path="res://lib/paper/paper_drag.gd" id="5_drag"]
+[ext_resource type="Resource" path="res://resources/core/menu/sticker_bar.tres" id="6_config"]
+[ext_resource type="FontFile" path="res://assets/fonts/gochi_hand/gochi_hand.ttf" id="font_hand"]
+
+[sub_resource type="StyleBoxFlat" id="box_ring"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.29, 0.251, 0.439, 0.17)
+corner_radius_top_left = 25
+corner_radius_top_right = 25
+corner_radius_bottom_right = 25
+corner_radius_bottom_left = 25
+corner_detail = 16
+
+[sub_resource type="StyleBoxFlat" id="box_color"]
+resource_local_to_scene = true
+bg_color = Color(1, 1, 1, 1)
+corner_detail = 16
+
+[node name="StickerBar" type="Node3D"]
+script = ExtResource("1_bar")
+config = ExtResource("6_config")
+
+[node name="TitlePrint" type="SubViewport" parent="."]
+script = ExtResource("3_print")
+design_size = Vector2i(320, 34)
+
+[node name="Title" type="Label" parent="TitlePrint"]
+unique_name_in_owner = true
+offset_right = 320.0
+offset_bottom = 34.0
+theme_override_colors/font_color = Color(0.149, 0.137, 0.18, 0.94)
+theme_override_fonts/font = ExtResource("font_hand")
+theme_override_font_sizes/font_size = 24
+vertical_alignment = 1
+
+[node name="PlacePrint" type="SubViewport" parent="."]
+script = ExtResource("3_print")
+design_size = Vector2i(54, 54)
+
+[node name="Ring" type="Panel" parent="PlacePrint"]
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 52.0
+offset_bottom = 52.0
+theme_override_styles/panel = SubResource("box_ring")
+
+[node name="PrintedIcon" type="TextureRect" parent="PlacePrint"]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0.2)
+offset_left = 13.5
+offset_top = 13.5
+offset_right = 40.5
+offset_bottom = 40.5
+expand_mode = 1
+stretch_mode = 5
+
+[node name="StickerPrint" type="SubViewport" parent="."]
+script = ExtResource("3_print")
+design_size = Vector2i(50, 50)
+
+[node name="Rim" type="ColorRect" parent="StickerPrint"]
+unique_name_in_owner = true
+
+[node name="Color" type="Panel" parent="StickerPrint/Rim"]
+unique_name_in_owner = true
+theme_override_styles/panel = SubResource("box_color")
+
+[node name="Icon" type="TextureRect" parent="StickerPrint/Rim"]
+unique_name_in_owner = true
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Name" type="MeshInstance3D" parent="." node_paths=PackedStringArray("printed")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 45, 0)
+script = ExtResource("4_sheet")
+size = Vector2(320, 34)
+printed = NodePath("../TitlePrint")
+
+[node name="Place1" parent="." node_paths=PackedStringArray("place_print", "sticker_print") instance=ExtResource("2_place")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -132, 0, 0)
+place_print = NodePath("../PlacePrint")
+sticker_print = NodePath("../StickerPrint")
+turn = -4.0
+
+[node name="Place2" parent="." node_paths=PackedStringArray("place_print", "sticker_print") instance=ExtResource("2_place")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -66, 0, 0)
+place_print = NodePath("../PlacePrint")
+sticker_print = NodePath("../StickerPrint")
+turn = 3.0
+
+[node name="Place3" parent="." node_paths=PackedStringArray("place_print", "sticker_print") instance=ExtResource("2_place")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+place_print = NodePath("../PlacePrint")
+sticker_print = NodePath("../StickerPrint")
+turn = -2.0
+
+[node name="Place4" parent="." node_paths=PackedStringArray("place_print", "sticker_print") instance=ExtResource("2_place")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 66, 0, 0)
+place_print = NodePath("../PlacePrint")
+sticker_print = NodePath("../StickerPrint")
+turn = 5.0
+
+[node name="Place5" parent="." node_paths=PackedStringArray("place_print", "sticker_print") instance=ExtResource("2_place")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 132, 0, 0)
+place_print = NodePath("../PlacePrint")
+sticker_print = NodePath("../StickerPrint")
+turn = -3.0
+
+[node name="PaperDrag" type="Node" parent="." node_paths=PackedStringArray("piece")]
+unique_name_in_owner = true
+script = ExtResource("5_drag")
+piece = NodePath("..")
+area = Rect2(-170, -34, 340, 68)
+priority = 4
