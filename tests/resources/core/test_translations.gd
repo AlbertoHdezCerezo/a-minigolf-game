@@ -34,6 +34,7 @@ const EXEMPT: Array[String] = [
 	"res://scenes/core/play/level/level_format.gd",
 	"res://scenes/core/play/level_game_mode/level_game_mode_format.gd",
 	"res://scenes/core/data/progress/course_progress_format.gd",
+	"res://scenes/core/data/settings/player_settings_format.gd",
 	"res://lib/soundscape/music_layer.gd",
 	"res://lib/soundscape/recording_layer.gd",
 	"res://lib/soundscape/soundscape_format.gd",

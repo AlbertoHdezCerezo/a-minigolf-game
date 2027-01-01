@@ -15,10 +15,15 @@ extends DeviceSettings
 const PretendDevice := preload("res://tests/scenes/core/data/settings/pretend_device.gd")
 
 var is_motion_reduced: bool = false
+var spoken: StringName = &"en"
 
 
 func reduces_motion() -> bool:
 	return is_motion_reduced
+
+
+func language() -> StringName:
+	return spoken
 
 
 ## Puts a new one in place of the device until the test of [param suite] under way is over.
