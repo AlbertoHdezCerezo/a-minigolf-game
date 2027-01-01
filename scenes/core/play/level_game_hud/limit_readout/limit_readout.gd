@@ -26,8 +26,7 @@ var _is_holed: bool = false
 ## Whether the holed mark stands in place of its icon.
 var _has_mark: bool = false
 ## How much of the accent there is: 0 none, 1 all of it.
-var _warmth: float = 0.0
-var _warming: Tween
+var _warmth := Glide.new(self, _show_warmth, Tween.TRANS_SINE, Tween.EASE_IN_OUT)
 ## How far the wave of the pulse has come, from 0 to 1.
 var _phase: float = 0.0
 
@@ -47,9 +46,9 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_phase = fposmod(_phase + delta / config.pulse_time, 1.0)
 	# As strong as the colour, so it comes and goes with it.
-	_text.show_wave(config.pulse_size * _warmth, _phase, config.pulse_lag)
+	_text.show_wave(config.pulse_size * _warmth.value, _phase, config.pulse_lag)
 	# Running out already counts: the colour has yet to begin on the first frame.
-	if _warmth <= 0.0 and not _is_running_out:
+	if _warmth.value <= 0.0 and not _is_running_out:
 		set_process(false)
 
 
@@ -61,7 +60,7 @@ func show_limit(constraint: GameConstraint, state: LevelGameState) -> void:
 	_text.show_text(constraint.text(state), false)
 	_is_close = constraint.is_close(state)
 	_is_running_out = constraint.is_running_out(state)
-	_warm_to(1.0 if _is_close else 0.0)
+	_warmth.animate_value(1.0 if _is_close else 0.0)
 	_set_pulse()
 
 
@@ -73,11 +72,8 @@ func update(state: LevelGameState) -> void:
 		return
 	_is_close = is_close
 	_is_running_out = _constraint.is_running_out(state)
-	if _warming:
-		_warming.kill()
-	_warming = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	var time: float = config.limit_warm_time if is_close else config.limit_cool_time
-	_warming.tween_method(_warm_to, _warmth, 1.0 if is_close else 0.0, time)
+	_warmth.animate_value(1.0 if is_close else 0.0, time)
 	_set_pulse()
 
 
@@ -98,13 +94,12 @@ func show_ink(ink: Color, accent: Color) -> void:
 	_paint()
 
 
-func _warm_to(warmth: float) -> void:
-	_warmth = warmth
+func _show_warmth(_value: float) -> void:
 	_paint()
 
 
 func _paint() -> void:
-	var color: Color = _ink.lerp(_accent, _warmth)
+	var color: Color = _ink.lerp(_accent, _warmth.value)
 	_icon.modulate = _accent if _has_mark else color
 	_text.modulate = color
 	_divider.color = Color(_ink, config.divider_opacity)

@@ -39,8 +39,7 @@ var is_motion_reduced: bool = DeviceMotion.is_reduced():
 			_sheet.is_motion_reduced = value
 
 ## How much of the sheet shows: 0 away, 1 fully there.
-var _presence: float = 0.0
-var _move: Tween
+var _presence := Glide.new(self, _show_presence, Tween.TRANS_CUBIC)
 ## Where the finger on the level went down.
 var _pressed_at: Vector2
 
@@ -63,8 +62,8 @@ func _ready() -> void:
 	_sheet.start_again_pressed.connect(end.bind(RESTARTED))
 	_sheet.leave_pressed.connect(end.bind(LEFT))
 	_sheet.is_motion_reduced = is_motion_reduced
-	get_tree().root.size_changed.connect(func() -> void: _show_at(_presence))
-	_show_at(0.0)
+	get_tree().root.size_changed.connect(func() -> void: _show_presence(_presence.value))
+	_show_presence(0.0)
 
 
 func _start(data: Dictionary) -> void:
@@ -83,14 +82,11 @@ func _end() -> void:
 
 ## Moves the sheet from wherever it is.
 func _go_to(presence: float, time: float, ease_type: Tween.EaseType) -> void:
-	if _move:
-		_move.kill()
-	_move = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(ease_type)
-	_move.tween_method(_show_at, _presence, presence, fade_time if is_motion_reduced else time)
+	_presence.easing = ease_type
+	_presence.animate_value(presence, fade_time if is_motion_reduced else time)
 
 
-func _show_at(presence: float) -> void:
-	_presence = presence
+func _show_presence(presence: float) -> void:
 	var is_shown: bool = presence > 0.0
 	_layer.visible = is_shown
 	_stage.process_mode = PROCESS_MODE_INHERIT if is_shown else PROCESS_MODE_DISABLED

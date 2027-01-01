@@ -33,8 +33,7 @@ var card_theme: Theme:
 
 var _is_open: bool = false
 ## How much of the card shows: 0 away, 1 fully there.
-var _presence: float = 0.0
-var _reveal: Tween
+var _presence := Glide.new(self, _show_presence, Tween.TRANS_CUBIC)
 ## Seconds into the loop of the pictures.
 var _loop_age: float = 0.0
 var _rows: Array[GestureGuideRow] = []
@@ -64,8 +63,7 @@ func _notification(what: int) -> void:
 		return
 	# The player may have asked for less motion: the card and its pictures follow. A card
 	# on its way, with time still to take, goes on as it was.
-	var is_sliding: bool = _reveal != null and _reveal.is_running()
-	if not is_sliding or _reveal_time() <= 0.0:
+	if not _presence.is_moving() or _reveal_time() <= 0.0:
 		_reveal_card()
 
 
@@ -109,23 +107,14 @@ func _reveal_time() -> float:
 ## Slides the card in, slowing down as it arrives, or back out, gathering speed as it
 ## leaves, from wherever it was left.
 func _reveal_card() -> void:
-	if _reveal:
-		_reveal.kill()
-	var presence: float = 1.0 if _is_open else 0.0
-	var time: float = _reveal_time()
-	if time <= 0.0 or is_equal_approx(presence, _presence):
-		_show_card_at(presence)
-		return
-	var ease_type: Tween.EaseType = Tween.EASE_OUT if _is_open else Tween.EASE_IN
-	_reveal = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(ease_type)
-	_reveal.tween_method(_show_card_at, _presence, presence, time)
+	_presence.easing = Tween.EASE_OUT if _is_open else Tween.EASE_IN
+	_presence.animate_value(1.0 if _is_open else 0.0, _reveal_time())
 
 
 ## Shows [param presence] of the card: 0 is away, past the right edge of the screen, and
 ## hides it, so nothing is copied for it and its pictures stop; 1 is in its place under the
 ## button, their right edges together.
-func _show_card_at(presence: float) -> void:
-	_presence = presence
+func _show_presence(presence: float) -> void:
 	_card.visible = presence > 0.0
 	var off_screen: float = get_viewport_rect().size.x - global_position.x
 	_card.position = Vector2(
@@ -141,4 +130,4 @@ func _show_card_at(presence: float) -> void:
 
 ## Puts the card where its presence says.
 func _place_card() -> void:
-	_show_card_at(_presence)
+	_show_presence(_presence.value)
