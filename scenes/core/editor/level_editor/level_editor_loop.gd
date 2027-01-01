@@ -71,6 +71,7 @@ func _ready() -> void:
 	_hud.save_requested.connect(_on_save_requested)
 	_hud.biome_changed.connect(_on_hud_biome_changed)
 	_hud.biome_used.connect(_on_hud_biome_used)
+	_hud.get_view_controls().grid_toggled.connect(_view.show_grid_lines)
 	_hud.get_level_name().name_typed.connect(_on_level_name_typed)
 	_hud.get_level_name().levels_requested.connect(_open_levels)
 	_levels.library = library

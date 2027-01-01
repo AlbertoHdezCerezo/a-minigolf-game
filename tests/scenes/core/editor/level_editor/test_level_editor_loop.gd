@@ -55,6 +55,19 @@ func test_a_level_with_no_biome_shows_the_default_one() -> void:
 	assert_str(_hole().biome).is_empty()
 
 
+func test_the_grid_button_hides_the_lines_and_brings_them_back() -> void:
+	var grid: LevelEditorGrid = _view.get_node("%Grid")
+	var button: UiIconButton = _hud.get_view_controls().get_node("%Grid")
+
+	button.is_on = false
+	button.pressed.emit()
+	assert_bool(grid.are_lines_shown).is_false()
+
+	button.is_on = true
+	button.pressed.emit()
+	assert_bool(grid.are_lines_shown).is_true()
+
+
 func test_a_name_typed_renames_the_level_and_the_undo_button_takes_it_back() -> void:
 	var before: String = _hole().name
 	_hud.get_level_name().name_typed.emit("Windmill")

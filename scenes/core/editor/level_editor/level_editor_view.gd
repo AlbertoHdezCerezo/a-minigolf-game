@@ -54,6 +54,11 @@ func _ready() -> void:
 	_ramp_cursor.grid = TILES.grid
 
 
+## Shows or hides the lines of the grid. The glass under the layer is one of the [member hints].
+func show_grid_lines(are_shown: bool) -> void:
+	_grid.are_lines_shown = are_shown
+
+
 ## Shows [param hole] in place of the one before, and frames it. One with no tiles is framed
 ## by the area of the grid.
 func open(hole: HoleData) -> void:

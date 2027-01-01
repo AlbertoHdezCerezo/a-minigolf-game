@@ -56,6 +56,13 @@ func test_the_glass_can_be_left_out() -> void:
 	assert_bool(_plane.visible).is_true()
 
 
+func test_the_lines_hide_and_leave_the_glass() -> void:
+	_grid.are_lines_shown = false
+
+	assert_bool((_grid.get_node("%Plane") as Node3D).visible).is_false()
+	assert_bool((_grid.get_node("%Glass") as Node3D).visible).is_true()
+
+
 func test_the_glass_takes_its_look_from_the_config() -> void:
 	_grid.config.set_value(&"glass_color", Color.RED)
 	_grid.config.set_value(&"glass_opacity", 0.5)
