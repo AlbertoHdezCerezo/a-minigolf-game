@@ -7,6 +7,7 @@ const PHOTO: PackedScene = preload("res://scenes/core/menu/single_hole_page/stri
 const PRINTS: PackedScene = preload(
 	"res://scenes/core/menu/single_hole_page/difficulty_sticker_prints.tscn"
 )
+const FLAG: PackedScene = preload("res://scenes/core/menu/single_hole_page/new_flag_print.tscn")
 const DRAWING: String = "res://assets/images/difficulty_stickers/difficulty_sticker_%d.svg"
 
 var _photo: StripPhoto
@@ -43,6 +44,29 @@ func test_another_level_brings_its_own_sticker() -> void:
 	_photo.show_level(_listing(5, false), Color.BLACK)
 
 	assert_str(_drawing_shown()).is_equal(DRAWING % 5)
+
+
+func test_a_sticker_its_side_and_its_shadow_have_one_shape(
+	sticker: String, _test_parameters := [["DifficultySticker"], ["Flag"]]
+) -> void:
+	var flag: PaperPrint = auto_free(FLAG.instantiate())
+	add_child(flag)
+	_photo.print_flag(flag)
+	_photo.show_level(_listing(2, false), Color.BLACK)
+
+	var face: PaperSheet = _photo.get_node("%" + sticker)
+	for part: String in ["Edge", "Shadow"]:
+		var under: PaperSheet = _photo.get_node("%" + sticker + part)
+		assert_object(under.printed).is_same(face.printed)
+		assert_vector(under.get_shown_curl()).is_equal(face.get_shown_curl())
+		assert_bool(under.visible).is_equal(face.visible)
+
+
+func test_a_level_that_is_not_new_has_no_flag_and_no_shadow_of_one() -> void:
+	_photo.show_level(_listing(2, true), Color.BLACK)
+
+	for part: String in ["Flag", "FlagEdge", "FlagShadow"]:
+		assert_bool((_photo.get_node("%" + part) as PaperSheet).visible).is_false()
 
 
 func test_there_is_a_sticker_for_each_difficulty_a_level_can_have() -> void:

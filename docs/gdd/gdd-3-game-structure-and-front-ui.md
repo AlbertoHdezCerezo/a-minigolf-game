@@ -240,7 +240,7 @@ The strip comes up from under the screen, turning as its paper bends, and goes b
 
 New, played and locked levels (MODE-04) are told apart at a glance.
 
-A ball sticker on the corner of each photo says how hard its level is (LVL-09): white, yellow, orange, red, and for the hardest a red ball on fire. It is a flat drawing, with no light or shine. A locked level shows its ball too, so the player sees what is coming.
+A ball sticker on the corner of each photo says how hard its level is (LVL-09): white, yellow, orange, red, and for the hardest a red ball on fire. It is a plain drawing, with no shine. The ball and the flag of a new level cannot be pressed, so they hardly stand off the photo: a corner that barely peels, and a faint shadow in their own shape. A sticker that is a button peels more. A locked level shows its ball too, so the player sees what is coming.
 
 #### FRONT-05 · Between two levels · *Later*
 
