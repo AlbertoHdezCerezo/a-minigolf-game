@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 ## CourseStore: a course is saved to a file and loaded from it, and one that could not be read
-## back is not saved. What any store does with a file is tested with FileStore. CRS-04.
+## back is not saved. What any store does with a file is tested with TextStore. CRS-04.
 
 const SAVED: String = "user://test_course_store/course.json"
 

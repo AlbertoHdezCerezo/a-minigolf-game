@@ -66,11 +66,9 @@ func test_the_landing_page_comes_back_whole_when_the_device_changes_while_it_is_
 
 
 func test_away_the_menu_has_no_level_pictures_until_it_is_shown_again() -> void:
-	var level_picture_library: LevelPictureLibrary = auto_free(LevelPictureLibrary.new())
-	level_picture_library.store = LevelPictureStore.new(
+	var level_picture_library := LevelPictureLibrary.new(
 		create_temp_dir("shipped"), create_temp_dir("saved")
 	)
-	add_child(level_picture_library)
 	var progress := Progress.new(FOLDER)
 	_device.is_motion_reduced = false
 	_menu.set_up(Journey.new(progress), SingleHole.new(progress), level_picture_library)

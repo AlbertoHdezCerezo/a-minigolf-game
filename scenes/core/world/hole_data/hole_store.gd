@@ -1,5 +1,5 @@
 class_name HoleStore
-extends FileStore
+extends TextStore
 ## Hole files on the disk: [HoleData] keeps one as its store. What a hole file says is
 ## [HoleFormat]'s business.
 ##

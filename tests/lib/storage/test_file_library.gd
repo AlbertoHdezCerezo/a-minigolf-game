@@ -24,7 +24,7 @@ class Words:
 
 func before_test() -> void:
 	_library = FileLibrary.new(
-		FileStore.new(Words.new(), MAX_BYTES), PackedStringArray([SHIPPED, SAVED])
+		TextStore.new(Words.new(), MAX_BYTES), PackedStringArray([SHIPPED, SAVED])
 	)
 	DirAccess.make_dir_recursive_absolute(SHIPPED)
 	DirAccess.make_dir_recursive_absolute(SAVED)

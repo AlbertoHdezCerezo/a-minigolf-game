@@ -44,7 +44,7 @@ var _stack: NotebookStack
 var _touch: FakeTouchScreen
 var _soundscape_player: SoundscapePlayer
 var _audibility: Audibility
-var _level_picture_library: LevelPictureLibrary
+var _level_picture_drawer: LevelPictureDrawer
 
 
 func before_test() -> void:
@@ -62,7 +62,7 @@ func before_test() -> void:
 	_touch = FakeTouchScreen.new(get_viewport())
 	_soundscape_player = game.get_node(^"%SoundscapePlayer")
 	_audibility = game.get_node(^"%Audibility")
-	_level_picture_library = game.get_node(^"%LevelPictureLibrary")
+	_level_picture_drawer = game.get_node(^"%LevelPictureDrawer")
 
 
 func after_test() -> void:
@@ -212,13 +212,13 @@ func test_a_failed_level_starts_again_without_going_back_to_the_menu() -> void:
 
 
 func test_pictures_of_levels_are_drawn_behind_the_menu_and_never_during_a_level() -> void:
-	assert_bool(_level_picture_library.is_paused).is_false()
+	assert_bool(_level_picture_drawer.is_paused).is_false()
 
 	_pick_level(PICKED)
-	assert_bool(_level_picture_library.is_paused).is_true()
+	assert_bool(_level_picture_drawer.is_paused).is_true()
 
 	_end_the_level()
-	assert_bool(_level_picture_library.is_paused).is_false()
+	assert_bool(_level_picture_drawer.is_paused).is_false()
 
 
 func test_the_landing_page_has_the_nature_of_the_place_behind_it_and_no_music() -> void:

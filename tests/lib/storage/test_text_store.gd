@@ -1,13 +1,13 @@
 extends GdUnitTestSuite
-## FileStore: a value is saved to a file and loaded from it in the store's format; a file that
+## TextStore: a value is saved to a file and loaded from it in the store's format; a file that
 ## is missing, too large or refused by the format is refused with the reason, and a save that
 ## fails keeps the old file.
 
-const FOLDER: String = "user://test_file_store"
+const FOLDER: String = "user://test_text_store"
 const SAVED: String = FOLDER + "/words.txt"
 const MAX_BYTES: int = 32
 
-var _store: FileStore
+var _store: TextStore
 
 
 ## A format for the test: a text of lower-case letters is a value, anything else is refused.
@@ -24,7 +24,7 @@ class Words:
 
 
 func before_test() -> void:
-	_store = FileStore.new(Words.new(), MAX_BYTES)
+	_store = TextStore.new(Words.new(), MAX_BYTES)
 
 
 func after_test() -> void:

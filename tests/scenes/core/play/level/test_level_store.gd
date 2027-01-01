@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 ## LevelStore: a level is saved to a file and loaded from it, and one that could not be read
-## back is not saved. What any store does with a file is tested with FileStore. LVL-07.
+## back is not saved. What any store does with a file is tested with TextStore. LVL-07.
 
 const SAVED: String = "user://test_level_store/level.json"
 

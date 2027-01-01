@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cffmqn5u715br"
-path.bptc="res://.godot/imported/stair_at_dusk.71dc06.png-4072628baad8a9da3119954b17fe81e5.bptc.ctex"
-path.astc="res://.godot/imported/stair_at_dusk.71dc06.png-4072628baad8a9da3119954b17fe81e5.astc.ctex"
+path.bptc="res://.godot/imported/stair_at_dusk_71dc06.png-aa9c289ee64e89e1122b483a05b4250a.bptc.ctex"
+path.astc="res://.godot/imported/stair_at_dusk_71dc06.png-aa9c289ee64e89e1122b483a05b4250a.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://resources/core/level_pictures/stair_at_dusk.71dc06.png"
-dest_files=["res://.godot/imported/stair_at_dusk.71dc06.png-4072628baad8a9da3119954b17fe81e5.bptc.ctex", "res://.godot/imported/stair_at_dusk.71dc06.png-4072628baad8a9da3119954b17fe81e5.astc.ctex"]
+source_file="res://resources/core/level_pictures/stair_at_dusk_71dc06.png"
+dest_files=["res://.godot/imported/stair_at_dusk_71dc06.png-aa9c289ee64e89e1122b483a05b4250a.bptc.ctex", "res://.godot/imported/stair_at_dusk_71dc06.png-aa9c289ee64e89e1122b483a05b4250a.astc.ctex"]
 
 [params]
 

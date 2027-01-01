@@ -1,5 +1,5 @@
 class_name ColourPaletteStore
-extends FileStore
+extends TextStore
 ## Palette files on the disk: [ColourPalette] keeps one as its store. What a palette file
 ## says is [ColourPaletteFormat]'s business. EDIT-13.
 

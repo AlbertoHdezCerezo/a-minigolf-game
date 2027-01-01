@@ -452,7 +452,7 @@ What a `LevelResult` holds is in ARC-41.
 
 ```gdscript
 class_name Level extends RefCounted
-static var store := LevelStore.new()        # a FileStore, as HoleData's
+static var store := LevelStore.new()        # a TextStore, as HoleData's
 var id: StringName
 var name: String
 var hole: StringName                        # the id of the hole file it plays
@@ -680,7 +680,7 @@ class_name FadeTransition extends LevelTransition   # one hole fades into the ne
 
 The first time something is drawn, its shader is compiled, and the game stops for a moment. So before its first picture, `Game` draws everything it holds once, hidden or not, in a frame that never reaches the screen (`ShaderWarmUp`). The player waits a little longer for the game to open, and never in the middle of it.
 
-The pictures of the levels (FRONT-07) are image files, in `resources/core/level_pictures/`. `LevelPictureLibrary` is given a level and returns its picture:
+The pictures of the levels (FRONT-07) are image files, in `resources/core/level_pictures/`. `LevelPictureLibrary`, a `FileLibrary` of images, is given a level and returns its picture; `LevelPictureDrawer` draws the missing ones:
 
 - **The name says what it shows.** It is the level's id and a short fingerprint of all that decides how the level looks: its hole, its biome, and its own sun and wind. When one of them changes, the name does too, and the old picture no longer counts.
 - **A missing one is drawn once.** The game draws it, saves it and loads it from then on, and deletes the outdated one. In the project it is saved with the others, to be committed; an exported game saves it on the device. So is, always, a picture that shows a biome of the player's own. Missing ones do not hold up the opening: they are drawn once the game is open, at most one a frame and none while a level is played, and until then the photo is blank paper. What draws them is there only meanwhile.
@@ -696,7 +696,7 @@ The library, `lib/soundscape/`, knows nothing of biomes, levels or minigolf.
 
 ```gdscript
 class_name Soundscape extends EditableConfig
-static var store := SoundscapeStore.new()    # a FileStore, as BiomeConfig's
+static var store := SoundscapeStore.new()    # a TextStore, as BiomeConfig's
 var id: StringName                           # the name of its file
 @export var volume: float                    # from 0 to 1, over all its layers
 var layers: Array[SoundscapeLayer]           # not a setting: the file lists them by kind

@@ -113,7 +113,7 @@ Types make the editor and the compiler catch mistakes, give autocompletion, and 
 | Data authored or passed around | `*Data` | `AimData`, `BallImpactData` |
 | Node that turns input into actions | `*Controller` | `ShotController` |
 | What the game asks for a level, a biome or a picture | `*Library` | `LevelLibrary`, `LevelPictureLibrary` |
-| What reads and writes the files of a kind | `*Store`, under the library when there is one | `LevelStore`, `LevelPictureStore` |
+| What reads and writes the files of a kind | `*Store`, under the library when there is one | `LevelStore`, `ImageStore` |
 | Something of a thing its class doesn't name | with the thing | `level_picture` on a menu page, not `picture` |
 | Functions that undo each other | a pair of plain opposites | `load_level_pictures()`, `unload_level_pictures()` |
 | Pure logic | what it computes | `ShotMath`, `CameraFraming` |

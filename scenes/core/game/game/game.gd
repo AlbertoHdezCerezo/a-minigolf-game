@@ -22,12 +22,13 @@ var progress: Progress
 var _journey: Journey
 var _single_hole: SingleHole
 var _level_loop: LevelGameLoop
+var _level_picture_library := LevelPictureLibrary.new()
 var _soundscapes := FileLibrary.new(Soundscape.store, PackedStringArray([SOUNDSCAPES]))
 
 @onready var _course_loop: CourseLoop = %CourseLoop
 @onready var _menu_loop: MenuLoop = %MenuLoop
 @onready var _transition: MenuTransition = %MenuTransition
-@onready var _level_picture_library: LevelPictureLibrary = %LevelPictureLibrary
+@onready var _level_picture_drawer: LevelPictureDrawer = %LevelPictureDrawer
 @onready var _soundscape_player: SoundscapePlayer = %SoundscapePlayer
 @onready var _audibility: Audibility = %Audibility
 
@@ -51,8 +52,9 @@ func _ready() -> void:
 	_let_sound(_audibility.is_audible)
 	_transition.hold_menu()
 	_menu_loop.start()
-	_level_picture_library.hole = _level_loop.hole
-	_level_picture_library.set_process(false)
+	_level_picture_drawer.library = _level_picture_library
+	_level_picture_drawer.hole = _level_loop.hole
+	_level_picture_drawer.set_process(false)
 	_single_hole = SingleHole.new(progress, _journey.level_ids())
 	_menu_loop.set_up(_journey, _single_hole, _level_picture_library)
 	_give_focus_to(_menu_loop)
@@ -95,7 +97,7 @@ func _warm_up() -> void:
 	RenderingServer.render_loop_enabled = true
 	# The first level picture waits until the game shows.
 	RenderingServer.frame_post_draw.connect(
-		_level_picture_library.set_process.bind(true), CONNECT_ONE_SHOT
+		_level_picture_drawer.set_process.bind(true), CONNECT_ONE_SHOT
 	)
 
 
@@ -127,7 +129,7 @@ func _give_focus_to(loop: Loop) -> void:
 			other.has_focus = false
 	loop.has_focus = true
 	_soundscape_player.has_music = loop == _course_loop
-	_level_picture_library.is_paused = loop == _course_loop
+	_level_picture_drawer.is_paused = loop == _course_loop
 
 
 ## The menu gets out of the way of the level in place, which the player can play at once, and which

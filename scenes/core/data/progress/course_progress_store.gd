@@ -1,5 +1,5 @@
 class_name CourseProgressStore
-extends FileStore
+extends TextStore
 ## The progress of courses on the disk: [CourseProgress] keeps one as its store. What a file says
 ## is [CourseProgressFormat]'s business. SAVE-03, ARC-32.
 
