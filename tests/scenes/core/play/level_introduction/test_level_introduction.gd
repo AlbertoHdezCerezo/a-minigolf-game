@@ -5,6 +5,7 @@ extends GdUnitTestSuite
 ## ball, and closes with the shot or by itself. With reduced motion nothing moves. A hole played
 ## without a level is not introduced. RULE-07, FLOW-07, FLOW-08, PLAT-11, ARC-34.
 
+const PretendDevice := preload("res://tests/scenes/core/data/settings/pretend_device.gd")
 const LOOP: PackedScene = preload("res://scenes/core/play/level_game_loop/level_game_loop.tscn")
 const PHONE: Vector2i = Vector2i(402, 874)
 const HOLE: String = "res://resources/core/holes/tower_stair.json"
@@ -17,6 +18,7 @@ const CLOSED: float = 2.3
 ## The furthest the ball goes in one frame, in metres.
 const NO_JUMP: float = 0.12
 
+var _device: PretendDevice
 var _loop: LevelGameLoop
 var _title: LevelTitle
 var _introduction: LevelIntroduction
@@ -24,12 +26,12 @@ var _ball: Ball
 
 
 func before_test() -> void:
+	_device = PretendDevice.put_in_place(self)
 	var screen: SubViewport = auto_free(SubViewport.new())
 	screen.size = PHONE
 	add_child(screen)
 	_loop = LOOP.instantiate()
 	screen.add_child(_loop)
-	_loop.is_motion_reduced = false
 	_title = _loop.get_node(^"HudLayer/LevelTitle")
 	_introduction = _loop.get_node(^"%LevelIntroduction")
 	_ball = _loop.hole.ball
@@ -48,7 +50,7 @@ func test_the_title_says_the_name_and_the_limits_before_the_ball_comes() -> void
 func test_a_veil_lies_over_the_hole_while_the_title_shows(
 	is_motion_reduced: bool, _test_parameters := [[false], [true]]
 ) -> void:
-	_loop.is_motion_reduced = is_motion_reduced
+	_device.is_motion_reduced = is_motion_reduced
 	var veil: CanvasItem = _title.get_node(^"%Veil")
 
 	_title.show_at(_title.open_time, _title.open_time + 1.0)
@@ -134,7 +136,7 @@ func test_the_hud_comes_in_as_the_title_closes() -> void:
 func test_the_hud_is_all_there_when_the_introduction_ends(
 	is_motion_reduced: bool, _test_parameters := [[false], [true]]
 ) -> void:
-	_loop.is_motion_reduced = is_motion_reduced
+	_device.is_motion_reduced = is_motion_reduced
 
 	assert_float(_introduction.hud_presence_at(_loop.introduction_time)).is_equal_approx(1.0, NEAR)
 
@@ -185,7 +187,7 @@ func test_a_quick_first_shot_still_leaves_time_to_read() -> void:
 
 
 func test_with_reduced_motion_the_ball_is_there_at_once_and_never_moves() -> void:
-	_loop.is_motion_reduced = true
+	_device.is_motion_reduced = true
 	var time: float = 0.0
 	while time < _loop.introduction_time:
 		time += FRAME
@@ -196,6 +198,30 @@ func test_with_reduced_motion_the_ball_is_there_at_once_and_never_moves() -> voi
 
 	assert_bool(_ball.shown.visible).is_true()
 	assert_bool(_title.visible).is_false()
+
+
+func test_the_ball_ends_on_the_tee_when_the_device_changes_on_its_way(
+	is_reduced_at_first: bool, _test_parameters := [[false], [true]]
+) -> void:
+	_device.is_motion_reduced = is_reduced_at_first
+	var length: float = _loop.introduction_time
+	_loop.show_introduction(length / 2.0)
+
+	_device.is_motion_reduced = not is_reduced_at_first
+	_loop.show_introduction(length)
+	_loop.end_introduction()
+
+	assert_bool(_ball.shown.visible).is_true()
+	assert_vector(_ball.shown.global_position).is_equal_approx(
+		_ball.global_position, Vector3.ONE * NEAR
+	)
+	assert_bool(_title.visible).is_false()
+
+
+func test_a_limit_about_to_run_out_stands_still_in_the_title() -> void:
+	_loop.start({LevelGameLoop.LEVEL: _level([TimeLimit.new(1.0)])})
+
+	assert_bool(_title.get_node(^"%Limits").get_child(0).is_processing()).is_false()
 
 
 func test_a_hole_without_a_level_is_not_introduced() -> void:

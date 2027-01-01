@@ -5,6 +5,7 @@ extends GdUnitTestSuite
 ## Single Hole leaves it where it was. FLOW-01, FLOW-08, FRONT-01, FRONT-03, MODE-02, SAVE-01,
 ## ARC-30.
 
+const PretendDevice := preload("res://tests/scenes/core/data/settings/pretend_device.gd")
 const SavedFolder := preload("res://tests/utils/scripts/saved_folder.gd")
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
 const MAIN_SCENE: PackedScene = preload("res://scenes/core/game/game/game.tscn")
@@ -26,6 +27,7 @@ const PICKED: StringName = &"tower_stair"
 const DUSK: StringName = &"garden_at_dusk"
 const PROGRESS: String = "user://test_game_journey"
 
+var _device: PretendDevice
 var _game: Game
 var _course_loop: CourseLoop
 var _level_loop: LevelGameLoop
@@ -35,6 +37,7 @@ var _touch: FakeTouchScreen
 
 
 func before_test() -> void:
+	_device = PretendDevice.put_in_place(self)
 	Engine.time_scale = TIME_SCALE
 	Engine.physics_ticks_per_second = STEPS_PER_SECOND * TIME_SCALE
 	_touch = FakeTouchScreen.new(get_viewport())
@@ -212,7 +215,7 @@ func _name_of(biome: StringName) -> String:
 
 
 func _pick_level(level: StringName) -> void:
-	_menu_loop.is_motion_reduced = true
+	_device.is_motion_reduced = true
 	_menu_loop.show_page(NotebookStack.SINGLE_HOLE)
 	(_stack.get_page(NotebookStack.SINGLE_HOLE) as SingleHolePage).play_requested.emit(level)
 
@@ -242,7 +245,7 @@ func _open_the_game() -> void:
 	_game.progress = Progress.new(PROGRESS)
 	add_child(_game)
 	_course_loop = _game.get_node(^"%CourseLoop")
-	_course_loop.is_motion_reduced = false
+	_device.is_motion_reduced = false
 	_level_loop = _course_loop.level_loop
 	_menu_loop = _game.get_node(^"%MenuLoop")
 	_stack = _menu_loop.get_node(^"%NotebookStack")

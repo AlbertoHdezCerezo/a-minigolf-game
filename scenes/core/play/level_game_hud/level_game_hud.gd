@@ -103,6 +103,12 @@ func _ready() -> void:
 	_on_glass_resized()
 
 
+## The device's setting lies outside the game: back from there, the theme follows it too.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN and settings != null:
+		_ask_for_motion(settings)
+
+
 func _build() -> void:
 	super()
 	if ui_theme == null or ui_theme.card == null or theme == null:
@@ -116,13 +122,13 @@ func _build() -> void:
 ## Shows [param shots] as the shots taken. With none taken, the time is shown waiting.
 func show_shots(shots: int) -> void:
 	_shots = shots
-	_shots_text.show_text(str(shots), not settings.reduces_motion)
+	_shots_text.show_text(str(shots), not Settings.reduces_motion())
 	_apply_ink()
 
 
 ## Shows [param seconds] as the time of the hole.
 func show_time(seconds: int) -> void:
-	_time_text.show_text(ClockText.of(seconds), not settings.reduces_motion)
+	_time_text.show_text(ClockText.of(seconds), not Settings.reduces_motion())
 
 
 ## Shows the hole as holed, with a mark in place of the shot icon, or as still in play.
@@ -145,7 +151,6 @@ func show_limits(constraints: Array[GameConstraint], state: LevelGameState) -> v
 		var readout: LimitReadout = LIMIT_READOUT.instantiate()
 		readout.config = config
 		readout.has_divider = not _limit_readouts.is_empty()
-		readout.is_motion_reduced = settings.reduces_motion
 		_limits.add_child(readout)
 		_limit_readouts.append(readout)
 		readout.show_limit(constraint, state)
@@ -210,7 +215,7 @@ func use_ink_for(new_background: Color) -> void:
 func place_in(safe_area: Rect2) -> void:
 	_safe_area = safe_area
 	var top: float = maxf(safe_area.position.y + config.safe_area_gap, config.margin)
-	if not settings.reduces_motion:
+	if not Settings.reduces_motion():
 		top -= (1.0 - _presence) * config.enter_from
 	_pill.position = Vector2(safe_area.position.x + config.margin, top)
 	_guide.position = Vector2(safe_area.end.x - config.margin, _pill.position.y)
@@ -239,7 +244,7 @@ func _fade_zoom() -> void:
 	var share: float = 1.0 if _is_zoom_shown else 0.0
 	if (
 		config.zoom_fade_time <= 0.0
-		or settings.reduces_motion
+		or Settings.reduces_motion()
 		or is_equal_approx(share, _zoom_presence)
 	):
 		_show_zoom_at(share)
@@ -263,8 +268,14 @@ func _show_zoom_at(presence: float) -> void:
 ## once with its pictures still.
 func _make_settings() -> UiSettings:
 	var made := UiSettings.new()
-	made.reduces_motion = DeviceMotion.is_reduced()
+	_ask_for_motion(made)
 	return made
+
+
+## Gives [param to] what the game's own settings say of motion. Each change builds the theme again.
+func _ask_for_motion(to: UiSettings) -> void:
+	if to.reduces_motion != Settings.reduces_motion():
+		to.reduces_motion = Settings.reduces_motion()
 
 
 func _place_on_screen() -> void:

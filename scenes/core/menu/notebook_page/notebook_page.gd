@@ -15,9 +15,6 @@ signal let_go
 ## How far down from the top of its notebook a tap closes it. 0: a tap never does.
 @export_range(0.0, 300.0, 1.0, "suffix:px") var head: float = 0.0
 
-## Whether nothing moves by itself.
-var is_motion_reduced: bool = false
-
 ## Everything on it that can be pressed.
 var _stickers: Array[PaperSticker] = []
 

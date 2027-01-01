@@ -75,15 +75,6 @@ var level_loop: LevelGameLoop:
 var course: Course:
 	get:
 		return _course
-## Whether the change is the calm one, and the introduction and the end of a level too. The device
-## says so until someone else does.
-var is_motion_reduced: bool = DeviceMotion.is_reduced():
-	set(value):
-		is_motion_reduced = value
-		if _result:
-			_result.is_motion_reduced = value
-		if level_loop:
-			level_loop.is_motion_reduced = value
 
 ## Where the records of the levels are, for each level to show its own when it is paused. Null for
 ## none (FLOW-09).
@@ -115,7 +106,6 @@ func _ready() -> void:
 	nested_loop.finished.connect(_on_nested_loop_finished)
 	transition.arrived.connect(_pass_focus)
 	calm_transition.arrived.connect(_pass_focus)
-	_result.is_motion_reduced = is_motion_reduced
 	_result.presence_changed.connect(_on_result_presence_changed)
 	_result.ended.connect(_on_result_ended.unbind(1))
 	(controller as CourseController).hurry_requested.connect(_hurry)
@@ -211,7 +201,6 @@ func _play(course_level: CourseLevel, progress: LevelProgress = null) -> void:
 
 ## The level loop is in place: what it says of the level is said of where the course is.
 func _on_nested_loop_loop_changed(_loop: Loop) -> void:
-	level_loop.is_motion_reduced = is_motion_reduced
 	level_loop.progressed.connect(
 		func(progress: LevelProgress) -> void:
 			if _way_on == null:
@@ -268,7 +257,7 @@ func _on_result_presence_changed(presence: float) -> void:
 	# Paused as the notebook goes down, the hole makes room for the pause. Left, it goes from where it
 	# is: whoever brings the menu back takes it there (FLOW-08).
 	if not level_loop.hole.is_held and not _is_left:
-		level_loop.hole.lift_picture(0.0 if is_motion_reduced else presence * result_lift)
+		level_loop.hole.lift_picture(0.0 if Settings.reduces_motion() else presence * result_lift)
 	if _is_hud_coming_back:
 		level_loop.show_hud(clampf(1.0 - presence / result_hud_share, 0.0, 1.0))
 
@@ -293,6 +282,6 @@ func _go_on_to(next: CourseLevel) -> void:
 		_is_hud_coming_back = true
 		_play(next)
 	else:
-		_last_transition = calm_transition if is_motion_reduced else transition
+		_last_transition = calm_transition if Settings.reduces_motion() else transition
 		_last_transition.go(level_loop, _play.bind(next))
 	_pass_focus()

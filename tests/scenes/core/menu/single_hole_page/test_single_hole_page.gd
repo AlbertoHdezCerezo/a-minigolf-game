@@ -3,6 +3,7 @@ extends GdUnitTestSuite
 ## comes out; a flick puts it away and brings another; the note's sticker and a tap on the photo in
 ## the middle play that level; one that is locked cannot be played. FRONT-04, MODE-03, MODE-04.
 
+const PretendDevice := preload("res://tests/scenes/core/data/settings/pretend_device.gd")
 const SavedFolder := preload("res://tests/utils/scripts/saved_folder.gd")
 const MadeLevels := preload("res://tests/utils/scripts/made_levels.gd")
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
@@ -23,6 +24,7 @@ const BARE_PAGE: Vector2 = Vector2(-100.0, 210.0)
 const STRIP_HALF_LENGTH: float = 750.0
 const STRIP_RADIUS: float = 1412.0
 
+var _device: PretendDevice
 var _stack: NotebookStack
 var _page: SingleHolePage
 var _note: LevelNote
@@ -33,13 +35,13 @@ var _played: Array[StringName] = []
 
 
 func before_test() -> void:
+	_device = PretendDevice.put_in_place(self)
 	_played = []
 	var router: DragInputRouter = auto_free(DragInputRouter.new())
 	router.config = InputConfig.new()
 	add_child(router)
 	var stage: PaperStage = auto_free(STAGE.instantiate())
 	_stack = STACK.instantiate()
-	_stack.is_motion_reduced = false
 	_stack.picture = auto_free(ColorRect.new())
 	add_child(_stack.picture)
 	stage.add_child(_stack)
@@ -233,7 +235,7 @@ func test_opened_later_the_strip_starts_at_its_first_photo() -> void:
 
 
 func test_with_reduced_motion_the_note_fades_in_its_place() -> void:
-	_stack.is_motion_reduced = true
+	_device.is_motion_reduced = true
 	_stack.show_page(NotebookStack.SINGLE_HOLE)
 	for frame: int in FRAMES_TO_FADE:
 		await get_tree().process_frame

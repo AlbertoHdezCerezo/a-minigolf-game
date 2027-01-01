@@ -26,9 +26,6 @@ signal page_tapped
 @export var way_on_color: Color
 @export var retry_color: Color
 
-## Whether it only fades, and does not lean.
-var is_motion_reduced: bool = false
-
 @onready var _notebook: PaperNotebook = %Notebook
 @onready var _print: ResultPagePrint = %ResultPagePrint
 @onready var _retry_print: StickerPrint = %RetryPrint
@@ -91,7 +88,7 @@ func come_up() -> void:
 ## Goes down out of sight. With reduced motion it stays, for whoever shows it to fade it.
 func go_down() -> void:
 	set_stickers_enabled(false)
-	if not is_motion_reduced:
+	if not Settings.reduces_motion():
 		_go(config.top + config.away, config.go_down)
 
 
@@ -160,14 +157,15 @@ func hover(at: Vector2) -> void:
 
 func _go(height: float, plan: Vector2) -> void:
 	_notebook.height.clear()
-	if is_motion_reduced:
+	if Settings.reduces_motion():
 		_notebook.height.hold(height)
 	else:
 		_notebook.height.send(height, plan.x, plan.y)
 
 
 func _lean(at: Vector2) -> void:
-	if is_motion_reduced:
+	if Settings.reduces_motion():
+		_notebook.stand_back()
 		return
 	var point: Vector2 = PaperStage.point_on(_notebook, at)
 	var half: Vector2 = PaperNotebook.CONFIG.size / 2.0

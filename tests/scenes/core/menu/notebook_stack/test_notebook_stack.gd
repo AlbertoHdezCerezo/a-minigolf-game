@@ -4,6 +4,7 @@ extends GdUnitTestSuite
 ## and leaves nothing open, and that with reduced motion a page fades into the next. FRONT-01,
 ## FRONT-02.
 
+const PretendDevice := preload("res://tests/scenes/core/data/settings/pretend_device.gd")
 const STAGE: PackedScene = preload("res://lib/paper/paper_stage.tscn")
 const STACK: PackedScene = preload("res://scenes/core/menu/notebook_stack/notebook_stack.tscn")
 const IN_ORDER: Array[StringName] = [
@@ -16,15 +17,16 @@ const TOLERANCE: float = 0.01
 ## More frames than a fade ever takes.
 const FRAMES_TO_FADE: int = 2000
 
+var _device: PretendDevice
 var _stack: NotebookStack
 var _journey: PaperNotebook
 var _single_hole: PaperNotebook
 
 
 func before_test() -> void:
+	_device = PretendDevice.put_in_place(self)
 	var stage: PaperStage = auto_free(STAGE.instantiate())
 	_stack = STACK.instantiate()
-	_stack.is_motion_reduced = false
 	_stack.picture = auto_free(ColorRect.new())
 	add_child(_stack.picture)
 	stage.add_child(_stack)
@@ -140,7 +142,7 @@ func test_turned_back_halfway_nothing_jumps() -> void:
 
 
 func test_with_reduced_motion_the_page_fades_and_nothing_travels() -> void:
-	_stack.is_motion_reduced = true
+	_device.is_motion_reduced = true
 	var faintest: float = 1.0
 
 	_stack.show_page(NotebookStack.JOURNEY)
@@ -156,6 +158,27 @@ func test_with_reduced_motion_the_page_fades_and_nothing_travels() -> void:
 	assert_float(_journey.cover.value).is_equal(1.0)
 	assert_float(faintest).is_less(0.5)
 	assert_object(_stack.picture.modulate).is_equal(Color.WHITE)
+
+
+func test_the_notebooks_end_in_their_places_when_the_device_changes_on_their_way(
+	is_reduced_at_first: bool, _test_parameters := [[false], [true]]
+) -> void:
+	_device.is_motion_reduced = is_reduced_at_first
+	_stack.show_page(NotebookStack.JOURNEY)
+	_run(0.3)
+
+	_device.is_motion_reduced = not is_reduced_at_first
+	_stack.show_page(NotebookStack.LANDING)
+	for frame: int in FRAMES_TO_FADE:
+		await get_tree().process_frame
+		if _stack.is_processing() and _stack.picture.modulate == Color.WHITE:
+			break
+	_run(SETTLED)
+
+	assert_object(_stack.picture.modulate).is_equal(Color.WHITE)
+	for id: StringName in IN_ORDER:
+		assert_float(_stack.get_notebook(id).cover.value).is_equal(0.0)
+		assert_float(_stack.get_notebook(id).height.value).is_equal(_closed(id))
 
 
 func test_asked_for_the_other_page_early_the_first_still_closes() -> void:

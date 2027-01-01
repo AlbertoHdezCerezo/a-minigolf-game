@@ -1,20 +1,26 @@
 extends GdUnitTestSuite
 ## MenuLoop, for what the pages of its notebooks ask: the Journey's asks to go on or for a new
-## journey, and the X of the settings leads back; and away the menu has no level pictures in
-## memory. FRONT-02, FRONT-03, ARC-31, ARC-35.
+## journey, and the X of the settings leads back; away the menu has no level pictures in memory; and
+## the landing page comes back whole, however the device changes meanwhile.
+## FRONT-02, FRONT-03, PLAT-11, ARC-31, ARC-35.
 
+const PretendDevice := preload("res://tests/scenes/core/data/settings/pretend_device.gd")
 const MENU: PackedScene = preload("res://scenes/core/menu/menu_loop/menu_loop.tscn")
 const FRAME: float = 1.0 / 60.0
 ## Nothing is saved in it.
 const FOLDER: String = "user://test_menu_loop_pages"
+## Longer than the page takes to leave or to come back.
+const SETTLED: float = 3.0
 
+var _device: PretendDevice
 var _menu: MenuLoop
 var _stack: NotebookStack
 
 
 func before_test() -> void:
+	_device = PretendDevice.put_in_place(self)
 	_menu = auto_free(MENU.instantiate())
-	_menu.is_motion_reduced = true
+	_device.is_motion_reduced = true
 	add_child(_menu)
 	_stack = _menu.get_node(^"%NotebookStack")
 	_menu.start()
@@ -40,6 +46,25 @@ func test_the_page_of_the_journey_asks_for_it_or_for_a_new_one() -> void:
 	assert_array(asked).is_equal(["go on", "new"])
 
 
+func test_the_landing_page_comes_back_whole_when_the_device_changes_while_it_is_away(
+	is_reduced_to_leave: bool, _test_parameters := [[false], [true]]
+) -> void:
+	var title: LandingTitle = _menu.get_node(^"%LandingTitle")
+	var texts: Control = title.get_parent()
+	var leaving: AnimationPlayer = _menu.get_node(^"%Leaving")
+	_device.is_motion_reduced = is_reduced_to_leave
+	_menu.show_page(NotebookStack.AWAY)
+	leaving.advance(SETTLED)
+	assert_float(texts.modulate.a).is_equal_approx(0.0, 0.001)
+
+	_device.is_motion_reduced = not is_reduced_to_leave
+	_menu.show_page(NotebookStack.LANDING)
+	leaving.advance(SETTLED)
+
+	assert_float(texts.modulate.a).is_equal_approx(1.0, 0.001)
+	assert_float(title.offset_transform_position.y).is_equal_approx(0.0, 0.01)
+
+
 func test_away_the_menu_has_no_level_pictures_until_it_is_shown_again() -> void:
 	var level_picture_library: LevelPictureLibrary = auto_free(LevelPictureLibrary.new())
 	level_picture_library.store = LevelPictureStore.new(
@@ -47,7 +72,7 @@ func test_away_the_menu_has_no_level_pictures_until_it_is_shown_again() -> void:
 	)
 	add_child(level_picture_library)
 	var progress := Progress.new(FOLDER)
-	_menu.is_motion_reduced = false
+	_device.is_motion_reduced = false
 	_menu.set_up(Journey.new(progress), SingleHole.new(progress), level_picture_library)
 	_run(1.0)
 	assert_int(_count_level_pictures()).is_greater(1)

@@ -3,6 +3,7 @@ extends GdUnitTestSuite
 ## the pill, and is given the HUD's config, its ink and its wish for less motion; the pause button
 ## is beside it. HUD-03, HUD-04, PLAT-07, ART-01.
 
+const PretendDevice := preload("res://tests/scenes/core/data/settings/pretend_device.gd")
 const LEVEL_GAME_HUD: PackedScene = preload(
 	"res://scenes/core/play/level_game_hud/level_game_hud.tscn"
 )
@@ -11,12 +12,14 @@ const TOLERANCE: Vector2 = Vector2.ONE * 0.01
 const WITH_INSETS: Rect2 = Rect2(0.0, 62.0, 402.0, 778.0)
 const LIGHT_SKY: Color = Color("#BFE3DC")
 
+var _device: PretendDevice
 var _hud: LevelGameHud
 var _config: LevelGameHudConfig
 var _guide: GestureGuide
 
 
 func before_test() -> void:
+	_device = PretendDevice.put_in_place(self)
 	_config = LevelGameHudConfig.new()
 	_hud = auto_free(LEVEL_GAME_HUD.instantiate())
 	_hud.config = _config
@@ -87,4 +90,13 @@ func test_the_guide_asks_for_less_motion_when_the_player_does() -> void:
 	_hud.settings.reduces_motion = true
 
 	assert_float(with_time).is_greater(0.0)
+	assert_float(UiThemeConfig.duration_in(_guide, UiThemeConfig.MOTION_NORMAL)).is_equal(0.0)
+
+
+func test_back_in_the_game_the_guide_follows_what_the_device_says_now() -> void:
+	assert_float(UiThemeConfig.duration_in(_guide, UiThemeConfig.MOTION_NORMAL)).is_greater(0.0)
+
+	_device.is_motion_reduced = true
+	_hud.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+
 	assert_float(UiThemeConfig.duration_in(_guide, UiThemeConfig.MOTION_NORMAL)).is_equal(0.0)

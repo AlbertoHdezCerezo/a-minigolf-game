@@ -14,8 +14,9 @@ const _HOLED_ICON: Texture2D = preload("res://scenes/core/play/level_game_hud/ic
 ## The side of its icon.
 @export_range(4.0, 64.0, 0.5, "suffix:px") var icon_size: float = 14.0
 
-## Whether its numbers change at once and never pulse.
-var is_motion_reduced: bool = false
+## Whether it only says how the limit stands, where it is read and not played: its numbers change
+## at once and never pulse, whatever the player's settings.
+var is_still: bool = false
 
 var _constraint: GameConstraint
 var _ink: Color = Color.WHITE
@@ -46,7 +47,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_phase = fposmod(_phase + delta / config.pulse_time, 1.0)
 	# As strong as the colour, so it comes and goes with it.
-	_text.show_wave(config.pulse_size * _warmth.value, _phase, config.pulse_lag)
+	var size: float = 0.0 if Settings.reduces_motion() else config.pulse_size * _warmth.value
+	_text.show_wave(size, _phase, config.pulse_lag)
 	# Running out already counts: the colour has yet to begin on the first frame.
 	if _warmth.value <= 0.0 and not _is_running_out:
 		set_process(false)
@@ -66,7 +68,7 @@ func show_limit(constraint: GameConstraint, state: LevelGameState) -> void:
 
 ## Shows how the limit stands in [param state] now.
 func update(state: LevelGameState) -> void:
-	_text.show_text(_constraint.text(state), not is_motion_reduced)
+	_text.show_text(_constraint.text(state), not (is_still or Settings.reduces_motion()))
 	var is_close: bool = _constraint.is_close(state)
 	if is_close == _is_close:
 		return
@@ -107,7 +109,7 @@ func _paint() -> void:
 
 ## A pulse under way goes on until the colour has gone back, so it fades with it.
 func _set_pulse() -> void:
-	if is_motion_reduced or _is_holed:
+	if is_still or _is_holed:
 		set_process(false)
 		_text.show_wave(0.0, 0.0, 0.0)
 	elif _is_running_out:

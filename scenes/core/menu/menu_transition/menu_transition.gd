@@ -11,9 +11,6 @@ extends Node
 ## The level it moves. The Game sets it, once a level is there.
 var level_loop: LevelGameLoop
 
-## Whether nothing moves by itself. The device says so until someone else does.
-var is_motion_reduced: bool = DeviceMotion.is_reduced()
-
 ## How much of the slide, of the way back and of the menu's fog there is, and how much of the HUD
 ## shows: 0 to 1.
 var _slide := PlannedMove.new(1.0)
@@ -64,7 +61,7 @@ func go_to_level() -> void:
 
 ## Takes the level back behind the menu, turned as it is first seen.
 func go_to_menu() -> void:
-	level_loop.hole.camera_rig.turn_back(not is_motion_reduced)
+	level_loop.hole.camera_rig.turn_back(not Settings.reduces_motion())
 	_go(_slide, 1.0, config.slide_out)
 	_lift.hold(level_loop.hole.picture_lift)
 	_go(_lift, 0.0, config.slide_out)
@@ -87,7 +84,7 @@ func _go(move: PlannedMove, to: float, plan: Vector2) -> void:
 
 
 func _set_off() -> void:
-	if is_motion_reduced:
+	if Settings.reduces_motion():
 		_slide.hold(_slide.target)
 		_far.hold(_far.target)
 		_fog.hold(_fog.target)

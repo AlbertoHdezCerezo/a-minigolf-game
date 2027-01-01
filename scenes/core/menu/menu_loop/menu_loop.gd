@@ -45,13 +45,6 @@ const _FADE: StringName = &"fade"
 			level_sunk = value
 			level_sunk_changed.emit(value)
 
-## Whether nothing moves by itself. The device says so until someone else does.
-var is_motion_reduced: bool = DeviceMotion.is_reduced():
-	set(value):
-		is_motion_reduced = value
-		if is_node_ready():
-			_pass_on_motion()
-
 ## The page the menu is on: the present one, but for the moment it changes.
 var _page: StringName = NotebookStack.LANDING
 
@@ -80,7 +73,6 @@ func _ready() -> void:
 	_journey_page.journey_reset_confirmed.connect(new_journey_requested.emit)
 	_single_hole_page.play_requested.connect(level_requested.emit)
 	_single_hole_page.level_focused.connect(level_focused.emit)
-	_pass_on_motion()
 	set_process(false)
 
 
@@ -126,7 +118,7 @@ func _start(_data: Dictionary) -> void:
 	_opening.speed_scale = 1.0
 	_stack.come_in_pace = 1.0
 	_opening.play(_OPEN)
-	_opening.advance(_opening.current_animation_length if is_motion_reduced else 0.0)
+	_opening.advance(_opening.current_animation_length if Settings.reduces_motion() else 0.0)
 
 
 ## The player need not wait for the page to open.
@@ -137,12 +129,12 @@ func _hurry() -> void:
 
 ## Leaves, from wherever its way back has got.
 func _leave() -> void:
-	_leaving.play(_FADE if is_motion_reduced else _LEAVE)
+	_leaving.play(_FADE if Settings.reduces_motion() else _LEAVE)
 
 
 ## Comes back the way it left, from wherever that has got.
 func _come_back(is_from_level: bool) -> void:
-	if is_motion_reduced:
+	if Settings.reduces_motion():
 		_leaving.play_backwards(_FADE)
 		return
 	# Once it is over, the player no longer knows where it ended.
@@ -150,11 +142,6 @@ func _come_back(is_from_level: bool) -> void:
 	_leaving.play(_LEAVE, -1.0, -return_pace, has_left)
 	if is_from_level and _leaving.current_animation_position > return_from_level:
 		_leaving.seek(return_from_level)
-
-
-func _pass_on_motion() -> void:
-	_swipe_hint.is_motion_reduced = is_motion_reduced
-	_stack.is_motion_reduced = is_motion_reduced
 
 
 ## Shows the menu and lets it move, or takes it off the screen.

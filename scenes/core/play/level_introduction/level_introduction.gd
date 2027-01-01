@@ -19,11 +19,6 @@ const _TRAIL_POINTS: int = 13
 
 ## The hole of the level, set by whoever holds this.
 var hole: Hole
-## Whether everything only fades, in its place. The device says so until someone else does.
-var is_motion_reduced: bool = DeviceMotion.is_reduced():
-	set(value):
-		is_motion_reduced = value
-		title.is_motion_reduced = value
 ## What it is written in.
 var ink: Color:
 	set(value):
@@ -40,7 +35,7 @@ var length: float:
 		if not _has_title:
 			return hud_time
 		var bounces: float = config.first_bounce.y + config.second_bounce.y
-		return maxf(hud_time, _landing_time() + (0.0 if is_motion_reduced else bounces))
+		return maxf(hud_time, _landing_time() + (0.0 if Settings.reduces_motion() else bounces))
 
 var _has_title: bool = false
 ## While the title plays by itself: the seconds since it began to open, and when it begins to close.
@@ -50,7 +45,6 @@ var _trail_points: PackedVector2Array
 
 
 func _ready() -> void:
-	title.is_motion_reduced = is_motion_reduced
 	set_process(false)
 
 
@@ -113,9 +107,9 @@ func _show_ball_at(seconds: float) -> void:
 	var leaves: float = _title_close_time() + title.close_time
 	var lands: float = _landing_time()
 	trail.hide()
-	if seconds < leaves - (0.0 if is_motion_reduced else config.emerge_time):
+	if seconds < leaves - (0.0 if Settings.reduces_motion() else config.emerge_time):
 		ball.show_away(Vector3.ZERO, 0.0)
-	elif is_motion_reduced or seconds >= length:
+	elif Settings.reduces_motion() or seconds >= length:
 		ball.show_in_place()
 	elif seconds < leaves:
 		var grown: float = 1.0 - (leaves - seconds) / config.emerge_time
@@ -138,12 +132,12 @@ func _hud_start_time() -> float:
 
 
 func _landing_time() -> float:
-	var fall: float = 0.0 if is_motion_reduced else config.fall_time
+	var fall: float = 0.0 if Settings.reduces_motion() else config.fall_time
 	return _title_close_time() + title.close_time + fall
 
 
 func _stay() -> float:
-	return config.reduced_title_stay if is_motion_reduced else config.title_stay
+	return config.reduced_title_stay if Settings.reduces_motion() else config.title_stay
 
 
 ## Returns where the ball shows after [param share] of its fall, from where it will lie: pixels to

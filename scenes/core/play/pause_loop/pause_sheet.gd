@@ -26,9 +26,6 @@ signal leave_pressed
 @export_range(0.0, 1.0, 0.05) var last_page_share: float = 0.4
 @export_range(0.0, 1.0, 0.05) var note_share: float = 0.55
 
-## Off, nothing leans.
-var is_motion_reduced: bool = false
-
 var _across: Spring
 var _up: Spring
 ## How much each paper leans, and how it is turned at rest.
@@ -93,7 +90,7 @@ func rise(presence: float) -> void:
 ## Leans to a finger at [param screen_position] if it is on the paper, and lies as it did if not.
 func lean_towards(screen_position: Vector2) -> void:
 	var to := Vector2.ZERO
-	if not is_motion_reduced and screen_position.is_finite() and has_point(screen_position):
+	if not Settings.reduces_motion() and screen_position.is_finite() and has_point(screen_position):
 		var point: Vector2 = PaperStage.point_on(_paper, screen_position)
 		to = (point / (_paper.size / 2.0)).clamp(-Vector2.ONE, Vector2.ONE)
 	_across.target = to.x

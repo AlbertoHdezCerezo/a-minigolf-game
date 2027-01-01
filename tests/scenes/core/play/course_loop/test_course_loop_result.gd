@@ -4,6 +4,7 @@ extends GdUnitTestSuite
 ## level played again keeps its way on, and leaving there ends the course. CRS-03, FLOW-06,
 ## FRONT-05, SAVE-02, ARC-40.
 
+const PretendDevice := preload("res://tests/scenes/core/data/settings/pretend_device.gd")
 const SavedFolder := preload("res://tests/utils/scripts/saved_folder.gd")
 const COURSE_LOOP: PackedScene = preload("res://scenes/core/play/course_loop/course_loop.tscn")
 const STAIR: StringName = &"tower_stair"
@@ -11,6 +12,7 @@ const DUSK: StringName = &"stair_at_dusk"
 const FOLDER: String = "user://test_course_loop_result"
 const FRAME: float = 1.0 / 60.0
 
+var _device: PretendDevice
 var _loop: CourseLoop
 var _result: ResultLoop
 var _ended: Array[StringName] = []
@@ -19,12 +21,12 @@ var _data: Dictionary = {}
 
 
 func before_test() -> void:
+	_device = PretendDevice.put_in_place(self)
 	_ended = []
 	_outcomes = []
 	_loop = auto_free(COURSE_LOOP.instantiate())
 	_result = _loop.get_node(^"%ResultLoop")
 	add_child(_loop)
-	_loop.is_motion_reduced = false
 	_loop.has_focus = true
 	_loop.level_ended.connect(
 		func(played: CourseLevel, _how: LevelResult) -> void: _ended.append(played.id)
@@ -171,7 +173,7 @@ func _send_the_end(is_completed: bool) -> void:
 func _send_a_score(total: int) -> void:
 	var score := LevelScore.new()
 	score.parts = [ScorePart.new(ScorePart.Kind.SHOTS, total, 1.0, 0.0)]
-	_result.is_motion_reduced = true
+	_device.is_motion_reduced = true
 	var data: Dictionary = {
 		LevelGameLoop.RESULT: LevelResult.new(1, 5.0, true, total), LevelGameLoop.SCORE: score
 	}

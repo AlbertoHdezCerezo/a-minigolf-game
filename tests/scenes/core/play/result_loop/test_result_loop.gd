@@ -4,6 +4,7 @@ extends GdUnitTestSuite
 ## itself; a tap elsewhere shows how it ends; the hole makes room and comes back; out of sight it
 ## draws nothing; with reduced motion all is there at once. FRONT-05, ARC-40.
 
+const PretendDevice := preload("res://tests/scenes/core/data/settings/pretend_device.gd")
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
 const RESULT_LOOP: PackedScene = preload("res://scenes/core/play/result_loop/result_loop.tscn")
 const SINGLE_HOLE: NotebookData = preload("res://resources/core/notebooks/single_hole.tres")
@@ -12,6 +13,7 @@ const ON_THE_LEVEL := Vector2(200.0, 200.0)
 const TOTAL: int = 1170
 const MAX_FRAMES: int = 600
 
+var _device: PretendDevice
 var _loop: ResultLoop
 var _touch: FakeTouchScreen
 var _outcomes: Array[StringName] = []
@@ -19,11 +21,11 @@ var _presence: float = 0.0
 
 
 func before_test() -> void:
+	_device = PretendDevice.put_in_place(self)
 	Engine.time_scale = TIME_SCALE
 	_outcomes = []
 	_loop = auto_free(RESULT_LOOP.instantiate())
 	add_child(_loop)
-	_loop.is_motion_reduced = false
 	_loop.has_focus = true
 	_loop.controller.enabled = true
 	_loop.ended.connect(
@@ -127,7 +129,7 @@ func test_the_hole_comes_back_and_nothing_is_drawn_once_it_is_over() -> void:
 
 
 func test_with_reduced_motion_all_is_there_at_once() -> void:
-	_loop.is_motion_reduced = true
+	_device.is_motion_reduced = true
 	_open(true)
 	await get_tree().process_frame
 
@@ -161,7 +163,7 @@ func test_a_dot_says_what_its_points_are_for() -> void:
 
 
 func test_with_reduced_motion_it_comes_and_goes_by_fading() -> void:
-	_loop.is_motion_reduced = true
+	_device.is_motion_reduced = true
 	_open(true)
 	assert_float(_presence).is_less(1.0)
 	await _until(func() -> bool: return _presence == 1.0)
@@ -170,6 +172,23 @@ func test_with_reduced_motion_it_comes_and_goes_by_fading() -> void:
 	await get_tree().process_frame
 	assert_float(_presence).is_greater(0.0)
 	await _until(func() -> bool: return _presence == 0.0)
+
+
+func test_it_comes_and_goes_whole_when_the_device_changes_meanwhile(
+	is_reduced_at_first: bool, _test_parameters := [[false], [true]]
+) -> void:
+	_device.is_motion_reduced = is_reduced_at_first
+	_open(true)
+	await get_tree().process_frame
+
+	_device.is_motion_reduced = not is_reduced_at_first
+	await _until(func() -> bool: return _presence == 1.0 and not _notebook().is_moving())
+	assert_float(_presence).is_equal(1.0)
+
+	_loop.end(ResultLoop.RETRY)
+	await _until(func() -> bool: return not _loop.is_processing())
+	assert_float(_presence).is_zero()
+	assert_bool((_loop.get_node(^"%PaperLayer") as CanvasLayer).visible).is_false()
 
 
 func test_another_game_mode_has_its_own_notebook() -> void:

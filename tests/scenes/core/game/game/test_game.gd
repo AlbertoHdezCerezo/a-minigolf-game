@@ -8,6 +8,7 @@ extends GdUnitTestSuite
 ## MODE-02, MODE-04, FLOW-01, FLOW-02, FLOW-08, FRONT-01, SAVE-01, SAVE-02, SND-02, SND-03, SND-04,
 ## ARC-17, ARC-29, ARC-30, ARC-32, ARC-37.
 
+const PretendDevice := preload("res://tests/scenes/core/data/settings/pretend_device.gd")
 const SavedFolder := preload("res://tests/utils/scripts/saved_folder.gd")
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
 const MAIN_SCENE: PackedScene = preload("res://scenes/core/game/game/game.tscn")
@@ -34,6 +35,7 @@ const PICKED: StringName = &"stair_at_dusk"
 const SILENT_BIOME: StringName = &"coral_cliff"
 const PROGRESS: String = "user://test_game"
 
+var _device: PretendDevice
 var _course_loop: CourseLoop
 var _game: Game
 var _level_loop: LevelGameLoop
@@ -46,6 +48,7 @@ var _level_picture_library: LevelPictureLibrary
 
 
 func before_test() -> void:
+	_device = PretendDevice.put_in_place(self)
 	Engine.time_scale = TIME_SCALE
 	Engine.physics_ticks_per_second = STEPS_PER_SECOND * TIME_SCALE
 	_game = auto_free(MAIN_SCENE.instantiate())
@@ -53,7 +56,6 @@ func before_test() -> void:
 	game.progress = Progress.new(PROGRESS)
 	add_child(game)
 	_course_loop = game.get_node(^"%CourseLoop")
-	_course_loop.is_motion_reduced = false
 	_level_loop = _course_loop.level_loop
 	_menu_loop = game.get_node(^"%MenuLoop")
 	_stack = _menu_loop.get_node(^"%NotebookStack")
@@ -114,7 +116,7 @@ func test_a_flick_that_only_shows_as_the_finger_lifts_is_the_first_shot_too() ->
 
 
 func test_a_tap_on_a_notebook_opens_it_and_plays_nothing() -> void:
-	_menu_loop.is_motion_reduced = true
+	_device.is_motion_reduced = true
 	_menu_loop.start()
 	var screen: Vector2 = get_viewport().get_visible_rect().size
 	_touch.tap(0, Vector2(screen.x / 2.0, screen.y - JOURNEY_OVER_FOOT))
@@ -275,7 +277,7 @@ func test_the_sound_is_held_in_the_background_and_goes_on_after_it() -> void:
 
 
 func _pick_level(level: StringName) -> void:
-	_menu_loop.is_motion_reduced = true
+	_device.is_motion_reduced = true
 	_menu_loop.show_page(NotebookStack.SINGLE_HOLE)
 	(_stack.get_page(NotebookStack.SINGLE_HOLE) as SingleHolePage).play_requested.emit(level)
 

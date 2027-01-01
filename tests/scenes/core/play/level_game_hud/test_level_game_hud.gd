@@ -4,6 +4,7 @@ extends GdUnitTestSuite
 ## pill sits in the top left corner of the safe area; and its ink follows the background.
 ## FLOW-05, HUD-01, PLAT-07, ART-01.
 
+const PretendDevice := preload("res://tests/scenes/core/data/settings/pretend_device.gd")
 const LEVEL_GAME_HUD: PackedScene = preload(
 	"res://scenes/core/play/level_game_hud/level_game_hud.tscn"
 )
@@ -14,6 +15,7 @@ const LIGHT_SKY: Color = Color("#BFE3DC")
 const WITH_INSETS: Rect2 = Rect2(0.0, 62.0, 402.0, 778.0)
 const WHOLE_SCREEN: Rect2 = Rect2(0.0, 0.0, 402.0, 874.0)
 
+var _device: PretendDevice
 var _hud: LevelGameHud
 var _config: LevelGameHudConfig
 var _pill: Control
@@ -23,6 +25,7 @@ var _shot_icon: TextureRect
 
 
 func before_test() -> void:
+	_device = PretendDevice.put_in_place(self)
 	_config = LevelGameHudConfig.new()
 	_hud = auto_free(LEVEL_GAME_HUD.instantiate())
 	_hud.config = _config
@@ -54,7 +57,7 @@ func test_the_pill_keeps_its_width_when_the_shots_reach_two_digits() -> void:
 
 
 func test_a_digit_that_changes_slides() -> void:
-	_hud.settings.reduces_motion = false
+	_device.is_motion_reduced = false
 
 	_hud.show_shots(1)
 
@@ -62,7 +65,7 @@ func test_a_digit_that_changes_slides() -> void:
 
 
 func test_a_digit_changes_at_once_when_motion_is_reduced() -> void:
-	_hud.settings.reduces_motion = true
+	_device.is_motion_reduced = true
 
 	_hud.show_shots(1)
 

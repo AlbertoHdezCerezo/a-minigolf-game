@@ -3,6 +3,7 @@ extends GdUnitTestSuite
 ## tests: what is heard as the pages change, the strip rolls and a sticker is pressed.
 ## FRONT-08, ARC-18.
 
+const PretendDevice := preload("res://tests/scenes/core/data/settings/pretend_device.gd")
 const SavedFolder := preload("res://tests/utils/scripts/saved_folder.gd")
 const MadeLevels := preload("res://tests/utils/scripts/made_levels.gd")
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
@@ -15,6 +16,7 @@ const SETTLED: float = 6.0
 ## Right of the middle of the screen and up from its foot.
 const PHOTO: Vector2 = Vector2(125.0, 374.0)
 
+var _device: PretendDevice
 var _stack: NotebookStack
 var _screen: FakeTouchScreen
 var _feedbacks: Array[Feedback] = []
@@ -25,6 +27,7 @@ var _going_on: Array[ContactSoundPlayer] = []
 
 
 func before_test() -> void:
+	_device = PretendDevice.put_in_place(self)
 	_heard = {}
 	_going_on = []
 	var router: DragInputRouter = auto_free(DragInputRouter.new())
@@ -32,7 +35,6 @@ func before_test() -> void:
 	add_child(router)
 	var stage: PaperStage = auto_free(STAGE.instantiate())
 	_stack = STACK.instantiate()
-	_stack.is_motion_reduced = false
 	_stack.picture = auto_free(ColorRect.new())
 	add_child(_stack.picture)
 	stage.add_child(_stack)
@@ -137,7 +139,7 @@ func test_opened_again_before_its_cover_closes_nothing_is_heard() -> void:
 
 
 func test_with_reduced_motion_the_page_rustles_and_no_cover_is_heard() -> void:
-	_stack.is_motion_reduced = true
+	_device.is_motion_reduced = true
 	_stack.wait_below()
 	_stack.let_in()
 	_run(2.0)
@@ -148,7 +150,7 @@ func test_with_reduced_motion_the_page_rustles_and_no_cover_is_heard() -> void:
 
 
 func test_with_reduced_motion_it_leaves_for_a_level_in_silence() -> void:
-	_stack.is_motion_reduced = true
+	_device.is_motion_reduced = true
 	_stack.show_page(NotebookStack.AWAY)
 	_run(1.0)
 

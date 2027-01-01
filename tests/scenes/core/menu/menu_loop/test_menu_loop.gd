@@ -5,6 +5,7 @@ extends GdUnitTestSuite
 ## page is there at once.
 ## FRONT-01, FRONT-02, FLOW-08, ARC-31.
 
+const PretendDevice := preload("res://tests/scenes/core/data/settings/pretend_device.gd")
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
 const MENU: PackedScene = preload("res://scenes/core/menu/menu_loop/menu_loop.tscn")
 ## The screen the places below were measured on. The notebooks keep to the middle and the foot.
@@ -18,6 +19,7 @@ const ON_THE_JOURNEY: Vector2 = Vector2(200.0, 690.0)
 const OUTSIDE: Vector2 = Vector2(200.0, 15.0)
 const ON_THE_X: Vector2 = Vector2(363.0, 143.0)
 
+var _device: PretendDevice
 var _menu: MenuLoop
 var _stack: NotebookStack
 var _players: Array[AnimationPlayer] = []
@@ -28,10 +30,10 @@ var _sunk: Array[float] = []
 
 
 func before_test() -> void:
+	_device = PretendDevice.put_in_place(self)
 	_plays = []
 	_sunk = []
 	_menu = auto_free(MENU.instantiate())
-	_menu.is_motion_reduced = false
 	add_child(_menu)
 	_stack = _menu.get_node(^"%NotebookStack")
 	_players = [_menu.get_node(^"%Opening"), _menu.get_node(^"%Leaving")]
@@ -262,7 +264,7 @@ func test_away_the_menu_draws_nothing_until_it_is_shown_again() -> void:
 
 
 func test_with_reduced_motion_the_page_is_there_at_once() -> void:
-	_menu.is_motion_reduced = true
+	_device.is_motion_reduced = true
 	_start()
 
 	assert_float(_sunk[-1]).is_equal(0.0)

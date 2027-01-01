@@ -4,6 +4,7 @@ extends GdUnitTestSuite
 ## HUD waits for the notebooks to leave. With reduced motion the level is in its place at once.
 ## FLOW-08, ARC-34.
 
+const PretendDevice := preload("res://tests/scenes/core/data/settings/pretend_device.gd")
 const LOOP: PackedScene = preload("res://scenes/core/play/level_game_loop/level_game_loop.tscn")
 const CONFIG: MenuTransitionConfig = preload("res://resources/core/menu/menu_transition.tres")
 const Parameters = preload("res://scenes/core/world/biome/biome_shader_parameters.gd")
@@ -15,6 +16,7 @@ const PIXEL: float = 0.1
 ## The furthest the level goes in one frame.
 const NO_JUMP: float = 3.0
 
+var _device: PretendDevice
 var _loop: LevelGameLoop
 var _transition: MenuTransition
 var _hud: LevelGameHud
@@ -22,6 +24,7 @@ var _in_place: float
 
 
 func before_test() -> void:
+	_device = PretendDevice.put_in_place(self)
 	var screen: SubViewport = auto_free(SubViewport.new())
 	screen.size = PHONE
 	add_child(screen)
@@ -33,7 +36,6 @@ func before_test() -> void:
 	_transition = MenuTransition.new()
 	_transition.config = CONFIG
 	_transition.level_loop = _loop
-	_transition.is_motion_reduced = false
 	screen.add_child(_transition)
 	_transition.hold_menu()
 
@@ -120,7 +122,7 @@ func test_turned_round_half_way_the_level_does_not_jump() -> void:
 func test_a_view_the_player_turned_is_back_as_first_seen_behind_the_menu() -> void:
 	var pivot: CameraPivot = _loop.hole.find_children("*", "CameraPivot", true, false)[0]
 	var first: float = pivot.rotation.y
-	_transition.is_motion_reduced = true
+	_device.is_motion_reduced = true
 	pivot.rotation.y += PI / 2.0
 
 	_transition.go_to_menu()
@@ -138,12 +140,29 @@ func test_a_level_down_in_the_fog_shows_lower() -> void:
 
 
 func test_with_reduced_motion_the_level_is_in_its_place_at_once() -> void:
-	_transition.is_motion_reduced = true
+	_device.is_motion_reduced = true
 
 	_transition.go_to_level()
 	_run(FRAME)
 
 	assert_float(_tee_on_screen()).is_equal_approx(_in_place, PIXEL)
+
+
+func test_the_level_ends_in_its_place_when_the_device_changes_on_its_way(
+	is_reduced_at_first: bool, _test_parameters := [[false], [true]]
+) -> void:
+	_device.is_motion_reduced = is_reduced_at_first
+	_transition.go_to_level()
+	_run(0.3)
+	_device.is_motion_reduced = not is_reduced_at_first
+	_transition.go_to_menu()
+	_run(SETTLED)
+	assert_float(_tee_on_screen()).is_equal_approx(_behind_the_menu(), PIXEL)
+
+	_transition.go_to_level()
+	_run(SETTLED)
+	assert_float(_tee_on_screen()).is_equal_approx(_in_place, PIXEL)
+	assert_bool(_hud.visible).is_true()
 
 
 ## Where the tee shows behind the menu: nearer the middle of the screen, as the level is smaller,

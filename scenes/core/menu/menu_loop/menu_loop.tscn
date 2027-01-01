@@ -128,6 +128,17 @@ tracks/0/keys = {
 "points": PackedFloat32Array(1, 0, 0, 0.05, 0, 0, -0.05, 0, 0, 0),
 "times": PackedFloat32Array(0, 0.15)
 }
+tracks/1/type = "bezier"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("TextLayer/Texts/LandingTitle:offset_transform_position:y")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"handle_modes": PackedInt32Array(0),
+"points": PackedFloat32Array(0, 0, 0, 0, 0),
+"times": PackedFloat32Array(0)
+}
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_opening"]
 _data = {
