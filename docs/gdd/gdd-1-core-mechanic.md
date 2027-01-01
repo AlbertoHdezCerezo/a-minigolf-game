@@ -606,6 +606,7 @@ lib/                    libraries: one folder per pattern the game is built on
   occlusion/            occlusion_probe, occlusion_cutout, its ring, config, parameters and shaders (ARC-07)
   ui/                   themes/: the scales, roles and surfaces a UI is drawn with; ui_settings, ui_root (ARC-20), ui_backdrop (ARC-21)
                         components/: ui_panel, ui_icon_button, ui_divided_list (ARC-21)
+                        components/in_game/: what is made of paper: sticker/ (GDD 3 FRONT-06)
 resources/core/         the .tres files: biomes/, levels/ and the configs in play
 assets/                 sounds, fonts and other files made outside Godot
 addons/                 third-party Godot add-ons, such as gdUnit4
@@ -1427,6 +1428,8 @@ extends Control
 #### ARC-21 · UI components
 
 The pieces a UI is built from, in `lib/ui/components/`. They know nothing of how the game looks: each reads its colours, measures and times from the theme it is drawn with (ARC-20), so a new screen places them under a `UiRoot` and writes no styling code. A component's own measures, such as a button's size, are values of its scene.
+
+The components in `in_game/` are the exception: they are made of paper in a 3D world of their own, so they take their look from their own configs and not from the theme (GDD 3 FRONT-06).
 
 - **`UiPanel`** is a container with a background behind its content: a pill, a card. Its background, border, corners and padding are its surface's in the theme: the panel's, or the card's when it names the variation (`theme_type_variation = &"UiCard"`). It draws itself flat, or with a **material** when it is given one. Its `opacity` fades the background, which a node's own tint does not.
 - **Glass is a material.** A panel's material is a canvas shader that is told the panel's size, corners, background, border and opacity; what else it needs, such as how much it blurs, is the material's own. The game's glass is `glass.gdshader` in a material of `resources/core/ui/`. A panel keeps its own copy of the material it enters the tree with, since it tells it its own size.

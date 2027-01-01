@@ -68,7 +68,7 @@ func test_a_swipe_on_the_landing_page_goes_on_with_the_journey() -> void:
 
 func test_the_page_of_the_journey_goes_on_with_it() -> void:
 	var at: Vector3 = await _leave_half_way()
-	assert_str(_written_on_the_journey(^"%PlayPrint")).is_equal("menu.journey.continue")
+	assert_str(_written_on_play()).is_equal("menu.journey.continue")
 	assert_str(_written_on_the_journey(^"%NamePrint")).is_equal("Stair at dusk")
 
 	_menu_loop.show_page(NotebookStack.JOURNEY)
@@ -81,7 +81,7 @@ func test_the_page_of_the_journey_goes_on_with_it() -> void:
 
 
 func test_the_page_of_the_journey_starts_one_for_a_new_player() -> void:
-	assert_str(_written_on_the_journey(^"%PlayPrint")).is_equal("menu.journey.start")
+	assert_str(_written_on_play()).is_equal("menu.journey.start")
 	_menu_loop.show_page(NotebookStack.JOURNEY)
 
 	_journey_page().play_pressed.emit()
@@ -112,7 +112,7 @@ func test_at_the_end_of_the_journey_its_page_offers_to_start_another() -> void:
 	_end_the_level()
 
 	assert_str(_stack.page).is_equal(NotebookStack.JOURNEY)
-	assert_str(_written_on_the_journey(^"%PlayPrint")).is_equal("menu.journey.start")
+	assert_str(_written_on_play()).is_equal("menu.journey.start")
 	assert_str(_written_on_the_journey(^"%NamePrint")).is_equal("Tower Stair")
 
 
@@ -128,7 +128,7 @@ func test_a_level_of_single_hole_leaves_the_journey_where_it_was() -> void:
 	assert_str(_level_loop.hole.biome.resource_name).is_equal(_name_of(DUSK))
 	assert_vector(_level_loop.hole.ball.global_position).is_equal_approx(at, NEAR)
 	assert_int(_shots_shown()).is_equal(1)
-	assert_str(_written_on_the_journey(^"%PlayPrint")).is_equal("menu.journey.continue")
+	assert_str(_written_on_play()).is_equal("menu.journey.continue")
 
 
 ## Leaves the second level of the Journey after a shot, and opens the game again. Returns where the
@@ -155,6 +155,10 @@ func _journey_page() -> JourneyPage:
 
 func _written_on_the_journey(path: NodePath) -> String:
 	return (_journey_page().get_node(path) as LabelPrint).word
+
+
+func _written_on_play() -> String:
+	return (_journey_page().get_node(^"%Play") as LabelSticker).word
 
 
 func _shots_shown() -> int:

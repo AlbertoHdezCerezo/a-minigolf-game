@@ -19,8 +19,7 @@ var _pictures: LevelPictures
 
 @onready var _photo: PaperSheet = %Photo
 @onready var _name: LabelPrint = %NamePrint
-@onready var _play_print: LabelPrint = %PlayPrint
-@onready var _play: PaperSticker = %Play
+@onready var _play: LabelSticker = %Play
 @onready var _new: PaperSticker = %New
 ## What shows in place of the two stickers over it while a new journey waits to be confirmed.
 @onready var _journey_reset_confirmation: Node3D = %JourneyResetConfirmation
@@ -69,7 +68,7 @@ func _refresh() -> void:
 		return
 	_name.word = level.name
 	_photo.picture = _pictures.picture_of(level)
-	_play_print.word = _CONTINUE if _journey.is_under_way() else _START
+	_play.word = _CONTINUE if _journey.is_under_way() else _START
 
 
 func _show_journey_reset_confirmation() -> void:

@@ -248,7 +248,9 @@ When a level of a course ends, a short result shows: completed or failed, the sh
 
 #### FRONT-06 · Made of paper · *New*
 
-The menu is made of its own paper pieces: notebooks, sheets, stickers, photos and notes, with the look of section 3. They are not part of the UI library, which stays for the HUD, the level editor and the tools (GDD 2 UI theme and components).
+The menu is made of its own paper pieces: notebooks, sheets, stickers, photos and notes, with the look of section 3. They are components of their own in the UI library, the in-game ones, apart from the flat ones of the HUD, the level editor and the tools (GDD 2 UI theme and components).
+
+A screen is put together from these components. It picks one of the few looks and colours each has, and fills in its words and pictures; how it is made comes with the look, so everything matches. A new look is added for all, never for one screen.
 
 #### FRONT-07 · Pictures of levels · *New*
 
@@ -528,7 +530,18 @@ func set_up(journey: Journey, single_hole: SingleHole, pictures: LevelPictures) 
 
 What the paper gives back is built as the ball's (ARC-18, FRONT-08). Each notebook has a `NotebookFeedback`, which follows how fast it slides and how fast its cover turns. `MenuFeedback` answers what happens once: a photo that passes, a sticker pressed.
 
-The paper is drawn in a 3D world of its own, over the level: a transparent `SubViewport` with its camera and its pieces, so neither its light nor its camera touches the hole. The pieces are generic and live in `lib/paper`. The title and the hint of the landing page lie between the level and the paper. How the page opens and how it leaves are animations of the scene, made in the editor, and it comes back the way it left.
+The paper is drawn in a 3D world of its own, over the level: a transparent `SubViewport` with its camera and its pieces, so neither its light nor its camera touches the hole. The pieces are generic and live in `lib/paper`, and the components made of them in `lib/ui/components/in_game`. The title and the hint of the landing page lie between the level and the paper. How the page opens and how it leaves are animations of the scene, made in the editor, and it comes back the way it left.
+
+The components so far are the stickers that work as buttons. `LabelSticker` has a word, with an icon before it, after it or both. `IconSticker` is round, with an icon alone. Every look and colour of both is in one config, `sticker.tres`.
+
+```gdscript
+class_name LabelSticker extends PaperSticker
+@export var look: StickerConfig.LabelLook   # LARGE, MEDIUM, SMALL, COMPACT: its shape, letters and relief
+@export var tint: StickerConfig.Tint        # YELLOW, GREEN, PINK, WHITE, DARK
+@export var word: String
+@export var leading_icon: Texture2D
+@export var trailing_icon: Texture2D
+```
 
 #### ARC-32 · Progress stores · *New*
 

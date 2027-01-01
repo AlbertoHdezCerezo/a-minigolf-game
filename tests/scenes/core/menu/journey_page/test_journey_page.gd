@@ -51,7 +51,7 @@ func after_test() -> void:
 func test_a_new_player_can_only_start() -> void:
 	_open(false)
 
-	assert_str(_written_on(^"%PlayPrint")).is_equal("menu.journey.start")
+	assert_str(_written_on_play()).is_equal("menu.journey.start")
 	assert_bool(_sticker(^"%New").is_visible_in_tree()).is_false()
 
 	_tap(^"%Play")
@@ -61,7 +61,7 @@ func test_a_new_player_can_only_start() -> void:
 func test_with_a_journey_under_way_it_shows_the_level_and_goes_on() -> void:
 	_open(true)
 
-	assert_str(_written_on(^"%PlayPrint")).is_equal("menu.journey.continue")
+	assert_str(_written_on_play()).is_equal("menu.journey.continue")
 	assert_str(_written_on(^"%NamePrint")).is_equal("Stair at dusk")
 
 	_tap(^"%Play")
@@ -124,7 +124,7 @@ func test_it_shows_where_the_journey_stands_each_time_it_opens() -> void:
 	_run(SETTLED)
 
 	assert_str(_written_on(^"%NamePrint")).is_equal("Stair at dusk")
-	assert_str(_written_on(^"%PlayPrint")).is_equal("menu.journey.continue")
+	assert_str(_written_on_play()).is_equal("menu.journey.continue")
 	assert_bool(_sticker(^"%New").is_visible_in_tree()).is_true()
 
 
@@ -176,3 +176,7 @@ func _written_on(path: NodePath) -> String:
 func _run(seconds: float) -> void:
 	for frame: int in roundi(seconds / FRAME):
 		_stack._process(FRAME)
+
+
+func _written_on_play() -> String:
+	return (_page.get_node(^"%Play") as LabelSticker).word

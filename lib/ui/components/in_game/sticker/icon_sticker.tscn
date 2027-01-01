@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://lib/paper/paper_sticker.tscn" id="1_sticker"]
+[ext_resource type="Script" path="res://lib/ui/components/in_game/sticker/icon_sticker.gd" id="2_script"]
+[ext_resource type="Script" path="res://lib/paper/paper_print.gd" id="3_print"]
+
+[sub_resource type="StyleBoxFlat" id="box_color"]
+resource_local_to_scene = true
+bg_color = Color(1, 1, 1, 1)
+corner_detail = 12
+
+[node name="IconSticker" node_paths=PackedStringArray("printed") instance=ExtResource("1_sticker")]
+script = ExtResource("2_script")
+printed = NodePath("Print")
+
+[node name="Print" type="SubViewport" parent="."]
+script = ExtResource("3_print")
+
+[node name="Rim" type="ColorRect" parent="Print"]
+unique_name_in_owner = true
+
+[node name="Color" type="Panel" parent="Print/Rim"]
+unique_name_in_owner = true
+theme_override_styles/panel = SubResource("box_color")
+
+[node name="Icon" type="TextureRect" parent="Print/Rim"]
+unique_name_in_owner = true
+expand_mode = 1
+stretch_mode = 5

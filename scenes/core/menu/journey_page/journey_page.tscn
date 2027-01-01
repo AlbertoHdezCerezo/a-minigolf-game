@@ -1,9 +1,10 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/core/menu/journey_page/journey_page.gd" id="1_page"]
-[ext_resource type="PackedScene" path="res://scenes/core/menu/notebook_page/close_print.tscn" id="2_close"]
+[ext_resource type="Texture2D" path="res://scenes/core/menu/notebook_page/cross.svg" id="2_cross"]
 [ext_resource type="PackedScene" path="res://scenes/core/menu/notebook_stack/label_print.tscn" id="3_label"]
-[ext_resource type="PackedScene" path="res://lib/paper/paper_sticker.tscn" id="4_sticker"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/in_game/sticker/label_sticker.tscn" id="4_label"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/in_game/sticker/icon_sticker.tscn" id="4_icon"]
 [ext_resource type="Script" path="res://lib/paper/paper_sheet.gd" id="5_sheet"]
 [ext_resource type="Script" path="res://lib/paper/paper_print.gd" id="6_print"]
 [ext_resource type="Script" path="res://lib/paper/paper_shadow.gd" id="7_shadow"]
@@ -20,41 +21,11 @@ height = 4.0
 script = ExtResource("1_page")
 close_sticker = NodePath("Close")
 
-[node name="ClosePrint" parent="." instance=ExtResource("2_close")]
-
 [node name="NamePrint" parent="." instance=ExtResource("3_label")]
 unique_name_in_owner = true
 word = ""
 color = Color(1, 1, 1, 1)
 design_size = Vector2i(142, 30)
-font_size = 13
-
-[node name="PlayPrint" parent="." instance=ExtResource("3_label")]
-unique_name_in_owner = true
-word = "menu.journey.start"
-color = Color(0.9647, 0.898, 0.5529, 1)
-design_size = Vector2i(146, 42)
-font_size = 13
-
-[node name="NewPrint" parent="." instance=ExtResource("3_label")]
-unique_name_in_owner = true
-word = "menu.journey.new"
-color = Color(1, 1, 1, 1)
-design_size = Vector2i(146, 38)
-font_size = 13
-
-[node name="ConfirmJourneyResetPrint" parent="." instance=ExtResource("3_label")]
-unique_name_in_owner = true
-word = "menu.journey.reset.confirm"
-color = Color(0.9647, 0.898, 0.5529, 1)
-design_size = Vector2i(146, 38)
-font_size = 13
-
-[node name="CancelJourneyResetPrint" parent="." instance=ExtResource("3_label")]
-unique_name_in_owner = true
-word = "menu.journey.reset.cancel"
-color = Color(1, 1, 1, 1)
-design_size = Vector2i(146, 38)
 font_size = 13
 
 [node name="JourneyResetQuestionPrint" type="SubViewport" parent="."]
@@ -72,14 +43,12 @@ horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 2
 
-[node name="Close" parent="." node_paths=PackedStringArray("printed") instance=ExtResource("4_sticker")]
+[node name="Close" parent="." instance=ExtResource("4_icon")]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 145, -70, 1.4)
-printed = NodePath("../ClosePrint")
-size = Vector2(39, 39)
-corner_radius = 19.5
 priority = 4
 corner = 3
+icon = ExtResource("2_cross")
 
 [node name="Polaroid" type="Node3D" parent="."]
 transform = Transform3D(0.99452, -0.10453, 0, 0.10453, 0.99452, 0, 0, 0, 1, -79, -346, 2)
@@ -121,23 +90,20 @@ printed = NodePath("../../NamePrint")
 bend_shading = 0.2
 ground = NodePath("../Card")
 
-[node name="Play" parent="." node_paths=PackedStringArray("printed") instance=ExtResource("4_sticker")]
+[node name="Play" parent="." instance=ExtResource("4_label")]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 95, -318, 1.4)
-printed = NodePath("../PlayPrint")
-size = Vector2(146, 42)
-corner_radius = 8.0
 priority = 4
-height_share = 0.4
+look = 2
+word = "menu.journey.start"
 
-[node name="New" parent="." node_paths=PackedStringArray("printed") instance=ExtResource("4_sticker")]
+[node name="New" parent="." instance=ExtResource("4_label")]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 95, -372, 1.4)
-printed = NodePath("../NewPrint")
-size = Vector2(146, 38)
-corner_radius = 8.0
 priority = 4
-height_share = 0.4
+look = 3
+tint = 3
+word = "menu.journey.new"
 
 [node name="JourneyResetConfirmation" type="Node3D" parent="."]
 unique_name_in_owner = true
@@ -148,20 +114,17 @@ script = ExtResource("5_sheet")
 size = Vector2(164, 84)
 printed = NodePath("../../JourneyResetQuestionPrint")
 
-[node name="ConfirmJourneyReset" parent="JourneyResetConfirmation" node_paths=PackedStringArray("printed") instance=ExtResource("4_sticker")]
+[node name="ConfirmJourneyReset" parent="JourneyResetConfirmation" instance=ExtResource("4_label")]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 95, -420, 1.4)
-printed = NodePath("../../ConfirmJourneyResetPrint")
-size = Vector2(146, 38)
-corner_radius = 8.0
 priority = 4
-height_share = 0.4
+look = 3
+word = "menu.journey.reset.confirm"
 
-[node name="CancelJourneyReset" parent="JourneyResetConfirmation" node_paths=PackedStringArray("printed") instance=ExtResource("4_sticker")]
+[node name="CancelJourneyReset" parent="JourneyResetConfirmation" instance=ExtResource("4_label")]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 95, -372, 1.4)
-printed = NodePath("../../CancelJourneyResetPrint")
-size = Vector2(146, 38)
-corner_radius = 8.0
 priority = 4
-height_share = 0.4
+look = 3
+tint = 3
+word = "menu.journey.reset.cancel"
