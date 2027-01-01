@@ -1,5 +1,5 @@
 class_name LevelRecordStore
-extends FileStore
+extends TextStore
 ## The records of levels on the disk: [LevelRecord] keeps one as its store. What a file says is
 ## [LevelRecordFormat]'s business. SAVE-03, ARC-32.
 

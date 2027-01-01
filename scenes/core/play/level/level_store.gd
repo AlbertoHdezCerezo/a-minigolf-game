@@ -1,5 +1,5 @@
 class_name LevelStore
-extends FileStore
+extends TextStore
 ## Level files on the disk: [Level] keeps one as its store. What a level file says is
 ## [LevelFormat]'s business. LVL-07.
 

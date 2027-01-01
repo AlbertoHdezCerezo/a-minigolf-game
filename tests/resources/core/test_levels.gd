@@ -27,21 +27,22 @@ func test_every_level_of_the_game_reads_and_names_what_is_there() -> void:
 
 func test_every_level_of_the_game_has_a_picture_of_how_it_is_now_and_no_other() -> void:
 	var levels := LevelLibrary.new()
-	var store := LevelPictureStore.new()
+	var pictures := LevelPictureLibrary.new()
 	# The ones of this device alone are not the game's.
-	store.biomes = BiomeLibrary.new(PackedStringArray([BiomeLibrary.SHIPPED_DIRECTORY]))
+	pictures.biomes = BiomeLibrary.new(PackedStringArray([BiomeLibrary.SHIPPED_DIRECTORY]))
 	var expected: Array[String] = []
 	for id: StringName in levels.ids():
 		var level: Level = levels.read(id).value
-		expected.append(store.name_of(level))
+		expected.append("%s.png" % pictures.id_of(level))
 
+	# Asked of the folder: a library does not list a file whose name is no id.
 	var found: Array[String] = []
-	for file: String in DirAccess.get_files_at(LevelPictureStore.SHIPPED_DIRECTORY):
-		if file.get_extension() == LevelPictureStore.EXTENSION:
+	for file: String in DirAccess.get_files_at(LevelPictureLibrary.SHIPPED_DIRECTORY):
+		if file.get_extension() == ImageStore.EXTENSION:
 			found.append(file)
 
 	(
 		assert_array(found)
-		. override_failure_message(HOW_TO_DRAW % LevelPictureStore.SHIPPED_DIRECTORY)
+		. override_failure_message(HOW_TO_DRAW % LevelPictureLibrary.SHIPPED_DIRECTORY)
 		. contains_exactly_in_any_order(expected)
 	)

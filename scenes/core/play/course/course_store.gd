@@ -1,5 +1,5 @@
 class_name CourseStore
-extends FileStore
+extends TextStore
 ## Course files on the disk: [Course] keeps one as its store. What a course file says is
 ## [CourseFormat]'s business. CRS-04.
 

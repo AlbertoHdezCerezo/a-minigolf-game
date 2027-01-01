@@ -6,7 +6,6 @@ extends RefCounted
 ## other's place. The last folder is where it saves, and the only one it deletes from. A
 ## kind of data extends this to name its store and its folders, and writes none of this again.
 
-const EXTENSION: String = "json"
 ## What the name of a file set aside ends with, and a number from the second one on.
 const SET_ASIDE: String = ".broken"
 ## The id of something whose name has nothing an id can keep.
@@ -25,13 +24,9 @@ func _init(store: FileStore, directories: PackedStringArray) -> void:
 func ids() -> Array[StringName]:
 	var found: Array[StringName] = []
 	for directory: String in _directories:
-		# The folder of what is saved is not there until something is.
-		if not DirAccess.dir_exists_absolute(directory):
-			continue
-		for file: String in DirAccess.get_files_at(directory):
+		for file: String in _store.files_in(directory):
 			var id: String = file.get_basename()
-			var is_new: bool = not found.has(StringName(id))
-			if file.get_extension() == EXTENSION and StorageId.is_valid(id) and is_new:
+			if StorageId.is_valid(id) and not found.has(StringName(id)):
 				found.append(StringName(id))
 	_sort(found)
 	return found
@@ -48,7 +43,7 @@ func path_of(id: StringName) -> String:
 		return ""
 	for index: int in range(_directories.size() - 1, -1, -1):
 		var path: String = _path_in(_directories[index], id)
-		if FileAccess.file_exists(path):
+		if _store.has_file(path):
 			return path
 	return ""
 
@@ -57,7 +52,7 @@ func path_of(id: StringName) -> String:
 func is_saved(id: StringName) -> bool:
 	if not StorageId.is_valid(id) or _directories.is_empty():
 		return false
-	return FileAccess.file_exists(_path_in(_saved_directory(), id))
+	return _store.has_file(_path_in(_saved_directory(), id))
 
 
 ## Whether [param id] is in a folder it never deletes from, so it is there without what is
@@ -66,7 +61,7 @@ func is_shipped(id: StringName) -> bool:
 	if not StorageId.is_valid(id):
 		return false
 	for directory: String in _directories.slice(0, -1):
-		if FileAccess.file_exists(_path_in(directory, id)):
+		if _store.has_file(_path_in(directory, id)):
 			return true
 	return false
 
@@ -93,7 +88,7 @@ func save(id: StringName, value: Variant) -> Error:
 func delete(id: StringName) -> Error:
 	if not is_saved(id):
 		return ERR_DOES_NOT_EXIST
-	return DirAccess.remove_absolute(_path_in(_saved_directory(), id))
+	return _store.delete_file(_path_in(_saved_directory(), id))
 
 
 ## Saves a copy of [param id] under an id of its own, called as [method copy_of] says. The copy
@@ -173,4 +168,4 @@ func _saved_directory() -> String:
 
 
 func _path_in(directory: String, id: StringName) -> String:
-	return directory.path_join("%s.%s" % [id, EXTENSION])
+	return directory.path_join("%s.%s" % [id, _store.extension])

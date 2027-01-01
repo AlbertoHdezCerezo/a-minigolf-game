@@ -1,5 +1,5 @@
 class_name BiomeStore
-extends FileStore
+extends TextStore
 ## Biome files on the disk: [BiomeConfig] keeps one as its store. What a biome file says is
 ## [BiomeFormat]'s business.
 ##

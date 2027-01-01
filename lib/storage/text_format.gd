@@ -1,7 +1,7 @@
 class_name TextFormat
 extends RefCounted
 ## How one kind of data is written as text and read back. It knows nothing of the disk: a
-## [FileStore] loads and saves with it. A kind of data extends this (or [JsonFormat]) and
+## [TextStore] loads and saves with it. A kind of data extends this (or [JsonFormat]) and
 ## overrides [method _parse] and [method _to_text].
 
 ## The longest name of anything kept in a file.

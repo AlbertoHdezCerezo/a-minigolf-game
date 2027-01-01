@@ -103,7 +103,7 @@ func _to_text(value: Variant) -> String: ...
 
 ```gdscript
 class_name HoleStore            # the disk: which format, and the largest file read
-extends FileStore
+extends TextStore
 
 const MAX_FILE_BYTES: int = 1 << 20
 
@@ -134,15 +134,15 @@ HoleData.store.save_to(hole, path)
 ```
 
 - The **format** knows nothing of the disk. It refuses a text whole, with a reason a person can act on, and never guesses. `JsonFormat` already refuses what is not JSON or not an object; `_to_text` returns an empty text for a value of another kind.
-- The **store** adds nothing but its format and its limit. `FileStore` refuses a missing or too large file, and saves through a draft beside the old file, so a failed save loses nothing. A value that could not be read back is not saved (`ERR_INVALID_DATA`).
+- The **store** adds nothing but its format and its limit. `TextStore` refuses a missing or too large file, and saves through a draft beside the old file, so a failed save loses nothing. A value that could not be read back is not saved (`ERR_INVALID_DATA`).
 - The **data class** stays plain data: its one line names the store, so a caller never needs the store's name.
 - The **library** names its store and its folders. Listing, saving, deleting, free ids and copies under a new name (`copy_of()`) are `FileLibrary`'s, and are never written again. One that also lists what is no file of its own, as `ColourPaletteLibrary` does the colours of the biomes, extends `ids()`, `has()` and `read()`.
 - A **copy** is made by `Duplicator`, attribute by attribute. A class names only the attributes that are not simply duplicated, in a `static var copied_by` beside its store, each with a function that is given the original (`HoleData` copies each of its layers). An object of ours, or a list of objects, needs an entry: without one it is an error. A part that shares something on purpose writes its own `copy()`, as `HoleLayer` does with its tiles.
-- **Images** are not texts, so they don't go through `FileStore` and `FileLibrary`. What stays the same: the game asks the library, `LevelPictureLibrary`, and only the store, `LevelPictureStore`, touches the files. Here the store also knows the folders, names the files and deletes the outdated ones. Neither extends the shared class, each says so in its doc comment, and each has tests of its own.
+- **Images** go through the same library with another store: `FileStore` is what any kind of file needs, `TextStore` adds the format and `ImageStore` the PNG and how Godot imports it. So `LevelPictureLibrary` extends `FileLibrary` and gives it an `ImageStore`. It adds only what is special: the id of a picture says what its level looks like, and a new one deletes the outdated one. An `ImageStore` is given an `Image` and gives back a `Texture2D`.
 - `Parsed` holds the value or the reason, never both: check `value == null`, then give the value its type.
 - Ids written in such files, and used as file names, pass `StorageId.is_valid()`.
 - Code that needs the text itself (a watcher comparing it) asks the store: `store.text_at(path)`, then `store.read(text)`.
-- `tests/scenes/core/test_stored_data.gd` finds every class with a `store` and every `FileStore` by itself, and fails until each store belongs to one data class, loads back what it saves, and refuses other text with a reason. Its first test names the kinds the game stores: a new kind is added there.
+- `tests/scenes/core/test_stored_data.gd` finds every class with a `store` and every `TextStore` by itself, and fails until each store belongs to one data class, loads back what it saves, and refuses other text with a reason. Its first test names the kinds the game stores: a new kind is added there.
 - A format and a store are shared by every caller (one instance in the static `store`), so they hold no state of a read or a save in members: pass it down as parameters.
 - Configs saved by the debug tools as `.tres` in `resources/core/` are project files, not this.
 

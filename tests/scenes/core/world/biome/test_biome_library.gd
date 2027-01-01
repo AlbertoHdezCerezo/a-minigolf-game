@@ -78,7 +78,7 @@ func test_a_biome_is_not_saved_under_what_is_not_an_id() -> void:
 func _write(folder: String, file_name: String) -> void:
 	var path: String = folder.path_join(file_name)
 	if file_name.get_extension().is_empty():
-		path += "." + BiomeLibrary.EXTENSION
+		path += "." + TextStore.EXTENSION
 	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 	file.store_string('{"version": 1}')
 	file.close()

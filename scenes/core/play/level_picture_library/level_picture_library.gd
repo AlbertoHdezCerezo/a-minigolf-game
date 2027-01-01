@@ -1,141 +1,157 @@
 class_name LevelPictureLibrary
-extends Node
-## Given a level, returns its picture: an image file, in memory only while somebody shows it. A
-## level with no picture, or changed since, has one drawn from its hole, saved, and loaded from
-## then on. Until its turn comes it is there empty, and then it fills in place: at most one is
-## drawn a frame, and none while a level is played, so the game never waits for them. The one asked
-## for last is drawn first. What draws them is there only meanwhile. It is no FileLibrary, which is
-## for texts: [LevelPictureStore] keeps the images. FRONT-07, ARC-34, ARC-35.
+extends FileLibrary
+## The pictures of the levels: given a level, returns its picture, an image file that is in memory
+## only while somebody shows it. Its id is the level's and a fingerprint of all that decides how
+## the level looks, so the one of a level that changed is not found any more. A missing one is there
+## empty, and fills in place once a [LevelPictureDrawer] has drawn it. FRONT-07, ARC-35.
 ##
 ## [codeblock]
 ## photo.picture = level_picture_library.picture_of(level)
 ## [/codeblock]
 
-## How many frames what draws them waits for one more: the strip asks for one a frame.
-const _IDLE_FRAMES: int = 30
+## Where the pictures that ship with the game are.
+const SHIPPED_DIRECTORY: String = "res://resources/core/level_pictures"
+## Where the ones drawn on this device are.
+const SAVED_DIRECTORY: String = "user://level_pictures"
+## How many letters of its hash a fingerprint is.
+const _FINGERPRINT_LENGTH: int = 6
 
-## The hole of the game: its biome and its sun show again after each picture, which has a ball
-## like its own. Set by the Game.
-var hole: Hole
-## Whether no picture is drawn for now.
-var is_paused: bool = false:
-	set(value):
-		is_paused = value
-		if is_paused:
-			_put_drawer_away()
-## What reads and saves their files.
-var store := LevelPictureStore.new()
-## Returns a new LevelPicture, to draw the missing ones.
-var make_drawer: Callable = func() -> LevelPicture: return LevelPicture.new()
+## Where the biomes are.
+var biomes := BiomeLibrary.new()
+## Where the holes are: a level is the same for everybody, so it has the one that ships with the
+## game (LVL-06).
+var holes := HoleLibrary.new(PackedStringArray([HoleLibrary.SHIPPED_DIRECTORY]))
+## Whether the game runs from its project, and not exported: new pictures ship with the game.
+var is_in_project: bool = OS.has_feature("editor")
 
-## The missing ones, the next to draw last.
-var _missing: Array[_Missing] = []
-## What draws them, or null while none is drawn, and the hole it has.
-var _drawer: LevelPicture
-var _baked: StringName = &""
-## How many frames it has had nothing to draw.
-var _idle_frames: int = 0
+var _images := ImageStore.new()
+var _shipped_directory: String
+## The missing ones, the one asked for last at the end.
+var _missing: Array[Missing] = []
 
 
-func _process(_delta: float) -> void:
-	if is_paused:
-		return
-	if not _missing.is_empty():
-		_idle_frames = 0
-		var next: _Missing = _missing.pop_back()
-		_draw(next)
-	elif _drawer != null:
-		_idle_frames += 1
-		if _idle_frames >= _IDLE_FRAMES:
-			_put_drawer_away()
+## A library of the pictures in [param shipped] and [param saved].
+func _init(shipped: String = SHIPPED_DIRECTORY, saved: String = SAVED_DIRECTORY) -> void:
+	super(_images, PackedStringArray([shipped, saved]))
+	_shipped_directory = shipped
 
 
 ## Returns the picture of [param level], as the player first sees it: empty until it is drawn when
 ## it is missing, or null when its hole cannot be read.
 func picture_of(level: Level) -> Texture2D:
-	var name: String = store.name_of(level)
-	if name.is_empty():
+	var id: StringName = id_of(level)
+	if id.is_empty():
 		push_warning("LevelPictureLibrary: '%s' has no hole to draw." % level.id)
 		return null
-	var picture: Texture2D = store.read(name)
-	return picture if picture != null else _ask_for(level, name)
+	# The one that ships comes first: it takes less memory, and may have been made again.
+	var path: String = _path_in(_shipped_directory, id)
+	if not _images.has_file(path):
+		path = path_of(id)
+	if not path.is_empty():
+		var parsed: Parsed = _images.load_from(path)
+		if parsed.value != null:
+			return parsed.value
+		push_warning("LevelPictureLibrary: %s" % parsed.error)
+	return _ask_for(level, id)
 
 
-func _ask_for(level: Level, name: String) -> Texture2D:
-	var asked: _Missing
-	for missing: _Missing in _missing:
-		if missing.name == name:
+## Takes the missing picture to draw next, or returns null when there is none. The one asked for
+## last comes first.
+func take_missing() -> Missing:
+	while not _missing.is_empty():
+		var next: Missing = _missing.pop_back()
+		# If its hole or its biome changed while it waited, the level has a new one to be asked for.
+		if id_of(next.level) == next.id:
+			return next
+	return null
+
+
+## Keeps [param image] as the picture of [param level], and deletes the outdated ones it had in the
+## same folder. In the project it ships with the game, unless it shows a biome of this device alone.
+func add_picture(level: Level, image: Image) -> Error:
+	var id: StringName = id_of(level)
+	var is_to_ship: bool = is_in_project and not biomes.is_saved(biome_of(level))
+	var directory: String = _shipped_directory if is_to_ship else _saved_directory()
+	var error: Error
+	if is_to_ship:
+		error = _images.save_to_import(image, _path_in(directory, id))
+	else:
+		error = save(id, image)
+	if error == OK:
+		_delete_outdated(directory, level, id)
+	return error
+
+
+## Returns the id of the picture of [param level] as the level looks now, whether it is there or
+## not, or an empty one when its hole or its biome cannot be read.
+func id_of(level: Level) -> StringName:
+	var hole_mark: String = FileAccess.get_md5(holes.path_of(level.hole))
+	var biome_mark: String = FileAccess.get_md5(biomes.path_of(biome_of(level)))
+	if hole_mark.is_empty() or biome_mark.is_empty():
+		return &""
+	var parts: Dictionary = {}
+	if level.environment != null:
+		for name: StringName in LevelEnvironmentConfig.PARTS:
+			var part: EditableConfig = level.environment.get(name)
+			if part != null:
+				parts[name] = ConfigValues.of(part)
+	var look: String = JSON.stringify([hole_mark, biome_mark, parts])
+	return StringName(_start_of_ids(level) + look.md5_text().left(_FINGERPRINT_LENGTH))
+
+
+## Returns the id of the biome [param level] is played in: its own, or its hole's, or the default
+## one when there is none.
+func biome_of(level: Level) -> StringName:
+	var id: StringName = level.biome
+	if id.is_empty():
+		var hole: HoleData = holes.read(level.hole).value
+		id = hole.biome if hole != null else &""
+	return id if biomes.has(id) else BiomeLibrary.DEFAULT
+
+
+func _ask_for(level: Level, id: StringName) -> Texture2D:
+	var asked: Missing
+	for missing: Missing in _missing:
+		if missing.id == id:
 			asked = missing
 	if asked == null:
-		asked = _Missing.new(level, name)
+		asked = Missing.new(level, id)
 	_missing.erase(asked)
 	_missing.append(asked)
 	return asked.picture
 
 
-func _draw(missing: _Missing) -> void:
-	var level: Level = missing.level
-	# Its hole or its biome changed while it waited: the level has a new picture to be asked for.
-	if store.name_of(level) != missing.name:
-		return
-	var hole_read: Parsed = store.holes.read(level.hole)
-	var biome_read: Parsed = store.biomes.read(store.biome_of(level))
-	if hole_read.value == null or biome_read.value == null:
-		push_warning(
-			(
-				"LevelPictureLibrary: no picture of '%s'. %s%s"
-				% [level.id, hole_read.error, biome_read.error]
-			)
+func _delete_outdated(directory: String, level: Level, id: StringName) -> void:
+	var start: String = _start_of_ids(level)
+	for file: String in _images.files_in(directory):
+		var other: String = file.get_basename()
+		# Of another level that starts the same, the id is longer.
+		var is_of_level: bool = (
+			other.begins_with(start) and other.length() == start.length() + _FINGERPRINT_LENGTH
 		)
-		return
-	if _drawer == null:
-		_drawer = make_drawer.call()
-		add_child(_drawer)
-	# Baking a hole takes the longest, so levels in a row with the same one share it.
-	if _baked != level.hole:
-		var hole_data: HoleData = hole_read.value
-		_drawer.show_hole(hole_data)
-		_baked = level.hole
-	_drawer.environment = level.environment
-	_drawer.ball = hole.ball if hole else null
-	var biome: BiomeConfig = biome_read.value
-	var image: Image = _drawer.draw_under(biome)
-	_drawer.put_back(null)
-	_show_the_game_again()
-	# Without a screen nothing is drawn.
-	if image == null:
-		return
-	missing.picture.set_image(image)
-	var error: Error = store.save(image, level, missing.name)
-	if error != OK:
-		push_warning("LevelPictureLibrary: %s not saved: %s." % [missing.name, error_string(error)])
+		if is_of_level and other != String(id):
+			_images.delete_file(directory.path_join(file))
 
 
-func _put_drawer_away() -> void:
-	if _drawer == null:
-		return
-	# It leaves at once: its sun switches the shadows of the whole game off as it does.
-	remove_child(_drawer)
-	_drawer.queue_free()
-	_drawer = null
-	_baked = &""
-	_show_the_game_again()
+## What comes before the fingerprint: the id of the level, or its start and a hash of it when there
+## is no room for all of it.
+func _start_of_ids(level: Level) -> String:
+	var id: String = level.id
+	var room: int = StorageId.MAX_LENGTH - _FINGERPRINT_LENGTH - 1
+	if id.length() > room:
+		var mark: String = "_" + id.md5_text().left(_FINGERPRINT_LENGTH)
+		id = id.left(room - mark.length()) + mark
+	return id + "_"
 
 
-func _show_the_game_again() -> void:
-	if hole:
-		hole.apply_biome(hole.biome)
-		hole.apply_environment(hole.environment)
-
-
-## A picture to draw: of which level, what it will be called, and the texture it fills.
-class _Missing:
+## A picture to draw: of which level, the id it will have, and the texture it fills.
+class Missing:
 	extends RefCounted
 
 	var level: Level
-	var name: String
+	var id: StringName
 	var picture := ImageTexture.new()
 
-	func _init(of_level: Level, called: String) -> void:
+	func _init(of_level: Level, picture_id: StringName) -> void:
 		level = of_level
-		name = called
+		id = picture_id

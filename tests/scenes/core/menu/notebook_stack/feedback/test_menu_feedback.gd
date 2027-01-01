@@ -189,11 +189,9 @@ func _open_single_hole() -> void:
 	for index: int in 12:
 		levels.append(MadeLevels.level(StringName("level_%02d" % index), "Level %02d" % index))
 	var library: LevelLibrary = MadeLevels.library_of(levels, FOLDER.path_join("made_levels"))
-	var level_picture_library: LevelPictureLibrary = auto_free(LevelPictureLibrary.new())
-	level_picture_library.store = LevelPictureStore.new(
+	var level_picture_library := LevelPictureLibrary.new(
 		create_temp_dir("shipped"), create_temp_dir("saved")
 	)
-	add_child(level_picture_library)
 	var page: SingleHolePage = _stack.get_page(NotebookStack.SINGLE_HOLE)
 	page.set_up(SingleHole.new(Progress.new(FOLDER), [], library), level_picture_library)
 	_stack.show_page(NotebookStack.SINGLE_HOLE)

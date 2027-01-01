@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bpxypiqb0edem"
-path.bptc="res://.godot/imported/tower_stair.c9f4b2.png-0e7426413beaa03d9d1edb2812942519.bptc.ctex"
-path.astc="res://.godot/imported/tower_stair.c9f4b2.png-0e7426413beaa03d9d1edb2812942519.astc.ctex"
+path.bptc="res://.godot/imported/tower_stair_c9f4b2.png-5220255322c1802f0690fe42e6d479a5.bptc.ctex"
+path.astc="res://.godot/imported/tower_stair_c9f4b2.png-5220255322c1802f0690fe42e6d479a5.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://resources/core/level_pictures/tower_stair.c9f4b2.png"
-dest_files=["res://.godot/imported/tower_stair.c9f4b2.png-0e7426413beaa03d9d1edb2812942519.bptc.ctex", "res://.godot/imported/tower_stair.c9f4b2.png-0e7426413beaa03d9d1edb2812942519.astc.ctex"]
+source_file="res://resources/core/level_pictures/tower_stair_c9f4b2.png"
+dest_files=["res://.godot/imported/tower_stair_c9f4b2.png-5220255322c1802f0690fe42e6d479a5.bptc.ctex", "res://.godot/imported/tower_stair_c9f4b2.png-5220255322c1802f0690fe42e6d479a5.astc.ctex"]
 
 [params]
 

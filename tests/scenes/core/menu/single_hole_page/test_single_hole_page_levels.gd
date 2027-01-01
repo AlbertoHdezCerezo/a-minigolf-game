@@ -49,11 +49,9 @@ func before_test() -> void:
 	_note = _page.get_node(^"%LevelNote")
 	_page.play_requested.connect(func(level: StringName) -> void: _played.append(level))
 	_page.level_focused.connect(func(level: StringName) -> void: _focused.append(level))
-	_level_picture_library = auto_free(LevelPictureLibrary.new())
-	_level_picture_library.store = LevelPictureStore.new(
+	_level_picture_library = LevelPictureLibrary.new(
 		create_temp_dir("shipped"), create_temp_dir("saved")
 	)
-	add_child(_level_picture_library)
 	_progress = Progress.new(FOLDER)
 	_progress.level_ended(&"first", LevelResult.new(1, 9.4, true))
 	_progress.level_ended(&"first", LevelResult.new(4, 65.9, true))

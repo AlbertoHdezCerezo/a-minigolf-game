@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 ## Everything the game keeps as texts in files follows one convention: the data class names its
-## store as a static [code]store[/code], a FileStore of its own; what the store saves it loads back
+## store as a static [code]store[/code], a TextStore of its own; what the store saves it loads back
 ## the same; and a text that is not its kind of data is refused with a reason. A library of
 ## such files leaves to FileLibrary what every library does.
 
@@ -53,7 +53,7 @@ func test_the_game_keeps_its_kinds_of_data_in_files() -> void:
 func test_every_store_is_the_store_of_one_data_class() -> void:
 	var used: Array[String] = []
 	for kind: GDScript in _stored_kinds():
-		var store: FileStore = kind.get(STORE)
+		var store: TextStore = kind.get(STORE)
 		var script: GDScript = store.get_script()
 		used.append(script.get_global_name())
 
@@ -69,7 +69,7 @@ func test_every_store_is_the_store_of_one_data_class() -> void:
 
 func test_what_a_store_saves_it_loads_back_the_same() -> void:
 	for kind: GDScript in _stored_kinds():
-		var store: FileStore = kind.get(STORE)
+		var store: TextStore = kind.get(STORE)
 		var text: String = store.format.to_text(_new_of(kind))
 
 		assert_int(store.save_to(_new_of(kind), SAVED)).is_equal(OK)
@@ -82,7 +82,7 @@ func test_what_a_store_saves_it_loads_back_the_same() -> void:
 
 func test_a_text_that_is_not_its_kind_of_data_is_refused_with_a_reason() -> void:
 	for kind: GDScript in _stored_kinds():
-		var store: FileStore = kind.get(STORE)
+		var store: TextStore = kind.get(STORE)
 
 		for text: String in ["", "not this", "{}"]:
 			var parsed: Parsed = store.read(text)
@@ -97,7 +97,7 @@ func test_a_copy_of_what_can_be_copied_is_saved_the_same() -> void:
 		if not original.has_method(&"copy"):
 			continue
 		copied.append(kind.get_global_name())
-		var store: FileStore = kind.get(STORE)
+		var store: TextStore = kind.get(STORE)
 		var copies: Array[Object] = []
 
 		await (
@@ -144,7 +144,7 @@ func _stored_kinds() -> Array[GDScript]:
 		if not FileAccess.get_file_as_string(path).contains("static var %s" % STORE):
 			continue
 		var script: GDScript = load(path)
-		if script.get(STORE) is FileStore:
+		if script.get(STORE) is TextStore:
 			kinds.append(script)
 	return kinds
 
@@ -167,7 +167,7 @@ func _new_of(kind: GDScript) -> Object:
 	return subclass.new()
 
 
-## The names of the classes that extend FileStore.
+## The names of the classes that extend TextStore.
 func _store_classes() -> Array[String]:
 	var bases: Dictionary[String, String] = {}
 	for entry: Dictionary in ProjectSettings.get_global_class_list():
@@ -175,8 +175,8 @@ func _store_classes() -> Array[String]:
 	var stores: Array[String] = []
 	for name: String in bases:
 		var base: String = bases[name]
-		while bases.has(base) and base != "FileStore":
+		while bases.has(base) and base != "TextStore":
 			base = bases[base]
-		if base == "FileStore":
+		if base == "TextStore":
 			stores.append(name)
 	return stores

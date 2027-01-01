@@ -1,5 +1,5 @@
 class_name SoundscapeStore
-extends FileStore
+extends TextStore
 ## Soundscape files on the disk: [Soundscape] keeps one as its store. What a file says is
 ## [SoundscapeFormat]'s business.
 ##

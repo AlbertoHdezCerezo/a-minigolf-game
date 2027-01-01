@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 ## HoleStore: a hole is saved to a file and loaded from it, and one that could not be read
-## back is not saved. What any store does with a file is tested with FileStore.
+## back is not saved. What any store does with a file is tested with TextStore.
 
 const SAVED: String = "user://test_hole_store/hole.json"
 

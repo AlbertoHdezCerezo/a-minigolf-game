@@ -1,5 +1,5 @@
 class_name SkyShapeStore
-extends FileStore
+extends TextStore
 ## Sky design files on the disk: [SkyShapeConfig] keeps one as its store. What such a file
 ## says is [SkyShapeFormat]'s business.
 ## EDIT-13.

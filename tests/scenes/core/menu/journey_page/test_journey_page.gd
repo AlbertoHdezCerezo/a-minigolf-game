@@ -38,11 +38,9 @@ func before_test() -> void:
 	Draggable.connect_all_in(stage, router)
 	# The tests move the time themselves.
 	_stack.set_process(false)
-	_level_picture_library = auto_free(LevelPictureLibrary.new())
-	_level_picture_library.store = LevelPictureStore.new(
+	_level_picture_library = LevelPictureLibrary.new(
 		create_temp_dir("shipped"), create_temp_dir("saved")
 	)
-	add_child(_level_picture_library)
 	_page = _stack.get_page(NotebookStack.JOURNEY)
 	_page.play_pressed.connect(func() -> void: _plays.append(true))
 	_page.journey_reset_confirmed.connect(func() -> void: _resets.append(true))
