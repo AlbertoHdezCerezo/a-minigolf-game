@@ -220,6 +220,22 @@ func test_from_a_result_a_blank_leaf_turns_over_the_page_as_its_notebook_rises()
 	assert_bool(_journey.content.visible).is_true()
 
 
+func test_from_a_result_the_notebook_rests_then_rises_then_its_leaf_turns() -> void:
+	_stack.put_on(NotebookStack.AWAY)
+	_stack.show_page(NotebookStack.JOURNEY, true)
+
+	_run(0.2)
+	assert_float(_journey.height.value).is_equal(_stack.result.top)
+
+	_run(0.4)
+	assert_float(_journey.height.value).is_less(_stack.result.top)
+	assert_float(_journey.leaf.value).is_zero()
+
+	_run(1.5)
+	assert_float(_journey.leaf.value).is_equal(1.0)
+	assert_bool(_stack.is_moving()).is_true()
+
+
 func test_from_a_result_a_notebook_never_let_in_is_in_its_place_too() -> void:
 	_stack.wait_below()
 	_stack.show_page(NotebookStack.AWAY)
