@@ -112,6 +112,10 @@ Types make the editor and the compiler catch mistakes, give autocompletion, and 
 | Values tuned live | `*Config`, extends `EditableConfig` | `BallConfig`, `ShotConfig` |
 | Data authored or passed around | `*Data` | `AimData`, `BallImpactData` |
 | Node that turns input into actions | `*Controller` | `ShotController` |
+| What the game asks for a level, a biome or a picture | `*Library` | `LevelLibrary`, `LevelPictureLibrary` |
+| What reads and writes the files of a kind | `*Store`, under the library when there is one | `LevelStore`, `LevelPictureStore` |
+| Something of a thing its class doesn't name | with the thing | `level_picture` on a menu page, not `picture` |
+| Functions that undo each other | a pair of plain opposites | `load_level_pictures()`, `unload_level_pictures()` |
 | Pure logic | what it computes | `ShotMath`, `CameraFraming` |
 
 A file holding a named class is the class name in `snake_case` (`BallConfig` → `ball_config.gd`). Write words in full; short names are fine for locals inside a few lines. Don't repeat the class in its members (`Ball.shoot(velocity)`, not `Ball.shoot_ball(velocity)`). CODE-02 repeats the rules the GDD relies on; the type names are ARC-02's.

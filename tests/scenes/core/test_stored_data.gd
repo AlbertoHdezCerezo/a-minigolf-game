@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
-## Everything the game keeps in files follows one convention: the data class names its store
-## as a static [code]store[/code], a FileStore of its own; what the store saves it loads back
+## Everything the game keeps as texts in files follows one convention: the data class names its
+## store as a static [code]store[/code], a FileStore of its own; what the store saves it loads back
 ## the same; and a text that is not its kind of data is refused with a reason. A library of
 ## such files leaves to FileLibrary what every library does.
 

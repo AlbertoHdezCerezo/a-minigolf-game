@@ -623,7 +623,7 @@ tools/  docs/           scripts and documents, hidden from Godot with .gdignore
 - **Utils.** Files are sorted by what they extend, with no folder per item; a shared prefix keeps a feature together (`rolling_text*`).
 - **Libraries.** A library is a pattern the game is built on, with a folder of its own under `lib/`. It knows nothing about minigolf, like `utils/`, but it shapes how the game's code is written instead of being a part to place in a scene. A library with parts that stand apart keeps each in a folder of its own, as `lib/feedback/` does with its kinds of answer. A library may build on another, as the feedback's sound channels do on `lib/contact_sound/`.
 - **One-way dependencies.** Core uses utils and lib; utils and lib never use core or `scenes/`. A library may use utils. Core never refers to `scenes/debug/`; the debug tools wrap the game instead (ARC-15). Tests check both rules.
-- **Type names.** `*Config` for values tuned live (extends `EditableConfig`), `*Data` for data that is authored or passed around, `*Controller` for nodes that turn input into actions. Pure logic is named after what it computes (`CameraFrameSettings`).
+- **Type names.** `*Config` for values tuned live (extends `EditableConfig`), `*Data` for data that is authored or passed around, `*Controller` for nodes that turn input into actions. `*Library` for what the rest of the game asks for a level, a biome or a picture (`LevelLibrary`, `LevelPictureLibrary`), which is no library of `lib/`, and `*Store` for what reads and writes the files of a kind, under the library when there is one (`LevelStore`, `LevelPictureStore`). Pure logic is named after what it computes (`CameraFrameSettings`).
 
 #### ARC-03 · Configs
 
@@ -1497,7 +1497,7 @@ Code follows the GDScript style guide, formatted by gdformat and checked by gdli
 
 #### CODE-02 · Names
 
-Files and folders in `snake_case`, classes in `PascalCase`, private members with a leading `_`. Booleans start with `is_`, `has_` or `can_`; signals are past-tense events (`came_to_rest`); signal callbacks are `_on_<node>_<signal>`. Type names follow ARC-02.
+Files and folders in `snake_case`, classes in `PascalCase`, private members with a leading `_`. Booleans start with `is_`, `has_` or `can_`; signals are past-tense events (`came_to_rest`); signal callbacks are `_on_<node>_<signal>`. A name says what it is of when its class does not: `level_picture` on a page of the menu, not `picture`. Two functions that undo each other are named as a pair, `load_level_pictures()` and `unload_level_pictures()`. Type names follow ARC-02.
 
 #### CODE-03 · Communication
 
