@@ -59,12 +59,30 @@ func test_sent_elsewhere_halfway_it_keeps_its_place_and_its_speed() -> void:
 	assert_float(spring.velocity).is_equal_approx(velocity, 0.2)
 
 
-func test_a_jump_leaves_it_at_rest() -> void:
+func test_it_is_moving_until_it_rests_at_its_target() -> void:
+	var spring := Spring.new(0.0, RATE)
+	assert_bool(spring.is_moving()).is_false()
+
+	spring.target = 10.0
+	assert_bool(spring.is_moving()).is_true()
+
+	_run(spring, 5.0, 1.0 / 60.0)
+	assert_bool(spring.is_moving()).is_false()
+
+
+func test_passing_its_target_it_is_still_moving() -> void:
+	var spring := Spring.new(10.0, RATE)
+	spring.velocity = 5.0
+
+	assert_bool(spring.is_moving()).is_true()
+
+
+func test_put_somewhere_at_once_it_is_at_rest() -> void:
 	var spring := Spring.new(0.0, RATE)
 	spring.target = 10.0
 	spring.step(0.1)
 
-	spring.jump_to(3.0)
+	spring.animate_value(3.0)
 	spring.step(0.5)
 
 	assert_float(spring.value).is_equal(3.0)

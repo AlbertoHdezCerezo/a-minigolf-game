@@ -165,9 +165,9 @@ func _show_peel() -> void:
 
 ## Puts [param spring] at rest once it is as good as there. Returns whether it is.
 func _settle(spring: Spring) -> bool:
-	if not (is_equal_approx(spring.value, spring.target) and is_zero_approx(spring.velocity)):
+	if spring.is_moving():
 		return false
-	spring.jump_to(spring.target)
+	spring.animate_value(spring.target)
 	return true
 
 

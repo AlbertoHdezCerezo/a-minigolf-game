@@ -1,25 +1,27 @@
 class_name Spring
-extends RefCounted
-## A number that is pulled to its target like a weight on a spring: it can be sent elsewhere at
+extends ParameterAnimation
+## A parameter that is pulled to its target like a weight on a spring: it can be sent elsewhere at
 ## any moment and never jumps. Damped fully it goes there without passing it; damped less, it
 ## swings around it before it settles. The step is worked out exactly, so it moves the same at
-## any frame rate and after a long frame. ARC-01.
+## any frame rate and after a long frame. Its owner steps it. ARC-01.
+## [codeblock]
+## var _lean := Spring.new(0.0, config.lean_rate, config.lean_damping)
+##
+## _lean.target = 1.0   # it follows
+## _lean.step(delta)    # every frame, while it is_moving()
+## [/codeblock]
 
-## Where it is now.
-var value: float
 ## How fast it moves, per second.
 var velocity: float = 0.0
-## Where it is going.
-var target: float
 ## How fast it gets there: the larger, the stiffer.
 var rate: float
 ## 1 never passes the target; the closer to 0, the longer it swings.
 var damping: float
 
 
-func _init(at: float, pull_rate: float, pull_damping: float = 1.0) -> void:
-	value = at
-	target = at
+func _init(start: float, pull_rate: float, pull_damping: float = 1.0) -> void:
+	value = start
+	target = start
 	rate = pull_rate
 	damping = pull_damping
 
@@ -41,8 +43,16 @@ func step(delta: float) -> void:
 	velocity = decay * (velocity * cosine - (pull * velocity + rate * rate * offset) * sine)
 
 
-## Puts it at [param at], at rest.
-func jump_to(at: float) -> void:
-	value = at
-	target = at
+func animate_value(to: float) -> void:
+	value = to
+	target = to
 	velocity = 0.0
+
+
+func is_moving() -> bool:
+	return not (is_equal_approx(value, target) and is_zero_approx(velocity))
+
+
+## The name [method animate_value] had: the notebooks still use it.
+func jump_to(at: float) -> void:
+	animate_value(at)

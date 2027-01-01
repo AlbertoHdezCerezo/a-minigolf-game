@@ -74,7 +74,7 @@ func go_to(index: int) -> void:
 ## Stands at the photo at [param index] at once.
 func jump_to(index: int) -> void:
 	_is_held = false
-	_spring.jump_to(clampf(index, 0.0, _get_last()))
+	_spring.animate_value(clampf(index, 0.0, _get_last()))
 	_last = value
 	speed = 0.0
 
