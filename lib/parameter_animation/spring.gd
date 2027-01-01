@@ -51,8 +51,3 @@ func animate_value(to: float) -> void:
 
 func is_moving() -> bool:
 	return not (is_equal_approx(value, target) and is_zero_approx(velocity))
-
-
-## The name [method animate_value] had: the notebooks still use it.
-func jump_to(at: float) -> void:
-	animate_value(at)

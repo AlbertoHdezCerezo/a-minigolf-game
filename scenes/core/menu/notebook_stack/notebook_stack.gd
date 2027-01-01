@@ -79,8 +79,8 @@ func _process(delta: float) -> void:
 		_notebooks[id].step(delta)
 		if page == AWAY and not _notebooks[id].height.is_moving():
 			# Out of sight, it is closed, for when the menu comes back.
-			_notebooks[id].cover.hold(0.0)
-			_notebooks[id].leaf.hold(1.0)
+			_notebooks[id].cover.animate_value(0.0)
+			_notebooks[id].leaf.animate_value(1.0)
 	for id: StringName in _pages:
 		_pages[id].step(delta)
 	_place()
@@ -104,11 +104,11 @@ func show_page(to: StringName, is_from_result: bool = false) -> void:
 ## Puts [param notebook] where the one at the end of the level is, and plans its way from there.
 func _take_the_place_of_the_result(notebook: PaperNotebook) -> void:
 	var open_height: float = notebook.height.target
-	notebook.height.hold(result.top)
-	notebook.cover.hold(1.0)
-	notebook.leaf.hold(0.0)
+	notebook.height.animate_value(result.top)
+	notebook.cover.animate_value(1.0)
+	notebook.leaf.animate_value(0.0)
 	# One that was never let in is still under its place.
-	notebook.drop.jump_to(0.0)
+	notebook.drop.animate_value(0.0)
 	notebook.settle()
 	_plan(notebook.height, open_height, config.rise_from_result)
 	_plan(notebook.leaf, 1.0, config.turn_leaf)
@@ -142,7 +142,7 @@ func wait_below() -> void:
 	for id: StringName in _notebooks:
 		_notebooks[id].drop.rate = config.come_in_rate
 		_notebooks[id].drop.damping = config.come_in_damping
-		_notebooks[id].drop.jump_to(0.0 if Settings.reduces_motion() else below)
+		_notebooks[id].drop.animate_value(0.0 if Settings.reduces_motion() else below)
 	_place()
 
 
@@ -201,9 +201,9 @@ func _send(to: StringName, is_from_result: bool = false) -> bool:
 	_send_pages(from, later)
 	for index: int in ids.size():
 		var notebook: PaperNotebook = _notebooks[ids[index]]
-		notebook.height.clear()
-		notebook.cover.clear()
-		notebook.leaf.clear()
+		notebook.height.cancel_waiting()
+		notebook.cover.cancel_waiting()
+		notebook.leaf.cancel_waiting()
 		notebook.is_open = index == opening
 		notebook.is_coming_in = from == AWAY and (to == LANDING or index == opening)
 		# The mouse may lie still over one that leaves.
@@ -257,7 +257,7 @@ func _send_to_open(index: int, opening: int, is_closing: bool, later: float) -> 
 		_plan(notebook.height, config.get_open_height(index), config.rise, later)
 		_plan(notebook.cover, 1.0, config.turn_open, later)
 		if notebook.cover.value <= 0.0:
-			notebook.leaf.hold(1.0)
+			notebook.leaf.animate_value(1.0)
 		elif notebook.leaf.value < 1.0:
 			_plan(notebook.leaf, 1.0, config.turn_open, later)
 		return
@@ -278,8 +278,8 @@ func _close(notebook: PaperNotebook, later: float) -> void:
 		_plan(notebook.leaf, 0.0, config.turn_closed, later)
 
 
-func _plan(move: PlannedMove, to: float, plan: Vector2, later: float = 0.0) -> void:
-	move.send(to, plan.x + later, plan.y)
+func _plan(sequence: ParameterSequence, to: float, plan: Vector2, later: float = 0.0) -> void:
+	sequence.animate_value(to, plan.y, plan.x + later)
 
 
 ## The page that was open closes, and the next one opens, later when another closes first.
@@ -370,7 +370,7 @@ func _on_notebook_drag_moved(drag: DragData, id: StringName) -> void:
 		follows *= config.held_back.x
 	elif id != page and up < 0.0:
 		follows *= config.held_back.y
-	_notebooks[id].height.hold(_pulled_from - follows)
+	_notebooks[id].height.animate_value(_pulled_from - follows)
 
 
 func _on_notebook_drag_ended(drag: DragData, id: StringName) -> void:
@@ -403,6 +403,6 @@ func _let_go(id: StringName) -> void:
 	if not _is_pulled(id):
 		return
 	if Settings.reduces_motion():
-		_notebooks[id].height.hold(_pulled_from)
+		_notebooks[id].height.animate_value(_pulled_from)
 	else:
-		_notebooks[id].height.send(_pulled_from, 0.0, config.return_time)
+		_notebooks[id].height.animate_value(_pulled_from, config.return_time)

@@ -51,8 +51,8 @@ func _ready() -> void:
 		sticker.peeled.connect(_feedback.peel)
 	_notebook.is_open = true
 	_notebook.is_coming_in = true
-	_notebook.cover.hold(1.0)
-	_notebook.height.hold(config.top + config.away)
+	_notebook.cover.animate_value(1.0)
+	_notebook.height.animate_value(config.top + config.away)
 	_notebook.arrive()
 	_notebook.drag.drag_started.connect(_on_drag_moved)
 	_notebook.drag.drag_moved.connect(_on_drag_moved)
@@ -94,7 +94,7 @@ func go_down() -> void:
 
 ## Is out of sight at once.
 func hide_below() -> void:
-	_notebook.height.hold(config.top + config.away)
+	_notebook.height.animate_value(config.top + config.away)
 
 
 func is_moving() -> bool:
@@ -156,11 +156,11 @@ func hover(at: Vector2) -> void:
 
 
 func _go(height: float, plan: Vector2) -> void:
-	_notebook.height.clear()
+	_notebook.height.cancel_waiting()
 	if Settings.reduces_motion():
-		_notebook.height.hold(height)
+		_notebook.height.animate_value(height)
 	else:
-		_notebook.height.send(height, plan.x, plan.y)
+		_notebook.height.animate_value(height, plan.y, plan.x)
 
 
 func _lean(at: Vector2) -> void:

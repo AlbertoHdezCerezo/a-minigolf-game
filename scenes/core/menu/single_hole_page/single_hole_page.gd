@@ -43,7 +43,7 @@ var _is_level_picture_missing: bool = false
 ## The photo in the middle when they were last looked at.
 var _middle: int = 0
 ## How far down its roll the strip still is: 1 out of sight under the screen, 0 in its place.
-var _away := PlannedMove.new(1.0)
+var _away := ParameterSequence.new(1.0)
 var _is_leaving_to_play: bool = false
 ## The level whose note this is, and how far it has slid out.
 var _noted: int = -1
@@ -147,7 +147,7 @@ func close(is_to_level: bool) -> void:
 
 ## Is at once where it was going.
 func finish_moving() -> void:
-	_away.hold(_away.target)
+	_away.animate_value(_away.target)
 	_show()
 
 
@@ -218,8 +218,8 @@ func _has_level(index: int) -> bool:
 
 
 func _send(to: float, move: Vector2) -> void:
-	_away.clear()
-	_away.send(to, move.x, move.y)
+	_away.cancel_waiting()
+	_away.animate_value(to, move.y, move.x)
 
 
 ## Says when a photo passes the middle, and when the strip comes to rest. One on its way in or out

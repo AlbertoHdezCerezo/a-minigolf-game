@@ -25,7 +25,7 @@ func _process(_delta: float) -> void:
 	var slide: float = absf(_notebook.height.velocity + _notebook.drop.velocity) / _SLIDE_UNIT
 	_slide_cue.speed = slide if _notebook.is_coming_in else 0.0
 	_slides.play(_slide_cue)
-	var cover: PlannedMove = _notebook.cover
+	var cover: ParameterSequence = _notebook.cover
 	_open_cue.speed = maxf(maxf(cover.velocity, _notebook.leaf.velocity), 0.0)
 	_opens.play(_open_cue)
 	if cover.velocity < 0.0 and cover.value <= _LANDS_FROM and _last_cover > _LANDS_FROM:

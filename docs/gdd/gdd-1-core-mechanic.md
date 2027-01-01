@@ -606,7 +606,7 @@ lib/                    libraries: one folder per pattern the game is built on
   drag_input/           drag_input_router, draggable, draggable_3d, draggable_control, drag_data (ARC-11)
   feedback/             core/ and sound/: what things give back for what happens to them (ARC-18)
   contact_sound/        what two materials sound like in contact: sources, sounds, tones and their player (ARC-09)
-  parameter_animation/  numbers on their way to a target: glide, spring, planned_move
+  parameter_animation/  numbers on their way to a target: glide, spring, parameter_sequence
   occlusion/            occlusion_probe, occlusion_cutout, its ring, config, parameters and shaders (ARC-07)
   ui/                   themes/: the scales, roles and surfaces a UI is drawn with; ui_settings, ui_root (ARC-20), ui_backdrop (ARC-21)
                         components/: ui_panel, ui_icon_button, ui_divided_list (ARC-21)
