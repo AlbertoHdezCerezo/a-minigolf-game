@@ -29,11 +29,11 @@ const _PAGE_CURL := Vector3(0.42, 0.58, 0.84)
 @export var layer: float = 0.0
 
 ## How far down the screen its top is, in design pixels.
-var height := PlannedMove.new(0.0)
+var height := ParameterSequence.new(0.0)
 ## How far its cover has turned: 0 closed, 1 behind the pages.
-var cover := PlannedMove.new(0.0)
+var cover := ParameterSequence.new(0.0)
 ## How far the blank leaf over the page has turned: 0 it covers the page, 1 it is gone.
-var leaf := PlannedMove.new(1.0)
+var leaf := ParameterSequence.new(1.0)
 ## How much further down it still is, before it first comes in.
 var drop := Spring.new(0.0, CONFIG.lean_rate)
 ## Whether it lies and leans as an open one.
@@ -127,14 +127,14 @@ func get_lean_target() -> Vector2:
 
 ## Lies at once as straight as it does now that it is open, or closed.
 func settle() -> void:
-	_swing.jump_to(_turn_at_rest())
+	_swing.animate_value(_turn_at_rest())
 
 
 ## Goes at once to where it was going.
 func arrive() -> void:
-	height.hold(height.target)
-	cover.hold(cover.target)
-	leaf.hold(leaf.target)
+	height.animate_value(height.target)
+	cover.animate_value(cover.target)
+	leaf.animate_value(leaf.target)
 	settle()
 
 

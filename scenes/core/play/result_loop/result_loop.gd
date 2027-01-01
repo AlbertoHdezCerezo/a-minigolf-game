@@ -61,13 +61,14 @@ var _tune: ResultTune
 var _seconds: float = 0.0
 ## Where each point of the shot shows now.
 var _shown := PackedVector2Array()
-var _presence := PlannedMove.new(0.0)
+var _presence := ParameterSequence.new(0.0)
 ## How much of it all shows, with reduced motion.
-var _opacity := PlannedMove.new(0.0)
+var _opacity := ParameterSequence.new(0.0)
 ## How much of what is on the page shows: it fades before the page turns.
-var _ink := PlannedMove.new(1.0)
+var _ink := ParameterSequence.new(1.0)
 ## How much of the shot shows: it fades when the player goes on before it is on the page.
-var _shot_shown := PlannedMove.new(1.0)
+var _shot_shown := ParameterSequence.new(1.0)
+var _sequences: Array[ParameterSequence] = [_presence, _opacity, _ink, _shot_shown]
 ## Whether the player leaves, and the page is on its way to be blank.
 var _is_leaving: bool = false
 
@@ -95,8 +96,8 @@ func _process(delta: float) -> void:
 	var step: float = minf(delta, _LONGEST_STEP)
 	if is_running:
 		_seconds += step
-	for move: PlannedMove in [_presence, _opacity, _ink, _shot_shown]:
-		move.step(step)
+	for sequence: ParameterSequence in _sequences:
+		sequence.step(step)
 	_page.step(step)
 	if is_running:
 		_page.set_stickers_enabled(not _is_leaving and _seconds >= config.stickers_after)
@@ -119,19 +120,19 @@ func _start(data: Dictionary) -> void:
 	_tune = ResultTune.new(_timeline, is_new_best)
 	_seconds = 0.0
 	_is_leaving = false
-	_ink.hold(1.0)
-	_shot_shown.hold(1.0)
+	_ink.animate_value(1.0)
+	_shot_shown.animate_value(1.0)
 	_shown.resize(_timeline.points.size())
 	_trace.timeline = _timeline
 	_callouts.open(_timeline)
 	_page.open(_timeline, is_new_best, failed_words, has_next)
 	_page.come_up()
 	if Settings.reduces_motion():
-		_presence.hold(1.0)
+		_presence.animate_value(1.0)
 		_go(_opacity, 1.0, Vector2(0.0, config.fade_time))
 		_skip()
 	else:
-		_opacity.hold(1.0)
+		_opacity.animate_value(1.0)
 		_go(_presence, 1.0, config.make_room)
 	_set_shown(true)
 	_page.step(0.0)
@@ -154,9 +155,9 @@ func _end() -> void:
 		_page.hide_below()
 
 
-func _go(move: PlannedMove, to: float, plan: Vector2) -> void:
-	move.clear()
-	move.send(to, plan.x, plan.y)
+func _go(sequence: ParameterSequence, to: float, plan: Vector2) -> void:
+	sequence.cancel_waiting()
+	sequence.animate_value(to, plan.y, plan.x)
 
 
 func _is_on_its_way() -> bool:
@@ -214,8 +215,8 @@ func _set_shown(is_shown: bool) -> void:
 	if not is_shown:
 		_trace.clear()
 		_page.hide_below()
-		_presence.hold(0.0)
-		_opacity.hold(0.0)
+		_presence.animate_value(0.0)
+		_opacity.animate_value(0.0)
 		presence_changed.emit(0.0)
 
 

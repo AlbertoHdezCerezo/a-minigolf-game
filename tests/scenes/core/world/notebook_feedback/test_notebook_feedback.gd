@@ -37,7 +37,7 @@ func before_test() -> void:
 
 func test_coming_in_it_is_heard_until_it_lies_still() -> void:
 	_notebook.is_coming_in = true
-	_notebook.height.send(1000.0, 0.0, 1.0)
+	_notebook.height.animate_value(1000.0, 1.0)
 	_run(1.5)
 
 	assert_float(_slides[30]).is_greater(_slides[5])
@@ -45,14 +45,14 @@ func test_coming_in_it_is_heard_until_it_lies_still() -> void:
 
 
 func test_making_way_for_another_it_is_silent() -> void:
-	_notebook.height.send(1000.0, 0.0, 1.0)
+	_notebook.height.animate_value(1000.0, 1.0)
 	_run(1.5)
 
 	assert_float(_slides.max()).is_equal(0.0)
 
 
 func test_its_cover_is_heard_most_as_it_turns_fastest_and_not_once_it_is_open() -> void:
-	_notebook.cover.send(1.0, 0.0, 1.3)
+	_notebook.cover.animate_value(1.0, 1.3)
 	_run(2.0)
 
 	assert_int(_opens.find(_opens.max())).is_between(34, 46)
@@ -61,9 +61,9 @@ func test_its_cover_is_heard_most_as_it_turns_fastest_and_not_once_it_is_open() 
 
 
 func test_turned_back_halfway_the_opening_dies_away_and_it_lands() -> void:
-	_notebook.cover.send(1.0, 0.0, 1.3)
+	_notebook.cover.animate_value(1.0, 1.3)
 	_run(0.65)
-	_notebook.cover.send(0.0, 0.0, 1.0)
+	_notebook.cover.animate_value(0.0, 1.0)
 	_run(1.5)
 
 	assert_float(_biggest_drop(_opens)).is_between(0.01, SMOOTH)
@@ -72,9 +72,9 @@ func test_turned_back_halfway_the_opening_dies_away_and_it_lands() -> void:
 
 
 func test_closing_it_is_heard_once_as_the_cover_comes_down() -> void:
-	_notebook.cover.hold(1.0)
+	_notebook.cover.animate_value(1.0)
 	_run(FRAME)
-	_notebook.cover.send(0.0, 0.0, 1.0)
+	_notebook.cover.animate_value(0.0, 1.0)
 	_run(1.5)
 
 	assert_array(_landed_at).has_size(1)
@@ -90,10 +90,10 @@ func test_its_landing_plays_on_when_the_menu_is_switched_off() -> void:
 
 func test_put_somewhere_at_once_it_is_silent() -> void:
 	_notebook.is_coming_in = true
-	_notebook.cover.hold(1.0)
-	_notebook.height.hold(1000.0)
+	_notebook.cover.animate_value(1.0)
+	_notebook.height.animate_value(1000.0)
 	_run(0.5)
-	_notebook.cover.hold(0.0)
+	_notebook.cover.animate_value(0.0)
 	_run(0.5)
 
 	assert_float(_slides.max()).is_equal(0.0)
