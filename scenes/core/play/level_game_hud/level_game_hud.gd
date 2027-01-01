@@ -54,8 +54,7 @@ var _is_holed: bool = false
 var _limit_readouts: Array[LimitReadout] = []
 var _is_zoom_shown: bool = false
 ## How much of the zoom shows: 0 away, 1 fully there.
-var _zoom_presence: float = 0.0
-var _zoom_fade: Tween
+var _zoom_presence := Glide.new(self, _show_zoom_presence)
 var _presence: float = 1.0
 ## The part of the screen free to draw on, asked for only when the screen changes.
 var _safe_area: Rect2
@@ -239,24 +238,14 @@ func _zoom_label(percent: int) -> String:
 
 ## Fades the zoom in or out, from wherever an earlier fade left it.
 func _fade_zoom() -> void:
-	if _zoom_fade:
-		_zoom_fade.kill()
-	var share: float = 1.0 if _is_zoom_shown else 0.0
-	if (
-		config.zoom_fade_time <= 0.0
-		or Settings.reduces_motion()
-		or is_equal_approx(share, _zoom_presence)
-	):
-		_show_zoom_at(share)
-		return
-	_zoom_fade = create_tween()
-	_zoom_fade.tween_method(_show_zoom_at, _zoom_presence, share, config.zoom_fade_time)
+	_zoom_presence.animate_value(
+		1.0 if _is_zoom_shown else 0.0, 0.0 if Settings.reduces_motion() else config.zoom_fade_time
+	)
 
 
 ## Shows [param presence] of the zoom: 0 is away, and takes it off the screen, so its glass
 ## copies nothing; 1 is fully there.
-func _show_zoom_at(presence: float) -> void:
-	_zoom_presence = presence
+func _show_zoom_presence(presence: float) -> void:
 	_readout.visible = presence > 0.0
 	_readout.modulate.a = presence
 	# The glass draws what is behind it, whatever its node is tinted with.
