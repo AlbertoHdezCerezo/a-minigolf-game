@@ -1,0 +1,79 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/menu/settings_page/language_picker/language_picker.gd" id="1_picker"]
+[ext_resource type="PackedScene" path="res://scenes/core/menu/settings_page/language_picker/language_place.tscn" id="2_place"]
+[ext_resource type="Script" path="res://lib/paper/paper_print.gd" id="3_print"]
+[ext_resource type="Script" path="res://lib/paper/paper_sheet.gd" id="4_sheet"]
+[ext_resource type="Script" path="res://lib/paper/paper_drag.gd" id="5_drag"]
+[ext_resource type="FontFile" path="res://assets/fonts/gochi_hand/gochi_hand.ttf" id="font_hand"]
+
+[node name="LanguagePicker" type="Node3D"]
+script = ExtResource("1_picker")
+
+[node name="TitlePrint" type="SubViewport" parent="."]
+script = ExtResource("3_print")
+design_size = Vector2i(320, 34)
+
+[node name="Title" type="Label" parent="TitlePrint"]
+offset_right = 320.0
+offset_bottom = 34.0
+theme_override_colors/font_color = Color(0.149, 0.137, 0.18, 0.94)
+theme_override_fonts/font = ExtResource("font_hand")
+theme_override_font_sizes/font_size = 24
+text = "menu.settings.language"
+vertical_alignment = 1
+
+[node name="Name" type="MeshInstance3D" parent="." node_paths=PackedStringArray("printed")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 61, 0)
+script = ExtResource("4_sheet")
+size = Vector2(320, 34)
+printed = NodePath("../TitlePrint")
+
+[node name="English" parent="." instance=ExtResource("2_place")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -106, 23, 0)
+language = &"en"
+title = "menu.settings.language.en"
+tint = 0
+turn = -2.0
+
+[node name="Spanish" parent="." instance=ExtResource("2_place")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 23, 0)
+language = &"es"
+title = "menu.settings.language.es"
+tint = 2
+turn = 1.5
+
+[node name="German" parent="." instance=ExtResource("2_place")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 110, 23, 0)
+language = &"de"
+title = "menu.settings.language.de"
+tint = 1
+turn = -1.5
+
+[node name="French" parent="." instance=ExtResource("2_place")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -106, -23, 0)
+language = &"fr"
+title = "menu.settings.language.fr"
+tint = 5
+turn = 1.5
+
+[node name="Italian" parent="." instance=ExtResource("2_place")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, -23, 0)
+language = &"it"
+title = "menu.settings.language.it"
+tint = 1
+turn = -2.0
+
+[node name="Portuguese" parent="." instance=ExtResource("2_place")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 110, -23, 0)
+language = &"pt"
+title = "menu.settings.language.pt"
+tint = 0
+turn = 2.0
+
+[node name="PaperDrag" type="Node" parent="." node_paths=PackedStringArray("piece")]
+unique_name_in_owner = true
+script = ExtResource("5_drag")
+piece = NodePath("..")
+area = Rect2(-162, -46, 328, 92)
+priority = 4

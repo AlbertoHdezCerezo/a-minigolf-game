@@ -54,6 +54,28 @@ msgstr "Keep mine"
 msgid "menu.settings.effects"
 msgstr "Sound effects"
 
+msgid "menu.settings.language"
+msgstr "Language"
+
+# Each in its own language, the same in every file.
+msgid "menu.settings.language.en"
+msgstr "English"
+
+msgid "menu.settings.language.es"
+msgstr "Español"
+
+msgid "menu.settings.language.de"
+msgstr "Deutsch"
+
+msgid "menu.settings.language.fr"
+msgstr "Français"
+
+msgid "menu.settings.language.it"
+msgstr "Italiano"
+
+msgid "menu.settings.language.pt"
+msgstr "Português"
+
 msgid "menu.settings.music"
 msgstr "Music"
 

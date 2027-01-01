@@ -1,8 +1,8 @@
 class_name StickerPlace
 extends Node3D
-## One place of a StickerBar: a picture printed on the paper, and the sticker that is stuck on it
-## or not. The sticker comes down on its place, and peels off the same way back. Its bar moves it.
-## FRONT-06, FRONT-09.
+## One place for a sticker on the page of the settings: a picture printed on the paper, and the
+## sticker that is stuck on it or not. The sticker comes down on its place, and peels off the same
+## way back. Who holds it moves it. FRONT-06, FRONT-09.
 
 ## How its sticker moves.
 @export var config: StickerBarConfig
@@ -23,11 +23,13 @@ var _height: float = 0.0
 func _enter_tree() -> void:
 	if is_node_ready():
 		return
-	(%Place as PaperSheet).printed = place_print
+	var place: PaperSheet = %Place
+	place.printed = place_print
+	place.size = Vector2(place_print.design_size)
 	var sticker: PaperSticker = %Sticker
 	sticker.printed = sticker_print
-	IconSticker.CONFIG.stuck_icon.shape(sticker)
-	# The bar takes the finger for all of them.
+	_look().shape(sticker)
+	# Who holds the places takes the finger for all of them.
 	sticker.is_enabled = false
 
 
@@ -61,6 +63,17 @@ func step(delta: float) -> void:
 
 func is_moving() -> bool:
 	return _stuck.is_moving()
+
+
+## Whether [param at] on the screen is on it.
+func has_point(at: Vector2) -> bool:
+	var size: Vector2 = (%Place as PaperSheet).size
+	return Rect2(-size / 2.0, size).has_point(PaperStage.point_on(self, at))
+
+
+## Returns the look of its sticker.
+func _look() -> StickerLookConfig:
+	return IconSticker.CONFIG.stuck_icon
 
 
 func _show() -> void:
