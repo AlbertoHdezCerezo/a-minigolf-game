@@ -28,21 +28,16 @@ signal toggled(is_on: bool)
 @export_range(0.0, 1.0, 0.05) var held_stretch: float = 0.3
 
 ## Where its knob is: 0 at the left, 1 at the right.
-var _slide: float = 0.0
-## Where its knob is going.
-var _slide_goal: float = 0.0
-var _sliding: Tween
+var _slide := Glide.new(self, _show_slide, Tween.TRANS_CUBIC, Tween.EASE_OUT)
 ## How far its knob has widened under a finger: 0 at rest, 1 held.
-var _grip: float = 0.0
-var _gripping: Tween
+var _grip := Glide.new(self, _show_grip, Tween.TRANS_SINE, Tween.EASE_OUT)
 var _knob: StyleBoxFlat = StyleBoxFlat.new()
 var _fill: StyleBoxFlat = StyleBoxFlat.new()
 
 
 func _ready() -> void:
 	super()
-	_slide = 1.0 if is_on else 0.0
-	_slide_goal = _slide
+	_slide.animate_value(1.0 if is_on else 0.0)
 	_knob.anti_aliasing = true
 	_fill.anti_aliasing = true
 	pressed.connect(_on_pressed)
@@ -65,17 +60,17 @@ func _draw() -> void:
 ## across and under a finger, and never past the side it rests on.
 func get_knob_rect() -> Rect2:
 	var side: float = size.y - knob_inset * 2.0
-	var stretch: float = sin(_slide * PI) * slide_stretch + _grip * held_stretch
+	var stretch: float = sin(_slide.value * PI) * slide_stretch + _grip.value * held_stretch
 	var width: float = side * (1.0 + stretch)
 	var room: float = size.x - knob_inset * 2.0 - width
-	return Rect2(knob_inset + room * _slide, knob_inset, width, side)
+	return Rect2(knob_inset + room * _slide.value, knob_inset, width, side)
 
 
 ## Returns where its fill of the ink is drawn, in its own pixels: none while it is off,
 ## all of it while it is on, and on the way from its left edge to just past its knob, so
 ## the knob is always on it.
 func get_fill_rect() -> Rect2:
-	if _slide <= 0.0:
+	if _slide.value <= 0.0:
 		return Rect2()
 	return Rect2(0.0, 0.0, get_knob_rect().end.x + knob_inset, size.y)
 
@@ -84,13 +79,13 @@ func get_fill_rect() -> Rect2:
 ## its fill.
 func get_content_color(rest: StringName = UiThemeConfig.INK_MAIN) -> Color:
 	var off: Color = _ink(UiThemeConfig.INK_FAINT if is_disabled else rest)
-	return off.lerp(_ink(UiThemeConfig.INK_INVERSE), smoothstep(0.0, knob_turn, _slide))
+	return off.lerp(_ink(UiThemeConfig.INK_INVERSE), smoothstep(0.0, knob_turn, _slide.value))
 
 
 ## The fill is drawn over it, so its own background stays that of a switch that is off.
 func _background_color() -> Color:
 	var hover: Color = _ink(UiThemeConfig.INK_HOVER)
-	return Color(hover, hover.a * _light)
+	return Color(hover, hover.a * _light.value)
 
 
 func _border_color() -> Color:
@@ -109,41 +104,24 @@ func _show() -> void:
 ## Slides the knob to the side it belongs on, from wherever it is.
 func _slide_knob() -> void:
 	var slide: float = 1.0 if is_on else 0.0
-	if is_equal_approx(slide, _slide_goal):
+	if is_equal_approx(slide, _slide.target):
 		return
-	_slide_goal = slide
-	if _sliding:
-		_sliding.kill()
-	var time: float = UiThemeConfig.duration_in(self, UiThemeConfig.MOTION_NORMAL)
-	if time <= 0.0:
-		_show_slide(slide)
-		return
-	_sliding = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_sliding.tween_method(_show_slide, _slide, slide, time)
+	_slide.animate_value(slide, UiThemeConfig.duration_in(self, UiThemeConfig.MOTION_NORMAL))
 
 
-## Shows its knob [param slide] of its way across, with as much of its fill.
-func _show_slide(slide: float) -> void:
-	_slide = slide
+func _show_slide(_value: float) -> void:
 	# The panel's own show, not this one, which would start the slide again.
 	super._show()
 
 
-func _show_grip(grip: float) -> void:
-	_grip = grip
+func _show_grip(_value: float) -> void:
 	queue_redraw()
 
 
 func _on_held(is_held: bool) -> void:
-	if _gripping:
-		_gripping.kill()
-	var grip: float = 1.0 if is_held else 0.0
-	var time: float = UiThemeConfig.duration_in(self, UiThemeConfig.MOTION_FAST)
-	if time <= 0.0:
-		_show_grip(grip)
-		return
-	_gripping = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	_gripping.tween_method(_show_grip, _grip, grip, time)
+	_grip.animate_value(
+		1.0 if is_held else 0.0, UiThemeConfig.duration_in(self, UiThemeConfig.MOTION_FAST)
+	)
 
 
 func _on_pressed() -> void:
