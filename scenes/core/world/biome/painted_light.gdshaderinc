@@ -12,21 +12,16 @@
 //
 //   vec3 colour = painted(top, lit, shade, world_normal);          // the colour by direction
 //   colour = deepened(colour, world_normal, world_height);        // sides only, by depth
-//   float share = sun_shadow_share(world_normal);                  // floors only
-//   ALBEDO = lit_by_sun(colour, share);       // the part the sun's shadow takes away
-//   EMISSION = kept_in_shadow(colour, share); // the part that always shows
-//
-// and in light() it adds sun_visibility() to DIFFUSE_LIGHT. In the open the two parts add
-// up to the painted colour exactly; in the sun's shadow only the second one shows.
+//   float share = sun_shadow_share(world_normal);                 // floors only
+//   share *= 1.0 - in_sun(world, world_normal);                   // sun_shadow.gdshaderinc
+//   colour = shadowed(colour, share);
 //
 // Last, the fog (SCN-06): below a height the surface fades into the sky behind it.
 //
 //   float fog = fog_amount(world_height);
-//   ALBEDO = out_of_fog(ALBEDO, fog);
-//   EMISSION = into_fog(EMISSION, fog, SCREEN_UV, VIEWPORT_SIZE);
+//   ALBEDO = into_fog(colour, fog, SCREEN_UV, VIEWPORT_SIZE);
 //
-// It expects one directional light, the shadow caster of the level's sun: a second one would
-// brighten the floors past their painted colour.
+// The surface is unshaded: a light would add to its painted colour.
 //
 // BiomePalette writes the colours, BiomeAmbient the shadow's tone, BiomeDepth the depth's
 // parameters, BiomeFog the fog's, BiomeSky the sky's and LevelSun the sun's (ARC-16).
@@ -37,7 +32,7 @@
 global uniform vec4 ambient_shadow_tint : source_color;
 
 // Where the level's sun stands: a vector of length 1 pointing at it. Its flat part picks the
-// sides that are lit. The sun only casts shadows; a strength of 0 means no sun, or no
+// sides that are lit. It only casts shadows; a strength of 0 means no sun, or no
 // visible shadows.
 global uniform vec3 sun_direction;
 global uniform float sun_shadow_strength;
@@ -110,14 +105,9 @@ float sun_shadow_share(vec3 normal) {
 	return facing_up(normal) * sun_shadow_strength;
 }
 
-// The part of a painted colour that the sun's shadow takes away.
-vec3 lit_by_sun(vec3 color, float shadow_share) {
-	return color * shadow_share * (vec3(1.0) - ambient_shadow_tint.rgb);
-}
-
-// The part of a painted colour that shows even in the sun's shadow.
-vec3 kept_in_shadow(vec3 color, float shadow_share) {
-	return color - lit_by_sun(color, shadow_share);
+// A painted colour in the sun's shadow: all of its tone at a share of 1, none at 0.
+vec3 shadowed(vec3 color, float shadow_share) {
+	return color * mix(vec3(1.0), ambient_shadow_tint.rgb, shadow_share);
 }
 
 // How deep a point is in the fog: 0 above it, 1 where it is complete, eased in between so the
@@ -127,16 +117,11 @@ float fog_amount(float height) {
 	return smoothstep(0.0, 1.0, depth) * fog_strength;
 }
 
-// The part of a surface that the sun's shadow takes away, thinned by the fog.
-vec3 out_of_fog(vec3 lit, float fog) {
-	return lit * (1.0 - fog);
-}
-
-// The part of a surface that always shows, faded into the sky behind it.
-vec3 into_fog(vec3 kept, float fog, vec2 screen_uv, vec2 viewport_size) {
+// A surface faded into the sky behind it.
+vec3 into_fog(vec3 color, float fog, vec2 screen_uv, vec2 viewport_size) {
 	// Out of the fog the sky behind is not worked out at all.
 	if (fog <= 0.0) {
-		return kept;
+		return color;
 	}
-	return mix(kept, sky_behind(screen_uv, viewport_size), fog);
+	return mix(color, sky_behind(screen_uv, viewport_size), fog);
 }

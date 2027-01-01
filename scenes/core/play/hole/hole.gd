@@ -70,6 +70,7 @@ func _ready() -> void:
 	_out_of_bounds.body_entered.connect(_on_out_of_bounds_body_entered)
 	_camera_rig.subject = _ball
 	_cutout.ball = _ball
+	_environment.sun_shadow.follow_ball(_ball.shown)
 	apply_environment(environment)
 
 
@@ -174,6 +175,7 @@ func _open(another: HoleBuild) -> void:
 		_build.queue_free()
 	_build = another
 	add_child(_build)
+	_environment.sun_shadow.show_hole(_build)
 	_camera_rig.frame(_build.playing_bounds)
 	_place_out_of_bounds()
 	if _build.cup != null:

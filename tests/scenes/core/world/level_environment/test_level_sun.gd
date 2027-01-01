@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 ## LevelSun: it gives the world shaders where the sun stands and how strong its shadows are,
-## turns its shadow caster the same way, and tells the shaders there are no shadows when the
+## has its shadows fall the same way, and tells the shaders there are no shadows when the
 ## level has no sun or the sun has left the scene. SCN-05, ART-01, ARC-10, ARC-16, DBG-01.
 
 const SCENE: PackedScene = preload(
@@ -12,7 +12,6 @@ const TOLERANCE: float = 0.0001
 
 var _scene: Node
 var _sun: LevelSun
-var _caster: DirectionalLight3D
 var _environment: LevelEnvironmentConfig
 
 
@@ -20,7 +19,6 @@ func before_test() -> void:
 	_scene = auto_free(SCENE.instantiate())
 	add_child(_scene)
 	_sun = _scene.get_node(^"Sun")
-	_caster = _sun.get_node(^"ShadowCaster")
 	_environment = LevelEnvironmentConfig.new()
 	_environment.sun = SunConfig.new()
 
@@ -63,32 +61,32 @@ func test_a_higher_sun_stands_further_up() -> void:
 	assert_float(towards.length()).is_equal_approx(1.0, TOLERANCE)
 
 
-func test_the_shadow_caster_shines_from_where_the_shaders_are_told() -> void:
+func test_the_shadows_fall_from_where_the_shaders_are_told() -> void:
+	var build: HoleBuild = auto_free(HoleBuild.new())
+	build.playing_bounds = AABB(Vector3.ZERO, Vector3.ONE)
+	add_child(build)
+	_environment.sun.direction_degrees = 90.0
+	_environment.sun.elevation_degrees = 45.0
+	_sun.apply(_environment)
+
+	_sun.shadow.show_hole(build)
+
+	# The sun stands towards +X, so a top 1 m up throws its shadow 1 m towards -X.
+	assert_float(_sun.shadow.map.area.x).is_equal_approx(-1.0, 0.05)
+
+
+func test_it_is_turned_along_its_rays_for_the_shadows_of_the_hud() -> void:
 	_environment.sun.direction_degrees = 30.0
 	_environment.sun.elevation_degrees = 60.0
 
 	_sun.apply(_environment)
 
-	# A light shines along its -Z axis, so it comes from +Z.
 	var towards: Vector3 = Parameters.read(Parameters.SUN_DIRECTION)
-	assert_vector(_caster.global_basis.z).is_equal_approx(towards, _within())
+	assert_vector(_sun.global_basis.z).is_equal_approx(towards, _within())
 
 
-func test_the_shadow_caster_adds_no_light_only_shadows() -> void:
-	_sun.apply(_environment)
-
-	assert_bool(_caster.light_color.is_equal_approx(Color.WHITE)).is_true()
-	assert_float(_caster.light_energy).is_equal_approx(1.0, TOLERANCE)
-	assert_float(_caster.shadow_opacity).is_equal_approx(1.0, TOLERANCE)
-	assert_bool(_caster.shadow_enabled).is_true()
-
-
-func test_the_shadow_caster_gets_the_softness_of_the_shadows() -> void:
-	_environment.sun.shadow_blur = 2.0
-
-	_sun.apply(_environment)
-
-	assert_float(_caster.shadow_blur).is_equal_approx(2.0, TOLERANCE)
+func test_there_is_no_light_to_add_to_the_painted_colours() -> void:
+	assert_array(_scene.find_children("*", "Light3D", true, false)).is_empty()
 
 
 func test_the_shaders_get_how_strong_the_shadows_are() -> void:
@@ -116,7 +114,6 @@ func test_a_level_without_a_sun_has_no_cast_shadows() -> void:
 
 	_sun.apply(LevelEnvironmentConfig.new())
 
-	assert_bool(_caster.is_visible_in_tree()).is_false()
 	assert_float(Parameters.read(Parameters.SUN_SHADOW_STRENGTH)).is_equal(0.0)
 
 

@@ -38,14 +38,6 @@ func _init() -> void:
 	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	_camera.near = 0.05
 	add_child(_camera)
-	# The sun gives a floor its full colour. It has to cast shadows for that: without, a floor
-	# in a game that has a sun is drawn as if in the shade. From straight above they fall only
-	# under what stands over a floor, such as the walls of a bridge. The tones of the sides are
-	# the biome's own, as on a level.
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees.x = -90.0
-	sun.shadow_enabled = true
-	add_child(sun)
 
 
 func _ready() -> void:

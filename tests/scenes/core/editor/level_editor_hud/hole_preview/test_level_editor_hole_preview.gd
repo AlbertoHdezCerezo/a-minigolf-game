@@ -59,11 +59,8 @@ func test_the_mirror_of_the_water_sees_as_the_camera_does_in_a_picture_of_anothe
 	assert_float(mirror_camera.size).is_equal_approx(_preview.get_camera_3d().size, 0.001)
 
 
-func test_its_sun_casts_shadows_so_the_floors_show_their_full_colour() -> void:
-	var suns: Array[Node] = _preview.find_children("*", "DirectionalLight3D", true, false)
-
-	assert_int(suns.size()).is_equal(1)
-	assert_bool((suns[0] as DirectionalLight3D).shadow_enabled).is_true()
+func test_no_light_adds_to_the_painted_colours() -> void:
+	assert_array(_preview.find_children("*", "Light3D", true, false)).is_empty()
 
 
 func test_a_picture_is_drawn_under_the_biome_it_is_given() -> void:

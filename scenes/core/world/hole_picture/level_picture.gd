@@ -14,6 +14,8 @@ const ENVIRONMENT: PackedScene = preload(
 ## What the ball's ready pulse does to it: here it has none.
 const _POP_SIZE: StringName = &"pop_size"
 const _POP_LIFT: StringName = &"pop_lift"
+## The most texels along a side of its image of the shadows: several for each pixel of a picture.
+const _SHADOW_SIDE: int = 1024
 
 ## The sun and the wind of the next picture. A part it leaves out is the game's usual one, and
 ## null leaves out all.
@@ -36,9 +38,15 @@ func _init() -> void:
 	add_child(_environment)
 
 
+func _ready() -> void:
+	_environment.sun_shadow.max_side = _SHADOW_SIDE
+
+
 func draw_under(biome: BiomeConfig, picture_size: Vector2i = Vector2i.ZERO) -> Image:
-	_show_environment()
 	_put_ball_on_the_tee()
+	_show_environment()
+	_environment.sun_shadow.ball_mesh = _shown_ball
+	_environment.sun_shadow.show_hole(_build)
 	return super(biome, picture_size)
 
 

@@ -69,10 +69,6 @@ jolt_physics_3d/limits/max_angular_velocity=600.0
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 anti_aliasing/quality/msaa_3d=2
-lights_and_shadows/directional_shadow/size=8192
-lights_and_shadows/directional_shadow/size.mobile=4096
-lights_and_shadows/directional_shadow/soft_shadow_filter_quality=1
-lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile=1
 
 [shader_globals]
 
@@ -147,6 +143,22 @@ water_reflection_color={
 sun_direction={
 "type": "vec3",
 "value": Vector3(-0.270598, 0.707107, 0.653281)
+}
+sun_shadow_map={
+"type": "sampler2D",
+"value": ""
+}
+sun_shadow_area={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+sun_shadow_heights={
+"type": "vec2",
+"value": Vector2(0, 1)
+}
+sun_shadow_ball={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
 }
 depth_strength={
 "type": "float",

@@ -56,13 +56,6 @@ func _init() -> void:
 	_camera.environment = Environment.new()
 	_camera.environment.background_mode = Environment.BG_CLEAR_COLOR
 	add_child(_camera)
-	# The sun gives a floor its full colour, and from straight above no shadow of it shows.
-	# It has to cast them all the same: without, a floor in a level that has a sun is drawn
-	# as if in the shade. The tones of the sides are the biome's own, as on the grid.
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees.x = -90.0
-	sun.shadow_enabled = true
-	add_child(sun)
 
 
 func _ready() -> void:
