@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://utils/nodes/fitted_label.gd" id="fitted"]
 [ext_resource type="PackedScene" path="res://lib/paper/paper_sticker.tscn" id="1_sticker"]
 [ext_resource type="Script" path="res://lib/ui/components/in_game/sticker/label_sticker.gd" id="2_script"]
 [ext_resource type="Script" path="res://lib/paper/paper_print.gd" id="3_print"]
@@ -44,6 +45,7 @@ layout_mode = 2
 size_flags_vertical = 4
 horizontal_alignment = 1
 uppercase = true
+script = ExtResource("fitted")
 
 [node name="TrailingIcon" type="TextureRect" parent="Print/Rim/Row"]
 unique_name_in_owner = true

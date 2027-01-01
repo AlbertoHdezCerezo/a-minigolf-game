@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://utils/nodes/fitted_label.gd" id="fitted"]
 [ext_resource type="Script" path="res://lib/paper/paper_print.gd" id="1_print"]
 [ext_resource type="Texture2D" path="res://scenes/core/menu/single_hole_page/new_flag.svg" id="2_flag"]
 [ext_resource type="FontFile" path="res://assets/fonts/josefin_sans/josefin_sans.ttf" id="font_josefin"]
@@ -36,3 +37,6 @@ rotation = -0.13963
 horizontal_alignment = 1
 vertical_alignment = 1
 uppercase = true
+script = ExtResource("fitted")
+full_size = 16
+room = 46.0

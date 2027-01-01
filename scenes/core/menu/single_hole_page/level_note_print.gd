@@ -11,7 +11,7 @@ var _listing: LevelListing
 
 @onready var _name: Label = %Name
 @onready var _underline: TextureRect = %Underline
-@onready var _message: Label = %Message
+@onready var _message: FittedLabel = %Message
 @onready var _results: Control = %Results
 
 
@@ -27,9 +27,7 @@ func show_level(listing: LevelListing) -> void:
 	_underline.size.x = _name.get_minimum_size().x + _UNDERLINE_EXTRA
 	_message.visible = listing.best.is_empty() or not listing.is_open()
 	_results.visible = not _message.visible
-	_message.text = (
-		"menu.single_hole.no_scores" if listing.is_open() else "menu.single_hole.locked"
-	)
+	_message.write("menu.single_hole.no_scores" if listing.is_open() else "menu.single_hole.locked")
 	for row: int in _results.get_child_count():
 		var result: Control = _results.get_child(row)
 		result.visible = row < listing.best.size()
@@ -37,7 +35,7 @@ func show_level(listing: LevelListing) -> void:
 			(result.get_node(^"Score") as Label).text = listing.best[row].written_score()
 			var shots: int = listing.best[row].shots
 			var words: String = tr_n(_SHOTS, _SHOTS, shots).format({count = shots})
-			(result.get_node(^"Shots") as Label).text = words
+			(result.get_node(^"Shots") as FittedLabel).write(words)
 			(result.get_node(^"Time") as Label).text = ClockText.of(
 				floori(listing.best[row].seconds)
 			)

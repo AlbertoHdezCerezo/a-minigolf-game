@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://utils/nodes/fitted_label.gd" id="fitted"]
 [ext_resource type="Script" path="res://scenes/core/play/result_loop/sticker_print.gd" id="1_print"]
 [ext_resource type="FontFile" path="res://assets/fonts/josefin_sans/josefin_sans.ttf" id="font_josefin"]
 
@@ -38,6 +39,7 @@ offset_bottom = -4.0
 theme_override_styles/panel = SubResource("box_color")
 
 [node name="Row" type="HBoxContainer" parent="Paper"]
+unique_name_in_owner = true
 anchor_right = 1.0
 anchor_bottom = 1.0
 theme_override_constants/separation = 8
@@ -60,3 +62,5 @@ theme_override_fonts/font = SubResource("font_word")
 theme_override_font_sizes/font_size = 15
 text = "result.retry"
 uppercase = true
+script = ExtResource("fitted")
+full_size = 15

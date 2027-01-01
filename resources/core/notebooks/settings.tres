@@ -86,6 +86,7 @@ label_turn = 2.1
 label_corner = 2
 label_reach_share = 0.85
 label_height_share = 0.75
+page_curl_share = 0.35
 pen = SubResource("pen")
 shift = -3.0
 closed_turn = 0.7

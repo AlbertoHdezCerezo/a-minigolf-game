@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://utils/nodes/fitted_label.gd" id="fitted"]
 [ext_resource type="Script" path="res://scenes/core/menu/notebook_stack/label_print.gd" id="1_print"]
 [ext_resource type="FontFile" path="res://assets/fonts/josefin_sans/josefin_sans.ttf" id="font_josefin"]
 
@@ -50,3 +51,4 @@ text = "menu.journey.title"
 horizontal_alignment = 1
 vertical_alignment = 1
 uppercase = true
+script = ExtResource("fitted")

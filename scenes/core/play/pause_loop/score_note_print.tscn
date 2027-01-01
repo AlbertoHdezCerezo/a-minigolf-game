@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://utils/nodes/fitted_label.gd" id="fitted"]
 [ext_resource type="Script" path="res://scenes/core/play/pause_loop/score_note_print.gd" id="1_print"]
 [ext_resource type="FontFile" path="res://assets/fonts/gochi_hand/gochi_hand.ttf" id="font_hand"]
 
@@ -45,6 +46,9 @@ theme_override_colors/font_color = Color(0.149, 0.137, 0.18, 0.94)
 theme_override_fonts/font = ExtResource("font_hand")
 theme_override_font_sizes/font_size = 21
 text = "pause.best_scores"
+script = ExtResource("fitted")
+full_size = 21
+room = 170.0
 
 [node name="Rows" type="Control" parent="."]
 unique_name_in_owner = true
@@ -98,6 +102,9 @@ offset_bottom = 32
 theme_override_colors/font_color = Color(0.369, 0.349, 0.42, 0.94)
 theme_override_fonts/font = ExtResource("font_hand")
 theme_override_font_sizes/font_size = 15
+script = ExtResource("fitted")
+full_size = 15
+room = 53.0
 vertical_alignment = 1
 
 [node name="Time" type="Label" parent="Rows/Row1"]
@@ -158,6 +165,9 @@ offset_bottom = 32
 theme_override_colors/font_color = Color(0.369, 0.349, 0.42, 0.94)
 theme_override_fonts/font = ExtResource("font_hand")
 theme_override_font_sizes/font_size = 15
+script = ExtResource("fitted")
+full_size = 15
+room = 53.0
 vertical_alignment = 1
 
 [node name="Time" type="Label" parent="Rows/Row2"]
@@ -218,6 +228,9 @@ offset_bottom = 32
 theme_override_colors/font_color = Color(0.369, 0.349, 0.42, 0.94)
 theme_override_fonts/font = ExtResource("font_hand")
 theme_override_font_sizes/font_size = 15
+script = ExtResource("fitted")
+full_size = 15
+room = 53.0
 vertical_alignment = 1
 
 [node name="Time" type="Label" parent="Rows/Row3"]

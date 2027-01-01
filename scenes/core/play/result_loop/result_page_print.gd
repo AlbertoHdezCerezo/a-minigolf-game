@@ -18,14 +18,14 @@ var _drawn: Array = []
 
 @onready var _score: Label = %Score
 @onready var _new_best: Label = %NewBest
-@onready var _failed: Label = %Failed
+@onready var _failed: FittedLabel = %Failed
 
 
 ## Is the page of [param timeline]. A failed level says [param failed_words], a translation key.
 func open(timeline: ResultTimeline, is_new_best: bool, failed_words: String) -> void:
 	_timeline = timeline
 	_is_new_best = is_new_best and not timeline.is_failed
-	_failed.text = failed_words
+	_failed.write(failed_words)
 	shown = 1.0
 	_drawn = []
 
