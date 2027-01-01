@@ -63,6 +63,9 @@ const _LEVEL_GAME_LOOP: PackedScene = preload(
 
 ## How far up the hole slides at the end of a level, to leave room for the notebook (FRONT-05).
 @export_range(0.0, 300.0, 1.0, "suffix:px") var result_lift: float = 138.0
+## How much of that way the hole has gone when the HUD has left: it is gone before the notebook
+## shows, and comes back after it.
+@export_range(0.05, 1.0, 0.05) var result_hud_share: float = 0.25
 
 ## The loop that plays the levels, the same one from level to level; null until a level starts.
 var level_loop: LevelGameLoop:
@@ -263,7 +266,7 @@ func _on_result_presence_changed(presence: float) -> void:
 	if not level_loop.hole.is_held:
 		level_loop.hole.lift_picture(0.0 if is_motion_reduced else presence * result_lift)
 	if _is_hud_coming_back:
-		level_loop.show_hud(1.0 - presence)
+		level_loop.show_hud(clampf(1.0 - presence / result_hud_share, 0.0, 1.0))
 
 
 func _on_result_ended(outcome: StringName) -> void:
