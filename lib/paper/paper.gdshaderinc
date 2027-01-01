@@ -6,6 +6,8 @@
 
 // Where the light comes from, across and up.
 const vec2 LIGHT_FROM = vec2(-0.5, 0.87);
+// Where a shadow falls for each unit a thing stands high, across and up.
+const vec2 FALL = vec2(0.5, -0.75);
 
 // A piece does not show past this plane of the stage: the way it faces, and how far that way it lies.
 uniform vec4 hidden_past = vec4(0.0);

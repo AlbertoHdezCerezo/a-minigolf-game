@@ -74,6 +74,8 @@ uniform float shown = 1.0;
 uniform float strip_shade = 0.04;
 uniform float strip_pulled = 0.0;
 uniform vec4 veil = vec4(0.0);
+// How high the sheet this one is the shadow of stands. 0: it is no shadow.
+uniform float shadow_lift = 0.0;
 #endif
 #ifdef TURNS
 uniform vec4 back_color = vec4(1.0);
@@ -116,6 +118,13 @@ void vertex() {
 	turn_over_the_wire(VERTEX, NORMAL, rise);
 	facing = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 #elif defined(STRIP)
+	// A shadow lies flat, each point as far off as the sheet stands high there.
+	if (shadow_lift > 0.0) {
+		VERTEX.xy += FALL * (shadow_lift + rise.x);
+		rise = vec3(0.0);
+	}
+	VERTEX.z += rise.x;
+	NORMAL = normalize(vec3(-rise.yz, 1.0));
 	down_the_strip = lie_on_the_strip(VERTEX, NORMAL);
 	facing = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 #else

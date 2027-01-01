@@ -11,7 +11,7 @@ uniform float strip_bow = 4.0;
 
 const float STRIP_REACH = 500.0;
 
-// Lays a vertex on the strip. Returns how far down the strip it is.
+// Lays a vertex and the way it faces on the strip. Returns how far down the strip it is.
 float lie_on_the_strip(inout vec3 vertex, inout vec3 normal) {
 	float down = strip_place.y - vertex.y;
 	float turn = down / strip_radius;
@@ -20,6 +20,6 @@ float lie_on_the_strip(inout vec3 vertex, inout vec3 normal) {
 	vertex = vec3(
 		strip_place.x + vertex.x + sideways, up.y * strip_radius, (up.z - 1.0) * strip_radius
 	) + up * (strip_place.z + vertex.z);
-	normal = up;
+	normal = vec3(normal.x, normal.y * up.z, normal.y * -up.y) + up * normal.z;
 	return down;
 }

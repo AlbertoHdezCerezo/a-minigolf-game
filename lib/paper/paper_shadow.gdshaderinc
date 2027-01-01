@@ -9,8 +9,6 @@
 #include "strip/strip.gdshaderinc"
 #endif
 
-// Where a shadow falls for each unit a thing stands high, across and up.
-const vec2 FALL = vec2(0.5, -0.75);
 // A shadow softens a little with the height it falls from.
 const float SOFTER_WITH_HEIGHT = 0.015;
 // How often the height is looked up where the shadow came from.
