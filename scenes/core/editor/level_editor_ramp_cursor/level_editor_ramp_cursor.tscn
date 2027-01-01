@@ -1,0 +1,148 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/core/editor/level_editor_ramp_cursor/level_editor_ramp_cursor.gd" id="1_cursor"]
+[ext_resource type="Shader" path="res://scenes/core/editor/level_editor_cursor/level_editor_cursor_mark.gdshader" id="2_mark"]
+[ext_resource type="Shader" path="res://scenes/core/editor/level_editor_ramp_cursor/level_editor_ramp_stub.gdshader" id="3_stub"]
+[ext_resource type="Shader" path="res://scenes/core/editor/level_editor_layer_numbers/level_editor_layer_badge.gdshader" id="4_disc"]
+[ext_resource type="Resource" path="res://resources/core/ui/editor/ui_editor_on_light.tres" id="5_scheme"]
+[ext_resource type="FontFile" path="res://assets/fonts/inter/InterVariable.ttf" id="6_font"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_mark"]
+size = Vector2(1, 1)
+
+[sub_resource type="QuadMesh" id="QuadMesh_disc"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_tiles"]
+render_priority = 2
+shader = ExtResource("2_mark")
+shader_parameter/fill_opacity = 0.28
+shader_parameter/outline_width = 3.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_start_tiles"]
+render_priority = 1
+shader = ExtResource("2_mark")
+shader_parameter/fill_opacity = 0.22
+shader_parameter/outline_width = 1.5
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_start_side"]
+render_priority = 3
+shader = ExtResource("2_mark")
+shader_parameter/fill_opacity = 1.0
+shader_parameter/outline_width = 1.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_near"]
+render_priority = 4
+shader = ExtResource("2_mark")
+shader_parameter/fill_opacity = 1.0
+shader_parameter/outline_width = 1.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_free"]
+render_priority = 3
+shader = ExtResource("2_mark")
+shader_parameter/fill_opacity = 1.0
+shader_parameter/outline_width = 1.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_stub"]
+render_priority = 1
+shader = ExtResource("3_stub")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_disc"]
+render_priority = 5
+shader = ExtResource("4_disc")
+
+[sub_resource type="FontVariation" id="FontVariation_words"]
+base_font = ExtResource("6_font")
+variation_opentype = {
+2003265652: 600
+}
+
+[node name="LevelEditorRampCursor" type="Node3D"]
+visible = false
+script = ExtResource("1_cursor")
+scheme = ExtResource("5_scheme")
+
+[node name="Start" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="StartTiles" type="MeshInstance3D" parent="Start"]
+unique_name_in_owner = true
+material_override = SubResource("ShaderMaterial_start_tiles")
+cast_shadow = 0
+extra_cull_margin = 0.05
+mesh = SubResource("PlaneMesh_mark")
+
+[node name="StartSide" type="MeshInstance3D" parent="Start"]
+unique_name_in_owner = true
+material_override = SubResource("ShaderMaterial_start_side")
+cast_shadow = 0
+extra_cull_margin = 0.05
+mesh = SubResource("PlaneMesh_mark")
+
+[node name="Tiles" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+material_override = SubResource("ShaderMaterial_tiles")
+cast_shadow = 0
+extra_cull_margin = 0.05
+mesh = SubResource("PlaneMesh_mark")
+
+[node name="Stub" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+material_override = SubResource("ShaderMaterial_stub")
+cast_shadow = 0
+extra_cull_margin = 0.05
+mesh = SubResource("PlaneMesh_mark")
+
+[node name="Free" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="Free1" type="MeshInstance3D" parent="Free"]
+material_override = SubResource("ShaderMaterial_free")
+cast_shadow = 0
+extra_cull_margin = 0.05
+mesh = SubResource("PlaneMesh_mark")
+
+[node name="Free2" type="MeshInstance3D" parent="Free"]
+material_override = SubResource("ShaderMaterial_free")
+cast_shadow = 0
+extra_cull_margin = 0.05
+mesh = SubResource("PlaneMesh_mark")
+
+[node name="Free3" type="MeshInstance3D" parent="Free"]
+material_override = SubResource("ShaderMaterial_free")
+cast_shadow = 0
+extra_cull_margin = 0.05
+mesh = SubResource("PlaneMesh_mark")
+
+[node name="Free4" type="MeshInstance3D" parent="Free"]
+material_override = SubResource("ShaderMaterial_free")
+cast_shadow = 0
+extra_cull_margin = 0.05
+mesh = SubResource("PlaneMesh_mark")
+
+[node name="Near" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+material_override = SubResource("ShaderMaterial_near")
+cast_shadow = 0
+extra_cull_margin = 0.05
+mesh = SubResource("PlaneMesh_mark")
+
+[node name="Label" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="Disc" type="MeshInstance3D" parent="Label"]
+unique_name_in_owner = true
+material_override = SubResource("ShaderMaterial_disc")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_disc")
+
+[node name="Words" type="Label3D" parent="Label"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+pixel_size = 0.00032
+billboard = 1
+no_depth_test = true
+texture_filter = 5
+render_priority = 6
+font = SubResource("FontVariation_words")
+font_size = 96
+outline_size = 0

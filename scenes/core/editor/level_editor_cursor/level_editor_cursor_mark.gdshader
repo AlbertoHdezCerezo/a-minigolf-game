@@ -13,6 +13,8 @@ uniform vec4 color : source_color = vec4(1.0);
 uniform float fill_opacity = 0.16;
 // In pixels of the screen.
 uniform float outline_width = 2.0;
+// How many dashes a side has, or none for a whole line.
+uniform float dashes = 0.0;
 
 // The place of the fragment from the middle of the tile, in tiles.
 varying vec2 place;
@@ -30,6 +32,11 @@ void fragment() {
 	float from_side = min(inside.x, inside.y);
 	float tile = clamp(from_side + 0.5, 0.0, 1.0);
 	float outline = tile * (1.0 - clamp(from_side - outline_width, 0.0, 1.0));
+	// Along the nearest side, from its middle, so a corner is always whole.
+	float along = inside.x < inside.y ? place.y : place.x;
+	if (dashes > 0.0 && abs(fract(along * dashes) - 0.5) > 0.3) {
+		outline = 0.0;
+	}
 	ALBEDO = color.rgb;
 	ALPHA = max(outline * color.a, tile * fill_opacity);
 }

@@ -54,6 +54,22 @@ static func set_ground_depth(steps: int) -> LevelCommand:
 	)
 
 
+## Adds [param ramp] over the others.
+static func add_ramp(ramp: HoleRamp) -> LevelCommand:
+	return LevelCommand.new(
+		&"add_ramp", &"editor.commands.add_ramp", func(hole: HoleData) -> void: hole.add_ramp(ramp)
+	)
+
+
+## Removes the ramp at [param index] of the level's ramps.
+static func remove_ramp(index: int) -> LevelCommand:
+	return LevelCommand.new(
+		&"remove_ramp",
+		&"editor.commands.remove_ramp",
+		func(hole: HoleData) -> void: hole.ramps.remove_at(index)
+	)
+
+
 ## Slides the whole level [param by] cells.
 static func move_level(by: Vector2i) -> LevelCommand:
 	return LevelCommand.new(

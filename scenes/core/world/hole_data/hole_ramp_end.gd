@@ -24,6 +24,17 @@ func length() -> int:
 	return cells.size.x if side & (GridSide.NORTH | GridSide.SOUTH) != 0 else cells.size.y
 
 
+## Returns the cells of the tiles along the joined side.
+func cells_along() -> Array[Vector2i]:
+	var step: Vector2i = GridSide.offset(side)
+	var found: Array[Vector2i] = []
+	for x: int in range(cells.position.x, cells.end.x):
+		for z: int in range(cells.position.y, cells.end.y):
+			if not cells.has_point(Vector2i(x, z) + step):
+				found.append(Vector2i(x, z))
+	return found
+
+
 ## Returns the middle of the joined side, in tiles: a cell's centre is at its coordinates.
 func middle() -> Vector2:
 	var centre: Vector2 = Vector2(cells.position) + Vector2(cells.size - Vector2i.ONE) * 0.5
