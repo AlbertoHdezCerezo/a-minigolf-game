@@ -88,3 +88,5 @@ layout_mode = 1
 
 [node name="Tooltip" parent="Bar" instance=ExtResource("tooltip")]
 unique_name_in_owner = true
+
+[editable path="Bar/Question"]

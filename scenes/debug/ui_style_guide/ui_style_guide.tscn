@@ -729,3 +729,5 @@ unique_name_in_owner = true
 layout_mode = 2
 kind = 3
 text = "Delete"
+
+[editable path="Root/Window"]

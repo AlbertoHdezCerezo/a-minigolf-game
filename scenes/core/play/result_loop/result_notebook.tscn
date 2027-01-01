@@ -81,3 +81,5 @@ priority = 1
 corner = 1
 reach_share = 0.9
 height_share = 0.9
+
+[editable path="Notebook"]
