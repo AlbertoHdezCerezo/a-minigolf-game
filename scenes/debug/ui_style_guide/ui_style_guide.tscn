@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://lib/ui/ui_root.gd" id="e5"]
 [ext_resource type="PackedScene" path="res://lib/ui/components/ui_scroll_area.tscn" id="e6"]
 [ext_resource type="PackedScene" path="res://lib/ui/components/ui_choice.tscn" id="e7"]
+[ext_resource type="PackedScene" path="res://lib/ui/components/ui_toolbar.tscn" id="toolbar"]
 [ext_resource type="PackedScene" path="res://lib/ui/components/ui_switch.tscn" id="e8"]
 [ext_resource type="PackedScene" path="res://lib/ui/components/ui_slider.tscn" id="e9"]
 [ext_resource type="PackedScene" path="res://lib/ui/components/ui_button.tscn" id="e10"]
@@ -334,6 +335,13 @@ icons = Array[Texture2D]([ExtResource("e12"), ExtResource("e14"), ExtResource("e
 hints = PackedStringArray("Search", "Mark", "Add")
 is_joined = false
 size_step = 2
+
+[node name="ToolbarColumn" parent="Root/Page/Sections/Choices" instance=ExtResource("toolbar")]
+layout_mode = 2
+options = PackedStringArray("Grid", "Numbers")
+on = Array[bool]([true, true])
+is_joined = false
+is_vertical = true
 
 [node name="StatusHeading" type="Label" parent="Root/Page/Sections"]
 layout_mode = 2

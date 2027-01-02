@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://lib/ui/components/ui_toolbar.gd" id="script"]
+
+[node name="UiToolbar" type="MarginContainer"]
+size_flags_vertical = 4
+theme_type_variation = &"UiControl"
+script = ExtResource("script")
+has_padding = false
+
+[node name="Options" type="BoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2

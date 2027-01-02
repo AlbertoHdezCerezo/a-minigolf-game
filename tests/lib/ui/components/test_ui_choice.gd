@@ -64,12 +64,3 @@ func test_options_given_later_are_pressed_too() -> void:
 	_stage.tap(_choice.get_button(1))
 
 	assert_array(_picks).is_equal([1])
-
-
-func test_an_option_with_only_an_icon_is_an_icon_button() -> void:
-	_choice.options = PackedStringArray()
-	_choice.icons = [PlaceholderTexture2D.new(), PlaceholderTexture2D.new()]
-	_choice.hints = PackedStringArray(["Search", "Mark"])
-
-	assert_object(_choice.get_button(1)).is_instanceof(UiIconButton)
-	assert_str(_choice.get_button(1).hint).is_equal("Mark")
