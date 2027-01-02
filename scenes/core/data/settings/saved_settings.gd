@@ -2,8 +2,8 @@ class_name SavedSettings
 extends RefCounted
 ## What the player chose in the settings, kept on the device. It reads its file the first time it is
 ## asked, and saves each change at once. A file that cannot be read counts as the settings of a new
-## player; it is set aside before a new one takes its place. SAVE-04, SND-05,
-## PLAT-12, ARC-42.
+## player; FileLibrary sets it aside before a new one takes its place. SAVE-04, SND-05, PLAT-12,
+## ARC-42.
 
 ## [param sound] is now as loud as [method get_volume] says.
 signal volume_changed(sound: PlayerSettings.Sound)
@@ -30,8 +30,6 @@ var language: StringName:
 var _files: FileLibrary
 ## Null until it is asked for the first time.
 var _settings: PlayerSettings
-## Whether the file there could not be read, and must be set aside before it is written over.
-var _is_refused: bool = false
 
 
 ## The settings saved in [param directory].
@@ -60,8 +58,7 @@ func _read() -> PlayerSettings:
 	if _files.is_saved(_ID):
 		var parsed: Parsed = _files.read(_ID)
 		_settings = parsed.value
-		_is_refused = _settings == null
-		if _is_refused:
+		if _settings == null:
 			push_warning("Settings: %s is left out. %s" % [_files.path_of(_ID), parsed.error])
 	if _settings == null:
 		_settings = PlayerSettings.new()
@@ -69,12 +66,6 @@ func _read() -> PlayerSettings:
 
 
 func _save() -> void:
-	var error: Error = OK
-	if _is_refused:
-		error = _files.set_aside(_ID)
-		# One that could not be set aside stays refused: the next save must not write over it.
-		_is_refused = error != OK
-	if error == OK:
-		error = _files.save(_ID, _settings)
+	var error: Error = _files.save(_ID, _settings)
 	if error != OK:
 		push_error("Settings: they were not saved: %s." % error_string(error))

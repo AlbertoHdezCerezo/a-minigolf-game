@@ -3,8 +3,9 @@ extends RefCounted
 ## One kind of data kept as files in a few folders: the ones that ship with the game and the
 ## ones saved on this device. Each is known by its id, a [StorageId]: the name of its file
 ## without the extension. Two with the same id: the one in the later folder takes the
-## other's place. The last folder is where it saves, and the only one it deletes from. A
-## kind of data extends this to name its store and its folders, and writes none of this again.
+## other's place. The last folder is where it saves, and the only one it deletes from. A saved
+## file it read and could not make sense of is never written over: it is set aside first. A kind
+## of data extends this to name its store and its folders, and writes none of this again.
 
 ## What the name of a file set aside ends with, and a number from the second one on.
 const SET_ASIDE: String = ".broken"
@@ -13,6 +14,8 @@ const PLAIN_ID: String = "item"
 
 var _store: FileStore
 var _directories: PackedStringArray
+## The ids of the saved files that could not be read, to set aside before they are written over.
+var _refused: Dictionary[StringName, bool] = {}
 
 
 func _init(store: FileStore, directories: PackedStringArray) -> void:
@@ -74,21 +77,37 @@ func saved_at(id: StringName) -> int:
 
 ## Reads [param id].
 func read(id: StringName) -> Parsed:
-	return _store.load_from(path_of(id))
+	var parsed: Parsed = _store.load_from(path_of(id))
+	if parsed.value == null and is_saved(id):
+		_refused[id] = true
+	else:
+		_refused.erase(id)
+	return parsed
 
 
-## Saves [param value] as [param id] on this device.
+## Saves [param value] as [param id] on this device. A file there that [method read] could not read
+## is set aside first; while it cannot be, nothing is saved.
 func save(id: StringName, value: Variant) -> Error:
 	if not StorageId.is_valid(id) or _directories.is_empty():
 		return ERR_INVALID_PARAMETER
-	return _store.save_to(value, _path_in(_saved_directory(), id))
+	var error: Error = OK
+	if _refused.has(id) and is_saved(id):
+		error = set_aside(id)
+	if error == OK:
+		error = _store.save_to(value, _path_in(_saved_directory(), id))
+	if error == OK:
+		_refused.erase(id)
+	return error
 
 
 ## Deletes what is saved as [param id]. What ships with the game stays: ERR_DOES_NOT_EXIST.
 func delete(id: StringName) -> Error:
 	if not is_saved(id):
 		return ERR_DOES_NOT_EXIST
-	return _store.delete_file(_path_in(_saved_directory(), id))
+	var error: Error = _store.delete_file(_path_in(_saved_directory(), id))
+	if error == OK:
+		_refused.erase(id)
+	return error
 
 
 ## Saves a copy of [param id] under an id of its own, called as [method copy_of] says. The copy
@@ -127,7 +146,10 @@ func set_aside(id: StringName) -> Error:
 	while FileAccess.file_exists(aside):
 		number += 1
 		aside = path + SET_ASIDE + str(number)
-	return DirAccess.rename_absolute(path, aside)
+	var error: Error = DirAccess.rename_absolute(path, aside)
+	if error == OK:
+		_refused.erase(id)
+	return error
 
 
 ## Returns an id nothing kept has, nor any of [param taken], made from [param name]. With
