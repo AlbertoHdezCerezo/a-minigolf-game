@@ -9,7 +9,7 @@ const PretendDevice := preload("res://tests/scenes/core/data/settings/pretend_de
 const PretendSettings := preload("res://tests/scenes/core/data/settings/pretend_settings.gd")
 const SavedFolder := preload("res://tests/utils/scripts/saved_folder.gd")
 const FakeTouchScreen := preload("res://tests/utils/nodes/fake_touch_screen.gd")
-const MAIN_SCENE: PackedScene = preload("res://scenes/core/game/game/game.tscn")
+const MAIN_SCENE: PackedScene = preload("res://scenes/core/game/game.tscn")
 ## How much faster than real time the shots run; the steps per second go up with it, so a
 ## step stays 1/60 s (#21).
 const TIME_SCALE: int = 20

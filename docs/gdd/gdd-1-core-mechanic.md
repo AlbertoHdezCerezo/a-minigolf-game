@@ -508,6 +508,8 @@ The game is built in Godot 4. We use the latest stable version when we start (4.
 
 The project is set up to export to iOS, Android and the web. Prototype I is tested in the desktop window and on the web, through itch.io, so it can also be played on a phone's browser (QA-04). Builds for iOS and Android are made locally (QA-05).
 
+The level editor is exported as an app of its own, for the computer. Its export preset turns on the feature `level_editor`, and the settings of the project that end in `.level_editor` give it its own main scene and name. It keeps the save folder of the game, where the levels made so far are. Each preset leaves out what only the other app uses, so a folder of `resources/` or `assets/` that only one of them needs is added to the filter of the other.
+
 #### PLAT-05 · GDScript
 
 All game code is written in GDScript. Godot's C# cannot export to the web yet.
@@ -576,7 +578,8 @@ The architecture rests on a few ideas:
 ```
 scenes/                 one folder per scene, holding its scripts, shaders and materials
   core/                 the game, in six groups
-    game/               starts everything, and joins the menu and play: game, game_cursor
+    game/               the game itself, with no folder per scene: starts everything, and joins
+                        the menu and play: game.tscn, game.gd, game_cursor.gd, sound_volumes.tscn
     menu/               everything in front of the level: menu_loop, menu_transition,
                         notebook_stack, notebook_page, journey_page, single_hole_page
     play/               playing courses and levels: course, course_loop, level, level_game_loop,
@@ -618,8 +621,8 @@ tests/                  mirrors scenes/, utils/, lib/ and resources/
 tools/  docs/           scripts and documents, hidden from Godot with .gdignore
 ```
 
-- **Scenes.** A scene, its root node and its script share one name, and every script of the game lives in the folder of the scene that owns it. A feature without nodes of its own becomes a small scene. Baked course scenes are the one exception: they are data made by the baker (ARC-05), named after their level, and all use `hole_build.gd`. The `data` group has no scenes at all: it holds only plain classes, and how each is saved.
-- **Groups.** A scene of the game goes in the group that says what it is for, and a group uses only the ones after it: game, menu, play, world. Under them all is the data, which every group may use and which uses none. The editor uses only the world and the data, and no other group uses the editor. So the `hole` is in play, as it wires the ball, the camera and the shot of the hole being played, while what it is made of is in the world.
+- **Scenes.** A scene, its root node and its script share one name, and every script of the game lives in the folder of the scene that owns it. A feature without nodes of its own becomes a small scene. The `game` group is just the game, so its files sit in `game/` itself, with no folder per scene. Baked course scenes are the one exception: they are data made by the baker (ARC-05), named after their level, and all use `hole_build.gd`. The `data` group has no scenes at all: it holds only plain classes, and how each is saved.
+- **Groups.** A scene of the game goes in the group that says what it is for, and a group uses only the ones after it: game, menu, play, world. Under them all is the data, which every group may use and which uses none. The editor uses only the world and the data, and no other group uses the editor: the game and the level editor are two apps made from one project, and each is exported without the other (PLAT-04). Tests check what each group uses. So the `hole` is in play, as it wires the ball, the camera and the shot of the hole being played, while what it is made of is in the world.
 - **Settings.** `Settings` is the one place the game asks how the player wants things, such as less motion. `DeviceSettings` beside it is the one place that asks the system. What the device says is asked each time it is needed and never saved, and nobody keeps a copy or hands it on. What the player chooses is saved on the device, and `Settings` answers for it too (GDD 3 ARC-42). `utils/` and `lib/` cannot use it, so who places a part of theirs tells it.
 
 ```gdscript
@@ -640,7 +643,7 @@ _leaving.play(_FADE if Settings.reduces_motion() else _LEAVE)
 - **Configs.** The script of a config goes with the scene it configures (`BallConfig` in `ball/`). Generic configs go in `utils/resources/`. The `.tres` files go in `resources/core/`.
 - **Utils.** Files are sorted by what they extend, with no folder per item; a shared prefix keeps a feature together (`rolling_text*`).
 - **Libraries.** A library is a pattern the game is built on, with a folder of its own under `lib/`. It knows nothing about minigolf, like `utils/`, but it shapes how the game's code is written instead of being a part to place in a scene. A library with parts that stand apart keeps each in a folder of its own, as `lib/feedback/` does with its kinds of answer. A library may build on another, as the feedback's sound channels do on `lib/contact_sound/`.
-- **One-way dependencies.** Core uses utils and lib; utils and lib never use core or `scenes/`. A library may use utils. Core never refers to `scenes/debug/`; the debug tools wrap the game instead (ARC-15). Tests check both rules.
+- **One-way dependencies.** Core uses utils and lib; utils and lib never use core or `scenes/`. A library may use utils. Core never refers to `scenes/debug/`; the debug tools wrap the game instead (ARC-15). Tests check these rules too.
 - **Type names.** `*Config` for values tuned live (extends `EditableConfig`), `*Data` for data that is authored or passed around, `*Controller` for nodes that turn input into actions. `*Library` for what the rest of the game asks for a level, a biome or a picture (`LevelLibrary`, `LevelPictureLibrary`), which is no library of `lib/`, and `*Store` for what reads and writes the files of a kind, under the library when there is one (`LevelStore`, `ImageStore`). Pure logic is named after what it computes (`CameraFrameSettings`).
 
 #### ARC-03 · Configs

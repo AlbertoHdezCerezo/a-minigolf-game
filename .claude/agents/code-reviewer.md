@@ -49,6 +49,8 @@ Once the repository holds a Godot project (`project.godot` exists), also:
 ```bash
 godot --headless --path . --import          # imports assets; parse errors and warnings set as errors show here
 godot --headless --path . --fixed-fps 60 --quit-after 120  # runs the main scene for 120 frames, two seconds of game time
+# the level editor, an app of its own, when the change touches it or what both apps use:
+godot --headless --path . --fixed-fps 60 --quit-after 120 res://scenes/core/editor/level_editor/level_editor_loop.tscn
 ```
 
 An `ERROR`, `SCRIPT ERROR` or `Parse Error` line in their output is **blocking**; a new `WARNING` line is a **suggestion**. Run the test suite too once the project has one (the command is in `code-quality` §2 or its testing reference).

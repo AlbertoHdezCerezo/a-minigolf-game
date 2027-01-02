@@ -49,6 +49,8 @@ tools/test.sh       # every test, headless
 # each line succeeds only when no error is printed:
 ! godot --headless --path . --import 2>&1 | grep -E "ERROR|Parse Error"
 ! godot --headless --path . --fixed-fps 60 --quit-after 120 2>&1 | grep -E "ERROR|Parse Error"
+# The level editor is an app of its own: run it too when the change touches it or what both use.
+! godot --headless --path . --fixed-fps 60 --quit-after 120 res://scenes/core/editor/level_editor/level_editor_loop.tscn 2>&1 | grep -E "ERROR|Parse Error"
 ```
 
 ## 5. Game test

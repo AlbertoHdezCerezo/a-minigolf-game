@@ -3,7 +3,7 @@ extends GdUnitTestSuite
 ## change, and is silent when its sound is off. SND-05, ARC-42.
 
 const PretendSettings := preload("res://tests/scenes/core/data/settings/pretend_settings.gd")
-const SCENE: PackedScene = preload("res://scenes/core/game/sound_volumes/sound_volumes.tscn")
+const SCENE: PackedScene = preload("res://scenes/core/game/sound_volumes.tscn")
 const FOLDER: String = "user://test_sound_volumes"
 const TOLERANCE: float = 0.001
 

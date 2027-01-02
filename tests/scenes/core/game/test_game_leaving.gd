@@ -6,7 +6,7 @@ extends GdUnitTestSuite
 const PretendDevice := preload("res://tests/scenes/core/data/settings/pretend_device.gd")
 const PretendSettings := preload("res://tests/scenes/core/data/settings/pretend_settings.gd")
 const SavedFolder := preload("res://tests/utils/scripts/saved_folder.gd")
-const MAIN_SCENE: PackedScene = preload("res://scenes/core/game/game/game.tscn")
+const MAIN_SCENE: PackedScene = preload("res://scenes/core/game/game.tscn")
 const TIME_SCALE: int = 20
 const STEPS_PER_SECOND: int = 60
 const MAX_STEPS: int = 1200
