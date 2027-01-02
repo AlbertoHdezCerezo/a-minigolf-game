@@ -68,7 +68,7 @@ func test_a_tap_on_each_sticks_it_peels_the_one_before_and_is_kept() -> void:
 		_run(SETTLED)
 
 		assert_array(_stuck()).contains_exactly([language])
-		assert_str(SavedSettings.new(FOLDER).language).is_equal(language)
+		assert_str(PretendSettings.read(FOLDER).language).is_equal(language)
 
 
 func test_a_tap_on_the_one_in_use_changes_nothing() -> void:

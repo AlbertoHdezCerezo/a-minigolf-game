@@ -134,7 +134,7 @@ func test_what_was_chosen_is_there_the_next_time() -> void:
 
 	_tap(MUSIC, 1)
 
-	assert_int(SavedSettings.new(FOLDER).get_volume(MUSIC)).is_equal(1)
+	assert_int(PretendSettings.read(FOLDER).get_volume(MUSIC)).is_equal(1)
 
 
 func test_a_finger_that_leaves_the_bar_before_it_lifts_changes_nothing() -> void:

@@ -853,16 +853,16 @@ var levels: Dictionary[StringName, LevelResult]   # by course level, in the orde
 
 #### ARC-42 · The player's settings · *New*
 
-`Settings` (GDD 1 ARC-02) also answers for what the player chose. `PlayerSettings` is that as plain data, and `SavedSettings` keeps it in a file of its own, `user://settings/player.json`, read the first time it is asked.
+`Settings` (GDD 1 ARC-02) also answers for what the player chose. `PlayerSettings` is that as plain data, and says when something in it changes. `Settings` reads it from a file of its own, `user://settings/player.json`, the first time it is asked, and saves it each time it changes.
 
 ```gdscript
 Settings.saved.set_volume(PlayerSettings.Sound.NATURE, 3)   # 0 is off, 5 is full; saved at once
 Settings.saved.get_volume(PlayerSettings.Sound.NATURE)
-signal volume_changed(sound: PlayerSettings.Sound)          # of SavedSettings
+signal volume_changed(sound: PlayerSettings.Sound)          # of PlayerSettings
 
 Settings.saved.language = &"es"                              # empty: as the device says
 Settings.language()                                         # the one in use, never empty
-signal language_changed                                     # of SavedSettings
+signal language_changed                                     # of PlayerSettings
 ```
 
 `Game` holds one `SoundVolumes`, which sets each bus as loud as the settings say, when the game starts and whenever they change. Nobody else touches the volume of a bus. The steps are even to the ear, not in numbers.
