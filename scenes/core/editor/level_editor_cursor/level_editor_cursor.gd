@@ -35,6 +35,38 @@ var _model_turns: int
 @onready var _badge: LevelEditorLayerBadge = %Badge
 
 
+## Returns the ground [param cells] take in the world, in metres.
+static func ground_of(cells: Rect2i, tile_size: float) -> Rect2:
+	var start: Vector2 = Vector2(cells.position) - Vector2.ONE * 0.5
+	return Rect2(start * tile_size, Vector2(cells.size) * tile_size)
+
+
+## Stretches [param mark], a flat mesh one unit wide, over [param ground], on top of
+## [param tile] and leaning as it does: at [param height] where there is none.
+static func lay(mark: Node3D, ground: Rect2, tile: PlacedTile, height: float = 0.0) -> void:
+	var start: float = _top_of(tile, ground.position, height)
+	var along: float = _top_of(tile, ground.position + Vector2(ground.size.x, 0.0), height) - start
+	var across: float = _top_of(tile, ground.position + Vector2(0.0, ground.size.y), height) - start
+	var middle: Vector2 = ground.get_center()
+	mark.transform = Transform3D(
+		Basis(Vector3(ground.size.x, along, 0.0), Vector3.UP, Vector3(0.0, across, ground.size.y)),
+		Vector3(middle.x, start + (along + across) * 0.5 + _LIFT, middle.y)
+	)
+	mark.reset_physics_interpolation()  # it jumps to its new place, it does not slide
+
+
+## Returns the corners of [param mark], as [method lay] left it.
+static func corners_of(mark: Node3D) -> PackedVector3Array:
+	var corners := PackedVector3Array()
+	for index: int in 4:
+		corners.append(mark.transform * Vector3((index & 1) - 0.5, 0.0, (index >> 1) - 0.5))
+	return corners
+
+
+static func _top_of(tile: PlacedTile, place: Vector2, height: float) -> float:
+	return tile.top_at(place) if tile != null else height
+
+
 func _ready() -> void:
 	for mark: MeshInstance3D in [_taken, _outline, _footprints.get_child(0), _drops.get_child(0)]:
 		(mark.material_override as ShaderMaterial).set_shader_parameter(_COLOR, scheme.ink)
@@ -43,7 +75,7 @@ func _ready() -> void:
 ## Marks [param tile], one that stands on the layer.
 func show_over(tile: PlacedTile) -> void:
 	_show_parts(true)
-	_lay(_taken, tile, _ground_of(tile.cells))
+	lay(_taken, _ground_of(tile.cells), tile)
 
 
 ## Shows [param tile], one that is not there, over [param below]: the highest tile under each
@@ -51,7 +83,7 @@ func show_over(tile: PlacedTile) -> void:
 ## without, only its place does.
 func show_new(tile: PlacedTile, below: Array[PlacedTile], is_placing: bool) -> void:
 	_show_parts(false)
-	_lay(_outline, tile, _ground_of(tile.cells))
+	lay(_outline, _ground_of(tile.cells), tile)
 	if is_placing:
 		_show_model(tile)
 	if _model != null:
@@ -76,13 +108,13 @@ func outline_in(view: Basis) -> PackedVector2Array:
 	var points := PackedVector2Array()
 	if not _outline.visible:
 		return points
-	var corners: PackedVector3Array = _corners_of(_outline)
-	for corner: Vector3 in _corners_of(_outline):
+	var corners: PackedVector3Array = corners_of(_outline)
+	for corner: Vector3 in corners_of(_outline):
 		corners.append(corner + Vector3.DOWN * grid.height_step)
 	if _footprints.is_visible_in_tree():
 		for footprint: MeshInstance3D in _footprints.get_children():
 			if footprint.visible:
-				corners.append_array(_corners_of(footprint))
+				corners.append_array(corners_of(footprint))
 	for corner: Vector3 in corners:
 		points.append(Vector2(corner.dot(view.x), corner.dot(view.y)))
 	return HolePiece.outline_round(points)
@@ -125,7 +157,7 @@ func _lay_footprints(tile: PlacedTile, below: Array[PlacedTile]) -> void:
 		var footprint: MeshInstance3D = _footprints.get_child(index)
 		footprint.visible = index < tile.cells.size()
 		if footprint.visible:
-			_lay(footprint, below[index], _ground_of([tile.cells[index]]))
+			lay(footprint, _ground_of([tile.cells[index]]), below[index])
 
 
 ## Draws a line down from each corner of [param tile] to what is there, from under its model
@@ -139,7 +171,7 @@ func _drop_lines(tile: PlacedTile, below: Array[PlacedTile], is_placing: bool) -
 		var under: PlacedTile = below[tile.cells.find(Vector2i(inside.round()))]
 		var from: float = tile.top_at(corner) - thickness
 		var drop: MeshInstance3D = _drops.get_child(index)
-		var length: float = from - _top_of(under, corner)
+		var length: float = from - _top_of(under, corner, 0.0)
 		drop.visible = length > 0.0
 		if drop.visible:
 			drop.position = Vector3(corner.x, from, corner.y)
@@ -147,35 +179,9 @@ func _drop_lines(tile: PlacedTile, below: Array[PlacedTile], is_placing: bool) -
 			drop.reset_physics_interpolation()
 
 
-## Stretches [param mark] over [param ground], on top of [param tile] and leaning as it does:
-## on the lowest layer where there is none.
-func _lay(mark: MeshInstance3D, tile: PlacedTile, ground: Rect2) -> void:
-	var start: float = _top_of(tile, ground.position)
-	var along: float = _top_of(tile, ground.position + Vector2(ground.size.x, 0.0)) - start
-	var across: float = _top_of(tile, ground.position + Vector2(0.0, ground.size.y)) - start
-	var middle: Vector2 = ground.get_center()
-	mark.transform = Transform3D(
-		Basis(Vector3(ground.size.x, along, 0.0), Vector3.UP, Vector3(0.0, across, ground.size.y)),
-		Vector3(middle.x, start + (along + across) * 0.5 + _LIFT, middle.y)
-	)
-	mark.reset_physics_interpolation()  # it jumps to its new place, it does not slide
-
-
-func _top_of(tile: PlacedTile, place: Vector2) -> float:
-	return tile.top_at(place) if tile != null else 0.0
-
-
 ## The ground [param cells] take in the world: they make a rectangle.
 func _ground_of(cells: Array[Vector2i]) -> Rect2:
 	var covered := Rect2i(cells[0], Vector2i.ONE)
 	for cell: Vector2i in cells:
 		covered = covered.merge(Rect2i(cell, Vector2i.ONE))
-	var start: Vector2 = Vector2(covered.position) - Vector2.ONE * 0.5
-	return Rect2(start * grid.tile_size, Vector2(covered.size) * grid.tile_size)
-
-
-func _corners_of(mark: MeshInstance3D) -> PackedVector3Array:
-	var corners := PackedVector3Array()
-	for index: int in 4:
-		corners.append(mark.transform * Vector3((index & 1) - 0.5, 0.0, (index >> 1) - 0.5))
-	return corners
+	return ground_of(covered, grid.tile_size)

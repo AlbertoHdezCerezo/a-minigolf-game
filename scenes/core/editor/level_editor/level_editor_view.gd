@@ -32,6 +32,8 @@ var _is_pointing: bool = false
 var _pointed_cell: Vector2i
 var _over: PlacedTile
 var _next: HoleTile
+## A ramp that shows as if the level had it, or null.
+var _preview_ramp: HoleRamp
 
 @onready var _biome: Biome = %Biome
 @onready var _camera_rig: CameraRig = %CameraRig
@@ -39,6 +41,7 @@ var _next: HoleTile
 @onready var _grid: LevelEditorGrid = %Grid
 @onready var _numbers: LevelEditorLayerNumbers = %Numbers
 @onready var _cursor: LevelEditorCursor = %Cursor
+@onready var _ramp_cursor: LevelEditorRampCursor = %RampCursor
 
 
 func _init() -> void:
@@ -48,6 +51,7 @@ func _init() -> void:
 func _ready() -> void:
 	_grid.grid = TILES.grid
 	_cursor.grid = TILES.grid
+	_ramp_cursor.grid = TILES.grid
 
 
 ## Shows [param hole] in place of the one before, and frames it. One with no tiles is framed
@@ -76,6 +80,33 @@ func cell_at(at: Vector2) -> Vector2i:
 	return _grid.cell_at_screen(get_viewport().get_camera_3d(), at)
 
 
+## Returns the place on the layer being edited at [param at], in the pixels of the viewport:
+## in tiles, a cell's middle being at its coordinates.
+func place_at(at: Vector2) -> Vector2:
+	return _grid.place_at_screen(get_viewport().get_camera_3d(), at)
+
+
+## Returns the flexible ramp that shows at [param at], in the pixels of the viewport, as its
+## place among those of the level, or -1. Of two it is the one added last, and one is found
+## through what stands in front of it.
+func ramp_at(at: Vector2) -> int:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	for index: int in range(_hole.ramps.size() - 1, -1, -1):
+		var shape := HoleRampShape.new(_hole.ramps[index], TILES.grid)
+		for section: int in HoleRampShape.SEGMENTS:
+			var outline := PackedVector2Array()
+			for corner: Vector3 in [
+				shape.lefts[section],
+				shape.rights[section],
+				shape.rights[section + 1],
+				shape.lefts[section + 1],
+			]:
+				outline.append(ScreenProjection.world_to_screen(camera, corner))
+			if Geometry2D.is_point_in_polygon(at, outline):
+				return index
+	return -1
+
+
 ## Shows [param cell] of the layer being edited as the one under the pointer, until it is
 ## told again: [param over], the tile that stands there, or where that is null [param next],
 ## the one a press would place. With neither, only the place shows.
@@ -84,7 +115,21 @@ func point_at(cell: Vector2i, over: PlacedTile, next: HoleTile) -> void:
 	_pointed_cell = cell
 	_over = over
 	_next = next
+	_ramp_cursor.hide()
+	_cursor.show()
+	_preview(null)
 	_show_cursor()
+
+
+## Shows the cursor of [param tool], the ramp tool, in place of that of the tiles, and the ramp
+## a click would add.
+func show_ramp_tool(tool: LevelEditorRampTool) -> void:
+	_is_pointing = false
+	_cursor.hide()
+	_ramp_cursor.show()
+	_ramp_cursor.show_tool(tool)
+	_numbers.leave_clear(_ramp_cursor.outline_in(get_viewport().get_camera_3d().global_basis))
+	_preview(tool.get_ramp())
 
 
 ## Returns the level as it shows.
@@ -98,12 +143,23 @@ func _bake() -> void:
 		# It goes at the end of the frame, before it is drawn, and stays in the tree until then:
 		# its water follows the size of the window.
 		_build.queue_free()
-	_build = TileHoleBuilder.new(TILES).bake(_hole)
+	var shown: HoleData = _hole
+	if _preview_ramp != null:
+		shown = _hole.copy()
+		shown.add_ramp(_preview_ramp)
+	_build = TileHoleBuilder.new(TILES).bake(shown)
 	add_child(_build)
 	_environment.sun_shadow.show_hole(_build)
 	_number_tiles()
 	_focus_layer()
 	_show_cursor()
+
+
+func _preview(ramp: HoleRamp) -> void:
+	var is_same: bool = ramp.equals(_preview_ramp) if ramp != null else _preview_ramp == null
+	_preview_ramp = ramp
+	if not is_same:
+		refresh()
 
 
 func _focus_layer() -> void:

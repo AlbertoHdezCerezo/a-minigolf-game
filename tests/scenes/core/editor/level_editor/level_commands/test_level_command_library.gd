@@ -35,6 +35,17 @@ func test_the_ground_is_left_out_and_its_depth_set() -> void:
 	assert_int(_hole.ground_depth).is_equal(3)
 
 
+func test_a_ramp_is_added_and_removed() -> void:
+	var low := HoleRampEnd.new(0, Rect2i(0, 0, 1, 1), GridSide.EAST)
+	var ramp := HoleRamp.new(low, HoleRampEnd.new(1, Rect2i(3, 0, 1, 1), GridSide.WEST))
+
+	LevelCommandLibrary.add_ramp(ramp).run(_hole)
+	assert_array(_hole.ramps).is_equal([ramp])
+
+	LevelCommandLibrary.remove_ramp(0).run(_hole)
+	assert_array(_hole.ramps).is_empty()
+
+
 func test_the_level_is_moved() -> void:
 	LevelCommandLibrary.move_level(CELL).run(_hole)
 

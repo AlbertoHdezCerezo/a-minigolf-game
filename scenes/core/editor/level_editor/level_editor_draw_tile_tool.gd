@@ -1,9 +1,8 @@
 class_name LevelEditorDrawTileTool
-extends RefCounted
+extends LevelEditorTool
 ## The draw tile tool: a press or a drag places the picked tile on each cell it passes, in
 ## place of the tiles its own cells cover, or removes the tile there. All of one drag is one
-## step of the level's history. It works on cells: whoever owns it reads the pointer.
-## EDIT-06, EDIT-08, ARC-24.
+## step of the level's history. EDIT-06, EDIT-08, ARC-24.
 
 ## Which tile is picked and how it is turned: what the tiles panel shows.
 var status := LevelEditorTilesPanelStatus.new()
@@ -29,9 +28,8 @@ func _init(library: CourseTileLibrary) -> void:
 		_reach = maxi(_reach, maxi(tile.size.x, tile.size.y) - 1)
 
 
-## Starts a drag on [param cell] of the layer being edited in [param tab]. It removes tiles
-## when [param is_erasing].
-func press(tab: LevelEditorTabData, cell: Vector2i, is_erasing: bool) -> void:
+func press(tab: LevelEditorTabData, point: Vector2, is_erasing: bool) -> void:
+	var cell := LevelEditorGrid.cell_of(point)
 	release()
 	_tab = tab
 	_drawn.clear()
@@ -40,8 +38,9 @@ func press(tab: LevelEditorTabData, cell: Vector2i, is_erasing: bool) -> void:
 	_apply(cell, is_erasing)
 
 
-## Takes the drag to [param cell], through every cell on the way: a fast one leaves no gap.
-func drag(cell: Vector2i, is_erasing: bool) -> void:
+## Goes through every cell on the way: a fast drag leaves no gap.
+func drag(point: Vector2, is_erasing: bool) -> void:
+	var cell := LevelEditorGrid.cell_of(point)
 	if not is_drawing() or (cell == _at and is_erasing == _was_erasing):
 		return
 	var way: Vector2i = cell - _at
@@ -52,21 +51,18 @@ func drag(cell: Vector2i, is_erasing: bool) -> void:
 	_was_erasing = is_erasing
 
 
-## Ends the drag, and keeps what it did as one step.
 func release() -> void:
 	if is_drawing():
 		_tab.history.commit()
 		_tab = null
 
 
-## Calls the drag off: the level is as it was before it.
 func cancel() -> void:
 	if is_drawing():
 		_tab.history.cancel()
 		_tab = null
 
 
-## Whether a drag is going on.
 func is_drawing() -> bool:
 	return _tab != null
 

@@ -50,28 +50,41 @@ func _ready() -> void:
 	_refresh()
 
 
+## Returns the cell that holds [param place], in tiles, a cell's middle being at its
+## coordinates.
+static func cell_of(place: Vector2) -> Vector2i:
+	return Vector2i((place + Vector2.ONE * 0.5).floor())
+
+
 ## Returns the cell [param point], a point in the world, is over or under. A point on the
 ## border of two cells is over the one further along the grid.
 func cell_at_point(point: Vector3) -> Vector2i:
-	if grid == null:
-		push_error("LevelEditorGrid has no grid to count cells on.")
-		return Vector2i.ZERO
-	var place: Vector3 = to_local(point)
-	return Vector2i((Vector2(place.x, place.z) / grid.tile_size + Vector2.ONE * 0.5).floor())
+	return cell_of(_in_tiles(point))
 
 
 ## Returns the cell of the layer that shows at [param screen_position], in the pixels of
 ## [param camera]'s viewport. The camera must not be physics interpolated (ScreenProjection).
 func cell_at_screen(camera: Camera3D, screen_position: Vector2) -> Vector2i:
+	return cell_of(place_at_screen(camera, screen_position))
+
+
+## Returns the place on the layer that shows at [param screen_position], as
+## [method cell_at_screen] does for cells: in tiles, a cell's middle being at its coordinates.
+func place_at_screen(camera: Camera3D, screen_position: Vector2) -> Vector2:
+	var height: float = to_global(Vector3.UP * _layer_height()).y
+	return _in_tiles(ScreenProjection.screen_to_world(camera, screen_position, height))
+
+
+func _in_tiles(point: Vector3) -> Vector2:
 	if grid == null:
 		push_error("LevelEditorGrid has no grid to count cells on.")
-		return Vector2i.ZERO
-	var height: float = to_global(Vector3.UP * _layer_height()).y
-	return cell_at_point(ScreenProjection.screen_to_world(camera, screen_position, height))
+		return Vector2.ZERO
+	var place: Vector3 = to_local(point)
+	return Vector2(place.x, place.z) / grid.tile_size
 
 
 func _layer_height() -> float:
-	return layer * grid.height_step
+	return layer * grid.height_step if grid != null else 0.0
 
 
 func _set_config(value: LevelEditorGridConfig) -> void:

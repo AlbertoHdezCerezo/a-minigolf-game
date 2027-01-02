@@ -8,12 +8,25 @@ extends Loop
 const TILES_PANEL: PackedScene = preload(
 	"res://scenes/core/editor/level_editor_hud/tools/tiles_panel/level_editor_tiles_panel.tscn"
 )
-const TOOL_ICON: Texture2D = preload(
-	"res://scenes/core/editor/level_editor_hud/icons/tool_tile.svg"
+const RAMP_OPTIONS: PackedScene = preload(
+	"res://scenes/core/editor/level_editor_hud/tool_options/level_editor_ramp_options.tscn"
 )
-const TOOL_HINT: String = "editor.tiles.draw"
+const TOOL_ICONS: Array[Texture2D] = [
+	preload("res://scenes/core/editor/level_editor_hud/icons/tool_tile.svg"),
+	preload("res://scenes/core/editor/level_editor_hud/icons/tool_ramp.svg"),
+]
+const TOOL_HINTS: PackedStringArray = ["editor.tiles.draw", "editor.ramp.join"]
+## What the ramp tool waits for, in words.
+const RAMP_STEPS: Dictionary[LevelEditorRampTool.Step, StringName] = {
+	LevelEditorRampTool.Step.START_TILES: &"editor.ramp.start_tiles",
+	LevelEditorRampTool.Step.START_SIDE: &"editor.ramp.start_side",
+	LevelEditorRampTool.Step.END_TILES: &"editor.ramp.end_tiles",
+	LevelEditorRampTool.Step.END_SIDE: &"editor.ramp.end_side",
+}
 ## What is said of a level that could not be saved, with the reason in the gap.
 const NOT_KEPT: StringName = &"editor.details.not_kept"
+## No cell of a level.
+const NOWHERE: Vector2i = Vector2i.MAX
 
 ## The hole the editor opens with, by its id.
 @export var hole_id: StringName
@@ -23,7 +36,11 @@ var library := HoleLibrary.new()
 ## Where the hints of the layers a person wants are kept.
 var hints_path: String = "user://editor/layer_hints.json"
 
-var _tool := LevelEditorDrawTileTool.new(LevelEditorView.TILES)
+var _tile_tool := LevelEditorDrawTileTool.new(LevelEditorView.TILES)
+var _ramp_tool := LevelEditorRampTool.new(LevelEditorView.TILES)
+## The tools, in the order of their buttons, and the one picked.
+var _tools: Array[LevelEditorTool] = [_tile_tool, _ramp_tool]
+var _tool: LevelEditorTool = _tile_tool
 ## Where the pointer last was over the level, in the pixels of the viewport.
 var _pointer: Vector2 = Vector2.INF
 
@@ -32,6 +49,8 @@ var _pointer: Vector2 = Vector2.INF
 @onready var _hud: LevelEditorHud = _tabs.get_hud()
 @onready var _levels: LevelEditorLevelsWindow = _tabs.get_levels_window()
 @onready var _tiles_panel: LevelEditorTilesPanel = TILES_PANEL.instantiate()
+@onready var _ramp_options: LevelEditorRampOptions = RAMP_OPTIONS.instantiate()
+@onready var _ramp_guide := LevelEditorRampGuide.new()
 @onready var _controller: LevelEditorController = %Controller
 
 
@@ -42,8 +61,8 @@ func _ready() -> void:
 	_controller.levels_requested.connect(_open_levels)
 	_controller.pointer_pressed.connect(_on_controller_pointer_pressed)
 	_controller.pointer_moved.connect(_on_controller_pointer_moved)
-	_controller.pointer_released.connect(_tool.release)
-	_controller.enabled_changed.connect(_tool.cancel.unbind(1))
+	_controller.pointer_released.connect(_on_controller_pointer_released)
+	_controller.enabled_changed.connect(_on_controller_enabled_changed.unbind(1))
 	_controller.tiles_requested.connect(_on_controller_tiles_requested)
 	_controller.cancel_requested.connect(_on_controller_cancel_requested)
 	_controller.action_held.connect(_on_controller_action_held)
@@ -64,7 +83,7 @@ func _ready() -> void:
 	layers.layer_remove_requested.connect(_on_layer_remove_requested)
 	layers.layer_moved.connect(_on_layer_moved)
 	_show_hints()
-	_show_tool()
+	_add_tools()
 	_tabs.shown_changed.connect(_on_tabs_shown_changed)
 	_tabs.new_requested.connect(open_new)
 	_tabs.close_requested.connect(_on_tabs_close_requested)
@@ -170,6 +189,7 @@ func _show_layers() -> void:
 	_view.active_layer = tab.active_layer
 	var heights: Array = range(tab.hole.layers.size() - 1, -1, -1)
 	_hud.get_layers().show_layers(PackedInt32Array(heights), _from_the_other_end(tab.active_layer))
+	_tool.follow(tab, _place())
 	_show_cursor()
 
 
@@ -195,19 +215,30 @@ func _keep_hints(hints: LevelEditorLayerHints) -> void:
 		push_warning("The hints of the layers were not kept: %s." % error_string(error))
 
 
-## Puts the tool and its tiles in the HUD.
-func _show_tool() -> void:
+## Puts the tools and their options in the HUD.
+func _add_tools() -> void:
 	var tools: LevelEditorTools = _hud.get_tools()
-	tools.icons = [TOOL_ICON]
-	tools.hints = [TOOL_HINT]
-	_tiles_panel.status = _tool.status
-	_tool.status.changed.connect(_show_cursor)
+	tools.icons = TOOL_ICONS
+	tools.hints = TOOL_HINTS
+	tools.picked.connect(_on_tools_picked)
+	_tiles_panel.status = _tile_tool.status
+	_tile_tool.status.changed.connect(_show_cursor)
 	_tiles_panel.tiles = LevelEditorView.TILES.tiles
 	_tiles_panel.shortcuts = [
 		_shortcut("editor.tiles.erase_key", "editor.tiles.erase", LevelEditorController.ERASE),
 		_shortcut("R", "editor.tiles.turn_tile", LevelEditorController.TURN),
 	]
 	tools.get_options().add_child(_tiles_panel)
+	_ramp_options.visible = false
+	_ramp_options.start_over_requested.connect(_ramp_tool.cancel)
+	tools.get_options().add_child(_ramp_options)
+	_ramp_guide.tool = _ramp_tool
+	_ramp_guide.grid = LevelEditorView.TILES.grid
+	# Under the rest of the HUD, and in its inks.
+	_hud.add_child(_ramp_guide)
+	_hud.move_child(_ramp_guide, 0)
+	_ramp_tool.changed.connect(_on_ramp_tool_changed)
+	_on_ramp_tool_changed()
 
 
 func _shortcut(key: String, words: String, action: StringName) -> UiShortcut:
@@ -218,13 +249,29 @@ func _shortcut(key: String, words: String, action: StringName) -> UiShortcut:
 	return shortcut
 
 
-## Shows the cursor on the cell under the pointer, once it has been over the level: with the
-## tile to be placed, or with none while the key that erases is held.
+## Shows the cursor of the picked tool. That of the tiles shows once the pointer has been over
+## the level: with the tile to be placed, or with none while the key that erases is held.
 func _show_cursor() -> void:
-	if _pointer.is_finite():
+	if _tool == _ramp_tool:
+		_view.show_ramp_tool(_ramp_tool)
+	elif _pointer.is_finite():
 		var cell: Vector2i = _view.cell_at(_pointer)
-		var next: HoleTile = null if _is_held(LevelEditorController.ERASE) else _tool.next_tile()
-		_view.point_at(cell, _tool.tile_over(_tabs.get_shown(), cell), next)
+		var is_erasing: bool = _is_held(LevelEditorController.ERASE)
+		var next: HoleTile = null if is_erasing else _tile_tool.next_tile()
+		_view.point_at(cell, _tile_tool.tile_over(_tabs.get_shown(), cell), next)
+
+
+## Where the pointer is on the layer being edited, in tiles, or an infinite place before it
+## has been over the level.
+func _place() -> Vector2:
+	return _view.place_at(_pointer) if _pointer.is_finite() else Vector2.INF
+
+
+## Tells the ramp tool which ramp a press would remove.
+func _aim(is_erasing: bool) -> void:
+	if _tool == _ramp_tool:
+		var is_aiming: bool = is_erasing and _pointer.is_finite()
+		_ramp_tool.ramp_to_remove = _view.ramp_at(_pointer) if is_aiming else -1
 
 
 ## Shows the HUD all it needs of the level shown.
@@ -251,36 +298,51 @@ func _on_save_requested() -> void:
 
 func _on_controller_pointer_pressed(at: Vector2, is_erasing: bool) -> void:
 	_pointer = at
-	_tool.press(_tabs.get_shown(), _view.cell_at(at), is_erasing)
+	_aim(is_erasing)
+	_tool.press(_tabs.get_shown(), _place(), is_erasing)
 
 
 func _on_controller_pointer_moved(at: Vector2, is_erasing: bool) -> void:
-	var cell: Vector2i = _view.cell_at(at)
-	var is_elsewhere: bool = not _pointer.is_finite() or cell != _view.cell_at(_pointer)
+	var was_over: Vector2i = LevelEditorGrid.cell_of(_place()) if _pointer.is_finite() else NOWHERE
 	_pointer = at
-	_tool.drag(cell, is_erasing)
+	_aim(is_erasing)
+	_tool.drag(_place(), is_erasing)
 	if is_erasing != _is_held(LevelEditorController.ERASE):
 		# The key went up or down while another window had the keyboard.
 		_hold(LevelEditorController.ERASE, is_erasing)
-	elif is_elsewhere:
+	elif _tool == _tile_tool and _view.cell_at(at) != was_over:
 		_show_cursor()
 
 
+func _on_controller_pointer_released() -> void:
+	_tool.release()
+
+
+func _on_controller_enabled_changed() -> void:
+	_tool.cancel()
+
+
+## The tiles are those of the draw tile tool: they open while it is picked.
 func _on_controller_tiles_requested() -> void:
-	_tool.status.is_open = not _tool.status.is_open
+	if _tool == _tile_tool:
+		_tile_tool.status.is_open = not _tile_tool.status.is_open
 
 
-## The drag going on first, then the tiles that are open.
+## What is under way first, then the tiles that are open.
 func _on_controller_cancel_requested() -> void:
 	if _tool.is_drawing():
 		_tool.cancel()
 	else:
-		_tool.status.is_open = false
+		_tile_tool.status.is_open = false
 
 
 func _on_controller_action_held(action: StringName, is_held: bool) -> void:
-	if is_held and action == LevelEditorController.TURN:
-		_tool.turn()
+	if is_held and action == LevelEditorController.TURN and _tool == _tile_tool:
+		_tile_tool.turn()
+	elif action == LevelEditorController.ERASE:
+		_aim(is_held)
+		if _tool == _ramp_tool and _pointer.is_finite():
+			_tool.drag(_place(), is_held)
 	_hold(action, is_held)
 
 
@@ -297,6 +359,25 @@ func _hold(action: StringName, is_held: bool) -> void:
 	_show_cursor()
 
 
+## What the tool before had under way ends as it would by itself: a drag is kept, a ramp not
+## connected is not.
+func _on_tools_picked(index: int) -> void:
+	_tool.release()
+	_tool.cancel()
+	_tool = _tools[index]
+	_tiles_panel.visible = _tool == _tile_tool
+	_ramp_options.visible = _tool == _ramp_tool
+	_tool.follow(_tabs.get_shown(), _place())
+	_show_cursor()
+
+
+func _on_ramp_tool_changed() -> void:
+	_ramp_options.step_hint = RAMP_STEPS[_ramp_tool.get_step()]
+	_ramp_options.is_begun = _ramp_tool.is_drawing()
+	if _tool == _ramp_tool:
+		_show_cursor()
+
+
 ## Only the level shown is ever changed. A command can change nothing: then there is no step.
 func _on_history_changed() -> void:
 	var tab: LevelEditorTabData = _tabs.get_shown()
@@ -310,6 +391,7 @@ func _on_history_changed() -> void:
 ## The editor is never left with no level: a new one takes the place of the last.
 func _on_tabs_shown_changed() -> void:
 	_tool.release()
+	_tool.cancel()
 	var tab: LevelEditorTabData = _tabs.get_shown()
 	if tab == null:
 		open_new()

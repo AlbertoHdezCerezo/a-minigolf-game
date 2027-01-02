@@ -371,6 +371,12 @@ msgstr "Change the ground"
 msgid "editor.commands.set_ground_depth"
 msgstr "Change the depth of the ground"
 
+msgid "editor.commands.add_ramp"
+msgstr "Add a ramp"
+
+msgid "editor.commands.remove_ramp"
+msgstr "Remove a ramp"
+
 msgid "editor.commands.move_level"
 msgstr "Move the level"
 
@@ -431,6 +437,33 @@ msgid "editor.move.outside"
 msgid_plural "editor.move.outside"
 msgstr[0] "{count} tile outside"
 msgstr[1] "{count} tiles outside"
+
+msgid "editor.ramp.join"
+msgstr "Join two layers with a ramp (or hold Shift to remove one)"
+
+msgid "editor.ramp.start_tiles"
+msgstr "Click the edge the ramp leaves from, or drag over tiles for a wider one"
+
+msgid "editor.ramp.start_side"
+msgstr "Click the edge the ramp leaves from"
+
+msgid "editor.ramp.end_tiles"
+msgstr "Pick another layer, then click the edge to connect, or drag over tiles"
+
+msgid "editor.ramp.end_side"
+msgstr "Click the edge to connect"
+
+msgid "editor.ramp.no_tile"
+msgstr "No tile here"
+
+msgid "editor.ramp.no_free_side"
+msgstr "No free side"
+
+msgid "editor.ramp.same_layer"
+msgstr "Same layer"
+
+msgid "editor.ramp.too_far"
+msgstr "Too far"
 
 msgid "editor.ramp.start_over_hint"
 msgstr "Start the ramp over"

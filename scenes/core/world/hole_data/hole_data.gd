@@ -75,6 +75,12 @@ func set_ground(cell: Vector2i, is_solid: bool) -> void:
 		open_ground[cell] = true
 
 
+## Adds [param ramp] after the others. A full hole takes no more.
+func add_ramp(ramp: HoleRamp) -> void:
+	if ramps.size() < HoleFormat.MAX_RAMPS:
+		ramps.append(ramp)
+
+
 ## Adds an empty layer at [param index]: 0 is under every other layer, the number of layers
 ## is on top. The layers from there up stand one step higher. A full hole takes no more.
 func add_layer(index: int) -> void:
