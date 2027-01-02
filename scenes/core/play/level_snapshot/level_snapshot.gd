@@ -34,7 +34,7 @@ func cover(hole: Hole) -> void:
 	_screen = SubViewport.new()
 	_screen.size = get_tree().root.size
 	_screen.world_3d = get_viewport().find_world_3d()
-	_screen.msaa_3d = Viewport.MSAA_4X
+	_screen.msaa_3d = get_viewport().msaa_3d
 	_screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(_screen)
 	var camera := Camera3D.new()
