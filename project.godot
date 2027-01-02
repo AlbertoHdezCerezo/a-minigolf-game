@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="A Minigolf Game"
-run/main_scene="res://scenes/core/game/game/game.tscn"
+run/main_scene="res://scenes/core/game/game.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 run/max_fps=60
 

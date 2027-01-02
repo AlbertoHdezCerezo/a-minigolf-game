@@ -7,7 +7,7 @@ extends GdUnitTestSuite
 const PretendDevice := preload("res://tests/scenes/core/data/settings/pretend_device.gd")
 const PretendSettings := preload("res://tests/scenes/core/data/settings/pretend_settings.gd")
 const SavedFolder := preload("res://tests/utils/scripts/saved_folder.gd")
-const MAIN_SCENE: PackedScene = preload("res://scenes/core/game/game/game.tscn")
+const MAIN_SCENE: PackedScene = preload("res://scenes/core/game/game.tscn")
 ## A level in another place than the one behind the landing page.
 const PICKED: StringName = &"stair_at_dusk"
 const PROGRESS: String = "user://test_game_single_hole"

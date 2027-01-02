@@ -576,7 +576,8 @@ The architecture rests on a few ideas:
 ```
 scenes/                 one folder per scene, holding its scripts, shaders and materials
   core/                 the game, in six groups
-    game/               starts everything, and joins the menu and play: game, game_cursor
+    game/               the game itself, with no folder per scene: starts everything, and joins
+                        the menu and play: game.tscn, game.gd, game_cursor.gd, sound_volumes.tscn
     menu/               everything in front of the level: menu_loop, menu_transition,
                         notebook_stack, notebook_page, journey_page, single_hole_page
     play/               playing courses and levels: course, course_loop, level, level_game_loop,
@@ -618,7 +619,7 @@ tests/                  mirrors scenes/, utils/, lib/ and resources/
 tools/  docs/           scripts and documents, hidden from Godot with .gdignore
 ```
 
-- **Scenes.** A scene, its root node and its script share one name, and every script of the game lives in the folder of the scene that owns it. A feature without nodes of its own becomes a small scene. Baked course scenes are the one exception: they are data made by the baker (ARC-05), named after their level, and all use `hole_build.gd`. The `data` group has no scenes at all: it holds only plain classes, and how each is saved.
+- **Scenes.** A scene, its root node and its script share one name, and every script of the game lives in the folder of the scene that owns it. A feature without nodes of its own becomes a small scene. The `game` group is just the game, so its files sit in `game/` itself, with no folder per scene. Baked course scenes are the one exception: they are data made by the baker (ARC-05), named after their level, and all use `hole_build.gd`. The `data` group has no scenes at all: it holds only plain classes, and how each is saved.
 - **Groups.** A scene of the game goes in the group that says what it is for, and a group uses only the ones after it: game, menu, play, world. Under them all is the data, which every group may use and which uses none. The editor uses only the world and the data, and no other group uses the editor. So the `hole` is in play, as it wires the ball, the camera and the shot of the hole being played, while what it is made of is in the world.
 - **Settings.** `Settings` is the one place the game asks how the player wants things, such as less motion. `DeviceSettings` beside it is the one place that asks the system. What the device says is asked each time it is needed and never saved, and nobody keeps a copy or hands it on. What the player chooses is saved on the device, and `Settings` answers for it too (GDD 3 ARC-42). `utils/` and `lib/` cannot use it, so who places a part of theirs tells it.
 

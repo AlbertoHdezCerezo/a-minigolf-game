@@ -91,7 +91,7 @@ Godot uses the file system as is. The layout is ARC-02's:
 scenes/
   core/        the game, one folder per scene with its scripts, shaders and materials:
                ball/ (ball.tscn, ball.gd, ball_config.gd), level/, cup/, …
-    game/      starts everything, and joins the menu and play
+    game/      starts everything, and joins the menu and play: its files, with no folder per scene
     menu/      everything in front of the level
     play/      playing courses and levels
     world/     what a hole is made of
