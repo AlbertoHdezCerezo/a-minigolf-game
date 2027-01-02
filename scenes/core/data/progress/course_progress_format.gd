@@ -40,9 +40,7 @@ const _OLD_LEVEL_KEYS: Array[String] = [
 const _OLD_PLAYING: String = "playing"
 const _OLD_STATES: Array[String] = [_OLD_PLAYING, "completed", "failed"]
 
-var _replay_format := LevelReplayFormat.new(
-	LevelProgress.MAX_REPLAY_SHOTS, LevelProgress.MAX_REPLAY_POINTS
-)
+var _replay_format := LevelReplayFormat.new(LevelReplay.MAX_SHOTS, LevelReplay.MAX_POINTS)
 
 
 ## Returns the progress of a course as the text of its file.
@@ -85,7 +83,7 @@ func _current_values(level: LevelProgress) -> Dictionary:
 		"shots": level.shots,
 		"seconds": level.seconds,
 	}
-	if level.replay != null and LevelProgress.can_take(level.replay):
+	if level.replay != null and level.replay.can_be_kept():
 		var ball: Vector3 = level.ball_position
 		values["ball"] = [ball.x, ball.y, ball.z]
 		values["replay"] = _replay_format.values_of(level.replay)

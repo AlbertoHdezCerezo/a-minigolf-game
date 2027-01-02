@@ -109,7 +109,7 @@ func test_what_was_said_stays_as_it_was_when_more_is_played() -> void:
 func test_a_replay_too_long_to_save_leaves_its_best_shot() -> void:
 	await _shoot_short()
 	var long := LevelReplay.new(_said[0].replay.hole_fingerprint)
-	for i: int in LevelProgress.MAX_REPLAY_SHOTS:
+	for i: int in LevelReplay.MAX_SHOTS:
 		long.shots.append(ShotRecording.new())
 	var bumped := ShotRecording.new()
 	bumped.bumps = [ShotBump.new(0.1, Vector3.ZERO, Vector3.LEFT)]

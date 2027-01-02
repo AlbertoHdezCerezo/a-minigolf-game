@@ -60,7 +60,7 @@ func test_a_replay_too_long_to_save_is_left_out_with_the_place_of_the_ball() -> 
 	progress.current.shots = 60
 	progress.current.ball_position = BALL
 	progress.current.replay = LevelReplay.new("abc")
-	for i: int in LevelProgress.MAX_REPLAY_SHOTS + 1:
+	for i: int in LevelReplay.MAX_SHOTS + 1:
 		progress.current.replay.shots.append(_shot())
 
 	var read: CourseProgress = _format.parse(_format.to_text(progress)).value
