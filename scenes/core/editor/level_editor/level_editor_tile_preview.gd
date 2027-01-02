@@ -83,22 +83,7 @@ func redraw() -> void:
 
 ## Puts the tile, baked, in front of the camera.
 func _stage() -> void:
-	# The builder takes a hole, which names its tiles: a library of this one tile, and a
-	# hole of it alone with no ground under it but a thin slab.
-	var library := CourseTileLibrary.new()
-	library.grid = grid
-	library.tiles = [tile]
-	var hole := HoleData.new()
-	hole.set_tile(0, Vector2i.ZERO, HoleTile.new(tile.id, quarter_turns))
-	for cell: Vector2i in tile.cells_at(quarter_turns):
-		hole.set_ground(cell, false)
-	_build = TileHoleBuilder.new(library).bake(hole)
-	# A picture needs no flag and nothing for a ball to touch. The build is not in the
-	# tree yet, so they can go at once.
-	if _build.cup != null:
-		_build.cup.free()
-	for body: Node in _build.find_children("*", "CollisionObject3D", true, false):
-		body.free()
+	_build = LevelEditorTileModel.bake(tile, quarter_turns, grid)
 	add_child(_build)
 	var box: AABB = _build.playing_bounds
 	# The slab under the tile is one step thick.

@@ -103,6 +103,39 @@ func test_a_number_too_wide_for_its_tile_is_left_out() -> void:
 	assert_int(_shown().size()).is_equal(0)
 
 
+func test_numbers_of_lower_layers_hide_where_the_cursor_covers_them() -> void:
+	_place(0, Vector2i.ZERO, &"floor")
+	_place(0, Vector2i(4, 0), &"floor")
+	_place(3, Vector2i(0, 4), &"floor")
+	_numbers.layer = 3
+	_show()
+	# A square far larger than a number, round the middle of the view.
+	var around := PackedVector2Array(
+		[Vector2(-0.1, -0.1), Vector2(0.1, -0.1), Vector2(0.1, 0.1), Vector2(-0.1, 0.1)]
+	)
+
+	_numbers.leave_clear(around)
+
+	assert_int(_shown().size()).is_equal(2)
+	_numbers.leave_clear(PackedVector2Array())
+	assert_int(_shown().size()).is_equal(3)
+
+
+func test_a_number_the_cursor_only_touches_hides_too() -> void:
+	_place(0, Vector2i.ZERO, &"floor")
+	_numbers.layer = 3
+	_show()
+
+	# Its near edge is 2 cm from the middle of the number, which is 5 cm wide.
+	_numbers.leave_clear(
+		PackedVector2Array(
+			[Vector2(0.02, -1.0), Vector2(1.0, -1.0), Vector2(1.0, 1.0), Vector2(0.02, 1.0)]
+		)
+	)
+
+	assert_int(_shown().size()).is_equal(0)
+
+
 func test_a_number_half_hidden_by_a_block_in_front_moves_away_from_it() -> void:
 	_place(0, Vector2i.ZERO, &"floor")
 	_place(3, Vector2i(1, 0), &"floor")

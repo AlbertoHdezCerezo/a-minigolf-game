@@ -39,6 +39,10 @@ var layer: int = 0:
 
 ## The layer of each badge, in the order of the children.
 var _layers := PackedInt32Array()
+## What the cursor covers, in the plane of the camera.
+var _covered := PackedVector2Array()
+## The basis of the camera the numbers are placed for.
+var _view: Basis
 ## What can hide a badge.
 var _solids: Array[TriangleMesh] = []
 
@@ -47,12 +51,13 @@ var _solids: Array[TriangleMesh] = []
 ## [param grid] has the sizes they are built with.
 func show_build(build: HoleBuild, camera: Camera3D, grid: CourseGridData) -> void:
 	_solids = build.solids()
+	_view = camera.global_basis
 	_layers.clear()
 	for tile: PlacedTile in build.tiles:
 		if _layers.size() == get_child_count():
 			add_child(_BADGE.instantiate())
 		var badge: LevelEditorLayerBadge = get_child(_layers.size())
-		var place: Vector3 = _place_on(tile, badge.size_for(tile.layer), camera.global_basis, grid)
+		var place: Vector3 = _place_on(tile, badge.size_for(tile.layer), _view, grid)
 		if not place.is_finite():
 			continue
 		badge.position = place
@@ -63,13 +68,36 @@ func show_build(build: HoleBuild, camera: Camera3D, grid: CourseGridData) -> voi
 	_show_active()
 
 
+## Hides the numbers that [param outline] covers, even in part: what the cursor takes in the
+## plane of the camera. Only those of the layers under the one being edited, where the cursor
+## is: it is never in front of the others.
+func leave_clear(outline: PackedVector2Array) -> void:
+	_covered = outline
+	_show_active()
+
+
 ## Those left over from a larger level wait, hidden.
 func _show_active() -> void:
 	for index: int in get_child_count():
 		var badge: LevelEditorLayerBadge = get_child(index)
-		badge.visible = index < _layers.size()
+		badge.visible = index < _layers.size() and not _is_covered(badge, _layers[index])
 		if badge.visible:
 			badge.set_active(_layers[index] == layer)
+
+
+func _is_covered(badge: LevelEditorLayerBadge, on_layer: int) -> bool:
+	if _covered.is_empty() or on_layer >= layer:
+		return false
+	var place := Vector2(badge.position.dot(_view.x), badge.position.dot(_view.y))
+	if Geometry2D.is_point_in_polygon(place, _covered):
+		return true
+	for index: int in _covered.size():
+		var nearest: Vector2 = Geometry2D.get_closest_point_to_segment(
+			place, _covered[index], _covered[(index + 1) % _covered.size()]
+		)
+		if place.distance_to(nearest) < badge.size_for(on_layer).x * 0.5:
+			return true
+	return false
 
 
 ## The place on [param tile] for a badge of [param size], or an infinite one when it would show
@@ -87,18 +115,16 @@ func _place_on(tile: PlacedTile, size: Vector2, view: Basis, grid: CourseGridDat
 			moves.append(way * step * grid.tile_size)
 	for move: Vector2 in moves:
 		var at: Vector2 = Vector2(middle.x, middle.z) + move
-		var place: Vector3 = _on_top(tile, at, grid)
-		var along: Vector3 = _on_top(tile, at + Vector2.RIGHT, grid) - place
-		var across: Vector3 = _on_top(tile, at + Vector2.DOWN, grid) - place
+		var place: Vector3 = _on_top(tile, at)
+		var along: Vector3 = _on_top(tile, at + Vector2.RIGHT) - place
+		var across: Vector3 = _on_top(tile, at + Vector2.DOWN) - place
 		if _shows_whole(Plane(across.cross(along).normalized(), place), place, size, view):
 			return place
 	return Vector3.INF
 
 
-## The place on top of [param tile], its floor or its water, over [param at] on the ground.
-func _on_top(tile: PlacedTile, at: Vector2, grid: CourseGridData) -> Vector3:
-	var depth: float = grid.water_depth if tile.tile.kind == CourseTile.Kind.WATER else 0.0
-	return Vector3(at.x, tile.floor_at(at) - depth, at.y)
+func _on_top(tile: PlacedTile, at: Vector2) -> Vector3:
+	return Vector3(at.x, tile.top_at(at), at.y)
 
 
 ## Whether nothing stands in front of a badge of [param size] at [param place] on [param top].

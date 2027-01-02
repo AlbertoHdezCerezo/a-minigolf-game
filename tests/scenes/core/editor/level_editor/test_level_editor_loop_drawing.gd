@@ -96,30 +96,62 @@ func test_a_drag_is_called_off_when_the_editor_loses_the_focus() -> void:
 	assert_bool(_placed().is_empty()).is_true()
 
 
-func test_the_mark_follows_the_level_and_the_layer_while_the_mouse_is_still() -> void:
-	var mark: MeshInstance3D = _grid.get_node("%Highlight")
-	_move(_middle, false)
-	var free: Color = _outline(mark)
+func test_the_cursor_follows_the_level_and_the_layer_while_the_mouse_is_still() -> void:
+	var cursor: LevelEditorCursor = _loop.get_node("%View").get_node("%Cursor")
+	var taken: Node3D = cursor.get_node("%Taken")
 	_press(_middle)
 	_release(_middle)
+	await get_tree().process_frame
+	assert_bool(taken.visible).is_true()
 
 	_hud.undo_requested.emit()
-	assert_that(_outline(mark)).is_equal(free)
+	await get_tree().process_frame
+	assert_bool(taken.visible).is_false()
 
 	_hud.get_layers().layer_add_requested.emit(true)
-	var height: float = LevelEditorView.TILES.grid.height_step
-	assert_float(mark.position.y).is_greater_equal(height)
+	var outline: Node3D = cursor.get_node("%Outline")
+	assert_float(outline.position.y).is_greater_equal(LevelEditorView.TILES.grid.height_step)
 
 
-func test_the_cell_under_the_mouse_is_marked_in_the_colour_of_what_is_there() -> void:
-	var mark: MeshInstance3D = _grid.get_node("%Highlight")
+func test_the_cursor_has_no_tile_while_shift_is_held() -> void:
+	var cursor: LevelEditorCursor = _loop.get_node("%View").get_node("%Cursor")
 	_move(_middle, false)
-	var free: Color = _outline(mark)
+	var model: HoleBuild = cursor.find_children("*", "HoleBuild", false, false)[0]
+	assert_bool(model.visible).is_true()
 
+	var controller: LevelEditorController = _loop.get_node("%Controller")
+	controller.action_held.emit(LevelEditorController.ERASE, true)
+	assert_bool(model.visible).is_false()
+
+	controller.action_held.emit(LevelEditorController.ERASE, false)
+	assert_bool(model.visible).is_true()
+
+
+func test_shift_let_go_out_of_sight_is_noticed_when_the_mouse_moves() -> void:
+	(_loop.get_node("%Controller") as LevelEditorController).action_held.emit(
+		LevelEditorController.ERASE, true
+	)
+
+	_move(_middle, false)
+
+	assert_array(_tiles.held_actions).is_empty()
+
+
+func test_a_tile_inside_the_ground_of_a_higher_one_is_still_taken() -> void:
 	_press(_middle)
+	_release(_middle)
+	var hole: HoleData = _tabs.get_shown().hole
+	var cell: Vector2i = _placed().keys()[0]
+	hole.add_layer(1)
+	hole.set_tile(1, cell, HoleTile.new(&"floor"))
+	(_loop.get_node("%View") as LevelEditorView).refresh()
+	await get_tree().process_frame
 
-	assert_bool(mark.visible).is_true()
-	assert_that(_outline(mark)).is_not_equal(free)
+	_move(_beside, false)
+	_move(_middle, false)
+
+	var taken: Node3D = _loop.get_node("%View").get_node("%Cursor").get_node("%Taken")
+	assert_bool(taken.visible).is_true()
 
 
 func test_r_turns_the_tile_and_lights_its_key_while_it_is_held() -> void:
@@ -165,10 +197,6 @@ func test_esc_calls_the_drag_off_before_it_puts_the_tiles_away() -> void:
 
 func _placed() -> Dictionary[Vector2i, HoleTile]:
 	return _tabs.get_shown().hole.layers[0].tiles
-
-
-func _outline(mark: MeshInstance3D) -> Color:
-	return (mark.material_override as ShaderMaterial).get_shader_parameter(&"outline_color")
 
 
 func _press(at: Vector2, has_shift: bool = false) -> void:

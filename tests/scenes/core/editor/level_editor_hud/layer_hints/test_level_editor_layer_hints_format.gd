@@ -6,6 +6,7 @@ extends GdUnitTestSuite
 func test_the_hints_read_back_as_they_were() -> void:
 	var hints := LevelEditorLayerHints.new()
 	hints.are_layers_numbered = false
+	hints.is_placement_height_shown = false
 
 	var format: TextFormat = LevelEditorLayerHints.store.format
 	var read: LevelEditorLayerHints = format.parse(format.to_text(hints)).value
@@ -13,6 +14,7 @@ func test_the_hints_read_back_as_they_were() -> void:
 	assert_bool(read.is_active_layer_highlighted).is_true()
 	assert_bool(read.are_layers_numbered).is_false()
 	assert_bool(read.are_layers_below_set_apart).is_true()
+	assert_bool(read.is_placement_height_shown).is_false()
 
 
 func test_a_hint_left_out_shows() -> void:
@@ -21,7 +23,9 @@ func test_a_hint_left_out_shows() -> void:
 	)
 
 	assert_bool(read.is_active_layer_highlighted).is_false()
-	assert_bool(read.are_layers_numbered and read.are_layers_below_set_apart).is_true()
+	assert_bool(read.are_layers_numbered).is_true()
+	assert_bool(read.are_layers_below_set_apart).is_true()
+	assert_bool(read.is_placement_height_shown).is_true()
 
 
 func test_a_wrong_text_is_refused(

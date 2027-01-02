@@ -1,9 +1,8 @@
 extends GdUnitTestSuite
 ## LevelEditorView: it shows a level baked as the game bakes it, bakes it again once a frame
 ## however often it changed, keeps the view still while it is edited, frames an empty level by
-## the grid, lays the grid on the layer being edited and greys out the others,
-## and gives the hints of the layers it is told to. EDIT-01,
-## EDIT-02, EDIT-05, ARC-24.
+## the grid, lays the grid on the layer being edited and greys out the others, and gives the
+## hints of the layers it is told to. EDIT-01, EDIT-02, EDIT-05, ARC-24.
 
 const VIEW: PackedScene = preload("res://scenes/core/editor/level_editor/level_editor_view.tscn")
 const FLOOR: StringName = &"floor"

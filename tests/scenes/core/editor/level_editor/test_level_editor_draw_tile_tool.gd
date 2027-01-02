@@ -156,12 +156,18 @@ func test_a_long_tile_is_erased_and_found_by_its_far_cell() -> void:
 	_tool.turn()
 	_click(Vector2i.ZERO)
 
-	assert_str(_tool.tile_over(_tab, Vector2i(0, 1)).id).is_equal(LONG)
+	assert_str(_tool.tile_over(_tab, Vector2i(0, 1)).tile.id).is_equal(LONG)
 	assert_object(_tool.tile_over(_tab, Vector2i(1, 0))).is_null()
 
 	_tool.press(_tab, Vector2i(0, 1), true)
 
 	assert_array(_cells()).is_empty()
+
+
+func test_a_tile_the_library_does_not_have_is_found_on_its_cell() -> void:
+	_tab.hole.set_tile(_tab.active_layer, Vector2i(2, 0), HoleTile.new(&"gone"))
+
+	assert_array(_tool.tile_over(_tab, Vector2i(2, 0)).cells).is_equal([Vector2i(2, 0)])
 
 
 func test_a_drag_with_a_long_tile_puts_them_end_to_end() -> void:

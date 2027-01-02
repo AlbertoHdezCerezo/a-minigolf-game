@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
-## The level editor's grid: where it draws its lines, its frame, the glass under the layer and
-## the mark on a cell. TILE-02, EDIT-02, EDIT-04, EDIT-05.
+## The level editor's grid: where it draws its lines, its frame and the glass under the layer.
+## TILE-02, EDIT-02, EDIT-05.
 
 const GRID: PackedScene = preload(
 	"res://scenes/core/editor/level_editor_grid/level_editor_grid.tscn"
@@ -10,8 +10,6 @@ const TOLERANCE: float = 0.0001
 var _grid: LevelEditorGrid
 var _plane: MeshInstance3D
 var _material: ShaderMaterial
-var _highlight: MeshInstance3D
-var _highlight_material: ShaderMaterial
 
 
 func before_test() -> void:
@@ -21,8 +19,6 @@ func before_test() -> void:
 	add_child(_grid)
 	_plane = _grid.get_node("%Plane")
 	_material = _plane.material_override
-	_highlight = _grid.get_node("%Highlight")
-	_highlight_material = _highlight.material_override
 
 
 func test_it_is_drawn_just_above_its_layer() -> void:
@@ -70,51 +66,6 @@ func test_the_glass_takes_its_look_from_the_config() -> void:
 	assert_bool(material.albedo_color.is_equal_approx(Color(Color.RED, 0.5))).is_true()
 
 
-func test_no_cell_is_marked_at_first() -> void:
-	assert_bool(_highlight.visible).is_false()
-
-
-func test_a_highlighted_cell_is_marked_at_its_middle_just_above_the_layer() -> void:
-	_grid.layer = 4
-
-	_grid.highlight(Vector2i(2, -1))
-
-	assert_bool(_highlight.visible).is_true()
-	assert_vector(_highlight.position).is_equal_approx(
-		Vector3(0.5, 0.25 + _grid.config.lift, -0.25), Vector3.ONE * TOLERANCE
-	)
-
-
-func test_an_empty_cell_is_marked_in_the_highlight_colour() -> void:
-	_grid.config.set_value(&"highlight_color", Color.BLUE)
-
-	_grid.highlight(Vector2i.ZERO)
-
-	assert_bool(_outline_color().is_equal_approx(Color(Color.BLUE, 0.9))).is_true()
-
-
-func test_a_taken_cell_is_marked_in_the_taken_colour() -> void:
-	_grid.config.set_value(&"highlight_taken_color", Color.RED)
-
-	_grid.highlight(Vector2i.ZERO, true)
-
-	assert_bool(_outline_color().is_equal_approx(Color(Color.RED, 0.9))).is_true()
-
-
-func test_a_cell_is_marked_on_top_of_what_stands_on_it() -> void:
-	_grid.highlight(Vector2i.ZERO, true, 0.5)
-
-	assert_float(_highlight.position.y).is_equal_approx(0.5 + _grid.config.lift, TOLERANCE)
-
-
-func test_no_cell_is_marked_once_the_highlight_is_cleared() -> void:
-	_grid.highlight(Vector2i(2, -1))
-
-	_grid.clear_highlight()
-
-	assert_bool(_highlight.visible).is_false()
-
-
 func test_the_frame_takes_the_colour_of_the_lines() -> void:
 	_grid.config.set_value(&"line_color", Color.GREEN)
 
@@ -138,13 +89,6 @@ func test_it_stops_listening_to_a_config_it_no_longer_uses() -> void:
 
 
 func test_nothing_is_drawn_without_the_sizes_of_the_grid() -> void:
-	_grid.highlight(Vector2i.ZERO)
-
 	_grid.grid = null
 
 	assert_bool(_plane.visible).is_false()
-	assert_bool(_highlight.visible).is_false()
-
-
-func _outline_color() -> Color:
-	return _highlight_material.get_shader_parameter(&"outline_color")
