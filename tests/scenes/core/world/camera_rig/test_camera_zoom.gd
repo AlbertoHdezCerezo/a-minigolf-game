@@ -72,6 +72,16 @@ func test_a_pinch_can_pass_the_whole_hole_a_little_and_settles_back() -> void:
 	assert_float(_zoom.target_zoom).is_equal_approx(1.0, TOLERANCE)
 
 
+func test_it_goes_further_than_the_whole_hole_when_it_may() -> void:
+	_zoom.zoom_min = 0.5
+
+	_zoom.zoom_by(0.01)
+	_zoom.settle()
+
+	assert_float(_zoom.target_zoom).is_equal_approx(0.5, 0.0001)
+	assert_float(_zoom.centring).is_equal(0.0)
+
+
 func test_the_view_glides_from_the_middle_of_the_hole_as_it_zooms_in() -> void:
 	_zoom.zoom_by((1.0 + _config.zoom_centred_at) / 2.0)
 	_finish()

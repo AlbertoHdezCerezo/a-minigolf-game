@@ -4,9 +4,16 @@ extends Node3D
 ## sun, in its biome, seen by the game's camera, with the grid on the layer being edited, what
 ## is on the others greyed out, the number of its layer on every tile, and the cursor. It bakes
 ## again after a change, once a frame however many there are. The view frames a level when it
-## opens and stays there while it is edited. EDIT-01, EDIT-02, EDIT-04, EDIT-05, ARC-24.
+## opens, and only zooms while it is edited. EDIT-01, EDIT-02, EDIT-04, EDIT-05, ARC-24.
 
 const TILES: CourseTileLibrary = preload("res://resources/core/tile_libraries/course_tiles.tres")
+## The screen of the reference phone in points, and what its Dynamic Island and its home
+## indicator leave of it.
+const PHONE_SCREEN: Vector2 = Vector2(402.0, 874.0)
+const PHONE_SAFE_AREA: Rect2 = Rect2(0.0, 62.0, 402.0, 778.0)
+
+## How much of the height of the view the phone takes when the view shows the whole of it.
+@export_range(0.1, 1.0, 0.01) var phone_share: float = 0.74
 
 ## The layer the grid lies on, 0 being the lowest.
 var active_layer: int = 0:
@@ -23,6 +30,12 @@ var hints := LevelEditorLayerHints.new():
 		hints = value
 		hints.changed.connect(_show_hints)
 		_show_hints()
+
+## Whether the outline of the phone is being looked at: the view then shows the whole of it.
+var is_phone_shown: bool = false:
+	set(value):
+		is_phone_shown = value
+		_zoom_to_fit()
 
 var _hole: HoleData
 var _build: HoleBuild
@@ -64,8 +77,25 @@ func show_grid_lines(are_shown: bool) -> void:
 func open(hole: HoleData) -> void:
 	_hole = hole
 	_bake()
-	var bounds: AABB = _build.playing_bounds
-	_camera_rig.frame(bounds if bounds.has_surface() else _grid_bounds())
+	_camera_rig.frame(_level_bounds())
+	_zoom_to_fit()
+
+
+## Returns the camera, to zoom it and to hear of its zoom.
+func get_camera_rig() -> CameraRig:
+	return _camera_rig
+
+
+## Returns where the screen of the reference phone is over the view, in the pixels of the
+## viewport: what is inside is what the player sees of the level as it is now, before zooming.
+func phone_rect() -> Rect2:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	var viewport_height: float = get_viewport().get_visible_rect().size.y
+	var height: float = _phone_framing().size / camera.size * viewport_height
+	var share: float = height / PHONE_SCREEN.y
+	# The game puts the middle of the level in the middle of the screen's safe area.
+	var middle: Vector2 = ScreenProjection.world_to_screen(camera, _level_bounds().get_center())
+	return Rect2(middle - PHONE_SAFE_AREA.get_center() * share, PHONE_SCREEN * share)
 
 
 ## Shows the level again after it changed.
@@ -213,6 +243,31 @@ func _show_hints() -> void:
 	_number_tiles()
 	_focus_layer()
 	_show_cursor()
+
+
+## Zooms so the whole phone shows while it is looked at, or the whole level.
+func _zoom_to_fit() -> void:
+	if _build == null:
+		return
+	if is_phone_shown:
+		_camera_rig.zoom_to_height(_phone_framing().size / phone_share)
+	else:
+		_camera_rig.reset_zoom()
+
+
+## How the game frames the level on the reference phone.
+func _phone_framing() -> CameraFrameSettings:
+	return CameraFrameSettings.to_fit_bounds(
+		_level_bounds(),
+		deg_to_rad(_camera_rig.config.elevation_degrees),
+		DeviceScreen.new(PHONE_SCREEN, PHONE_SAFE_AREA),
+		_camera_rig.config.frame_margin
+	)
+
+
+func _level_bounds() -> AABB:
+	var bounds: AABB = _build.playing_bounds
+	return bounds if bounds.has_surface() else _grid_bounds()
 
 
 func _grid_bounds() -> AABB:

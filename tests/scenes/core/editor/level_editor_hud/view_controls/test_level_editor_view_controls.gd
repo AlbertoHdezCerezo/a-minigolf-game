@@ -39,7 +39,7 @@ func test_it_shows_what_it_is_told() -> void:
 	_part.zoom = 2.0
 
 	assert_bool((_part.get_node("%Grid") as UiIconButton).is_on).is_false()
-	assert_bool((_part.get_node("%PhoneFrame") as UiIconButton).is_on).is_true()
+	assert_bool((_part.get_node("%PhoneFrame") as UiIconButton).is_on).is_false()
 	assert_float(_slider().value).is_equal(2.0)
 
 
@@ -58,11 +58,11 @@ func test_a_press_on_the_grid_hides_it() -> void:
 	assert_bool(_part.is_grid_shown).is_false()
 
 
-func test_a_press_on_the_phone_hides_its_outline() -> void:
+func test_a_press_on_the_phone_shows_its_outline() -> void:
 	_tap(_part.get_node("%PhoneFrame"))
 
-	assert_array(_said).is_equal([[&"phone", false]])
-	assert_bool(_part.is_phone_frame_shown).is_false()
+	assert_array(_said).is_equal([[&"phone", true]])
+	assert_bool(_part.is_phone_frame_shown).is_true()
 
 
 func test_a_press_at_the_end_of_the_slider_zooms_all_the_way() -> void:
