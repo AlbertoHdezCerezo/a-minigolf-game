@@ -4,6 +4,11 @@ extends RefCounted
 ## on. It is moved along, never simulated, and says nothing of what the play was worth. One with
 ## fewer shots than its result counts is not whole. RULE-09, ARC-41.
 
+## The most shots of a replay that is kept, and the most places of the ball in them: it is saved
+## each time the ball stops, which must stay quick, and sent with a result (SAVE-01, ARC-43).
+const MAX_SHOTS: int = 50
+const MAX_POINTS: int = 8192
+
 ## The [method HoleData.fingerprint] of the hole it was played on.
 var hole_fingerprint: String
 ## The shots, in the order they were played.
@@ -27,3 +32,8 @@ func point_count() -> int:
 	for shot: ShotRecording in shots:
 		count += shot.points.size()
 	return count
+
+
+## Whether it is short enough to be saved or sent.
+func can_be_kept() -> bool:
+	return shots.size() <= MAX_SHOTS and point_count() <= MAX_POINTS

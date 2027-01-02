@@ -1,5 +1,6 @@
 extends GdUnitTestSuite
-## LevelReplay: the shots of a level, in order, and the hole they were played on. RULE-09, ARC-41.
+## LevelReplay: the shots of a level, in order, and the hole they were played on. It can
+## be kept only while it is quick to save. RULE-09, SAVE-01, ARC-41.
 
 
 func test_a_replay_says_which_hole_it_was_played_on() -> void:
@@ -22,6 +23,25 @@ func test_a_copy_has_the_same_shots_and_grows_apart() -> void:
 
 	assert_str(copy.hole_fingerprint).is_equal("abc")
 	assert_array(copy.shots).is_equal([replay.shots[0]])
+
+
+func test_a_replay_of_few_shots_can_be_kept() -> void:
+	assert_bool(_replay(LevelReplay.MAX_SHOTS, 1).can_be_kept()).is_true()
+
+
+func test_a_replay_of_too_many_shots_cannot() -> void:
+	assert_bool(_replay(LevelReplay.MAX_SHOTS + 1, 1).can_be_kept()).is_false()
+
+
+func test_a_replay_of_too_many_places_cannot() -> void:
+	assert_bool(_replay(2, LevelReplay.MAX_POINTS / 2 + 1).can_be_kept()).is_false()
+
+
+func _replay(shots: int, points_each: int) -> LevelReplay:
+	var replay := LevelReplay.new("abc")
+	for number: int in shots:
+		replay.shots.append(_shot(points_each))
+	return replay
 
 
 func _shot(points: int) -> ShotRecording:

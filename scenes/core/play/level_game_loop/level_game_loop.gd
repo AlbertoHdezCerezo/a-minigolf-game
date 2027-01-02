@@ -319,7 +319,7 @@ func _progress() -> LevelProgress:
 func _replay_to_take_along() -> LevelReplay:
 	if _replay == null:
 		return null
-	if LevelProgress.can_take(_replay):
+	if _replay.can_be_kept():
 		return _replay.copy()
 	var kept := LevelReplay.new(_replay.hole_fingerprint)
 	kept.shots = [_score_rules.best_of(_replay.shots)]
