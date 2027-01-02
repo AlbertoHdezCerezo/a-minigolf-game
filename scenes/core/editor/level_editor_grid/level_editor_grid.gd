@@ -34,6 +34,11 @@ const _FRAME_WIDTH: StringName = &"frame_width"
 	set(value):
 		area = value
 		_refresh()
+## Whether the lines and the frame show.
+@export var are_lines_shown: bool = true:
+	set(value):
+		are_lines_shown = value
+		_refresh()
 ## Whether the pane of glass lies under the layer.
 @export var is_glass_shown: bool = true:
 	set(value):
@@ -99,9 +104,10 @@ func _set_config(value: LevelEditorGridConfig) -> void:
 func _refresh() -> void:
 	if not is_node_ready():
 		return
-	_plane.visible = config != null and grid != null
-	_glass.visible = _plane.visible and is_glass_shown
-	if not _plane.visible:
+	var is_ready_to_draw: bool = config != null and grid != null
+	_plane.visible = is_ready_to_draw and are_lines_shown
+	_glass.visible = is_ready_to_draw and is_glass_shown
+	if not is_ready_to_draw:
 		return
 	var area_size: Vector2 = Vector2(area.size) * grid.tile_size
 	# A cell's middle is on a whole tile, so the area starts half a tile before its first.
