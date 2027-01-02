@@ -2,8 +2,8 @@ class_name Progress
 extends RefCounted
 ## What the game remembers on the device: how the run of each course goes, and the record of each
 ## level. It is told what happened, asks the course what follows, and saves it at once, one file
-## for each. A file that cannot be read counts as no progress; it is set aside before a new one
-## takes its place. SAVE-01, SAVE-02, SAVE-03, MODE-04, ARC-32.
+## for each. A file that cannot be read counts as no progress; FileLibrary sets it aside before a
+## new one takes its place. SAVE-01, SAVE-02, SAVE-03, MODE-04, ARC-32.
 ##
 ## [codeblock]
 ## var progress := Progress.new()
@@ -22,8 +22,6 @@ var _level_files: FileLibrary
 ## What was read or changed so far, by id, so a save that fails loses nothing until the game closes.
 var _courses: Dictionary[StringName, CourseProgress] = {}
 var _records: Dictionary[StringName, LevelRecord] = {}
-## The paths of the files that could not be read, to set aside before they are written over.
-var _refused: Dictionary[String, bool] = {}
 
 
 ## The progress saved in [param directory].
@@ -132,21 +130,12 @@ func _read(files: FileLibrary, id: StringName) -> Variant:
 		return null
 	var parsed: Parsed = files.read(id)
 	if parsed.value == null:
-		_refused[files.path_of(id)] = true
 		push_warning("Progress: %s is left out. %s" % [files.path_of(id), parsed.error])
 	return parsed.value
 
 
-## Saves [param value] as [param id]. A file there that could not be read is set aside first.
+## Saves [param value] as [param id].
 func _save(files: FileLibrary, id: StringName, value: Variant) -> void:
-	var error: Error = OK
-	var refused: String = files.path_of(id)
-	if _refused.has(refused):
-		error = files.set_aside(id)
-		# One that could not be set aside stays refused: the next save must not write over it.
-		if error == OK:
-			_refused.erase(refused)
-	if error == OK:
-		error = files.save(id, value)
+	var error: Error = files.save(id, value)
 	if error != OK:
 		push_error("Progress: '%s' was not saved: %s." % [id, error_string(error)])
