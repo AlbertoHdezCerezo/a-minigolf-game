@@ -328,7 +328,7 @@ What is made of paper sounds like paper, quietly: the notebooks when they come i
 
 For each course that keeps its progress, today only the Journey, the game keeps the run in progress: the course levels played, in order, which is the way taken, since ways can join (CRS-02). For each level that is over it keeps its result, with its score (RULE-05), but not its replay. For the one being played it keeps the shots, the time, where the ball lies and the replay so far (RULE-09).
 
-It is saved each time the ball comes to rest or goes back to the tee, and when a level ends. So closing the game loses at most the shot under way, and the time since the ball last stopped. When the hole of a level left half-way has changed since, the level starts again from its tee.
+It is saved each time the ball comes to rest or goes back to the tee, and when a level ends. So closing the game loses at most the shot under way, and the time since the ball last stopped. A replay of more than 50 shots or 8192 places of the ball is saved as its best shot only, so that saving stays quick. When the hole of a level left half-way has changed since, the level starts again from its tee.
 
 #### SAVE-02 · Records · *New*
 
@@ -823,6 +823,20 @@ var levels: Dictionary[StringName, LevelResult]   # by course level, in the orde
 - **Who keeps the replay.** The level that ends gives it, whatever the game mode. The three best of a record and the finished levels of the Journey are saved without it, as nothing shows it there.
 - **Not always whole.** A level left half-way in a file from before there were replays has only its best shot. That one shot is its replay so far, so its score loses nothing. A replay with fewer shots than its result counts is not whole, and is not shown.
 - **What moves here.** `LevelResult`, `LevelProgress`, `CourseProgress`, `LevelRecord`, `ShotRecording`, `ShotBump` and `ShotFlight`, with the classes that save them. `ShotRecorder` and `Progress` stay in play.
+
+#### ARC-43 · A result as a short text · *New*
+
+A result that leaves the device travels as one short text, with its replay (ARC-41). A usual level of four shots takes under 1 KB, where JSON takes about 7. The files on the device stay JSON (SAVE-03).
+
+```
+1.eNpjY2Bg…      the version, a dot, and the packed result as base64
+```
+
+- **Packed in steps.** Places are whole millimetres and times whole milliseconds. Of each only the change of its change is kept, which is small for a ball that rolls. Small numbers take few bytes, and Deflate packs the rest.
+- **Never trusted.** The text may come from another device. Its size, every count and every number have a limit. One that is damaged, too large or of an unknown version is refused with a reason, and never stops the game.
+- **Without a long replay.** A result whose replay is over the limits of SAVE-01 is written without it.
+- **Always read.** A later version of the game still reads the texts of earlier ones.
+- **Two parts.** `lib/serialization/` packs numbers and texts and knows no minigolf. `LevelResultFormat`, beside the result, says what is written.
 
 ## A · Glossary
 
