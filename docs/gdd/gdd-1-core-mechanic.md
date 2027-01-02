@@ -508,6 +508,8 @@ The game is built in Godot 4. We use the latest stable version when we start (4.
 
 The project is set up to export to iOS, Android and the web. Prototype I is tested in the desktop window and on the web, through itch.io, so it can also be played on a phone's browser (QA-04). Builds for iOS and Android are made locally (QA-05).
 
+The level editor is exported as an app of its own, for the computer. Its export preset turns on the feature `level_editor`, and the settings of the project that end in `.level_editor` give it its own main scene and name. It keeps the save folder of the game, where the levels made so far are. Each preset leaves out what only the other app uses, so a folder of `resources/` or `assets/` that only one of them needs is added to the filter of the other.
+
 #### PLAT-05 · GDScript
 
 All game code is written in GDScript. Godot's C# cannot export to the web yet.
@@ -620,7 +622,7 @@ tools/  docs/           scripts and documents, hidden from Godot with .gdignore
 ```
 
 - **Scenes.** A scene, its root node and its script share one name, and every script of the game lives in the folder of the scene that owns it. A feature without nodes of its own becomes a small scene. The `game` group is just the game, so its files sit in `game/` itself, with no folder per scene. Baked course scenes are the one exception: they are data made by the baker (ARC-05), named after their level, and all use `hole_build.gd`. The `data` group has no scenes at all: it holds only plain classes, and how each is saved.
-- **Groups.** A scene of the game goes in the group that says what it is for, and a group uses only the ones after it: game, menu, play, world. Under them all is the data, which every group may use and which uses none. The editor uses only the world and the data, and no other group uses the editor: the game and the level editor are two apps made from one project, and each is exported without the other. Tests check what each group uses. So the `hole` is in play, as it wires the ball, the camera and the shot of the hole being played, while what it is made of is in the world.
+- **Groups.** A scene of the game goes in the group that says what it is for, and a group uses only the ones after it: game, menu, play, world. Under them all is the data, which every group may use and which uses none. The editor uses only the world and the data, and no other group uses the editor: the game and the level editor are two apps made from one project, and each is exported without the other (PLAT-04). Tests check what each group uses. So the `hole` is in play, as it wires the ball, the camera and the shot of the hole being played, while what it is made of is in the world.
 - **Settings.** `Settings` is the one place the game asks how the player wants things, such as less motion. `DeviceSettings` beside it is the one place that asks the system. What the device says is asked each time it is needed and never saved, and nobody keeps a copy or hands it on. What the player chooses is saved on the device, and `Settings` answers for it too (GDD 3 ARC-42). `utils/` and `lib/` cannot use it, so who places a part of theirs tells it.
 
 ```gdscript

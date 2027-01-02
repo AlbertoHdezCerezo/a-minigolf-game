@@ -186,6 +186,7 @@ Smells to look for first: 🟡
 - No keys, keystores, signing passwords or tokens in the repo, in `export_presets.cfg` or in exported files; CI reads them from secrets. 🔴
 - `.godot/` is never committed; `.uid` and `.import` files are. Line endings follow the repo's `.gitattributes` (LF). Large binaries go through Git LFS once it is set up. 🔴
 - Release exports exclude debug features and editor-only tools. 🔴
+- The project makes two apps, the game and the level editor (PLAT-04). A file in `resources/` or `assets/` that only one of them uses is in the `exclude_filter` of the other's preset in `export_presets.cfg`, and one that both use is in neither. 🟡 when it is carried for nothing, 🔴 when an app lacks a file it needs: no test sees that, so export and open the app when a filter changes.
 - Commits, branch and PR follow `git-workflow`: Conventional Commits with the issue number when there is one, one topic, and no assistant name, tag, `Co-Authored-By` or "Generated with" line anywhere. 🔴 for attribution, 🟡 otherwise.
 - Code that contradicts the GDD: 🔵. The GDD is fixed first, or the code follows it.
 

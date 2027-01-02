@@ -11,7 +11,11 @@ config_version=5
 [application]
 
 config/name="A Minigolf Game"
+config/name.level_editor="Minigolf Level Editor"
+config/use_custom_user_dir.level_editor=true
+config/custom_user_dir_name.level_editor="Godot/app_userdata/A Minigolf Game"
 run/main_scene="res://scenes/core/game/game.tscn"
+run/main_scene.level_editor="res://scenes/core/editor/level_editor/level_editor_loop.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 run/max_fps=60
 
